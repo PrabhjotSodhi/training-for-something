@@ -33,7 +33,7 @@ The first release candidate of 0.1.0, the public beta. It adds a Settings page, 
 
 - Overview cards share the goal plate's colour and one type scale. The week card shows done, planned, today and missed sessions as distinct tiles. A planned session counts as missed 12 hours after its day ends, when every enabled source is in contact and no workout arrived that day. The sources view has `last_contact_at` for that check.
 - The Overview has no sidebar. Content is centred, at most 1440 px wide.
-- A full Apple Health export imports in under 10 minutes on a hard drive (#318). It took about 79 minutes before.
+- A full Apple Health export imports in about 4 minutes on a hard drive (#318). It took about 79 minutes before. A large first import needs about 2.5 GB of free disk space while it runs.
 - Reprocessing after a reader change rereads only files still on disk. Records from files that are gone stay, and their dates are rebuilt.
 - The web server limits each request to 15 minutes, answers 503 past 20 requests in progress, and cancels requests still running 10 seconds into a stop (#69).
 - Dark mode raises the faintest text to 4.5:1 contrast.
@@ -46,6 +46,7 @@ The first release candidate of 0.1.0, the public beta. It adds a Settings page, 
 - A conflicting `tfs` MCP entry is named in setup, and its contents are not printed.
 - Garmin setup skips empty pages and no longer turns the source off.
 - Setup turns the Hevy source off when its first fetch fails.
+- A Save takes under 1 second while a full export imports, also on a hard drive (#35).
 - The update backup step never prunes the backup it just made, and names each backup from its own schema version (#291).
 
 ## 0.1.0a3, 2026-11-24
