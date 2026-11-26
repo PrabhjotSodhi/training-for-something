@@ -2,17 +2,51 @@
 
 Versions follow Python's PEP 440. Each release starts with "Breaking changes". Each breaking change says what to use instead. Changes to `coach_v1` views and the ask TFS tool come first.
 
-## Unreleased
+## 0.1.0rc1, 2026-11-27
+
+The first release candidate of 0.1.0, the public beta. It adds a Settings page, dashboard viewing on your phone over home Wi-Fi by scanning a QR code, a guided setup that connects your data first, Hevy sends and a Garmin connector. Report bugs on GitHub Issues.
 
 ### Added
 
-- `tfs update` installs the newest release after checking its SHA-256, then starts TFS again if it was running (#287). On Windows it stops its own helpers and continues while your AI tools stay open. If it stopped a helper, it asks you to restart your AI tools. An AI tool left open on Mac or Linux asks you to restart it.
-- Setup ticks connected apps for you. Type your goal once and setup includes it in the message to paste into your AI tool. On Windows, setup asks for admin approval to add or repair its own firewall rule for home Wi-Fi. It changes no other rules. If Windows blocks Python, setup offers Tailscale.
+- Settings page. A gear in the bottom right corner opens it. It lists each app and AI tool with its logo and live status, one row per paired phone, the TFS version, and a System, Light or Dark switch. The page changes no data.
+- View the dashboard on your phone over home Wi-Fi. Scan a QR code once and that phone stays paired. The home Wi-Fi listener serves the dashboard only to paired phones and shows other devices a scan page. TFS stores only hashes of codes and tokens. `tfs phones forget` removes every paired phone. Push routes keep their bearer token.
+- `tfs start` prints a QR code of the phone dashboard link. Setup offers private phone viewing through Tailscale, keeps any routes you already use, and shows Health Auto Export automations for both home Wi-Fi and Tailscale by QR code. A reading that arrives through both routes counts once.
+- The Overview reads on a phone in one column. The week keeps all seven days in one row, and tapping a day opens its sessions.
+- Garmin connector. It reads activities, sleep, HRV, resting heart rate, steps, weight and VO2 max with a Garmin Connect Personal API key.
+- Approved strength sessions are sent to Hevy (#185). `add_session` and `change_session` take `send_into` to send a session into a Hevy routine you pick, and the preview shows its title in `send_into_titles`. `coach_v1_app_targets` lists your Hevy routines after each sync, and `coach_v1_plan_items` has `send_into_json`. An update keeps the routine's title and folder. Removing a session sent into a routine you picked leaves the routine as it is. The approved job pins the routine version you reviewed, so a later Hevy edit stops the send with a conflict. At the free routine limit, you can pick an existing routine instead.
+- Setup adds TFS to 9 supported AI tools. It checks each tool's server list first, so a rerun shows TFS connected and adds nothing.
+- Setup runs in a guided order. It starts TFS once before apps, so pushes land while it runs. It runs one real Hevy sync after you save the key and reports how many records it stored. It asks for your goal once, then waits for the first reading, names what arrived and ends with the phone pairing QR code and an optional away-from-home Tailscale step. Setup prints the next step under the start banner.
+- Setup picks apps and AI tools from arrow-key checklists. Connected apps start ticked with their last data, and the rest say what they need. Found AI tools start ticked. Yes or no questions use arrow keys, and a spinner names each step that takes time.
+- Setup includes your goal in the message to paste into your AI tool. Type it once. Setup asks for no date or target and saves no goal itself.
+- On Windows, setup asks for admin approval to add or repair its own firewall rule, TFS home Wi-Fi, for TCP 47824 on private networks and the local subnet. It changes no other rules. If Windows blocks Python on home networks, setup skips the admin prompt and the Wi-Fi codes and offers Tailscale. `tfs start` says which case applies.
+- `tfs update` installs the newest release after checking its SHA-256, then starts TFS again if it was running (#287). On Windows it stops its own helpers and continues while your AI tools stay open. If it stopped a helper, it asks you to restart your AI tools. An AI tool left open on Mac or Linux asks you to restart it. A helper that will not stop leaves TFS unchanged and names its AI tool.
 - `tfs start` checks GitHub for a newer release at start and every 24 hours. The terminal says "TFS {version} is ready. Run tfs update." once per version, and the dashboard shows it with a copy button. Set `TFS_NO_UPDATE_CHECK=1` to turn the check off.
 - Before an update changes your database, TFS saves a copy in the `backups` folder of the data folder and keeps the 2 newest (#288). `tfs start` prints the path.
-- `coach_v1_app_targets` lists your Hevy routines after each sync, and `coach_v1_plan_items` has `send_into_json`.
-- `add_session` and `change_session` take `send_into` to send a strength session into a Hevy routine you pick. The preview shows its title in `send_into_titles`.
-- Approved strength sessions are sent to Hevy (#185). An update keeps the routine's title and folder. Removing a session sent into a routine you picked leaves the routine as it is.
+- The dashboard opens on your latest workout before you set a goal, with a first-run panel that shows the next step and a copy button (#286).
+- Sets by muscle card. It counts working sets per week from the muscle tag on each Hevy exercise and skips warmups. `coach_v1_sets_by_muscle` shows the same counts to your AI tool.
+- Lift progress card. It picks your most logged weighted exercise and charts heaviest weight and weekly volume, with an exercise picker.
+- TFS keeps sleep stages, deep, core, REM and awake. The sleep card splits each night's bar into them, with the times on hover.
+- Lean body mass, waist, BMI and height come in from Apple Health and Health Auto Export, with their unit and source. Length units convert to cm.
+- `tfs start` fetches each enabled source every hour.
+
+### Changed
+
+- Overview cards share the goal plate's colour and one type scale. The week card shows done, planned, today and missed sessions as distinct tiles. A planned session counts as missed 12 hours after its day ends, when every enabled source is in contact and no workout arrived that day. The sources view has `last_contact_at` for that check.
+- The Overview has no sidebar. Content is centred, at most 1440 px wide.
+- A full Apple Health export imports in under 10 minutes on a hard drive (#318). It took about 79 minutes before.
+- Reprocessing after a reader change rereads only files still on disk. Records from files that are gone stay, and their dates are rebuilt.
+- The web server limits each request to 15 minutes, answers 503 past 20 requests in progress, and cancels requests still running 10 seconds into a stop (#69).
+- Dark mode raises the faintest text to 4.5:1 contrast.
+- The Windows install command saves the script as a file before it runs. A rerun waits for AI tools that use TFS to close. The command downloads to a unique temp file, runs it only if the download worked and removes only that file.
+
+### Fixed
+
+- The phone push URL that setup prints no longer gets a 421 on Windows and Linux. The server accepts the computer's own IP addresses (#275).
+- Rerunning the Windows install line while an AI tool runs `tfs mcp` no longer leaves every `tfs` command broken.
+- A conflicting `tfs` MCP entry is named in setup, and its contents are not printed.
+- Garmin setup skips empty pages and no longer turns the source off.
+- Setup turns the Hevy source off when its first fetch fails.
+- The update backup step never prunes the backup it just made, and names each backup from its own schema version (#291).
 
 ## 0.1.0a3, 2026-11-24
 
