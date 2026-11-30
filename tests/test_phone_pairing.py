@@ -48,9 +48,13 @@ class PhonePairingTest(unittest.TestCase):
         self.addCleanup(engine.stop)
         return engine._running[1].sock.getsockname()[1]
 
-    def request(self, port, path, cookie="", method="GET", user_agent=""):
+    def request(self, port, path, cookie="", method="GET", user_agent="", brands=""):
         with closing(http.client.HTTPConnection("127.0.0.1", port, timeout=5)) as client:
-            client.request(method, path, headers={"Cookie": cookie, "User-Agent": user_agent})
+            client.request(
+                method,
+                path,
+                headers={"Cookie": cookie, "User-Agent": user_agent, "Sec-CH-UA": brands},
+            )
             response = client.getresponse()
             return response.status, response.headers, response.read()
 
@@ -75,6 +79,34 @@ class PhonePairingTest(unittest.TestCase):
                 self.assertTrue(phone["paired_at"].endswith("Z"))
                 self.assertEqual(datetime.fromisoformat(phone["paired_at"]).tzinfo, UTC)
 
+    def test_settings_lists_each_paired_browser_by_its_reported_name(self):
+        port = self.engine_port()
+        iphone = "Mozilla/5.0 (iPhone; CPU iPhone OS 18_1 like Mac OS X) AppleWebKit/605.1"
+        android = "Mozilla/5.0 (Linux; Android 15; Invented) Chrome/131.0 Mobile Safari/537.36"
+        cases = (
+            (iphone + " Version/18.1 Mobile/15 Safari/604.1", "", "Safari on iPhone · iOS 18.1"),
+            (iphone + " CriOS/131.0 Mobile/15 Safari/604.1", "", "Chrome on iPhone · iOS 18.1"),
+            (
+                iphone + " Version/18.1 Mobile/15 Safari/604.1 Brave",
+                "",
+                "Brave on iPhone · iOS 18.1",
+            ),
+            (android, '"Chromium";v="131", "Brave";v="131"', "Brave on Android · Android 15"),
+            (android, '"Google Chrome";v="131"', "Chrome on Android · Android 15"),
+            (android, "", "Chromium browser on Android · Android 15"),
+            (android + " EdgA/131.0", "", "Edge on Android · Android 15"),
+        )
+        for agent, brands, label in cases:
+            with self.subTest(label=label):
+                path = urlsplit(make_pairing_link(port=port)).path
+                status, headers, _ = self.request(port, path, user_agent=agent, brands=brands)
+                self.assertEqual(status, 303)
+                cookie = headers["Set-Cookie"].split(";")[0]
+                _, _, body = self.request(port, "/api/settings?check_tools=false", cookie)
+                self.assertIn(label, [phone["device"] for phone in json.loads(body)["phones"]])
+                self.assertNotIn(b"Mozilla", body)
+        self.assertEqual(len(json.loads(body)["phones"]), len(cases))
+
     def test_unpaired_visitors_only_see_the_scan_page(self):
         # GIVEN both Wi-Fi listeners and missing or incorrect phone tokens
         for port in (self.setup_server().port, self.engine_port()):
@@ -84,6 +116,7 @@ class PhonePairingTest(unittest.TestCase):
                     status, headers, body = self.request(port, path, cookie)
                     # THEN every route returns the same public instruction
                     self.assertEqual(status, 404)
+                    self.assertIn(b"<h1>Pair your phone</h1>", body)
                     self.assertIn(b"Scan the QR code", body)
                     self.assertNotIn(b"Invented", body)
                     self.assertNotIn("Set-Cookie", headers)
