@@ -53,47 +53,19 @@ def make_pairing_link(*, port: int | None = None) -> str:
     return f"http://{wifi_host()}:{port or config.HOME_WIFI_PORT}/pair/{code}"
 
 
-def _browser_name(agent: str, brands: str) -> str | None:
-    reported = set(re.findall(r'(?:^|,)\s*"([^"]+)";\s*v="[^"]*"', brands))
-    for brand, name in (
-        ("Brave", "Brave"),
-        ("Microsoft Edge", "Edge"),
-        ("Google Chrome", "Chrome"),
-    ):
-        if brand in reported:
-            return name
-    for marker, name in (
-        (r"\bBrave\b", "Brave"),
-        (r"\b(?:Edg|EdgA|EdgiOS)/", "Edge"),
-        (r"\b(?:Firefox|FxiOS)/", "Firefox"),
-        (r"\bSamsungBrowser/", "Samsung Internet"),
-        (r"\bOPR/", "Opera"),
-        (r"\bCriOS/", "Chrome"),
-        (r"\b(?:Chrome|Chromium)/", "Chromium browser"),
-        (r"\bVersion/[^ ]+ .*\bSafari/", "Safari"),
-    ):
-        if re.search(marker, agent):
-            return name
-    return None
-
-
-def _device_label(agent: str, brands: str) -> str | None:
-    browser = _browser_name(agent, brands)
+def _device_label(agent: str) -> str | None:
     ios = re.search(
         r"\b(iPhone|iPad)\b[^;)]*; CPU (?:iPhone )?OS ([0-9]{1,3}(?:_[0-9]{1,3}){0,2})\b", agent
     )
     if ios:
         device, version = ios.groups()
         system = "iOS" if device == "iPhone" else "iPadOS"
-        label = f"{device} · {system} {version.replace('_', '.')}"
-        return f"{browser} on {label}" if browser else label
+        return f"{device} · {system} {version.replace('_', '.')}"
     android = re.search(r"\bAndroid ([0-9]{1,3}(?:\.[0-9]{1,3}){0,2})\b", agent)
-    if android:
-        return f"{browser} on Android · {android.group()}" if browser else android.group()
-    return browser
+    return android.group() if android else None
 
 
-def redeem(db: Path, code: str, user_agent: str = "", brands: str = "") -> str | None:
+def redeem(db: Path, code: str, user_agent: str = "") -> str | None:
     """Replace a fresh code with a phone token in one transaction."""
     digest = _hash(code)
     with closing(connect(db)) as conn, transaction(conn):
@@ -108,7 +80,7 @@ def redeem(db: Path, code: str, user_agent: str = "", brands: str = "") -> str |
         conn.execute(
             "UPDATE phone_pairings SET secret_hash = ?, code_expires_at = NULL,"
             " device = ?, paired_at = ? WHERE secret_hash = ?",
-            (_hash(token), _device_label(user_agent, brands), now, digest),
+            (_hash(token), _device_label(user_agent), now, digest),
         )
     return token
 
