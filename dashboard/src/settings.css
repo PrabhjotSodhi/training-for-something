@@ -93,7 +93,7 @@
 .group-appearance { grid-area: appearance; }
 .group-apps { grid-area: apps; }
 .group-ai { grid-area: ai; }
-.group-phones { grid-area: phones; }
+.group-paired { grid-area: phones; }
 .group-about { grid-area: about; }
 
 .settings-group h2 { margin: 0 0 10px; }

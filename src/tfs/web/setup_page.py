@@ -70,7 +70,7 @@ def scan_page() -> str:
     return f"""<!doctype html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width">
 <title>Pair your phone</title><style>{_STYLE}</style></head>
-<body><main><p class="card">Scan the QR code from <code>tfs setup</code> on your computer.</p></main></body></html>"""
+<body><main><h1>Pair your phone</h1><p class="card">Scan the QR code from <code>tfs setup</code> on your computer and open the link on your phone.</p></main></body></html>"""
 
 
 @contextmanager

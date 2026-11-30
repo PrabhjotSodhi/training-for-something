@@ -150,7 +150,7 @@ export function Settings() {
               {tool.status ?? (error ? "Check failed" : "Checking…")}
             </Row>)}
           </Group>
-          <Group title="Phones" note={setupNote + " To remove all phones, run tfs phones forget."}>
+          <Group title="Paired phones" note="To pair a phone, run tfs setup on your computer. To disconnect all phones, run tfs phones forget.">
             {data.phones.length
               ? data.phones.map((phone, index) => <PhoneRow key={index} phone={phone} />)
               : <Row label="Home Wi-Fi">None</Row>}

@@ -226,7 +226,12 @@ def _add_paired_dashboard(
 
     @app.get("/pair/{code}")
     def pair(code: str, request: Request) -> Response:
-        token = pairing.redeem(home_wifi.db, code, request.headers.get("user-agent", ""))
+        token = pairing.redeem(
+            home_wifi.db,
+            code,
+            request.headers.get("user-agent", ""),
+            request.headers.get("sec-ch-ua", ""),
+        )
         if token is None:
             return scan()
         waiting = home_wifi.pairing_scan
