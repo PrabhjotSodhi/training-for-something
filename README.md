@@ -62,7 +62,13 @@ Windows, in PowerShell:
 $f = "$env:TEMP\tfs-install-$(Get-Random).ps1"; curl.exe -fsSLo $f https://raw.githubusercontent.com/PrabhjotSodhi/training-for-something/main/install.ps1; if ($?) { powershell -ExecutionPolicy ByPass -File $f }; Remove-Item $f -ErrorAction Ignore
 ```
 
-Setup connects your AI tools and apps. For Health Auto Export, scan its code on your home Wi-Fi. Turn on both Wi-Fi automations for health metrics and workouts. If you add Tailscale later in setup, scan its separate automation code and turn on both Tailscale automations.
+Keep your phone and computer on the same home Wi-Fi. Scan the Health Auto Export setup code once. Follow the health metrics step first, then workouts. For each data type:
+
+1. Open the automation. Turn on **Enabled**, select **Since Last Sync** under **Date Range**, and save.
+2. Open **Export Existing Data** and tap **Manual Upload**. Choose January 1 of the first year you recorded that data in Apple Health, with today as the end date.
+3. Tap **Begin Export**. Keep the phone unlocked. When the export reports success, press Enter on the computer for the next step.
+
+Setup waits for TFS to finish importing the uploaded history before it opens the dashboard. Leave the automations enabled for future updates. Adding Tailscale later has its own optional setup code.
 
 To view TFS on your phone, scan the pairing code on your home Wi-Fi. On Windows, setup asks for admin approval when it needs to add or repair its own firewall rule. It changes no other rules. If Windows blocks Python on home networks, setup offers Tailscale. Home Wi-Fi traffic is not encrypted, so anyone on the same Wi-Fi network could read it. Add Tailscale to view TFS away from home, with encrypted traffic. Run `tfs phones forget` to remove home Wi-Fi access for all paired phones.
 

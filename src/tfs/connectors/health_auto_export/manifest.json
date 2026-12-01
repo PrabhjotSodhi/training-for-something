@@ -10,16 +10,20 @@
   "setup": {
     "steps": [
       "Needs Health Auto Export Premium.",
-      "Scan with your iPhone camera."
+      "For Wi-Fi uploads, keep TFS running and connect your phone to the same Wi-Fi as your computer.",
+      "Open the automation and turn on Enabled. Under Date Range, select Since Last Sync and save the automation.",
+      "To import all available history, open Export Existing Data and tap Manual Upload.",
+      "Set Start to January 1 of the first year you recorded this data in Apple Health. Set End to today and tap Begin Export.",
+      "Keep your phone unlocked until Health Auto Export reports success. Confirm on your computer, then return here for the next data type. Future uploads use the same automation."
     ],
     "links": [
       {
         "label": "health metrics",
-        "url": "com.HealthExport://automation?url={push_url}&name=TFS%20metrics%20%28{route}%29&datatype=healthMetrics&format=json&exportversion=v2&period=lastsync&aggregatesleep=true&headers=Authorization,Bearer%20{token}"
+        "url": "com.HealthExport://automation?url={push_url}&name=TFS%20metrics%20%28{route}%29&datatype=healthMetrics&enabled=true&format=json&exportversion=v2&period=lastsync&aggregatesleep=true&headers=Authorization,Bearer%20{token},X-TFS-Setup,{receipt}"
       },
       {
         "label": "workouts",
-        "url": "com.HealthExport://automation?url={push_url}&name=TFS%20workouts%20%28{route}%29&datatype=workouts&format=json&exportversion=v2&period=lastsync&headers=Authorization,Bearer%20{token}"
+        "url": "com.HealthExport://automation?url={push_url}&name=TFS%20workouts%20%28{route}%29&datatype=workouts&enabled=true&format=json&exportversion=v2&period=lastsync&headers=Authorization,Bearer%20{token},X-TFS-Setup,{receipt}"
       }
     ]
   }

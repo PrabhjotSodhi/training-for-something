@@ -80,6 +80,7 @@ class Engine:
             conn_factory=lambda: connect(db_path, "save"),
             now_fn=self._now_fn,
             on_saved=lambda sha256: self._jobs.put(False),
+            upload_receipts=self.home_wifi.upload_receipts if self.home_wifi else None,
         )
 
         def overview() -> Overview:

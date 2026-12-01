@@ -29,16 +29,33 @@ a.button{display:block;margin:0 0 12px;padding:18px 16px;border-radius:14px;back
 font-weight:700;font-size:17px;text-align:center;text-decoration:none}
 a.button:last-of-type{margin-bottom:0}
 a.button:active{opacity:.8}
+ol{padding-left:22px}li+li{margin-top:10px}
+details+details{margin-top:16px}summary{padding:8px 0;font-weight:700}
 .hint{margin:20px 4px 0;color:var(--muted);font-size:15px}
 """
 
 
-def render_page(title: str, buttons: list[tuple[str, str]], *, tailscale: bool = False) -> str:
+def render_page(
+    title: str,
+    buttons: list[tuple[str, str]],
+    *,
+    tailscale: bool = False,
+    steps: list[str] | None = None,
+) -> str:
     """Return the setup page with one full-width button per (label, link). Values are escaped."""
-    links = "\n".join(
-        f'<a class="button" href="{escape(url)}">{escape(label)}</a>' for label, url in buttons
-    )
-    hint = "Tap each button, then tap Enable in the app."
+    items = "".join(f"<li>{escape(step)}</li>" for step in steps or [])
+    cards = []
+    for i, (label, url) in enumerate(buttons, 1):
+        link = f'<a class="button" href="{escape(url)}">{escape(label)}</a>'
+        if steps:
+            link = (
+                f'<details name="upload"{" open" if i == 1 else ""}>'
+                f"<summary>Step {i} of {len(buttons)}: {escape(label)}</summary>"
+                f"{link}<ol>{items}</ol></details>"
+            )
+        cards.append(link)
+    links = "\n".join(cards)
+    hint = "Your computer confirms each upload when it arrives."
     if tailscale:
         hint += (
             " Tailscale automations send only while the Tailscale app is connected on your phone."

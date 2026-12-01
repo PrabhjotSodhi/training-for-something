@@ -149,7 +149,7 @@ def add_parser(subparsers: argparse._SubParsersAction) -> None:
 def run(
     args: argparse.Namespace,
     *,
-    finish_setup: Callable[[HomeWifi], tuple[str, str | None]] | None = None,
+    finish_setup: Callable[[HomeWifi, Callable[[], None]], tuple[str, str | None]] | None = None,
 ) -> int:
     """Start the engine, finish any setup, then show the banner and wait for Ctrl+C."""
     home_wifi = args.home_wifi or _home_wifi_enabled()
@@ -175,7 +175,9 @@ def run(
     try:
         running.write_text(str(os.getpid()))
         footer, phone_url = (
-            finish_setup(engine.home_wifi) if finish_setup else ("", _tailscale.phone_link())
+            finish_setup(engine.home_wifi, engine.drain)
+            if finish_setup
+            else ("", _tailscale.phone_link())
         )
         manifests = load_manifests()
         push_connectors = [

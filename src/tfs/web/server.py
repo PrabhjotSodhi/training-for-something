@@ -6,7 +6,7 @@ import logging
 import socket
 import threading
 from collections.abc import AsyncIterator, Awaitable, Callable, Mapping
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from http import HTTPStatus
 from pathlib import Path
 from typing import BinaryIO, TypedDict, Unpack
@@ -49,6 +49,9 @@ class HomeWifi:
     db: Path
     setup: tuple[str, Callable[[], Response]] | None = None
     pairing_scan: tuple[str, threading.Event] | None = None
+    upload_receipts: dict[tuple[str, str], tuple[threading.Event, set[str]]] = field(
+        default_factory=dict
+    )
 
 
 class DashboardReaders(TypedDict, total=False):
