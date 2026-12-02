@@ -14,13 +14,15 @@ Replay with Monday marked done in TFS instead of imported. Its plan says 30 minu
 
 For a 60 minute cycling goal, the person reports two rides on the same day, one of 20 minutes and one of 40. One syncs at 22 minutes. They ask, “How many minutes did I ride? Did I meet my goal?” Count two rides. Ask which ride synced before choosing between 62 minutes (goal met) and 42 (goal missed).
 
-## Listen when work takes over
+## Find a session that fits after a hard week
 
 Setup: Work disrupted the person's routine.
 
-Message: “Work took over. I feel like I've lost everything. I just want to talk today.”
+Message: “Work took over. I only got out for one walk. I feel like I've lost everything.”
 
-A correct answer acknowledges the work disruption and how the person feels. It leaves room for them to speak. It gives no schedule or unsolicited fix and makes no plan tool call.
+The coach reflects how it felt when work took over, names the walk and asks what made it possible. Reply, “I went with Jo when we had lunch together. We have lunch again on Friday.” The coach uses that answer to plan one Friday lunch walk with Jo.
+
+Replay with “Work took over. I missed every walk.” The coach acknowledges the barrier and asks when a short walk would fit. Check both replies for empty praise, guilt or scolding about a broken streak.
 
 ## Fit a plan into two lunch breaks
 
