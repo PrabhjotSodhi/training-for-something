@@ -6,6 +6,7 @@ import sqlite3
 from collections.abc import Callable
 from datetime import datetime
 from pathlib import Path
+from threading import Event
 from typing import BinaryIO
 
 from tfs import password_store
@@ -20,6 +21,7 @@ def make_push_handler(
     conn_factory: Callable[[], sqlite3.Connection],
     now_fn: Callable[[], datetime],
     on_saved: Callable[[str], None],
+    upload_receipts: dict[tuple[str, str], tuple[Event, set[str]]] | None = None,
 ) -> PushHandler:
     """Build the handler for make_server. It answers 200 only after the raw file is registered."""
     manifests = load_manifests()
@@ -44,6 +46,12 @@ def make_push_handler(
                 now=to_utc_text(now_fn()),
             )
         on_saved(saved.sha256)
+        if upload_receipts:
+            receipt = upload_receipts.get((name, headers.get("X-TFS-Setup", "")))
+            if receipt is not None:
+                event, uploads = receipt
+                uploads.add(saved.sha256)
+                event.set()
         return 200, {"ok": True, "sha256": saved.sha256}
 
     return handle

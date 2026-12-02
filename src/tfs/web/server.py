@@ -6,7 +6,7 @@ import logging
 import socket
 import threading
 from collections.abc import AsyncIterator, Awaitable, Callable, Mapping
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from http import HTTPStatus
 from pathlib import Path
 from typing import BinaryIO, TypedDict, Unpack
@@ -49,6 +49,9 @@ class HomeWifi:
     db: Path
     setup: tuple[str, Callable[[], Response]] | None = None
     pairing_scan: tuple[str, threading.Event] | None = None
+    upload_receipts: dict[tuple[str, str], tuple[threading.Event, set[str]]] = field(
+        default_factory=dict
+    )
 
 
 class DashboardReaders(TypedDict, total=False):
@@ -219,16 +222,26 @@ def _add_paired_dashboard(
     def scan() -> Response:
         return HTMLResponse(setup_page.scan_page(), 404, {"Cache-Control": "no-store"})
 
+    @app.get(setup_page.WIFI_CHECK_PATH)
+    def wifi_check() -> Response:
+        return HTMLResponse(setup_page.wifi_check_page(), headers={"Cache-Control": "no-store"})
+
     @app.get("/setup/{code}")
     def setup(code: str) -> Response:
         active = home_wifi.setup
-        return active[1]() if active and active[0] == code else scan()
+        if active and active[0] == code:
+            return active[1]()
+        return HTMLResponse(
+            setup_page.ended_link_page(pairing=False), 404, {"Cache-Control": "no-store"}
+        )
 
     @app.get("/pair/{code}")
     def pair(code: str, request: Request) -> Response:
         token = pairing.redeem(home_wifi.db, code, request.headers.get("user-agent", ""))
         if token is None:
-            return scan()
+            return HTMLResponse(
+                setup_page.ended_link_page(pairing=True), 404, {"Cache-Control": "no-store"}
+            )
         waiting = home_wifi.pairing_scan
         if waiting and waiting[0] == code:
             waiting[1].set()

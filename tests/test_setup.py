@@ -109,7 +109,7 @@ def wifi_listener():
 
 def run_without_engine(args, *, finish_setup):
     with mock.patch.object(setup, "_phone_setup"):
-        footer, _ = finish_setup(HomeWifi(config.db_path()))
+        footer, _ = finish_setup(HomeWifi(config.db_path()), lambda: None)
         sys.stdout.write(footer)
     return 0
 
@@ -188,7 +188,7 @@ function Get-NetIPAddress { @{PrefixLength=24} }
         )
 
         def finish(args, *, finish_setup):
-            finish_setup(HomeWifi(config.db_path()))
+            finish_setup(HomeWifi(config.db_path()), lambda: None)
             return 0
 
         with (
@@ -226,6 +226,15 @@ function Get-NetIPAddress { @{PrefixLength=24} }
         ):
             code = main(["setup"])
         return code, out.getvalue(), err.getvalue(), started
+
+    def test_unsuccessful_file_import_keeps_dashboard_closed(self):
+        code, output, _, started = self.run_setup(
+            FakeQuestionary(["apple_health"], str(self.home / "missing.zip")),
+            FakeCommands(found=set()),
+        )
+        self.assertEqual(code, 0)
+        self.assertFalse(started.call_args.args[0].open)
+        self.assertIn("could not finish importing from Apple Health", output)
 
     def test_given_claude_not_connected_when_accepted_then_both_commands_run_in_order(self):
         commands = FakeCommands(found={"claude"})
@@ -329,18 +338,21 @@ function Get-NetIPAddress { @{PrefixLength=24} }
 
     def test_given_the_shipped_manifest_then_the_links_are_exact(self):
         links = load_manifests()["health_auto_export"]["setup"]["links"]
-        filled = [setup.fill_link(link["url"], PUSH_URL, "tok-invented") for link in links]
+        filled = [
+            setup.fill_link(link["url"], PUSH_URL, "tok-invented", receipt="sample")
+            for link in links
+        ]
         self.assertEqual(
             filled,
             [
                 "com.HealthExport://automation?url=http%3A%2F%2Fstudio.local%3A47824"
                 "%2Fpush%2Fhealth_auto_export&name=TFS%20metrics%20%28Wi-Fi%29&datatype=healthMetrics"
-                "&format=json&exportversion=v2&period=lastsync&aggregatesleep=true"
-                "&headers=Authorization,Bearer%20tok-invented",
+                "&enabled=true&format=json&exportversion=v2&period=lastsync&aggregatesleep=true"
+                "&headers=Authorization,Bearer%20tok-invented,X-TFS-Setup,sample",
                 "com.HealthExport://automation?url=http%3A%2F%2Fstudio.local%3A47824"
                 "%2Fpush%2Fhealth_auto_export&name=TFS%20workouts%20%28Wi-Fi%29&datatype=workouts"
-                "&format=json&exportversion=v2&period=lastsync"
-                "&headers=Authorization,Bearer%20tok-invented",
+                "&enabled=true&format=json&exportversion=v2&period=lastsync"
+                "&headers=Authorization,Bearer%20tok-invented,X-TFS-Setup,sample",
             ],
         )
 
@@ -653,6 +665,33 @@ class TailscaleTest(TfsHomeTestCase):
                             for kind in ("metrics", "workouts")
                         ],
                     )
+                    self.assertTrue(all(q["period"] == ["lastsync"] for q in queries))
+                    if route == "Wi-Fi":
+                        self.assertIn("all available history", page)
+                        self.assertLess(page.index("Manual Upload"), page.index("Begin Export"))
+                        self.assertLess(page.index("Since Last Sync"), page.index("Manual Upload"))
+                        self.assertIn("January 1", page)
+                        self.assertIn("first year", page)
+                        self.assertNotIn("<details", page)
+                        self.assertNotIn("<summary", page)
+                        self.assertIn("steps, heart rate and sleep", page)
+                        self.assertIn("runs, rides and strength sessions", page)
+                        metrics, workouts = page.split("Part 2 of 2")
+                        self.assertEqual(metrics.count("<ol>"), 1)
+                        self.assertEqual(metrics.count('<li class="instruction">'), 5)
+                        self.assertEqual(metrics.count("Add automation</a>"), 1)
+                        self.assertEqual(workouts.count("<ol>"), 0)
+                        self.assertLess(
+                            workouts.index("Add automation</a>"),
+                            workouts.index("Then repeat steps 2 to 5 above."),
+                        )
+                        self.assertIn("<ul><li>Scroll to Export Existing Data.</li>", page)
+                        self.assertIn("<li>Tap Manual Upload.</li></ul>", page)
+                        self.assertLess(
+                            page.index("Enable health metrics"), page.index("Enable workouts")
+                        )
+                    else:
+                        self.assertNotIn("Manual Upload", page)
                     self.assertEqual("Tailscale app is connected" in page, route == "Tailscale")
 
     def test_blocked_wifi_offers_only_the_available_tailscale_automations(self):
@@ -847,12 +886,237 @@ class TailscaleTest(TfsHomeTestCase):
 class PhonePageTest(TfsHomeTestCase):
     CODE = "k7q2abcd"
 
+    def read_automation_headers(self, url):
+        port = urlsplit(url).port
+        headers_by_type = {}
+        with contextlib.closing(http.client.HTTPConnection("127.0.0.1", port, timeout=5)) as client:
+            client.request("GET", urlsplit(url).path)
+            page = client.getresponse()
+            self.assertEqual(page.status, 200)
+            hrefs = Hrefs()
+            hrefs.feed(page.read().decode())
+        for link in hrefs.found:
+            query = parse_qs(urlsplit(link).query)
+            self.assertEqual(query["enabled"], ["true"])
+            pairs = iter(query["headers"][0].split(","))
+            headers_by_type[query["datatype"][0]] = dict(zip(pairs, pairs, strict=True))
+        return headers_by_type
+
+    def test_cli_acknowledges_each_saved_upload_and_continues_without_enter(self):
+        from tfs.engine import Engine
+
+        engine = Engine(config.data_dir(), home_wifi=True, screen_port=0, home_wifi_port=0)
+        with mock.patch("tfs.engine.HOME_WIFI_HOST", "127.0.0.1"):
+            engine.start()
+        self.addCleanup(engine.stop)
+        port = engine._running[1].sock.getsockname()[1]
+        links = load_manifests()["health_auto_export"]["setup"]["links"]
+        headers_by_type = {}
+        output = io.StringIO()
+
+        def scan(url):
+            headers_by_type.update(self.read_automation_headers(url))
+
+        def post(kind, **overrides):
+            stamp = "2026-01-01 09:00:00 +0000"
+            if kind == "healthMetrics":
+                payload = {
+                    "metrics": [
+                        {
+                            "name": "step_count",
+                            "units": "count",
+                            "data": [{"date": stamp, "qty": 100}],
+                        }
+                    ]
+                }
+            else:
+                payload = {
+                    "workouts": [
+                        {
+                            "id": "invented-walk",
+                            "name": "Walking",
+                            "start": stamp,
+                            "end": "2026-01-01 09:05:00 +0000",
+                            "duration": 300,
+                        }
+                    ]
+                }
+            data = json.dumps({"data": payload}).encode()
+            headers = headers_by_type[kind] | overrides
+            with contextlib.closing(
+                http.client.HTTPConnection("127.0.0.1", port, timeout=5)
+            ) as client:
+                client.request("POST", "/push/health_auto_export", data, headers)
+                reply = client.getresponse()
+                reply.read()
+                return reply.status
+
+        ticks = iter(("reject", "workouts", "retry", "metrics"))
+
+        def upload_without_enter():
+            tick = next(ticks)
+            if tick == "reject":
+                self.assertEqual(post("healthMetrics", Authorization="Bearer wrong"), 401)
+                self.assertEqual(post("healthMetrics", **{"X-TFS-Setup": "previous-setup"}), 200)
+            elif tick == "workouts":
+                self.assertNotIn("We received", output.getvalue())
+                self.assertEqual(post("workouts"), 200)
+            elif tick == "retry":
+                self.assertIn("We received your workouts upload.", output.getvalue())
+                self.assertNotIn("We received your health metrics upload.", output.getvalue())
+                self.assertEqual(post("workouts"), 200)
+            else:
+                self.assertEqual(post("healthMetrics"), 200)
+            return False
+
+        with (
+            mock.patch.object(config, "HOME_WIFI_PORT", port),
+            mock.patch.object(setup, "wifi_host", return_value="127.0.0.1"),
+            mock.patch.object(setup, "questionary", FakeQuestionary()),
+            mock.patch.object(setup, "print_qr", side_effect=scan),
+            mock.patch.object(setup, "_enter_within_second", side_effect=upload_without_enter),
+            mock.patch("builtins.input", side_effect=AssertionError("unnecessary Enter")),
+            contextlib.redirect_stdout(output),
+        ):
+            setup._show_links(
+                "health_auto_export", "Health Auto Export", links, engine.home_wifi, lambda: None
+            )
+        self.assertEqual(output.getvalue().count("We received your workouts upload."), 1)
+        self.assertEqual(output.getvalue().count("We received your health metrics upload."), 1)
+        self.assertFalse(engine.home_wifi.upload_receipts)
+        engine.drain()
+        with contextlib.closing(sqlite.connect(config.db_path(), "read_only")) as conn:
+            kinds = conn.execute("SELECT kind FROM source_records ORDER BY kind").fetchall()
+        self.assertEqual([row["kind"] for row in kinds], ["measurement", "session"])
+
+    def test_dashboard_waits_for_manual_history_batches_and_import_results(self):
+        from tfs.engine import Engine
+
+        for status in ("ok", "partial", "unreadable"):
+            with self.subTest(status=status), tempfile.TemporaryDirectory() as home:
+                self._run_history_setup(Path(home), Engine, status)
+
+    def _run_history_setup(self, home, engine_type, status):
+        engine = engine_type(home, home_wifi=True, screen_port=0, home_wifi_port=0)
+        headers = {}
+        sent = []
+        opened = []
+
+        def post(kind, data):
+            port = engine._running[1].sock.getsockname()[1]
+            with contextlib.closing(http.client.HTTPConnection("127.0.0.1", port)) as client:
+                client.request("POST", "/push/health_auto_export", json.dumps(data), headers[kind])
+                response = client.getresponse()
+                response.read()
+                self.assertEqual(response.status, 200)
+
+        def metric(year):
+            return {
+                "data": {
+                    "metrics": [
+                        {
+                            "name": "step_count",
+                            "units": "count",
+                            "data": [{"date": f"{year}-01-01 09:00:00 +0000", "qty": 120}],
+                        }
+                    ]
+                }
+            }
+
+        def scan(url):
+            port = engine._running[1].sock.getsockname()[1]
+            headers.update(
+                self.read_automation_headers(f"http://127.0.0.1:{port}{urlsplit(url).path}")
+            )
+            post("healthMetrics", metric(2030))
+
+        def complete_export(prompt):
+            if not sent:
+                self.assertIn("health metrics", prompt)
+                history = metric(2028) if status != "unreadable" else {"data": {}}
+                if status == "partial":
+                    history["data"]["metrics"][0]["data"].append({"date": "invalid", "qty": 1})
+                post("healthMetrics", history)
+                post("workouts", {"data": {"workouts": []}})
+            else:
+                self.assertIn("workouts", prompt)
+            sent.append(prompt)
+            return ""
+
+        def dashboard(url):
+            self.assertEqual(len(sent), 2)
+            with contextlib.closing(sqlite.connect(config.db_path(), "read_only")) as conn:
+                self.assertEqual(
+                    [r[0] for r in conn.execute("SELECT local_date FROM day_facts ORDER BY 1")],
+                    ["2028-01-01", "2030-01-01"],
+                )
+                self.assertIsNone(conn.execute("SELECT 1 FROM rebuild_dates LIMIT 1").fetchone())
+            opened.append(url)
+
+        with (
+            mock.patch.dict(os.environ, TFS_HOME=str(home)),
+            mock.patch("sys.stdin", mock.Mock(isatty=lambda: True)),
+            mock.patch.object(setup, "_connect_ai_tools", return_value=None),
+            mock.patch.object(setup, "_pick_apps", return_value=["health_auto_export"]),
+            mock.patch.object(start, "_check_firewall", return_value=True),
+            mock.patch.object(setup, "_goal_message", return_value=""),
+            mock.patch.object(setup, "_phone_setup", return_value=None) as pairing,
+            mock.patch.object(setup, "questionary", FakeQuestionary()),
+            mock.patch.object(setup, "wifi_host", return_value="127.0.0.1"),
+            mock.patch("tfs.engine.HOME_WIFI_HOST", "127.0.0.1"),
+            mock.patch.object(start, "Engine", return_value=engine),
+            mock.patch.object(start.update, "watch"),
+            mock.patch.object(start, "sleep", side_effect=KeyboardInterrupt),
+            mock.patch.object(start.webbrowser, "open", side_effect=dashboard),
+            mock.patch.object(setup, "print_qr", side_effect=scan),
+            mock.patch("builtins.input", side_effect=complete_export),
+            contextlib.redirect_stdout(io.StringIO()) as out,
+        ):
+            self.assertEqual(main(["setup"]), 0)
+        readable = status != "unreadable"
+        self.assertEqual(bool(opened), readable)
+        self.assertEqual(pairing.called, readable)
+        if not readable:
+            self.assertIn("tfs status", out.getvalue())
+
+    def test_history_waits_for_each_completed_phone_export_in_order(self):
+        import threading
+
+        events = {label: threading.Event() for label in ("metrics", "workouts")}
+        events["metrics"].set()
+        prompts = []
+
+        def phone_finished(prompt):
+            prompts.append(prompt)
+            if len(prompts) == 1:
+                events["workouts"].set()
+            return ""
+
+        with mock.patch("builtins.input", side_effect=phone_finished):
+            setup._wait_for_history(events)
+        self.assertEqual(len(prompts), 2)
+        self.assertIn("metrics", prompts[0])
+        self.assertIn("workouts", prompts[1])
+
+    def test_enter_skips_the_remaining_upload(self):
+        import threading
+
+        pending = {"health metrics": threading.Event(), "workouts": threading.Event()}
+        pending["health metrics"].set()
+        with (
+            mock.patch.object(setup, "_enter_within_second", return_value=True),
+            contextlib.redirect_stdout(io.StringIO()) as out,
+        ):
+            setup._wait_for_uploads(pending)
+        self.assertIn("We received your health metrics upload.", out.getvalue())
+        self.assertNotIn("We received your workouts upload.", out.getvalue())
+
     def run_push_setup(self, picked, answers, on_enter=lambda url: None):
         wifi = self.enterContext(wifi_listener())
 
         def finish(args, *, finish_setup):
             with mock.patch.object(setup, "_phone_setup"):
-                finish_setup(wifi)
+                finish_setup(wifi, lambda: None)
             return 0
 
         def press_enter():
@@ -892,7 +1156,7 @@ class PhonePageTest(TfsHomeTestCase):
         self.assertTrue(token)
         self.assertNotIn(token, out)
         self.assertIn("✔ Your phone reached this computer.", out)
-        self.assertIn("Tap each button on the page, then press Enter.", out)
+        self.assertIn("Choose the uploads to enable on your phone.", out)
 
     def test_given_enter_before_any_request_then_no_phone_line_and_the_code_stops_working(
         self,

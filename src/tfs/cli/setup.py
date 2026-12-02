@@ -81,10 +81,13 @@ def run(args: argparse.Namespace) -> int:
                 lambda text, default: _ask(questionary.confirm(text, default=default)), print_qr
             )
 
-        def finish_setup(wifi: HomeWifi) -> tuple[str, str | None]:
-            for number, name in enumerate(picked, 1):
-                print(f"\n── {manifests[name]['label']} ({number} of {len(picked)})")
-                _set_up_app(name, manifests[name], wifi, offer_tailscale, pair_over_wifi)
+        start_args = argparse.Namespace(home_wifi=True, open=True)
+
+        def finish_setup(wifi: HomeWifi, drain: Callable[[], None]) -> tuple[str, str | None]:
+            problem = _import_apps(picked, manifests, wifi, offer_tailscale, pair_over_wifi, drain)
+            if problem:
+                start_args.open = False
+                return problem, None
             message = _goal_message()
             phone_url = _phone_setup(
                 manifests, wifi, offer_tailscale, picked=picked, pair_over_wifi=pair_over_wifi
@@ -92,7 +95,7 @@ def run(args: argparse.Namespace) -> int:
             footer = f"Keep this window open. TFS receives phone data only while it runs.\n{_next_step(first_tool, message)}"
             return footer, phone_url
 
-        return start.run(argparse.Namespace(home_wifi=True, open=True), finish_setup=finish_setup)
+        return start.run(start_args, finish_setup=finish_setup)
     except KeyboardInterrupt:
         print("\nSetup stopped.", file=sys.stderr)
         return 1
@@ -104,12 +107,15 @@ def run(args: argparse.Namespace) -> int:
         return 1
 
 
-def fill_link(template: str, push_url: str, token: str, route: str = "Wi-Fi") -> str:
+def fill_link(
+    template: str, push_url: str, token: str, route: str = "Wi-Fi", *, receipt: str = ""
+) -> str:
     """Fill a manifest link with its encoded push address, token and route."""
     return (
         template.replace("{push_url}", quote(push_url, safe=""))
         .replace("{token}", quote(token, safe=""))
         .replace("{route}", quote(route, safe=""))
+        .replace("{receipt}", quote(receipt, safe=""))
     )
 
 
@@ -360,6 +366,11 @@ def _wait_for_scan(reached: threading.Event, offer_tailscale: Callable[[], str |
     while not reached.is_set():
         if not hinted and time.monotonic() >= deadline:
             print("Your phone has not reached TFS. Check both are on the same Wi-Fi.", flush=True)
+            print(
+                f"On your phone, open http://{wifi_host()}:{config.HOME_WIFI_PORT}"
+                f"{setup_page.WIFI_CHECK_PATH} to check the connection.",
+                flush=True,
+            )
             offer_tailscale()
             if not reached.is_set():
                 print("Waiting for your phone... (Enter to skip)", flush=True)
@@ -432,43 +443,86 @@ def _tool_choice(
     return questionary.Choice(f"{tool.label:<22} found, {tested}", value=tool, checked=True)
 
 
+def _import_apps(
+    picked: list[str],
+    manifests: dict,
+    wifi: HomeWifi,
+    offer_tailscale: Callable[[], str | None],
+    pair_over_wifi: bool,
+    drain: Callable[[], None],
+) -> str | None:
+    uploads: set[str] = set()
+    incomplete = []
+    for number, name in enumerate(picked, 1):
+        print(f"\n── {manifests[name]['label']} ({number} of {len(picked)})")
+        result = _set_up_app(name, manifests[name], wifi, offer_tailscale, pair_over_wifi)
+        if result is None:
+            incomplete.append(manifests[name]["label"])
+        else:
+            uploads.update(result)
+    print("Finishing local imports before opening the dashboard...", flush=True)
+    drain()
+    if incomplete:
+        return f"Setup could not finish importing from {', '.join(incomplete)}. Check the message above."
+    if uploads and not _history_ready(wifi.db, uploads):
+        return (
+            "Some uploaded data could not be imported. Keep TFS running and use "
+            "'tfs status' in another terminal to check the import."
+        )
+    return None
+
+
 def _set_up_app(
     name: str,
     manifest: dict,
     wifi: HomeWifi,
     offer_tailscale: Callable[[], str | None],
     pair_over_wifi: bool,
-) -> None:
+) -> set[str] | None:
+    uploads: set[str] = set()
     setup = manifest.get("setup", {})
     for step in setup.get("steps", []):
         print(f"  {step}")
     try:
-        if manifest["routes"]["files"]:
-            _import_file(name)
+        if manifest["routes"]["files"] and not _import_file(name):
+            return None
         if manifest["routes"]["push"]:
             connect_source(name, {})
-            _show_links(
+            uploads = _show_links(
                 name,
                 manifest["label"],
                 setup.get("links", []),
                 wifi,
                 offer_tailscale,
                 pair_over_wifi=pair_over_wifi,
+                steps=setup.get("steps", []),
+                introduction=manifest.get("about", ""),
             )
         if manifest["asks"]:
             _connect_with_asks(name, manifest, setup.get("opens"))
     except _CONNECT_ERRORS as error:
         print(f"  {error}", file=sys.stderr)
+        return None
+    return uploads
 
 
-def _import_file(name: str) -> None:
+def _history_ready(db: Path, uploads: set[str]) -> bool:
+    with contextlib.closing(sqlite.connect(db, "read_only")) as conn:
+        for sha in uploads:
+            row = conn.execute("SELECT status FROM files WHERE sha256 = ?", (sha,)).fetchone()
+            if row is None or row[0] not in ("ok", "partial"):
+                return False
+        return conn.execute("SELECT 1 FROM rebuild_dates LIMIT 1").fetchone() is None
+
+
+def _import_file(name: str) -> bool:
     typed = _ask(
         questionary.text("Drag the file onto this window, or type where it is (Enter to skip)")
     )
     # Dragging a file onto a Windows terminal wraps its path in quotes.
     path = typed.strip().strip("\"'")
     if not path:
-        return
+        return True
     output = io.StringIO()
     try:
         with (
@@ -476,7 +530,7 @@ def _import_file(name: str) -> None:
             contextlib.redirect_stdout(output),
             contextlib.redirect_stderr(output),
         ):
-            import_.run(argparse.Namespace(path=Path(path), connector=name))
+            return import_.run(argparse.Namespace(path=Path(path), connector=name)) == 0
     finally:
         print(output.getvalue(), end="")
 
@@ -490,41 +544,115 @@ def _show_links(
     phone_url: str | None = None,
     *,
     pair_over_wifi: bool = True,
-) -> None:
-    if not pair_over_wifi:
-        phone_url = phone_url or offer_tailscale()
+    steps: list[str] | None = None,
+    introduction: str = "",
+) -> set[str]:
+    uploads: set[str] = set()
+    if not pair_over_wifi and not phone_url:
+        phone_url = offer_tailscale()
         if not phone_url:
-            return
+            return uploads
+    wifi_url = f"http://{wifi_host()}:{config.HOME_WIFI_PORT}/" if pair_over_wifi else None
+    route = "Tailscale" if phone_url else "Wi-Fi"
+    with contextlib.ExitStack() as step:
+        buttons, pending = step.enter_context(
+            _upload_buttons(
+                wifi, name, links, f"{phone_url or wifi_url}push/{name}", route, uploads
+            )
+        )
+        if wifi_url:
+            page = setup_page.render_page(
+                f"Connect {label}",
+                buttons,
+                tailscale=bool(phone_url),
+                steps=steps,
+                introduction=introduction,
+            )
+            code = secrets.token_urlsafe(6)
+            reached = step.enter_context(setup_page.show(wifi, code, page, _phone_reached))
+            print("Scan this code with your phone camera.")
+            print_qr(f"{wifi_url}setup/{code}")
+            questionary.print("  Waiting for your phone... (Enter to skip)", style=_DIM)
+            if not _wait_for_scan(reached, offer_tailscale):
+                return uploads
+        else:
+            for title, url in buttons:
+                print(title)
+                print_qr(url)
+
+        if pending and steps:
+            _wait_for_history(pending)
+        elif pending:
+            _wait_for_uploads(pending)
+        elif pair_over_wifi:
+            input()
+    return uploads
+
+
+@contextlib.contextmanager
+def _upload_buttons(
+    wifi: HomeWifi, name: str, links: list[dict], push_url: str, route: str, uploads: set[str]
+):
     token = password_store.get("push_token")
     if not token:
         token = secrets.token_urlsafe(32)
         password_store.set("push_token", token)
-    wifi_url = f"http://{wifi_host()}:{config.HOME_WIFI_PORT}/" if pair_over_wifi else None
-    route = "Tailscale" if phone_url else "Wi-Fi"
-    buttons = [
-        (
-            f"Add {link['label']} ({route})",
-            fill_link(link["url"], f"{phone_url or wifi_url}push/{name}", token, route),
+    buttons = []
+    pending = {}
+    with contextlib.ExitStack() as step:
+        for link in links:
+            title = link["label"]
+            template = link["url"]
+            receipt = ""
+            action = "Add"
+            if "{receipt}" in template:
+                # Only this automation's authenticated push can confirm this setup step.
+                receipt = secrets.token_hex(8)
+                key = (name, receipt)
+                pending[title] = threading.Event()
+                wifi.upload_receipts[key] = (pending[title], uploads)
+                step.callback(wifi.upload_receipts.pop, key)
+                action = "Enable"
+            url = fill_link(template, push_url, token, route, receipt=receipt)
+            buttons.append((f"{action} {title} ({route})", url))
+        yield buttons, pending
+
+
+def _wait_for_history(pending: dict[str, threading.Event]) -> None:
+    for index, (label, received) in enumerate(pending.items(), 1):
+        print(
+            f"Step {index} of {len(pending)}: open {label} on your phone and export its history.",
+            flush=True,
         )
-        for link in links
-    ]
-    if not pair_over_wifi:
-        for title, link in buttons:
-            print(title)
-            print_qr(link)
-        return
-    code = secrets.token_urlsafe(6)
-    page = setup_page.render_page(f"Connect {label}", buttons, tailscale=bool(phone_url))
-    with setup_page.show(wifi, code, page, _phone_reached) as reached:
-        print_qr(f"{wifi_url}setup/{code}")
-        questionary.print("  Waiting for your phone... (Enter to skip)", style=_DIM)
-        if _wait_for_scan(reached, offer_tailscale):
-            input()
+        print(f"Waiting for {label}. Press Enter only to skip this data type.", flush=True)
+        while not received.is_set():
+            if _enter_within_second() and not received.is_set():
+                break
+        if received.is_set():
+            print(f"We received your {label} upload.", flush=True)
+            # An automatic push or the first batch can arrive before the manual export finishes.
+            input(f"When the full {label} export shows success on your phone, press Enter. ")
+
+
+def _wait_for_uploads(pending: dict[str, threading.Event]) -> None:
+    print(
+        "Waiting for uploads... Press Enter to continue setup. TFS can still receive uploads.",
+        flush=True,
+    )
+    skip = False
+    while pending:
+        for label, receipt in list(pending.items()):
+            if receipt.is_set():
+                print(f"  ✔ We received your {label} upload.", flush=True)
+                del pending[label]
+        if not pending or skip:
+            return
+        skip = _enter_within_second()
 
 
 def _phone_reached() -> None:
     questionary.print("  ✔ Your phone reached this computer.", style=_GREEN)
-    questionary.print("  Tap each button on the page, then press Enter.", style=_DIM)
+    questionary.print("  Choose the uploads to enable on your phone.", style=_DIM)
 
 
 def _connect_with_asks(name: str, manifest: dict, opens: str | None) -> None:

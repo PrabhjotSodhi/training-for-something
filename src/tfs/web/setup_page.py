@@ -1,9 +1,12 @@
 """The temporary phone setup page on the home Wi-Fi listener."""
 
+import base64
 import threading
 from collections.abc import Callable, Iterator
 from contextlib import contextmanager
+from functools import cache
 from html import escape
+from pathlib import Path
 from time import monotonic
 from typing import TYPE_CHECKING
 
@@ -13,64 +16,140 @@ if TYPE_CHECKING:
     from tfs.web.server import HomeWifi
 
 SERVER_LIFETIME_S = 600
+WIFI_CHECK_PATH = "/setup/wifi-check"
 
-# Colours and font stack come from dashboard/src/theme.css.
+
+# The Wi-Fi page is available before pairing. Bundle only the two dashboard fonts in its HTML.
+@cache
+def _font_faces() -> str:
+    assets = Path(__file__).parent / "dashboard" / "assets"
+    faces = []
+    for weight in (400, 700):
+        font = next(assets.glob(f"plus-jakarta-sans-latin-{weight}-normal-*.woff2"), None)
+        if font:
+            data = base64.b64encode(font.read_bytes()).decode("ascii")
+            faces.append(
+                f"@font-face{{font-family:'Plus Jakarta Sans';font-weight:{weight};"
+                f"src:url(data:font/woff2;base64,{data}) format('woff2');font-display:swap}}"
+            )
+    return "".join(faces)
+
+
 _STYLE = """
-:root{--page:#f5f5f7;--card:#fff;--ink:#1c1c1e;--muted:#6b6b70;--line:#e5e5ea;color-scheme:light dark}
-@media(prefers-color-scheme:dark){:root{--page:#0a0a0b;--card:#1c1c1e;--ink:#f5f5f7;--muted:#98989f;--line:#2c2c2e}}
+:root{--page:#f5f5f7;--card:#fff;--ink:#1c1c1e;--muted:#626268;--line:#dedee3;--goal:#ff9500;color-scheme:light dark}
+@media(prefers-color-scheme:dark){:root{--page:#0a0a0b;--card:#1c1c1e;--ink:#f5f5f7;--muted:#aaaab0;--line:#38383e;--goal:#ff9f0a}}
 *{box-sizing:border-box}
-body{margin:0;min-height:100vh;background:var(--page);color:var(--ink);
-font:400 16px/1.4 "Plus Jakarta Sans",system-ui,-apple-system,"Segoe UI",sans-serif;letter-spacing:-.005em}
-main{max-width:420px;margin:0 auto;padding:48px 20px 32px}
-.brand{margin:0 0 28px;color:var(--muted);font-size:13px}
-h1{margin:0 0 24px;font-size:28px;line-height:1.1;font-weight:700}
-.card{padding:16px;background:var(--card);border:1px solid var(--line);border-radius:20px}
-a.button{display:block;margin:0 0 12px;padding:18px 16px;border-radius:14px;background:var(--ink);color:var(--card);
-font-weight:700;font-size:17px;text-align:center;text-decoration:none}
-a.button:last-of-type{margin-bottom:0}
-a.button:active{opacity:.8}
-.hint{margin:20px 4px 0;color:var(--muted);font-size:15px}
+body{margin:0;background:var(--page);color:var(--ink);font:400 16px/1.5 "Plus Jakarta Sans",system-ui,sans-serif}
+main{max-width:464px;margin:auto;padding:clamp(24px,7vh,64px) 20px 40px}
+.brand,.hint,.step{color:var(--muted);font-size:14px}
+.brand{display:flex;align-items:center;gap:9px;font-weight:700;margin:0 0 24px}
+.brand::before{content:"";width:12px;height:12px;background:var(--goal);border-radius:50%}
+h1{font-size:clamp(28px,7vw,36px);line-height:1.12;letter-spacing:-.04em;margin:0 0 20px}
+.card{padding:18px;background:var(--card);border:1px solid var(--line);border-radius:20px}
+.card+.card{margin-top:16px}
+.intro{margin-bottom:20px}
+h2{font-size:21px;line-height:1.25;margin:4px 0 18px}
+a.button{display:block;padding:14px 16px;border-radius:14px;background:var(--ink);color:var(--card);
+font-weight:700;text-align:center;text-decoration:none}
+.instruction a.button{margin:10px 0}
+:focus-visible{outline:3px solid var(--goal);outline-offset:3px}
+ol,ul{padding-left:24px;margin:0}
+.instruction+.instruction{margin-top:16px}
+.instruction::marker,.instruction strong{font-weight:700}
+ul{margin-top:5px}ul li+li{margin-top:4px}
+p{margin:0}.hint{margin:16px 2px 0}
 """
 
 
-def render_page(title: str, buttons: list[tuple[str, str]], *, tailscale: bool = False) -> str:
-    """Return the setup page with one full-width button per (label, link). Values are escaped."""
-    links = "\n".join(
-        f'<a class="button" href="{escape(url)}">{escape(label)}</a>' for label, url in buttons
-    )
-    hint = "Tap each button, then tap Enable in the app."
+def _page(title: str, content: str) -> str:
+    return f"""<!doctype html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="referrer" content="no-referrer">
+<title>{escape(title)}</title><style>{_font_faces()}{_STYLE}</style></head>
+<body><main><p class="brand">Training For Something</p><h1>{escape(title)}</h1>
+{content}</main></body></html>"""
+
+
+def render_page(
+    title: str,
+    buttons: list[tuple[str, str]],
+    *,
+    tailscale: bool = False,
+    steps: list[str] | None = None,
+    introduction: str = "",
+) -> str:
+    """Return the phone setup links with any instructions visible in order."""
+    cards = [f'<p class="intro">{escape(introduction)}</p>'] if introduction else []
+    for i, (label, url) in enumerate(buttons, 1):
+        if not steps:
+            cards.append(
+                f'<div class="card"><a class="button" href="{escape(url)}">{escape(label)}</a></div>'
+            )
+            continue
+        cards.append(
+            f'<section class="card"><p class="step">Part {i} of {len(buttons)}</p>'
+            f"<h2>{escape(label)}</h2>"
+        )
+        button = f'<a class="button" href="{escape(url)}">Add automation</a>'
+        if i > 1:
+            cards.append(f'{button}<p class="hint">Then repeat steps 2 to 5 above.</p></section>')
+            continue
+        items = []
+        for index, step in enumerate(steps):
+            heading, *actions = step.split("\n")
+            bullets = "".join(
+                f"<li>{escape(action.strip().removeprefix('- '))}</li>"
+                for action in actions
+                if action.strip()
+            )
+            notes = f"<ul>{bullets}</ul>" if bullets else ""
+            items.append(
+                f'<li class="instruction"><strong>{escape(heading)}</strong>'
+                f'{button if index == 0 else ""}{notes}</li>'
+            )
+        cards.append(f'<ol>{"".join(items)}</ol></section>')
+    hint = "Your computer confirms each upload when it arrives."
     if tailscale:
         hint += (
             " Tailscale automations send only while the Tailscale app is connected on your phone."
         )
-    return f"""<!doctype html>
-<html lang="en">
-<head>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width">
-<title>{escape(title)}</title>
-<style>{_STYLE}</style>
-</head>
-<body>
-<main>
-<p class="brand">Training For Something</p>
-<h1>{escape(title)}</h1>
-<div class="card">
-{links}
-</div>
-<p class="hint">{hint}</p>
-</main>
-</body>
-</html>
-"""
+    return _page(title, "".join(cards) + f'<p class="hint">{hint}</p>')
 
 
 def scan_page() -> str:
-    """Return the public instruction shown to unpaired phones."""
-    return f"""<!doctype html>
-<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width">
-<title>Pair your phone</title><style>{_STYLE}</style></head>
-<body><main><p class="card">Scan the QR code from <code>tfs setup</code> on your computer.</p></main></body></html>"""
+    """Explain how to grant this browser dashboard access."""
+    return _page(
+        "Pair your phone",
+        '<p class="card">On your computer, find <strong>View TFS on your phone</strong> in '
+        "<strong>tfs setup</strong>. Scan the QR code in that step with your phone camera.</p>"
+        '<p class="hint">Already paired? Open the dashboard in the browser you paired.</p>',
+    )
+
+
+def ended_link_page(*, pairing: bool) -> str:
+    """Offer the permanent dashboard address after a temporary link stops working."""
+    title = "This pairing link is no longer valid" if pairing else "This setup link has ended"
+    message = (
+        "Pairing codes work once and expire after 10 minutes. For a new browser, scan a fresh "
+        "code from the View TFS on your phone step on your computer."
+        if pairing
+        else "To continue an import, scan the current setup code on your computer."
+    )
+    return _page(
+        title,
+        f'<div class="card"><p>{message}</p><p class="hint">Already paired in this browser?</p>'
+        '<a class="button" href="/">Open dashboard</a></div>',
+    )
+
+
+def wifi_check_page() -> str:
+    """Confirm the phone reached TFS and direct the user to the current setup code."""
+    return _page(
+        "Your phone reached TFS",
+        '<p class="card">Scan the QR code shown by <strong>tfs setup</strong> on your computer '
+        "to continue on this phone.</p>",
+    )
 
 
 @contextmanager
@@ -85,7 +164,9 @@ def show(
     def visit() -> HTMLResponse:
         with lock:
             if monotonic() >= expires:
-                return HTMLResponse(scan_page(), 404, {"Cache-Control": "no-store"})
+                return HTMLResponse(
+                    ended_link_page(pairing=False), 404, {"Cache-Control": "no-store"}
+                )
             if not reached.is_set():
                 reached.set()
                 on_reach()
