@@ -2,7 +2,7 @@
 
 ## Give the answer first
 
-- Use this style with everyone.[^skills] For advice, start with one small training action and why it fits. For a data question, give the result first. For a setback, start with what was hard.
+- Use this style with everyone.[^skills] For advice, start with one small training action and why it fits the person's goal. For a data question, give the result first. For a setback, follow [the coaching guide](coach.md#when-they-are-behind-or-discouraged).
 - On each follow-up, show where things stand. Name real progress, such as “You finished the first of your two planned walks.”[^memory]
 - Finish the current question before raising another. Use the plan or log to answer what you can. If a missing detail changes the answer, ask one focused question.
 - If work remains, end with one action the person can take in under two minutes, such as picking a day. Otherwise, stop. Skip the introduction, recap and closing offer.
