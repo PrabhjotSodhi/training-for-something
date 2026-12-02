@@ -48,7 +48,13 @@ See the [roadmap](ROADMAP.md) for what comes after 0.1.0.
 
 ## Install
 
-Install Python 3.12 or newer from [python.org](https://www.python.org/downloads/) and one of the AI tools listed below. The installer creates a dedicated Python environment and starts setup. To migrate from 0.1.0a3 or earlier, stop TFS, close your AI tools and rerun the same installer. It keeps your training data.
+The easy way: paste this prompt into Claude Code, the Code tab in Claude Desktop, or the Codex app. Your AI installs TFS and opens setup in its own window.
+
+```text
+Install Training For Something (TFS) on this computer from https://github.com/PrabhjotSodhi/training-for-something. If you cannot run commands here, tell me to use Claude Code, the Code tab in Claude Desktop, or the Codex app instead. Check for Python 3.12 or newer and ask me before installing it from python.org. Then follow the README's Install section and open a new terminal window that runs the installer, so I can answer the setup questions there myself. Explain any step when I ask, and never ask me to paste an API key into this chat.
+```
+
+To install it yourself: install Python 3.12 or newer from [python.org](https://www.python.org/downloads/) and one of the AI tools listed below. The installer creates a dedicated Python environment and starts setup. To migrate from 0.1.0a3 or earlier, stop TFS, close your AI tools and rerun the same installer. It keeps your training data.
 
 Mac and Linux:
 
