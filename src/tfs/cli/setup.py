@@ -366,6 +366,11 @@ def _wait_for_scan(reached: threading.Event, offer_tailscale: Callable[[], str |
     while not reached.is_set():
         if not hinted and time.monotonic() >= deadline:
             print("Your phone has not reached TFS. Check both are on the same Wi-Fi.", flush=True)
+            print(
+                f"On your phone, open http://{wifi_host()}:{config.HOME_WIFI_PORT}"
+                f"{setup_page.WIFI_CHECK_PATH} to check the connection.",
+                flush=True,
+            )
             offer_tailscale()
             if not reached.is_set():
                 print("Waiting for your phone... (Enter to skip)", flush=True)
@@ -491,6 +496,7 @@ def _set_up_app(
                 offer_tailscale,
                 pair_over_wifi=pair_over_wifi,
                 steps=setup.get("steps", []),
+                introduction=manifest.get("about", ""),
             )
         if manifest["asks"]:
             _connect_with_asks(name, manifest, setup.get("opens"))
@@ -539,6 +545,7 @@ def _show_links(
     *,
     pair_over_wifi: bool = True,
     steps: list[str] | None = None,
+    introduction: str = "",
 ) -> set[str]:
     uploads: set[str] = set()
     if not pair_over_wifi and not phone_url:
@@ -555,7 +562,11 @@ def _show_links(
         )
         if wifi_url:
             page = setup_page.render_page(
-                f"Connect {label}", buttons, tailscale=bool(phone_url), steps=steps
+                f"Connect {label}",
+                buttons,
+                tailscale=bool(phone_url),
+                steps=steps,
+                introduction=introduction,
             )
             code = secrets.token_urlsafe(6)
             reached = step.enter_context(setup_page.show(wifi, code, page, _phone_reached))

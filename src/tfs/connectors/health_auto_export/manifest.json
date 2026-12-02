@@ -1,6 +1,6 @@
 {
   "label": "Health Auto Export",
-  "about": "The Health Auto Export app on your iPhone sends new Apple Health data to TFS with a REST API automation. Your computer must be on and reachable.",
+  "about": "Health metrics are measurements like steps, heart rate and sleep. Workouts are recorded activities like runs, rides and strength sessions. Import metrics first, then workouts. You’ll need Health Auto Export Premium.",
   "routes": {"fetch": false, "push": true, "files": []},
   "asks": [],
   "stale_after_hours": 48,
@@ -9,12 +9,11 @@
   "sends": [],
   "setup": {
     "steps": [
-      "Needs Health Auto Export Premium.",
-      "For Wi-Fi uploads, keep TFS running and connect your phone to the same Wi-Fi as your computer.",
-      "Open the automation and turn on Enabled. Under Date Range, select Since Last Sync and save the automation.",
-      "To import all available history, open Export Existing Data and tap Manual Upload.",
-      "Set Start to January 1 of the first year you recorded this data in Apple Health. Set End to today and tap Begin Export.",
-      "Keep your phone unlocked until Health Auto Export reports success. Confirm on your computer, then return here for the next data type. Future uploads use the same automation."
+      "Open this automation in Health Auto Export.\n- Keep TFS running on your computer. For Wi-Fi, connect your iPhone to the same network.",
+      "Set up future uploads.\n- Turn on Enabled.\n- Under Date Range, select Since Last Sync and save the automation.",
+      "Import all available history.\n- Scroll to Export Existing Data.\n- Tap Manual Upload.",
+      "Choose the dates and start the export.\n- Set Start to January 1 of the first year you recorded this data in Apple Health.\n- Set End to today and tap Begin Export.",
+      "Finish this export.\n- Keep your iPhone unlocked until Health Auto Export shows success.\n- When TFS confirms this upload on your computer, press Enter there to continue."
     ],
     "links": [
       {
