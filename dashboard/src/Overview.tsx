@@ -38,7 +38,8 @@ export function Overview() {
 
   return (
     <>
-      {overview.new_version && <NewVersion version={overview.new_version} />}
+      {overview.new_version && overview.update_command &&
+        <NewVersion version={overview.new_version} command={overview.update_command} />}
       {overview.plate && <Plate plate={overview.plate} />}
       {overview.first_run && <FirstRun firstRun={overview.first_run} />}
       <div className="cards">
@@ -59,19 +60,16 @@ export function Overview() {
   );
 }
 
-function NewVersion({ version }: { version: string }) {
+function NewVersion({ version, command }: { version: string; command: string }) {
   const [copied, setCopied] = useState(false);
   return (
     <p className="new-version">
-      <span>
-        TFS {version} is ready. Run <code>python -m tfs update</code>.
-      </span>
+      <span>TFS {version} is ready.</span>
       <button
         type="button"
-        aria-label="Copy python -m tfs update"
-        onClick={() => navigator.clipboard.writeText("python -m tfs update").then(() => setCopied(true))}
+        onClick={() => navigator.clipboard.writeText(command).then(() => setCopied(true))}
       >
-        {copied ? "Copied" : "Copy"}
+        {copied ? "Copied" : "Copy update command"}
       </button>
     </p>
   );

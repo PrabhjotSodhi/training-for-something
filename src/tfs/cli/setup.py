@@ -19,7 +19,7 @@ import questionary
 from questionary import Separator, Style
 
 from tfs import config, password_store, providers
-from tfs.cli import _tailscale, import_, start
+from tfs.cli import _tailscale, import_, start, terminal_command
 from tfs.cli.connect import connect_source
 from tfs.cli.start import print_qr
 from tfs.connectors.core import runner
@@ -469,8 +469,8 @@ def _import_apps(
         return f"Setup could not finish importing from {', '.join(incomplete)}. Check the message above."
     if uploads and not _history_ready(wifi.db, uploads):
         return (
-            "Some uploaded data could not be imported. Keep TFS running and use "
-            "'python -m tfs status' in another terminal to check the import."
+            "Some uploaded data could not be imported. Keep TFS running. "
+            f"To check the import, run this in another terminal:\n{terminal_command('status')}"
         )
     return None
 

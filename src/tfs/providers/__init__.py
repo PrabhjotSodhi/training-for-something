@@ -94,7 +94,11 @@ def _server_state(program: str, provider: Provider) -> str:
         except (KeyError, TypeError, ValueError):
             return "unknown"
     else:
-        fields = dict(line.strip().split(": ", 1) for line in output.splitlines() if ": " in line)
+        fields = dict(
+            line.strip().split(": ", 1) for line in output.splitlines() if ": " in line.strip()
+        )
+        if fields.get("Scope", "").partition(" (")[0] != "User config":
+            return "other"
         command, args = fields.get("Command"), fields.get("Args", "").split()
     return "connected" if command == sys.executable and args == ["-m", "tfs", "mcp"] else "other"
 

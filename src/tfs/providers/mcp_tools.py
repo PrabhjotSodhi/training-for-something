@@ -73,7 +73,16 @@ def _listed_server(tool: Tool, program: str, run: Callable[[list[str]], tuple[bo
     ok, output = run([program, *tool.list_argv])
     if not ok:
         return "unknown"
-    for line in output.splitlines():
+    lines = iter(re.sub(r"\x1b\[[0-9;]*m", "", output).splitlines())
+    for line in lines:
+        if tool.command == "opencode":
+            header = re.fullmatch(r"(?:\W*[✓○⚠✗]\s+)?tfs\s+(.+)", line.strip())
+            if header:
+                command = next(lines, "").lstrip("│┃| \t").rstrip()
+                if header[1] == "connected" and command == f"{sys.executable} -m tfs mcp":
+                    return "connected"
+                return "other"
+            continue
         name = re.match(r"^\W*tfs\b", line)
         if name:
             command = line[name.end() :]

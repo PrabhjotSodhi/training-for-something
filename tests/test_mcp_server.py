@@ -5,12 +5,11 @@ import unittest
 from contextlib import asynccontextmanager, closing
 from datetime import UTC, datetime, timedelta
 from pathlib import Path
-from unittest import mock
 
 from mcp import Client, ClientSession, StdioServerParameters, stdio_client, types
 from mcp.types.version import HANDSHAKE_PROTOCOL_VERSIONS
 
-from tfs.mcp import server, tool_access
+from tfs.mcp import tool_access
 from tfs.persistence.migrations import migrate
 from tfs.persistence.sqlite import connect
 from tfs.proposals.apply import save
@@ -54,7 +53,8 @@ def plan(**part: object) -> dict:
 @asynccontextmanager
 async def tfs_mcp(folder: str):
     """Start `tfs mcp` as a subprocess and yield the SDK's streams to it."""
-    env = {**os.environ, "TFS_HOME": folder, "PYTHONPATH": SRC}
+    packages = str(Path(folder, "site-packages"))
+    env = {**os.environ, "TFS_HOME": folder, "PYTHONPATH": os.pathsep.join((packages, SRC))}
     command = StdioServerParameters(command=sys.executable, args=["-m", "tfs", "mcp"], env=env)
     with Path(os.devnull).open("w") as server_log:
         async with stdio_client(command, errlog=server_log) as streams:
@@ -128,25 +128,17 @@ class McpServerTest(unittest.IsolatedAsyncioTestCase):
             self.assertIn("limit", await self.refused(client, "query", {"sql": sql, "limit": 5}))
 
     async def test_a_database_newer_than_the_helper_asks_for_an_ai_tool_restart(self) -> None:
-        # GIVEN a database that a newer TFS migrated
+        # GIVEN a database that a newer engine wheel migrated
+        info = Path(self.folder, "site-packages", "training_for_something_engine-9.0.dist-info")
+        info.mkdir(parents=True)
+        (info / "METADATA").write_text("Name: training-for-something-engine\nVersion: 9.0\n")
         with closing(connect(make_database(self.folder))) as conn:
             conn.execute("PRAGMA user_version = 9999")
         # WHEN
         async with Client(tfs_mcp(self.folder)) as client:
             reply = await self.refused(client, "describe", {})
         # THEN
-        self.assertIn("Restart your AI tool to keep using it.", reply)
-
-    def test_restart_message_names_the_installed_engine_version(self) -> None:
-        # GIVEN an engine wheel with a newer version than the running helper
-        info = Path(self.folder, "training_for_something_engine-9.0.dist-info")
-        info.mkdir()
-        (info / "METADATA").write_text("Name: training-for-something-engine\nVersion: 9.0\n")
-        with mock.patch.object(sys, "path", [self.folder]):
-            # WHEN the helper reports the update
-            message = server._updated()
-        # THEN it names the engine version
-        self.assertIn("updated to 9.0", message)
+        self.assertIn("TFS was updated to 9.0. Restart your AI tool to keep using it.", reply)
 
     async def test_propose_refuses_a_wrong_shape_before_any_proposal_code_runs(self) -> None:
         unknown_action = plan()

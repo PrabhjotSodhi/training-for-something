@@ -55,7 +55,7 @@ def _db_path() -> Path:
 
 def _updated() -> str:
     try:
-        version = f" to {metadata.version('training-for-something')}"
+        version = f" to {metadata.version('training-for-something-engine')}"
     except metadata.PackageNotFoundError:
         version = ""
     return f"TFS was updated{version}. Restart your AI tool to keep using it."

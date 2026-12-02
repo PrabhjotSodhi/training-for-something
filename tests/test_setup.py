@@ -1183,8 +1183,7 @@ class PhonePageTest(TfsHomeTestCase):
         self.assertEqual(bool(opened), readable)
         self.assertEqual(pairing.called, readable)
         if not readable:
-            self.assertIn(sys.executable, out.getvalue())
-            self.assertIn(" -m tfs status", out.getvalue())
+            self.assertIn(setup.terminal_command("status"), out.getvalue().splitlines())
 
     def test_history_waits_for_each_completed_phone_export_in_order(self):
         import threading

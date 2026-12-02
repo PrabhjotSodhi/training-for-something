@@ -13,6 +13,7 @@ from pathlib import Path
 from typing import Unpack
 
 from tfs import password_store, scores
+from tfs.cli import terminal_command
 from tfs.config import HOME_WIFI_PORT, SCREEN_HOST, SCREEN_PORT
 from tfs.connectors.core.contract import load_manifests, to_utc_text
 from tfs.importer.raw_store import scan_raw
@@ -86,6 +87,8 @@ class Engine:
         def overview() -> Overview:
             result = read_overview(db_path, self._now_fn().astimezone(self._tz))
             result.new_version = self._new_version()
+            if result.new_version:
+                result.update_command = terminal_command("update")
             return result
 
         dashboard = DashboardReaders(overview=overview, settings=settings_reader(db_path))

@@ -4,9 +4,19 @@ import argparse
 import importlib
 import os
 import pkgutil
+import sys
 from types import ModuleType
 
 from tfs import __version__
+
+
+def terminal_command(subcommand: str) -> str:
+    """Return a TFS command to paste into PowerShell or a POSIX shell."""
+    if sys.platform == "win32":
+        program = "& '" + sys.executable.replace("'", "''") + "'"
+    else:
+        program = "'" + sys.executable.replace("'", """'"'"'""") + "'"
+    return f"{program} -m tfs {subcommand}"
 
 
 def main(argv: list[str] | None = None, *, modules: list[ModuleType] | None = None) -> int:
