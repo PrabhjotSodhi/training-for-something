@@ -504,7 +504,7 @@ def _history_ready(db: Path, uploads: set[str]) -> bool:
     with contextlib.closing(sqlite.connect(db, "read_only")) as conn:
         for sha in uploads:
             row = conn.execute("SELECT status FROM files WHERE sha256 = ?", (sha,)).fetchone()
-            if row is None or row[0] != "ok":
+            if row is None or row[0] not in ("ok", "partial"):
                 return False
         return conn.execute("SELECT 1 FROM rebuild_dates LIMIT 1").fetchone() is None
 
