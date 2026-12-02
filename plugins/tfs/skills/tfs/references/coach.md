@@ -1,4 +1,4 @@
-# Coaching decisions
+# Coaching choices
 
 ## Build a plan
 
