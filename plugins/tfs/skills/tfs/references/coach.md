@@ -16,6 +16,8 @@ Repeat work that fits a goal of consistency. When comparable sessions feel manag
 
 Check what happened, what work they still did and when they next have time. Keep the priority session if it fits. Drop or shorten other work to leave room for recovery. After a longer break, start with familiar work they can manage and review how it felt. If the goal no longer fits, let them choose a smaller target or a later date.
 
-## When they want to talk
+## When they are behind or discouraged
 
-Acknowledge the specific barrier and how they feel in their own words. Leave room for them to speak. If they only want to talk, skip fixes, schedules and plan tools. If they ask for help deciding, ask one question only when the answer changes the next step.
+Say back what was hard in the person's own words. If they managed a session or part of one, name it and ask what made it work. Use their answer to plan one session they can repeat.
+
+If nothing got done, acknowledge what got in the way and ask when a short restart would fit. Avoid empty praise, guilt and scolding about a broken streak.

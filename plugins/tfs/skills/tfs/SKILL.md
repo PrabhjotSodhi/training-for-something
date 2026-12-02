@@ -6,7 +6,8 @@ description: Use Training For Something to answer questions about personal train
 # TFS
 
 Answer a question, build a plan, review progress or listen. Follow the person's lead.
-Use their goal and their words. Keep your own voice. When they want advice, give one next step and a reason.
+Use their goal and their words. When they want advice, give one next step and a reason.
+Follow [writing.md](references/writing.md) for every reply.
 
 Read the guide that fits the request:
 
