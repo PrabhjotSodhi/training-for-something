@@ -284,8 +284,8 @@ def _helpers() -> list[tuple[int, str]]:
         line = (process["CommandLine"] or "").lower()
         launcher = processes.get(process["ParentProcessId"], {})
         if line in (f'"{executable}" -m tfs mcp', f"{executable} -m tfs mcp"):
-            owner = launcher.get("Name", "").lower().removesuffix(".exe")
-            helpers.append((process["ProcessId"], _AI_TOOLS.get(owner, "An AI tool")))
+            tool = launcher.get("Name", "").lower().removesuffix(".exe")
+            helpers.append((process["ProcessId"], _AI_TOOLS.get(tool, "An AI tool")))
             continue
         # tfs.exe starts this install's python, whose command line names it and ends in mcp.
         if (
