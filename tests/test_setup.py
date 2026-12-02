@@ -978,11 +978,11 @@ class PhonePageTest(TfsHomeTestCase):
     def test_dashboard_waits_for_manual_history_batches_and_import_results(self):
         from tfs.engine import Engine
 
-        for readable in (True, False):
-            with self.subTest(readable=readable), tempfile.TemporaryDirectory() as home:
-                self._run_history_setup(Path(home), Engine, readable)
+        for status in ("ok", "partial", "unreadable"):
+            with self.subTest(status=status), tempfile.TemporaryDirectory() as home:
+                self._run_history_setup(Path(home), Engine, status)
 
-    def _run_history_setup(self, home, engine_type, readable):
+    def _run_history_setup(self, home, engine_type, status):
         engine = engine_type(home, home_wifi=True, screen_port=0, home_wifi_port=0)
         headers = {}
         sent = []
@@ -1019,7 +1019,10 @@ class PhonePageTest(TfsHomeTestCase):
         def complete_export(prompt):
             if not sent:
                 self.assertIn("health metrics", prompt)
-                post("healthMetrics", metric(2028) if readable else {"data": {}})
+                history = metric(2028) if status != "unreadable" else {"data": {}}
+                if status == "partial":
+                    history["data"]["metrics"][0]["data"].append({"date": "invalid", "qty": 1})
+                post("healthMetrics", history)
                 post("workouts", {"data": {"workouts": []}})
             else:
                 self.assertIn("workouts", prompt)
@@ -1056,6 +1059,7 @@ class PhonePageTest(TfsHomeTestCase):
             contextlib.redirect_stdout(io.StringIO()) as out,
         ):
             self.assertEqual(main(["setup"]), 0)
+        readable = status != "unreadable"
         self.assertEqual(bool(opened), readable)
         self.assertEqual(pairing.called, readable)
         if not readable:
