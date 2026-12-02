@@ -163,7 +163,7 @@ def _serve(program: str, host: str) -> str | None:
     for attempt in range(2):
         ports = _ports(program, host)
         if ports is None:
-            print("Could not read Tailscale Serve settings. Run tfs setup again.")
+            print("Could not read Tailscale Serve settings. Run python -m tfs setup again.")
             return None
         if url := _link(host, ports):
             print(f"Tailscale already serves TFS. Open this link on your phone: {url}")
@@ -186,5 +186,5 @@ def _serve(program: str, host: str) -> str | None:
             print(f"Open this link on your phone: {url}")
             return url
         break
-    print("TFS could not set up the phone link. Run tfs setup again.")
+    print("TFS could not set up the phone link. Run python -m tfs setup again.")
     return None

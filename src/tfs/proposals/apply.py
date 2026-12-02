@@ -149,7 +149,9 @@ def _save(
     if approved_by not in ("chat", "screen"):
         raise ValueError("Unknown approval route.")
     if not db_path.exists():
-        raise ValueError("TFS has no data yet. Run tfs import or tfs start first.")
+        raise ValueError(
+            "TFS has no data yet. Run python -m tfs import or python -m tfs start first."
+        )
     encoded = journal.encode(proposal)
     with save_intent(db_path), closing(connect(db_path, "save")) as conn, transaction(conn):
         previous = journal.receipt(conn, request_id, encoded)

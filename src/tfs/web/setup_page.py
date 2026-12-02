@@ -122,7 +122,7 @@ def scan_page() -> str:
     return _page(
         "Pair your phone",
         '<p class="card">On your computer, find <strong>View TFS on your phone</strong> in '
-        "<strong>tfs setup</strong>. Scan the QR code in that step with your phone camera.</p>"
+        "<strong>python -m tfs setup</strong>. Scan the QR code in that step with your phone camera.</p>"
         '<p class="hint">Already paired? Open the dashboard in the browser you paired.</p>',
     )
 
@@ -147,7 +147,7 @@ def wifi_check_page() -> str:
     """Confirm the phone reached TFS and direct the user to the current setup code."""
     return _page(
         "Your phone reached TFS",
-        '<p class="card">Scan the QR code shown by <strong>tfs setup</strong> on your computer '
+        '<p class="card">Scan the QR code shown by <strong>python -m tfs setup</strong> on your computer '
         "to continue on this phone.</p>",
     )
 

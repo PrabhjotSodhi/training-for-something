@@ -67,7 +67,7 @@ def add_parser(subparsers: argparse._SubParsersAction) -> None:
 def run(args: argparse.Namespace) -> int:
     """Walk the person through setup and return the exit code."""
     if not sys.stdin.isatty():
-        print("Run tfs setup in a terminal.", file=sys.stderr)
+        print("Run python -m tfs setup in a terminal.", file=sys.stderr)
         return 1
     try:
         first_tool = _connect_ai_tools()
@@ -100,7 +100,10 @@ def run(args: argparse.Namespace) -> int:
         print("\nSetup stopped.", file=sys.stderr)
         return 1
     except _NO_CONSOLE:
-        print("\nRun tfs setup in PowerShell, Windows Terminal or Command Prompt.", file=sys.stderr)
+        print(
+            "\nRun python -m tfs setup in PowerShell, Windows Terminal or Command Prompt.",
+            file=sys.stderr,
+        )
         return 1
     except (DatabaseTooNewError, BackupFailedError) as error:
         print(f"  {error}", file=sys.stderr)
@@ -232,7 +235,7 @@ def _connect_ai_tools() -> providers.Provider | mcp_tools.Tool | None:
     if not any(programs.values()):
         names = ", ".join(tool.label for tool in (*providers.PROVIDERS, *mcp_tools.TOOLS))
         questionary.print(
-            f"TFS works with {names}. Install one, then run tfs setup again.", style=_RED
+            f"TFS works with {names}. Install one, then run python -m tfs setup again.", style=_RED
         )
         return None
     choices = [_tool_choice(t, programs[t], t in connected) for t in programs]
@@ -294,7 +297,7 @@ def _goal_message() -> str:
 
 def _next_step(tool: providers.Provider | mcp_tools.Tool | None, message: str) -> str:
     if tool is None:
-        opening = "To connect your AI tool, run tfs setup again."
+        opening = "To connect your AI tool, run python -m tfs setup again."
         if message in (providers.FIRST_MESSAGE, providers.PLAN_MESSAGE):
             return opening
     elif tool.command:
@@ -467,7 +470,7 @@ def _import_apps(
     if uploads and not _history_ready(wifi.db, uploads):
         return (
             "Some uploaded data could not be imported. Keep TFS running and use "
-            "'tfs status' in another terminal to check the import."
+            "'python -m tfs status' in another terminal to check the import."
         )
     return None
 

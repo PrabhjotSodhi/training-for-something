@@ -169,9 +169,9 @@ def _check_firewall(*, setup: bool) -> bool:
     if allowed:
         return True
     if setup:
-        print("Phone viewing over Wi-Fi will not work until you run tfs setup again.")
+        print("Phone viewing over Wi-Fi will not work until you run python -m tfs setup again.")
     else:
-        print("Your phone cannot reach TFS over Wi-Fi. Run tfs setup to fix it.")
+        print("Your phone cannot reach TFS over Wi-Fi. Run python -m tfs setup to fix it.")
     return False
 
 

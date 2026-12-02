@@ -11,7 +11,7 @@ class WindowsInstallTest(unittest.TestCase):
     def _run_install_step(self, scenario: str) -> tuple[subprocess.CompletedProcess[str], str]:
         installer = (Path(__file__).resolve().parents[1] / "install.ps1").read_text()
         step = installer.partition("Write-Host '3/4 Installing TFS'")[2]
-        step = step.partition("Write-Host '4/4 Starting Python setup'")[0]
+        step = step.partition("Write-Host '4/4 Starting python -m tfs setup'")[0]
         fakes = r"""
 $ErrorActionPreference = 'Stop'
 $waitsLeft = if ($scenario -eq 'clear') { 0 } else { 2 }
@@ -102,7 +102,7 @@ $wheel = 'wheel'
         self.assertEqual(result.returncode, 0, result.stderr)
         self.assertEqual(result.stdout.strip(), "Installing wheel")
 
-    def test_cancel_preserves_old_install(self):
+    def test_migration_keeps_alpha_data(self):
         # GIVEN an old alpha alongside the data folder
         # WHEN the installer replaces the old tool
         # THEN the data survives and the new install succeeds

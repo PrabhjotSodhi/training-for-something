@@ -64,12 +64,12 @@ function NewVersion({ version }: { version: string }) {
   return (
     <p className="new-version">
       <span>
-        TFS {version} is ready. Run <code>tfs update</code>.
+        TFS {version} is ready. Run <code>python -m tfs update</code>.
       </span>
       <button
         type="button"
-        aria-label="Copy tfs update"
-        onClick={() => navigator.clipboard.writeText("tfs update").then(() => setCopied(true))}
+        aria-label="Copy python -m tfs update"
+        onClick={() => navigator.clipboard.writeText("python -m tfs update").then(() => setCopied(true))}
       >
         {copied ? "Copied" : "Copy"}
       </button>

@@ -1,4 +1,4 @@
-# Installs uv if missing, then the newest TFS release wheel, then runs `tfs setup`.
+# Installs uv if missing, then the newest TFS release wheel, then runs Python setup.
 $ErrorActionPreference = 'Stop'
 [Net.ServicePointManager]::SecurityProtocol = [Net.SecurityProtocolType]::Tls12
 
@@ -16,15 +16,18 @@ Write-Host '2/4 Finding the newest TFS release'
 $wheel = $null
 try {
     $release = @(irm 'https://api.github.com/repos/PrabhjotSodhi/training-for-something/releases?per_page=1')[0]
-    $wheel = ($release.assets | Where-Object { $_.name -like '*.whl' } | Select-Object -First 1).browser_download_url
+    $wheel = ($release.assets | Where-Object { $_.name -like 'training_for_something_engine-*.whl' } | Select-Object -First 1).browser_download_url
 } catch { }
 if (-not $wheel) { Fail 'Could not find the newest TFS release.' }
 
 Write-Host '3/4 Installing TFS'
 $toolDir = uv tool dir
 if ($LASTEXITCODE -or -not $toolDir) { Fail 'Could not find the uv tool folder.' }
-$python = Join-Path $toolDir 'training-for-something\Scripts\python.exe'
-$helperCommand = '^"?' + [regex]::Escape($python) + '"?\s+.*\s+"?mcp"?\s*$'
+$legacyPython = Join-Path $toolDir 'training-for-something\Scripts\python.exe'
+$venv = Join-Path $env:LOCALAPPDATA 'TFS-Python'
+$python = Join-Path $venv 'Scripts\python.exe'
+$helperCommand = '^"?' + [regex]::Escape($legacyPython) + '"?\s+.*\s+"?mcp"?\s*$'
+$direct = '^"?' + [regex]::Escape($python) + '"?\s+-m\s+tfs\s+mcp\s*$'
 $toolNames = @{
     'claude' = 'Claude Code'; 'codex' = 'Codex'; 'opencode' = 'OpenCode'; 'grok' = 'Grok Build'
     'agy' = 'Google Antigravity CLI'; 'kiro-cli' = 'Kiro CLI'; 'pi' = 'Pi'; 'muse' = 'Meta Muse Code'
@@ -36,10 +39,13 @@ function Get-TfsHelperNames {
         $processes[$process.ProcessId] = $process
     }
     foreach ($process in $processes.Values) {
-        if ($process.CommandLine -notmatch $helperCommand) { continue }
-        $launcher = $processes[$process.ParentProcessId]
-        if ($launcher.Name -ne 'tfs.exe') { continue }
-        $parent = $processes[$launcher.ParentProcessId]
+        if ($process.CommandLine -match $direct) {
+            $parent = $processes[$process.ParentProcessId]
+        } elseif ($process.CommandLine -match $helperCommand) {
+            $launcher = $processes[$process.ParentProcessId]
+            if ($launcher.Name -ne 'tfs.exe') { continue }
+            $parent = $processes[$launcher.ParentProcessId]
+        } else { continue }
         $name = $toolNames[([string]$parent.Name -replace '\.exe$')]
         if ($name) { $name } else { 'An AI tool' }
     }
@@ -53,11 +59,17 @@ while ($names = @(Get-TfsHelperNames | Sort-Object -Unique)) {
     $announced = $names
     Start-Sleep -Seconds 1
 }
-uv tool install --force $wheel
+if (-not (Test-Path -LiteralPath $python)) {
+    uv venv --no-managed-python --no-python-downloads --python '>=3.12' $venv
+    if ($LASTEXITCODE) { Fail 'Install Python 3.12 or newer from python.org and rerun this installer.' }
+}
+uv pip install --python $python $wheel
 if ($LASTEXITCODE) { Fail 'Could not install TFS.' }
-uv tool update-shell
-if ($LASTEXITCODE) { Fail 'Could not add TFS to PATH.' }
+if (Test-Path -LiteralPath $legacyPython) {
+    uv tool uninstall training-for-something
+    if ($LASTEXITCODE) { Fail 'TFS was installed. Close old TFS processes and rerun this installer to finish migration.' }
+}
 
-Write-Host '4/4 Starting tfs setup'
-& (Join-Path (uv tool dir --bin) 'tfs.exe') setup
+Write-Host '4/4 Starting python -m tfs setup'
+& $python -m tfs setup
 exit $LASTEXITCODE
