@@ -2,6 +2,10 @@
 
 Versions follow Python's PEP 440. Each release starts with "Breaking changes". Each breaking change says what to use instead. Changes to `coach_v1` views and the ask TFS tool come first.
 
+## 0.1.0, 2026-12-03
+
+The public beta. It ships the 0.1.0rc1 release candidate unchanged. The notes below list everything since 0.1.0a3.
+
 ## 0.1.0rc1, 2026-12-03
 
 The first release candidate of 0.1.0, the public beta. It adds a Settings page, dashboard viewing on your phone over home Wi-Fi by scanning a QR code, a guided setup that imports your Apple Health history before the dashboard opens, a rewritten coach skill, Hevy sends and a Garmin connector. Report bugs on GitHub Issues.
