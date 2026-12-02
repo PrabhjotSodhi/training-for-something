@@ -3,6 +3,7 @@
 import argparse
 import base64
 import io
+import ipaddress
 import json
 import os
 import sqlite3
@@ -25,7 +26,7 @@ from tfs.connectors.core.contract import load_manifests, to_utc_text
 from tfs.engine import Engine, EngineAlreadyRunningError, PortInUseError
 from tfs.persistence import sqlite
 from tfs.persistence.migrations import BackupFailedError, DatabaseTooNewError
-from tfs.web.pairing import wifi_host
+from tfs.web.pairing import lan_address, wifi_host
 from tfs.web.server import HomeWifi
 
 
@@ -58,6 +59,8 @@ if (Get-NetFirewallRule -Name $name -PolicyStore PersistentStore -ErrorAction Si
 }}
 """
         )
+    address = ipaddress.IPv4Address(lan_address())
+    script += f"$wifi = '{address}'\n$port = {config.HOME_WIFI_PORT}\n"
     return (
         script
         + """$rules = Get-NetFirewallRule -PolicyStore ActiveStore
@@ -67,9 +70,23 @@ $blocks = @($rules | Where-Object { $_.Direction -eq 'Inbound' -and $_.Action -e
     Where-Object {
         $app = ($_ | Get-NetFirewallApplicationFilter).Program
         $app -and [Environment]::ExpandEnvironmentVariables($app) -eq $python
+    } | ForEach-Object {
+        $filter = $_ | Get-NetFirewallPortFilter
+        if ($filter.Protocol -in 'Any','TCP','6','256') {
+            foreach ($value in $filter.LocalPort) {
+                $bounds = $value -split '-', 2
+                if ($value -eq 'Any' -or (($bounds[0] -as [int]) -le $port -and
+                    ($bounds[-1] -as [int]) -ge $port)) {
+                    @{name=$_.DisplayName; remote=@(($_ | Get-NetFirewallAddressFilter).RemoteAddress)}
+                    break
+                }
+            }
+        }
     })
+$nic = Get-NetIPAddress -AddressFamily IPv4 -IPAddress $wifi -ErrorAction SilentlyContinue | Select-Object -First 1
+$network = if ($nic) { "$wifi/$($nic.PrefixLength)" }
 [Console]::OutputEncoding = [Text.Encoding]::UTF8
-@{allowed = ($allow.Enabled -eq 'True'); blocks = @($blocks | ForEach-Object { $_.DisplayName })} | ConvertTo-Json -Compress
+@{allowed = ($allow.Enabled -eq 'True'); blocks = $blocks; network=$network} | ConvertTo-Json -Depth 4 -Compress
 """
     )
 
@@ -85,10 +102,34 @@ def _powershell(script: str) -> str:
     ).stdout
 
 
+def _covers_home(address: str, network: ipaddress.IPv4Network | None) -> bool:
+    if network is None:
+        return True
+    try:
+        if "-" in address:
+            first, last = (ipaddress.ip_address(part) for part in address.split("-", 1))
+            return first.version == last.version == 4 and (
+                first <= network.broadcast_address and last >= network.network_address
+            )
+        peer = ipaddress.ip_network(address, strict=False)
+        return peer.version == 4 and peer.overlaps(network)
+    except ValueError:
+        # Windows keywords such as Any and LocalSubnet can include the phone.
+        return True
+
+
 def _firewall_state() -> tuple[bool, list[str]] | None:
     try:
         state = json.loads(_powershell(_firewall_script(repair=False)))
-        return state["allowed"], state["blocks"]
+        network = (
+            ipaddress.IPv4Network(state["network"], strict=False) if state.get("network") else None
+        )
+        return state["allowed"], [
+            rule["name"]
+            for rule in state["blocks"]
+            if not rule["remote"]
+            or any(_covers_home(address, network) for address in rule["remote"])
+        ]
     except (OSError, subprocess.SubprocessError, ValueError):
         return None
 

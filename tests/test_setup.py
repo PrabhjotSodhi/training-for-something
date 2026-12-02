@@ -131,9 +131,61 @@ class TfsHomeTestCase(unittest.TestCase):
 
 
 class SetupTest(TfsHomeTestCase):
+    @unittest.skipUnless(sys.platform == "win32", "uses Windows PowerShell")
+    def test_only_a_matching_tcp_block_hides_the_wifi_code(self):
+        rules = """
+function Get-NetFirewallRule {
+    foreach ($row in @(
+        @('other tcp','TCP','47825-65535'), @('udp','UDP','Any'),
+        @('exact','TCP','47824'), @('range','TCP','47800-47900'), @('all','Any','Any')
+    )) {
+        [pscustomobject]@{Direction='Inbound'; Action='Block'; Enabled='True'; Profile=2;
+            DisplayName=$row[0]; Protocol=$row[1]; LocalPort=$row[2]}
+    }
+}
+function Get-NetFirewallApplicationFilter { process { @{Program=$python} } }
+function Get-NetFirewallPortFilter { process { $_ } }
+function Get-NetFirewallAddressFilter { process { @{RemoteAddress=@('Any')} } }
+function Get-NetIPAddress { @{PrefixLength=24} }
+"""
+        with mock.patch.object(start, "lan_address", return_value="192.0.2.10"):
+            script = start._firewall_script(repair=False)
+        # The command runs in a separate process with synthetic rules.
+        powershell = (
+            Path(os.environ["SYSTEMROOT"]) / "System32/WindowsPowerShell/v1.0/powershell.exe"
+        )
+        result = subprocess.run(
+            [powershell, "-NoProfile", "-NonInteractive", "-Command", rules + script],
+            capture_output=True,
+            check=True,
+            text=True,
+        )
+        self.assertEqual(
+            [r["name"] for r in json.loads(result.stdout)["blocks"]], ["exact", "range", "all"]
+        )
+
+    def test_an_off_subnet_block_leaves_home_pairing_available(self):
+        state = {
+            "allowed": True,
+            "network": "192.0.2.10/24",
+            "blocks": [
+                {
+                    "name": "outside",
+                    "remote": ["0.0.0.0-192.0.1.255", "192.0.3.0-255.255.255.255", "::/0"],
+                }
+            ],
+        }
+        self.powershell.return_value = json.dumps(state)
+        self.assertEqual(start._firewall_state(), (True, []))
+        state["blocks"][0]["remote"].append("192.0.2.100")
+        self.powershell.return_value = json.dumps(state)
+        self.assertEqual(start._firewall_state(), (True, ["outside"]))
+
     def test_python_block_skips_admin_and_pairing_and_offers_tailscale(self):
         # GIVEN the Python block wins even when the TFS rule is on
-        self.powershell.return_value = '{"allowed":true,"blocks":["Example Python"]}'
+        self.powershell.return_value = (
+            '{"allowed":true,"blocks":[{"name":"Example Python","remote":["Any"]}]}'
+        )
 
         def finish(args, *, finish_setup):
             finish_setup(HomeWifi(config.db_path()), lambda: None)
@@ -630,7 +682,9 @@ class TailscaleTest(TfsHomeTestCase):
 
     def test_blocked_wifi_offers_only_the_available_tailscale_automations(self):
         # GIVEN Windows blocks Python and the person accepts or declines Tailscale
-        self.powershell.return_value = '{"allowed":true,"blocks":["Example Python"]}'
+        self.powershell.return_value = (
+            '{"allowed":true,"blocks":[{"name":"Example Python","remote":["Any"]}]}'
+        )
         for accept in (True, False):
             with (
                 self.subTest(accept=accept),
@@ -1208,7 +1262,12 @@ class StartHomeWifiTest(TfsHomeTestCase):
                 mock.patch.object(sys, "platform", "win32"),
                 mock.patch.object(start, "_elevate_firewall", side_effect=AssertionError),
             ):
-                self.powershell.return_value = json.dumps({"allowed": allowed, "blocks": blocks})
+                self.powershell.return_value = json.dumps(
+                    {
+                        "allowed": allowed,
+                        "blocks": [{"name": name, "remote": ["Any"]} for name in blocks],
+                    }
+                )
                 # WHEN the engine starts
                 self.start_engine()
                 # THEN only a broken route needs attention
