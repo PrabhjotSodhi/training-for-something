@@ -11,7 +11,7 @@ Cardio, strength and effort load are separate scores. Never add them together. D
 ## Weekly review
 
 1. Read the goal in the person's words. Check which dates it covers, what counts and how far the sources cover those dates.
-2. Read the planned sessions and their targets for that period, including any moves.
-3. Read workouts for the whole period. Include unscheduled work and activities the person reported earlier in this chat, even without an import. Match reports to imports by day and activity. If a match is unclear and affects the count, ask. Count each qualifying session once. When it syncs later, update its figures and source.
+2. Read the planned sessions and targets for that period, including moves. In `coach_v1_plan_items`, a row with status `done` and no `matched_workout_id` is a saved manual completion. Its actual minutes are unknown until reported or recorded. Never substitute planned minutes.
+3. List imported workouts, saved manual completions and activities reported anywhere in this chat for the whole period. Include unscheduled work. Match entries by workout ID when available, then by day and activity. Count each qualifying session once. When it syncs later, update its figures and source. If the match is unclear, ask which session it was whenever the answer affects the count, a requested total or whether the goal was met.
 4. Compare actual minutes or sets with the plan. A match can identify a shortened session. Separate shortened work, confirmed misses and unknowns.
-5. Give the count and relevant totals. Say what came from the log and what the person reported. Judge only the period you checked. When advice is wanted, use [coach.md](coach.md) to decide what fits next week. A review can end without a plan change.
+5. Give the count and relevant totals. Label partial totals. Say what came from imports, manual completions and chat. Judge only the period you checked. When advice is wanted, use [coach.md](coach.md) to decide what fits next week. A review can end without a plan change.

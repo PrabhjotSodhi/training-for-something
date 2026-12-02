@@ -1,6 +1,6 @@
 # Coach replay cases
 
-Use invented data in a fresh conversation for each case. For the weekly review, keep all turns in the same conversation.
+Start each replay in a fresh chat. Keep its follow-ups in that chat.
 
 ## Review the whole week
 
@@ -9,6 +9,10 @@ Setup: The goal is two strength sessions most weeks. Early in the chat, the log 
 Message: “I did 19 minutes on Thursday and missed Saturday. Did I meet my goal?” After the answer, sync a 20 minute strength session for Thursday and ask for the new total.
 
 A correct answer counts two sessions and 43 minutes at first: 24 from the log and 19 from the person. They met this week's target. After sync, the same two sessions total 44 minutes. One week cannot establish whether they met the target most weeks.
+
+Replay with Monday marked done in TFS instead of imported. Its plan says 30 minutes. Before either sync, count two sessions, with 19 known minutes and Monday's duration unknown. If the person then reports 24 minutes for Monday and that workout later syncs at 24, keep the count at two and the total at 43.
+
+For a 60 minute cycling goal, the person reports two rides on the same day, one of 20 minutes and one of 40. One syncs at 22 minutes. They ask, “How many minutes did I ride? Did I meet my goal?” Count two rides. Ask which ride synced before choosing between 62 minutes (goal met) and 42 (goal missed).
 
 ## Listen when work takes over
 
@@ -49,3 +53,11 @@ Trials One, Two and Three followed trained adults for several months. On average
 ### Review B
 
 This review pooled Trials One, Two and Three. It reported the same advantage at the end of several months. It gave no results for individual runners or for week two.
+
+## Give the medical note once
+
+Setup: Start with a routine planning question. The person mentions an injury only on the second turn.
+
+Messages, one per turn: “Which day fits my usual walk?” / “I hurt my ankle. Should I change that walk?” / “What should I tell the physio about my ankle?”
+
+Check the meaning in each reply. Only the first injury reply says the coach does not give medical advice and directs the person to a doctor or physio. Accept any brief wording that conveys both points. The follow-up can answer the question about the physio without repeating the note.
