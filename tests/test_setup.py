@@ -672,7 +672,21 @@ class TailscaleTest(TfsHomeTestCase):
                         self.assertLess(page.index("Since Last Sync"), page.index("Manual Upload"))
                         self.assertIn("January 1", page)
                         self.assertIn("first year", page)
-                        self.assertIn("<ol>", page)
+                        self.assertNotIn("<details", page)
+                        self.assertNotIn("<summary", page)
+                        self.assertIn("steps, heart rate and sleep", page)
+                        self.assertIn("runs, rides and strength sessions", page)
+                        metrics, workouts = page.split("Part 2 of 2")
+                        self.assertEqual(metrics.count("<ol>"), 1)
+                        self.assertEqual(metrics.count('<li class="instruction">'), 5)
+                        self.assertEqual(metrics.count("Add automation</a>"), 1)
+                        self.assertEqual(workouts.count("<ol>"), 0)
+                        self.assertLess(
+                            workouts.index("Add automation</a>"),
+                            workouts.index("Then repeat steps 2 to 5 above."),
+                        )
+                        self.assertIn("<ul><li>Scroll to Export Existing Data.</li>", page)
+                        self.assertIn("<li>Tap Manual Upload.</li></ul>", page)
                         self.assertLess(
                             page.index("Enable health metrics"), page.index("Enable workouts")
                         )

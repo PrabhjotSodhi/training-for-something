@@ -1,13 +1,17 @@
 import contextlib
 import io
 import socket
+import tempfile
 import unittest
 import urllib.error
 import urllib.request
 from html.parser import HTMLParser
+from unittest import mock
 
 from tfs import config
 from tfs.cli import setup
+from tfs.persistence.migrations import migrate
+from tfs.persistence.sqlite import connect
 from tfs.web import setup_page
 from tfs.web.server import HomeWifi, make_server
 
@@ -61,6 +65,12 @@ class SetupListener:
 
 
 class SetupServerTest(unittest.TestCase):
+    def setUp(self):
+        home = self.enterContext(tempfile.TemporaryDirectory())
+        self.enterContext(mock.patch.dict("os.environ", TFS_HOME=home))
+        with contextlib.closing(connect(config.db_path())) as conn:
+            migrate(conn)
+
     def start(self, on_reach=lambda: None):
         server = SetupListener("127.0.0.1", 0, CODE, "Connect Example App", BUTTONS, on_reach)
         server.start()
@@ -80,6 +90,35 @@ class SetupServerTest(unittest.TestCase):
         self.assertIn("Add health metrics", body)
         self.assertIn("Add workouts", body)
         self.assertIn('name="viewport"', body)
+
+    def test_wifi_check_confirms_reachability_without_pairing_or_completing_setup(self):
+        reached = []
+        server = self.start(lambda: reached.append(1))
+        with get(server, "/setup/wifi-check") as response:
+            body = response.read().decode()
+            self.assertEqual(response.status, 200)
+            self.assertEqual(response.headers["Cache-Control"], "no-store")
+            self.assertIsNone(response.headers.get("Set-Cookie"))
+        self.assertIn("Your phone reached TFS", body)
+        self.assertIn("Scan the QR code", body)
+        self.assertNotIn("com.HealthExport", body)
+        self.assertNotIn(CODE, body)
+        self.assertEqual(reached, [])
+
+    def test_phone_routes_explain_the_next_action_without_granting_access(self):
+        server = self.start()
+        for path, title, dashboard_link in (
+            ("/", "Pair your phone", False),
+            ("/setup/finished", "This setup link has ended", True),
+            ("/pair/used", "This pairing link is no longer valid", True),
+            ("/setup/wifi-check", "Your phone reached TFS", False),
+        ):
+            with self.subTest(path=path), get(server, path) as response:
+                body = response.read().decode()
+                self.assertTrue(f"<h1>{title}</h1>" in body)
+                self.assertEqual('href="/"' in body, dashboard_link)
+                self.assertIsNone(response.headers.get("Set-Cookie"))
+                self.assertEqual(response.status, 200 if path.endswith("wifi-check") else 404)
 
     def test_given_a_wrong_path_or_the_root_then_404_shows_no_link_or_token(self):
         server = self.start()
