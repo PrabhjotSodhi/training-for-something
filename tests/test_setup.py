@@ -94,7 +94,10 @@ class FakeCommands:
             return True, self.plugin_list
         if argv[1:3] == ["mcp", "get"]:
             if self.plugin_list:
-                return True, f"Command: {sys.executable}\nArgs: -m tfs mcp"
+                return (
+                    True,
+                    f"Scope: User config (available in all your projects)\n  Command: {sys.executable}\n  Args: -m tfs mcp",
+                )
             return False, "No MCP server named tfs."
         return True, self.mcp_list if argv[1:3] == ["mcp", "list"] else ""
 
@@ -240,32 +243,27 @@ function Get-NetIPAddress { @{PrefixLength=24} }
         self.assertFalse(started.call_args.args[0].open)
         self.assertIn("could not finish importing from Apple Health", output)
 
-    def test_given_claude_not_connected_when_accepted_then_both_commands_run_in_order(self):
+    def test_setup_installs_the_skill_and_registers_the_user_server(self):
         commands = FakeCommands(found={"claude"})
         code, out, _, _ = self.run_setup(FakeQuestionary([CLAUDE], []), commands)
         self.assertEqual(code, 0)
-        self.assertEqual(
-            commands.calls,
+        self.assertIn(["claude", "plugin", "marketplace", "add", REPO], commands.calls)
+        self.assertIn(["claude", "plugin", "install", PLUGIN], commands.calls)
+        self.assertIn(
             [
-                ["claude", "plugin", "list"],
-                ["claude", "mcp", "get", "tfs"],
-                ["claude", "plugin", "list"],
-                ["claude", "plugin", "marketplace", "add", REPO],
-                ["claude", "plugin", "install", PLUGIN],
-                [
-                    "claude",
-                    "mcp",
-                    "add",
-                    "--scope",
-                    "user",
-                    "tfs",
-                    "--",
-                    sys.executable,
-                    "-m",
-                    "tfs",
-                    "mcp",
-                ],
+                "claude",
+                "mcp",
+                "add",
+                "--scope",
+                "user",
+                "tfs",
+                "--",
+                sys.executable,
+                "-m",
+                "tfs",
+                "mcp",
             ],
+            commands.calls,
         )
         self.assertIn("✔ Claude Code   TFS connected", out)
 
@@ -287,6 +285,25 @@ function Get-NetIPAddress { @{PrefixLength=24} }
         commands = FakeCommands(found={"claude", "codex"})
         self.run_setup(FakeQuestionary([CODEX], []), commands)
         self.assertNotIn(["claude", "plugin", "install", PLUGIN], commands.calls)
+
+    def test_only_a_user_scoped_claude_server_counts_as_connected(self):
+        # GIVEN the skill and a matching server command
+        for scope, connected in (
+            ("User config (available in all your projects)", True),
+            ("Project config (shared via .mcp.json)", False),
+            ("Local config (private to you in this project)", False),
+        ):
+            entry = f"  Scope: {scope}\n  Command: {sys.executable}\n  Args: -m tfs mcp"
+            with (
+                self.subTest(scope=scope),
+                mock.patch.object(
+                    providers, "run_command", side_effect=[(True, entry), (True, PLUGIN)]
+                ),
+            ):
+                # WHEN setup checks the registration
+                problem = providers.connect("claude", CLAUDE, lambda _: None)
+                # THEN a project-specific server cannot complete user setup
+                self.assertEqual(problem is None, connected)
 
     def test_given_codex_not_connected_then_codex_uses_plugin_add(self):
         commands = FakeCommands(found={"codex"})
@@ -329,16 +346,18 @@ function Get-NetIPAddress { @{PrefixLength=24} }
         self.run_setup(FakeQuestionary([CURSOR], []), FakeCommands(found=set()))
         after_first = self.snapshot(folder)
         commands = FakeCommands(
-            found={"opencode"}, mcp_list=f"tfs {sys.executable} -m tfs mcp  connected"
+            found={"opencode"},
+            mcp_list=f"│\n●  ✓ tfs-dev connected\n│      other-command\n●  ✓ tfs connected\n│      {sys.executable} -m tfs mcp",
         )
-        self.run_setup(FakeQuestionary([]), commands)
+        _, out, _, _ = self.run_setup(FakeQuestionary([]), commands)
+        self.assertRegex(out, r"OpenCode\s+TFS connected")
         self.assertEqual(self.snapshot(folder), after_first)
         self.assertNotIn("add", [word for call in commands.calls for word in call])
 
     def test_command_client_preserves_an_existing_tfs_entry(self):
         # GIVEN a different server with the same name
         tool = next(tool for tool in mcp_tools.TOOLS if tool.command == "opencode")
-        listed = f"other {sys.executable} -m tfs mcp\ntfs different-program"
+        listed = f"●  ✓ tfs connected\n│      different-program\n●  ✓ other connected\n│      {sys.executable} -m tfs mcp"
         commands = FakeCommands(found={tool.command}, mcp_list=listed)
         # WHEN setup checks and tries to add the server
         self.assertFalse(mcp_tools.is_connected(tool, tool.command, self.home, commands.run))
@@ -1164,7 +1183,8 @@ class PhonePageTest(TfsHomeTestCase):
         self.assertEqual(bool(opened), readable)
         self.assertEqual(pairing.called, readable)
         if not readable:
-            self.assertIn("python -m tfs status", out.getvalue())
+            self.assertIn(sys.executable, out.getvalue())
+            self.assertIn(" -m tfs status", out.getvalue())
 
     def test_history_waits_for_each_completed_phone_export_in_order(self):
         import threading

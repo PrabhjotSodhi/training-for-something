@@ -5,11 +5,12 @@ import unittest
 from contextlib import asynccontextmanager, closing
 from datetime import UTC, datetime, timedelta
 from pathlib import Path
+from unittest import mock
 
 from mcp import Client, ClientSession, StdioServerParameters, stdio_client, types
 from mcp.types.version import HANDSHAKE_PROTOCOL_VERSIONS
 
-from tfs.mcp import tool_access
+from tfs.mcp import server, tool_access
 from tfs.persistence.migrations import migrate
 from tfs.persistence.sqlite import connect
 from tfs.proposals.apply import save
@@ -135,6 +136,17 @@ class McpServerTest(unittest.IsolatedAsyncioTestCase):
             reply = await self.refused(client, "describe", {})
         # THEN
         self.assertIn("Restart your AI tool to keep using it.", reply)
+
+    def test_restart_message_names_the_installed_engine_version(self) -> None:
+        # GIVEN an engine wheel with a newer version than the running helper
+        info = Path(self.folder, "training_for_something_engine-9.0.dist-info")
+        info.mkdir()
+        (info / "METADATA").write_text("Name: training-for-something-engine\nVersion: 9.0\n")
+        with mock.patch.object(sys, "path", [self.folder]):
+            # WHEN the helper reports the update
+            message = server._updated()
+        # THEN it names the engine version
+        self.assertIn("updated to 9.0", message)
 
     async def test_propose_refuses_a_wrong_shape_before_any_proposal_code_runs(self) -> None:
         unknown_action = plan()
