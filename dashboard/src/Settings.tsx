@@ -23,7 +23,7 @@ declare global {
   interface Window { setAppearance(choice: Appearance): void }
 }
 
-const setupNote = "To change these, run tfs setup on this computer.";
+const setupNote = "To change these, run python -m tfs setup on this computer.";
 
 function Group({ title, children, note }: { title: string; children: ReactNode; note?: string }) {
   return (
@@ -150,7 +150,7 @@ export function Settings() {
               {tool.status ?? (error ? "Check failed" : "Checking…")}
             </Row>)}
           </Group>
-          <Group title="Phones" note={setupNote + " To remove all phones, run tfs phones forget."}>
+          <Group title="Phones" note={setupNote + " To remove all phones, run python -m tfs phones forget."}>
             {data.phones.length
               ? data.phones.map((phone, index) => <PhoneRow key={index} phone={phone} />)
               : <Row label="Home Wi-Fi">None</Row>}

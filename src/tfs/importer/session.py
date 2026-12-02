@@ -177,7 +177,7 @@ def sync(
         last_error, needs_you = str(error), f"{label}: {error}"
     else:
         if last_error == "auth_failed":
-            needs_you = f"Reconnect {label}: tfs connect {connector}"
+            needs_you = f"Reconnect {label}: python -m tfs connect {connector}"
     with transaction(conn):
         conn.execute(
             "UPDATE sources SET last_error = ? WHERE connector = ?", (last_error, connector)

@@ -48,7 +48,7 @@ def run(args: argparse.Namespace) -> int:
     ) as error:
         print(error, file=sys.stderr)
         return 1
-    print(f"Connected {manifest['label']}. Run tfs sync to fetch your data.")
+    print(f"Connected {manifest['label']}. Run python -m tfs sync to fetch your data.")
     return 0
 
 

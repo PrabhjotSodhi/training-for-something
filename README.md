@@ -48,7 +48,13 @@ See the [roadmap](ROADMAP.md) for what comes after 0.1.0.
 
 ## Install
 
-You need one of the AI tools listed under Works with. One line installs TFS and starts setup.
+The easy way: paste this prompt into Claude Code, the Code tab in Claude Desktop, or the Codex app. Your AI installs TFS and opens setup in its own window.
+
+```text
+Install Training For Something (TFS) on this computer from https://github.com/PrabhjotSodhi/training-for-something. If you cannot run commands here, tell me to use Claude Code, the Code tab in Claude Desktop, or the Codex app instead. Check for Python 3.12 or newer and ask me before installing it from python.org. Then follow the README's Install section and open a new terminal window that runs the installer, so I can answer the setup questions there myself. Explain any step when I ask, and never ask me to paste an API key into this chat.
+```
+
+To install it yourself: install Python 3.12 or newer from [python.org](https://www.python.org/downloads/) and one of the AI tools listed below. The installer creates a dedicated Python environment and starts setup. To migrate from 0.1.0a3 or earlier, stop TFS, close your AI tools and rerun the same installer. It keeps your training data.
 
 Mac and Linux:
 
@@ -70,9 +76,14 @@ Keep your phone and computer on the same home Wi-Fi. Scan the Health Auto Export
 
 Setup waits for TFS to finish importing the uploaded history before it opens the dashboard. Leave the automations enabled for future updates. Adding Tailscale later has its own optional setup code.
 
-To view TFS on your phone, scan the pairing code on your home Wi-Fi. On Windows, setup asks for admin approval when it needs to add or repair its own firewall rule. It changes no other rules. If Windows blocks Python on home networks, setup offers Tailscale. Home Wi-Fi traffic is not encrypted, so anyone on the same Wi-Fi network could read it. Add Tailscale to view TFS away from home, with encrypted traffic. Run `tfs phones forget` to remove home Wi-Fi access for all paired phones.
+To view TFS on your phone, scan the pairing code on your home Wi-Fi. On Windows, setup asks for admin approval when it needs to add or repair its own firewall rule. It changes no other rules. If Windows blocks Python on home networks, setup offers Tailscale. Home Wi-Fi traffic is not encrypted, so anyone on the same Wi-Fi network could read it. Add Tailscale to view TFS away from home, with encrypted traffic. Run `python -m tfs phones forget` to remove home Wi-Fi access for all paired phones.
 
-Setup opens the dashboard on your computer. Keep that terminal open while you use TFS. After you stop TFS with Ctrl+C, run `tfs start --open` in a new terminal to reopen it. Run `tfs update` to update.
+Setup opens the dashboard on your computer. Keep that terminal open while you use TFS. For commands in a new terminal, select the TFS Python environment for that terminal first.
+
+- PowerShell: `$env:Path = "$env:LOCALAPPDATA\TFS-Python\Scripts;$env:Path"`
+- macOS or Linux: `. "$HOME/.tfs-python/bin/activate"`
+
+After you stop TFS with Ctrl+C, run `python -m tfs start --open` in a new terminal to reopen it. Run `python -m tfs update` to update.
 
 ## Works with
 
@@ -114,40 +125,25 @@ Keep the `save` tool set to ask for permission. An always allow setting skips th
 Before an update changes your database, TFS saves a copy in the `backups` folder of the TFS data folder. It keeps the 2 newest. To go back:
 
 1. Stop TFS with Ctrl+C, and close your AI tools so nothing has the database open.
-2. Install the older release: `uv tool install --force <wheel URL>`
+2. Select the TFS environment as shown under Install. Install the exact wheel from the older release with `uv pip install --python python <wheel URL>`. For a launcher-based alpha, first run `uv pip uninstall --python python training-for-something-engine`. Both packages use the same module files.
 3. In the data folder, move `tfs.db`, `tfs.db-wal` and `tfs.db-shm` into a new folder. Moving all three matters: a leftover `tfs.db-wal` can undo the restore.
 4. Copy the backup you want into the data folder and name it `tfs.db`.
 
 Data saved after the update is lost.
 
+To return from that alpha to the engine, stop TFS and close your AI tools. In the TFS environment, run `uv pip uninstall --python python training-for-something` and rerun the current installer.
+
 ## Not medical advice
 
 Training For Something gives no medical advice, diagnoses or doses, and never changes a clinician's targets. Its answers are not a substitute for a doctor or physio. If something feels like an emergency, call your local emergency number.
 
-## Set up by hand
-
-Skip this if you ran `tfs setup`.
-
-1. Install the wheel from the newest [release](https://github.com/PrabhjotSodhi/training-for-something/releases): `uv tool install --force <wheel URL>`
-2. Add the plugin to Claude Code:
-   ```sh
-   claude plugin marketplace add PrabhjotSodhi/training-for-something
-   claude plugin install tfs@training-for-something
-   ```
-3. Or add it to Codex:
-   ```sh
-   codex plugin marketplace add PrabhjotSodhi/training-for-something
-   codex plugin add tfs@training-for-something
-   ```
-4. Import your data, for example `tfs import export.zip` for an Apple Health export.
-5. Run `tfs start --open` to open the dashboard.
-
-If your terminal cannot find `tfs`, run `uv tool update-shell` and open a new terminal.
-
 ## From source
 
 ```sh
-npm --prefix dashboard install && npm --prefix dashboard run build && uv tool install --editable .
+uv sync
+npm --prefix dashboard ci
+npm --prefix dashboard run build
+uv run python -m tfs setup
 ```
 
 ## Contributing

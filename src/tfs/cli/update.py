@@ -81,7 +81,7 @@ def update(
     """Install the newest release this install takes, if it is newer, and return the exit code.
 
     helpers lists each helper launcher's process ID and AI tool. stop stops a running
-    `tfs start` and says whether one ran. install gets uv, the wheel, whether to start
+    `python -m tfs start` and says whether one ran. install gets uv, the wheel, whether to start
     TFS again and a notice to print on success.
     """
     wheel = None
@@ -114,7 +114,7 @@ def _download(
             raise _EarlyExitError(0, f"You have the latest TFS, {current}.")
         if uv is None:
             raise _EarlyExitError(
-                1, "TFS needs uv to update. Install uv, then run tfs update again."
+                1, "TFS needs uv to update. Install uv, then run python -m tfs update again."
             )
         version, asset = found
         print(f"Downloading TFS {version}", flush=True)
@@ -173,13 +173,13 @@ def _stop_with(stop: Callable[[], bool]) -> bool:
         return stop()
     except KeyboardInterrupt:
         raise _EarlyExitError(
-            1, "Update cancelled after TFS was told to stop. Run tfs start to use TFS."
+            1, "Update cancelled after TFS was told to stop. Run python -m tfs start to use TFS."
         ) from None
     except TimeoutError:
         raise _EarlyExitError(
             1,
             f"TFS did not stop within {STOP_TIMEOUT_SECONDS} seconds, so the update installed"
-            " nothing. Run tfs update again once TFS has stopped.",
+            " nothing. Run python -m tfs update again once TFS has stopped.",
         ) from None
 
 
@@ -192,7 +192,7 @@ def _newest(releases: list[dict], current: str) -> tuple[str, dict] | None:
         wheels = [
             asset
             for asset in release["assets"]
-            if asset["name"].startswith(f"training_for_something-{version}-")
+            if asset["name"].startswith(f"training_for_something_engine-{version}-")
             and asset["name"].endswith(".whl")
         ]
         if not release["draft"] and (takes_prereleases or not release["prerelease"]) and wheels:
@@ -246,7 +246,7 @@ def check(data_dir: Path, *, fetch: Callable[[str], bytes] = _fetch) -> str | No
         unfinished.replace(data_dir / CHECK_FILE)
     except OSError as error:
         logger.warning("TFS could not save its update check, and tries again tomorrow: %s", error)
-    return f"TFS {newer} is ready. Run tfs update." if newer and newer != told else None
+    return f"TFS {newer} is ready. Run python -m tfs update." if newer and newer != told else None
 
 
 def available(data_dir: Path) -> str | None:
@@ -283,6 +283,10 @@ def _helpers() -> list[tuple[int, str]]:
     for process in processes.values():
         line = (process["CommandLine"] or "").lower()
         launcher = processes.get(process["ParentProcessId"], {})
+        if line in (f'"{executable}" -m tfs mcp', f"{executable} -m tfs mcp"):
+            tool = launcher.get("Name", "").lower().removesuffix(".exe")
+            helpers.append((process["ProcessId"], _AI_TOOLS.get(tool, "An AI tool")))
+            continue
         # tfs.exe starts this install's python, whose command line names it and ends in mcp.
         if (
             line.startswith((f'"{executable}" ', f"{executable} "))
@@ -296,13 +300,15 @@ def _helpers() -> list[tuple[int, str]]:
 
 
 def _updater_ids(processes: dict[int, dict]) -> list[int]:
-    """Return this process and its parents up to the tfs.exe that started it."""
+    """Wait only for this updater and its virtual-environment Python parent."""
     ids = [os.getpid()]
     parent = processes.get(processes.get(os.getpid(), {}).get("ParentProcessId"))
-    while parent and parent["Name"].lower() in ("python.exe", "tfs.exe"):
-        ids.append(parent["ProcessId"])
-        if parent["Name"].lower() == "tfs.exe":
+    while parent and parent["ProcessId"] not in ids and parent["Name"].lower() == "python.exe":
+        command = (parent.get("CommandLine") or "").lower()
+        python = sys.executable.lower()
+        if command not in (f'"{python}" -m tfs update', f"{python} -m tfs update"):
             break
+        ids.append(parent["ProcessId"])
         parent = processes.get(parent["ParentProcessId"])
     return ids
 
@@ -349,16 +355,22 @@ def _ended(process_id: int, timeout: float) -> bool:
 
 def _install(uv: str, wheel: Path, restart: bool, notice: str) -> int:
     installed = (
-        subprocess.run([uv, "tool", "install", "--force", wheel], check=False).returncode == 0
+        subprocess.run(
+            [uv, "pip", "install", "--python", sys.executable, wheel], check=False
+        ).returncode
+        == 0
     )
     if installed:
         shutil.rmtree(wheel.parent)
         if notice:
             print(notice, flush=True)
     else:
-        print(f"{_RETRY} uv tool install --force {shlex.quote(str(wheel))}", file=sys.stderr)
+        print(
+            f"{_RETRY} uv pip install --python {shlex.quote(sys.executable)} {shlex.quote(str(wheel))}",
+            file=sys.stderr,
+        )
     if restart:
-        start = subprocess.Popen([shutil.which("tfs") or "tfs", "start", "--open"])
+        start = subprocess.Popen([sys.executable, "-m", "tfs", "start", "--open"])
         # Ctrl+C reaches both processes. This one waits while TFS stops cleanly.
         with contextlib.suppress(KeyboardInterrupt):
             start.wait()
@@ -367,21 +379,21 @@ def _install(uv: str, wheel: Path, restart: bool, notice: str) -> int:
 
 
 def _hand_off(uv: str, wheel: Path, restart: bool, notice: str) -> int:
-    """Install from a new window once this process ends, because Windows locks a running tfs.exe."""
+    """Install from a new window once this process ends, so Windows can replace loaded packages."""
     try:
         waits = ", ".join(str(process_id) for process_id in _updater_ids(_processes()))
     except (OSError, subprocess.SubprocessError, ValueError):
-        # Without the process list, wait for this process and the one that started it.
-        waits = f"{os.getpid()}, {os.getppid()}"
-    retry = f"uv tool install --force {_quoted(wheel)}"
+        # The parent may be the user's interactive shell.
+        waits = str(os.getpid())
+    retry = f"uv pip install --python {_quoted(sys.executable)} {_quoted(wheel)}"
     start = (
-        f"Write-Host 'Keep this window open.'; & {_quoted(shutil.which('tfs') or 'tfs')} start --open"
+        f"Write-Host 'Keep this window open.'; & {_quoted(sys.executable)} -m tfs start --open"
         if restart
         else ""
     )
     script = (
         f"Wait-Process -Id {waits} -ErrorAction SilentlyContinue\n"
-        f"& {_quoted(uv)} tool install --force {_quoted(wheel)}\n"
+        f"& {_quoted(uv)} pip install --python {_quoted(sys.executable)} {_quoted(wheel)}\n"
         "if ($? -and $LASTEXITCODE -eq 0) {"
         f" Remove-Item -LiteralPath {_quoted(wheel.parent)} -Recurse;"
         f" Write-Host {_quoted(notice or 'TFS is updated.')} }}\n"

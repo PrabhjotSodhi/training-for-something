@@ -771,7 +771,7 @@ wheels = [
 ]
 
 [[package]]
-name = "training-for-something"
+name = "training-for-something-engine"
 source = { editable = "." }
 dependencies = [
     { name = "fastapi" },

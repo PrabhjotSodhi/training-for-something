@@ -3,7 +3,7 @@ requires = ["setuptools>=68"]
 build-backend = "setuptools.build_meta"
 
 [project]
-name = "training-for-something"
+name = "training-for-something-engine"
 dynamic = ["version"]
 description = "A free, open source, local-first coach for one person's goal."
 readme = "README.md"
@@ -16,9 +16,6 @@ dependencies = [
     "questionary>=2.1.1",
     "uvicorn>=0.54.0",
 ]
-
-[project.scripts]
-tfs = "tfs.cli:main"
 
 [tool.setuptools.dynamic]
 version = { attr = "tfs.__version__" }

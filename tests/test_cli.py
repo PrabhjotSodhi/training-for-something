@@ -40,7 +40,7 @@ class CliTest(unittest.TestCase):
     def test_no_command_prints_usage_and_exits_2(self):
         result = run_tfs()
         self.assertEqual(result.returncode, 2)
-        self.assertTrue(result.stderr.startswith("usage: tfs"))
+        self.assertTrue(result.stderr.startswith("usage: python -m tfs"))
 
     @unittest.skipIf(sys.platform == "win32", "Windows has no file modes")
     def test_files_and_folders_the_command_creates_are_private(self):

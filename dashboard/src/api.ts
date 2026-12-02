@@ -203,6 +203,8 @@ export interface components {
             cards: (components["schemas"]["WeekOverviewCard"] | components["schemas"]["SleepOverviewCard"] | components["schemas"]["TrendOverviewCard"] | components["schemas"]["SetsByMuscleOverviewCard"] | components["schemas"]["LiftOverviewCard"])[];
             /** New Version */
             new_version?: string | null;
+            /** Update Command */
+            update_command?: string | null;
         };
         /** PairedPhone */
         PairedPhone: {

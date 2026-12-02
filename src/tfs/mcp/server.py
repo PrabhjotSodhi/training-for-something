@@ -19,7 +19,7 @@ from tfs.persistence.migrations import newest_schema
 from tfs.proposals import apply
 from tfs.proposals.models import Proposal, Text
 
-NO_DATA = "TFS has no data yet. Run tfs import or tfs start first."
+NO_DATA = "TFS has no data yet. Run python -m tfs import or python -m tfs start first."
 READS = ToolAnnotations(read_only_hint=True, open_world_hint=False)
 PREVIEWS = ToolAnnotations(
     read_only_hint=True, destructive_hint=False, idempotent_hint=True, open_world_hint=False
@@ -55,7 +55,7 @@ def _db_path() -> Path:
 
 def _updated() -> str:
     try:
-        version = f" to {metadata.version('training-for-something')}"
+        version = f" to {metadata.version('training-for-something-engine')}"
     except metadata.PackageNotFoundError:
         version = ""
     return f"TFS was updated{version}. Restart your AI tool to keep using it."

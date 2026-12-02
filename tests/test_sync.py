@@ -94,7 +94,7 @@ class SyncTest(unittest.TestCase):
         self.plan(files=0, cursor={"n": 1}, auth_failed=True)
         code, out, err = self.run_cli()
         self.assertEqual(code, 1)
-        self.assertEqual(err, f"Reconnect Fake fetch: tfs connect {NAME}\n")
+        self.assertEqual(err, f"Reconnect Fake fetch: python -m tfs connect {NAME}\n")
         source = self.source()
         self.assertEqual((source["cursor_json"], source["last_error"]), ('{"n": 1}', "auth_failed"))
 
@@ -122,7 +122,7 @@ class SyncTest(unittest.TestCase):
         password_store.delete(f"{NAME}:api_key")
         self.plan(files=2, cursor={"n": 2})
         result = self.sync()
-        self.assertEqual(result.needs_you, f"Reconnect Fake fetch: tfs connect {NAME}")
+        self.assertEqual(result.needs_you, f"Reconnect Fake fetch: python -m tfs connect {NAME}")
         self.assertEqual(self.source()["last_error"], "auth_failed")
         self.assertEqual(self.files(), 0)
 

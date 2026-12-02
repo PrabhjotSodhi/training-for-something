@@ -92,6 +92,13 @@ class FakeCommands:
         self.calls.append(list(argv))
         if argv[1:3] == ["plugin", "list"]:
             return True, self.plugin_list
+        if argv[1:3] == ["mcp", "get"]:
+            if self.plugin_list:
+                return (
+                    True,
+                    f"Scope: User config (available in all your projects)\n  Command: {sys.executable}\n  Args: -m tfs mcp",
+                )
+            return False, "No MCP server named tfs."
         return True, self.mcp_list if argv[1:3] == ["mcp", "list"] else ""
 
 
@@ -236,21 +243,37 @@ function Get-NetIPAddress { @{PrefixLength=24} }
         self.assertFalse(started.call_args.args[0].open)
         self.assertIn("could not finish importing from Apple Health", output)
 
-    def test_given_claude_not_connected_when_accepted_then_both_commands_run_in_order(self):
+    def test_setup_installs_the_skill_and_registers_the_user_server(self):
         commands = FakeCommands(found={"claude"})
         code, out, _, _ = self.run_setup(FakeQuestionary([CLAUDE], []), commands)
         self.assertEqual(code, 0)
-        self.assertEqual(
-            commands.calls,
+        self.assertIn(["claude", "plugin", "marketplace", "add", REPO], commands.calls)
+        self.assertIn(["claude", "plugin", "install", PLUGIN], commands.calls)
+        self.assertIn(
             [
-                ["claude", "plugin", "list"],
-                ["claude", "plugin", "marketplace", "add", REPO],
-                ["claude", "plugin", "install", PLUGIN],
+                "claude",
+                "mcp",
+                "add",
+                "--scope",
+                "user",
+                "tfs",
+                "--",
+                sys.executable,
+                "-m",
+                "tfs",
+                "mcp",
             ],
+            commands.calls,
         )
         self.assertIn("✔ Claude Code   TFS connected", out)
 
     def test_given_claude_already_connected_then_nothing_is_installed(self):
+        self.enterContext(mock.patch.dict(os.environ, {"CLAUDE_CONFIG_DIR": str(self.home)}))
+        (self.home / ".claude.json").write_text(
+            json.dumps(
+                {"mcpServers": {"tfs": {"command": sys.executable, "args": ["-m", "tfs", "mcp"]}}}
+            )
+        )
         commands = FakeCommands(found={"claude"}, plugin_list=f"  {PLUGIN}\n")
         _, out, _, _ = self.run_setup(FakeQuestionary([]), commands)
         self.assertEqual(commands.calls, [["claude", "plugin", "list"]])
@@ -263,10 +286,33 @@ function Get-NetIPAddress { @{PrefixLength=24} }
         self.run_setup(FakeQuestionary([CODEX], []), commands)
         self.assertNotIn(["claude", "plugin", "install", PLUGIN], commands.calls)
 
+    def test_only_a_user_scoped_claude_server_counts_as_connected(self):
+        # GIVEN the skill and a matching server command
+        for scope, connected in (
+            ("User config (available in all your projects)", True),
+            ("Project config (shared via .mcp.json)", False),
+            ("Local config (private to you in this project)", False),
+        ):
+            entry = f"  Scope: {scope}\n  Command: {sys.executable}\n  Args: -m tfs mcp"
+            with (
+                self.subTest(scope=scope),
+                mock.patch.object(
+                    providers, "run_command", side_effect=[(True, entry), (True, PLUGIN)]
+                ),
+            ):
+                # WHEN setup checks the registration
+                problem = providers.connect("claude", CLAUDE, lambda _: None)
+                # THEN a project-specific server cannot complete user setup
+                self.assertEqual(problem is None, connected)
+
     def test_given_codex_not_connected_then_codex_uses_plugin_add(self):
         commands = FakeCommands(found={"codex"})
         self.run_setup(FakeQuestionary([CODEX], []), commands)
-        self.assertEqual(commands.calls[-1], ["codex", "plugin", "add", PLUGIN])
+        self.assertIn(["codex", "plugin", "add", PLUGIN], commands.calls)
+        self.assertEqual(
+            commands.calls[-1],
+            ["codex", "mcp", "add", "tfs", "--", sys.executable, "-m", "tfs", "mcp"],
+        )
 
     def cursor_config(self, text):
         folder = self.home / ".cursor"
@@ -281,13 +327,17 @@ function Get-NetIPAddress { @{PrefixLength=24} }
         self,
     ):
         others = {"files": {"command": "npx", "args": ["files"]}}
-        original = json.dumps({"theme": "dark", "mcpServers": others})
+        legacy = {"type": "stdio", "command": "tfs", "args": ["mcp"]}
+        original = json.dumps({"theme": "dark", "mcpServers": {**others, "tfs": legacy}})
         folder = self.cursor_config(original)
         self.run_setup(FakeQuestionary([CURSOR], []), FakeCommands(found=set()))
         saved = json.loads((folder / "mcp.json").read_text(encoding="utf-8"))
         self.assertEqual(saved["theme"], "dark")
         self.assertEqual({k: saved["mcpServers"][k] for k in others}, others)
-        self.assertIn("tfs", saved["mcpServers"])
+        self.assertEqual(
+            saved["mcpServers"]["tfs"],
+            {"type": "stdio", "command": sys.executable, "args": ["-m", "tfs", "mcp"]},
+        )
         backups = [p for p in folder.iterdir() if p.name != "mcp.json"]
         self.assertEqual([p.read_text(encoding="utf-8") for p in backups], [original])
 
@@ -295,10 +345,61 @@ function Get-NetIPAddress { @{PrefixLength=24} }
         folder = self.cursor_config("{}")
         self.run_setup(FakeQuestionary([CURSOR], []), FakeCommands(found=set()))
         after_first = self.snapshot(folder)
-        commands = FakeCommands(found={"opencode"}, mcp_list="tfs  connected")
-        self.run_setup(FakeQuestionary([]), commands)
+        commands = FakeCommands(
+            found={"opencode"},
+            mcp_list=f"│\n●  ✓ tfs-dev connected\n│      other-command\n●  ✓ tfs connected\n│      {sys.executable} -m tfs mcp",
+        )
+        _, out, _, _ = self.run_setup(FakeQuestionary([]), commands)
+        self.assertRegex(out, r"OpenCode\s+TFS connected")
         self.assertEqual(self.snapshot(folder), after_first)
         self.assertNotIn("add", [word for call in commands.calls for word in call])
+
+    def test_command_client_preserves_an_existing_tfs_entry(self):
+        # GIVEN a different server with the same name
+        tool = next(tool for tool in mcp_tools.TOOLS if tool.command == "opencode")
+        listed = f"●  ✓ tfs connected\n│      different-program\n●  ✓ other connected\n│      {sys.executable} -m tfs mcp"
+        commands = FakeCommands(found={tool.command}, mcp_list=listed)
+        # WHEN setup checks and tries to add the server
+        self.assertFalse(mcp_tools.is_connected(tool, tool.command, self.home, commands.run))
+        problem = mcp_tools.add(tool, tool.command, self.home, commands.run)
+        # THEN it leaves the existing entry alone
+        self.assertIn("existing tfs MCP entry", problem)
+        self.assertEqual(commands.calls, [[tool.command, "mcp", "list"]] * 2)
+
+    def test_each_tool_registers_the_installing_python_even_with_spaces(self):
+        # GIVEN dedicated Python environments on each supported platform
+        for python in (
+            r"C:\Local Apps\TFS-Python\Scripts\python.exe",
+            "/Users/Example User/.tfs-python/bin/python",
+            "/home/example user/.tfs-python/bin/python",
+        ):
+            for tool in providers.ALL_TOOLS:
+                with (
+                    self.subTest(python=python, tool=tool.label),
+                    mock.patch.object(sys, "executable", python),
+                ):
+                    commands = FakeCommands(found=set())
+                    # WHEN setup registers a fresh server
+                    if isinstance(tool, providers.Provider):
+                        with mock.patch.object(providers, "run_command", commands.run):
+                            problem = providers.connect(tool.command, tool, lambda _: None)
+                    else:
+                        problem = mcp_tools.add(tool, tool.command, self.home, commands.run)
+                    # THEN the command preserves the interpreter path and all three arguments
+                    self.assertIsNone(problem)
+                    if isinstance(tool, mcp_tools.Tool) and tool.file:
+                        path = self.home / tool.file
+                        entry = json.loads(path.read_text(encoding="utf-8"))[tool.key]["tfs"]
+                        self.assertEqual(
+                            [entry["command"], *entry["args"]], [python, "-m", "tfs", "mcp"]
+                        )
+                        path.unlink()
+                    elif tool.command == "kiro-cli":
+                        argv = commands.calls[-1]
+                        self.assertEqual(argv[argv.index("--command") + 1], python)
+                        self.assertIn("--args=-m,tfs,mcp", argv)
+                    else:
+                        self.assertEqual(commands.calls[-1][-4:], [python, "-m", "tfs", "mcp"])
 
     def test_given_a_tfs_entry_with_another_command_then_setup_reports_it_and_leaves_it(self):
         # GIVEN an existing entry with a private token
@@ -321,7 +422,7 @@ function Get-NetIPAddress { @{PrefixLength=24} }
             self.assertIn(label, out)
         self.assertEqual(code, 0)
         started.assert_called_once()
-        self.assertIn("run tfs setup again", out)
+        self.assertIn("run python -m tfs setup again", out)
         self.assertNotIn(providers.FIRST_MESSAGE, out)
 
     def test_given_a_tool_with_a_command_and_a_file_when_setup_connects_it_then_the_file_holds_tfs(
@@ -414,14 +515,19 @@ function Get-NetIPAddress { @{PrefixLength=24} }
         with mock.patch("tfs.cli.setup._NO_CONSOLE", (NoConsoleError,)):
             code, _, err, _ = self.run_setup(questionary, FakeCommands(found=set()))
         self.assertEqual(code, 1)
-        self.assertIn("Run tfs setup in PowerShell, Windows Terminal or Command Prompt.", err)
+        self.assertIn(
+            "Run python -m tfs setup in PowerShell, Windows Terminal or Command Prompt.", err
+        )
 
     def test_given_no_terminal_then_it_says_so_and_exits_1(self):
         code, out, err, _ = self.run_setup(FakeQuestionary(), FakeCommands(found=set()), tty=False)
         self.assertEqual(code, 1)
-        self.assertEqual(out + err, "Run tfs setup in a terminal.\n")
+        self.assertEqual(out + err, "Run python -m tfs setup in a terminal.\n")
 
     def run_goal_setup(self, *goal_answers):
+        self.enterContext(mock.patch.dict(os.environ, {"CLAUDE_CONFIG_DIR": str(self.home)}))
+        entry = {"command": sys.executable, "args": ["-m", "tfs", "mcp"]}
+        (self.home / ".claude.json").write_text(json.dumps({"mcpServers": {"tfs": entry}}))
         commands = FakeCommands(found={"claude"}, plugin_list=f"  {PLUGIN}\n")
         return self.run_setup(FakeQuestionary([], *goal_answers), commands)
 
@@ -1077,7 +1183,7 @@ class PhonePageTest(TfsHomeTestCase):
         self.assertEqual(bool(opened), readable)
         self.assertEqual(pairing.called, readable)
         if not readable:
-            self.assertIn("tfs status", out.getvalue())
+            self.assertIn(setup.terminal_command("status"), out.getvalue().splitlines())
 
     def test_history_waits_for_each_completed_phone_export_in_order(self):
         import threading
@@ -1269,7 +1375,7 @@ class StartHomeWifiTest(TfsHomeTestCase):
                 # THEN setup reports when the rule is still missing
                 prompt.assert_called_once_with()
                 self.assertIn("Windows needs your OK once", out.getvalue())
-                self.assertEqual("run tfs setup again." in out.getvalue(), not approved)
+                self.assertEqual("run python -m tfs setup again." in out.getvalue(), not approved)
 
     def test_start_checks_the_firewall_without_changing_rules(self):
         # GIVEN a Windows computer with a missing rule, a block, or working rules
@@ -1290,7 +1396,9 @@ class StartHomeWifiTest(TfsHomeTestCase):
                 self.start_engine()
                 # THEN only a broken route needs attention
                 blocked = "Windows is blocking Python on home networks, so phones cannot reach TFS over Wi-Fi. Use Tailscale to view TFS on your phone."
-                missing = "Your phone cannot reach TFS over Wi-Fi. Run tfs setup to fix it."
+                missing = (
+                    "Your phone cannot reach TFS over Wi-Fi. Run python -m tfs setup to fix it."
+                )
                 self.assertEqual(blocked in self.output.splitlines(), bool(blocks))
                 self.assertEqual(missing in self.output.splitlines(), not allowed and not blocks)
                 script = self.powershell.call_args.args[0]

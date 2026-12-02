@@ -103,6 +103,24 @@ class EngineTest(unittest.TestCase):
         self.assertEqual(conn.execute("PRAGMA user_version").fetchone()[0], migrate(conn))
         self.assertEqual(len(password_store.get("push_token") or ""), 43)
 
+    def test_update_notice_supplies_a_command_for_a_fresh_terminal(self):
+        # GIVEN an update and a Python path containing spaces and an apostrophe
+        port = free_port()
+        self.new_engine(screen_port=port, new_version=lambda: "9.0").start()
+        client = http.client.HTTPConnection(config.SCREEN_HOST, port)
+        self.addCleanup(client.close)
+        with mock.patch.object(sys, "executable", "/Example's Tools/python"):
+            # WHEN the dashboard reads the notice
+            client.request("GET", "/api/overview")
+            notice = json.load(client.getresponse())
+        # THEN the command quotes the running interpreter for the host shell
+        quoted = (
+            "& '/Example''s Tools/python'"
+            if sys.platform == "win32"
+            else """'/Example'"'"'s Tools/python'"""
+        )
+        self.assertEqual(notice["update_command"], f"{quoted} -m tfs update")
+
     def test_start_rebuilds_scores_stored_with_an_older_formula_version(self):
         with contextlib.closing(connect(self.data_dir / "tfs.db")) as conn:
             migrate(conn)
