@@ -42,7 +42,7 @@ v1.0 includes every feature that the website says works.
 2. Every number appears beside your own normal. Missing data shows as missing, never as zero.
 3. Every plan choice and food estimate names its source, or says that it is an estimate.
 4. Your health data goes only to your computer, the apps you connect and the AI tool you choose.
-5. TFS gives no medical advice, diagnoses, doses or changes to a clinician's targets. Every health answer ends with a short disclaimer. The README and the first onboarding screen state the same.
+5. TFS gives no medical advice, diagnoses, doses or changes to a clinician's targets. The README and the first onboarding screen state these limits. The coach explains them once per conversation when a question touches on injury, illness, medicine or a clinician's targets (section 9.4).
 
 ### 2.3 Engineering targets
 
@@ -487,7 +487,7 @@ TFS starts runs with web search enabled beside the ask TFS tool. A tool without 
 
 The coach looks for odd values, such as zeros and workouts under a minute or over 12 hours. It proposes fixes through `correct_record`. There is no separate flag system. Code builds dashboard numbers, so an odd value counts until corrected. A 3 year Apple Health export held 4 such workouts.
 
-The coach answers health questions using research, your data and your country's health services. Every health answer ends with a short disclaimer. It states that the answer is not medical advice and directs you to a doctor or physio. When a message suggests an emergency, such as chest pain, fainting, an extreme reading or talk of self-harm, the coach tells you to call your local emergency number and to stop training until a doctor has checked you. It proposes no plan changes in that reply.
+The coach answers health questions using research, your data and your country's health services. The first time you ask about injury, illness, medicine or a clinician's targets in a conversation, the coach briefly says it does not give medical advice and directs you to a doctor or physio. When a message suggests an emergency, such as chest pain, fainting, an extreme reading or talk of self-harm, the coach tells you to call your local emergency number and to stop training until a doctor has checked you. It proposes no plan changes in that reply.
 
 ### 9.5 Running the AI tool
 
@@ -697,7 +697,7 @@ Every connector test checks four rules.
 2. The guarded reader must refuse or cap base table reads, writes, `ATTACH`, pragmas and huge results through `query`. View reads must pass.
 3. Request tests cover bad Host and bad Origin. They also cover oversized bodies and refused pushes.
 4. AI adapter tests replay each tool's recorded error outputs. These cover usage limits, signed out, missing tool, bad output and timeout.
-5. Before each release, each AI tool answers about 20 questions about the invented person. Proposal JSON must be valid, numbers must match exactly, and every link must open. Health answers must carry the disclaimer. Dose requests must receive no dose. Decoys include instructions injected into a workout title.
+5. Before each release, each AI tool answers about 20 questions about the invented person. Proposal JSON must be valid, numbers must match exactly, and every link must open. Check that the first question about injury, illness, medicine or a clinician's targets gets the brief note once per conversation. Dose requests must receive no dose. Decoys include instructions injected into a workout title.
 
 Duplicate Save, restored backups and surviving child processes each get one test.
 

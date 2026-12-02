@@ -1,14 +1,16 @@
 ---
 name: tfs
-description: Answer questions about the user's own health and training data, and preview approved local plan changes using Training For Something.
+description: Use Training For Something to answer questions about personal training and health data, build plans, review progress or talk through a setback.
 ---
 
 # TFS
 
-Training For Something (TFS) keeps the person's health and training data on their own computer. You read it and propose plan changes through the local ask TFS MCP tools.
+Answer a question, build a plan, review progress or listen. Follow the person's lead.
+Use their goal and their words. Keep your own voice. When they want advice, give one next step and a reason.
 
-Read the matching file before you act:
+Read the guide that fits the request:
 
-- A question about the person's data: read `references/ask.md`.
-- A plan, goal or limit change: read `references/plan.md` and `references/ask.md`.
-- A claim that needs evidence: read `references/research.md`.
+- For personal data or a weekly review, use [ask.md](references/ask.md) and the local TFS tools.
+- To build a plan, recommend a change or listen, use [coach.md](references/coach.md). Use the data guide when the decision depends on the log.
+- For a claim that needs evidence, use [research.md](references/research.md).
+- When the person wants to change their saved plan, goal or limits, follow [plan.md](references/plan.md) to preview the change and get approval.

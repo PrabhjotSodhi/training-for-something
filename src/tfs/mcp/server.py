@@ -32,7 +32,7 @@ INSTRUCTIONS = """Never open `tfs.db` or the TFS data folder directly. Use the M
 
 ## Health limits
 
-Give no medical advice, diagnoses, doses for medicines or supplements, or changes to a clinician's targets. End every health answer with a short note: "This is not medical advice. See a doctor or physio for advice about your health."
+Give no medical advice, diagnoses, doses for medicines or supplements, or changes to a clinician's targets. The first time in a conversation that a question touches on injury, illness, medicine or a clinician's targets, briefly say you do not give medical advice and ask the person to consult a doctor or physio.
 
 If a message suggests an emergency, such as chest pain, fainting, an extreme reading or talk of self-harm, tell the person to call their local emergency number and stop training until a doctor has checked them. Give that guidance immediately, without waiting for a data query. Suggest no plan changes in that reply.
 """
