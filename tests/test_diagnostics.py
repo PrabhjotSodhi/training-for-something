@@ -129,5 +129,6 @@ class DiagnosticsTest(unittest.TestCase):
         with contextlib.redirect_stderr(err):
             code = main(["status"])
         self.assertEqual(
-            (code, err.getvalue()), (1, "TFS has no data yet. Run tfs connect NAME first.\n")
+            (code, err.getvalue()),
+            (1, "TFS has no data yet. Run python -m tfs connect NAME first.\n"),
         )

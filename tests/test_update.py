@@ -22,7 +22,7 @@ DIGEST = "sha256:" + hashlib.sha256(WHEEL).hexdigest()
 def release(
     version: str, *, prerelease: bool, digest: str = DIGEST, wheel_version: str = ""
 ) -> dict:
-    name = f"training_for_something-{wheel_version or version}-py3-none-any.whl"
+    name = f"training_for_something_engine-{wheel_version or version}-py3-none-any.whl"
     return {
         "tag_name": f"v{version}",
         "draft": False,
@@ -311,7 +311,7 @@ class UpdateCheckTest(unittest.TestCase):
         # WHEN tfs start checks at start and a day later
         notices = [self.check(), self.check()]
         # THEN the terminal tells once, and the dashboard can show the version
-        self.assertEqual(notices[0], "TFS 9.1.0 is ready. Run tfs update.")
+        self.assertEqual(notices[0], "TFS 9.1.0 is ready. Run python -m tfs update.")
         self.assertIsNone(notices[1])
         with mock.patch.object(update, "__version__", "9.0.0"):
             self.assertEqual(update.available(self.data_dir), "9.1.0")
@@ -332,7 +332,7 @@ class UpdateCheckTest(unittest.TestCase):
         # WHEN
         notice = self.check()
         # THEN
-        self.assertEqual(notice, "TFS 9.1.0 is ready. Run tfs update.")
+        self.assertEqual(notice, "TFS 9.1.0 is ready. Run python -m tfs update.")
 
     def test_a_folder_it_cannot_write_still_gives_the_notice(self) -> None:
         # GIVEN a data folder that is gone
@@ -341,7 +341,7 @@ class UpdateCheckTest(unittest.TestCase):
         with self.assertLogs(update.logger):
             notice = self.check()
         # THEN
-        self.assertEqual(notice, "TFS 9.1.0 is ready. Run tfs update.")
+        self.assertEqual(notice, "TFS 9.1.0 is ready. Run python -m tfs update.")
 
     def test_turned_off_makes_no_request(self) -> None:
         # WHEN

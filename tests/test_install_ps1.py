@@ -11,15 +11,27 @@ class WindowsInstallTest(unittest.TestCase):
     def _run_install_step(self, scenario: str) -> tuple[subprocess.CompletedProcess[str], str]:
         installer = (Path(__file__).resolve().parents[1] / "install.ps1").read_text()
         step = installer.partition("Write-Host '3/4 Installing TFS'")[2]
-        step = step.partition("uv tool update-shell")[0]
+        step = step.partition("Write-Host '4/4 Starting Python setup'")[0]
         fakes = r"""
 $ErrorActionPreference = 'Stop'
 $waitsLeft = if ($scenario -eq 'clear') { 0 } else { 2 }
 $toolDir = Join-Path $pwd 'tool folder'
+$env:LOCALAPPDATA = Join-Path $pwd 'local apps'
+$legacy = Join-Path $toolDir 'training-for-something\Scripts\python.exe'
+if ($scenario -eq 'migrate') {
+    New-Item -ItemType File -Force -Path $legacy | Out-Null
+}
 function uv {
     if ("$args" -eq 'tool dir') { return $toolDir }
-    if ("$args" -ne 'tool install --force wheel') { throw "Unexpected uv call: $args" }
+    if ($args[0] -eq 'venv') { return }
+    if ("$args" -eq 'tool uninstall training-for-something') {
+        if (!(Test-Path installed)) { throw 'Removed the old tool before installing the engine' }
+        Remove-Item -LiteralPath $legacy
+        return
+    }
+    if ("$args" -ne "pip install --python $env:LOCALAPPDATA\TFS-Python\Scripts\python.exe wheel") { throw "Unexpected uv call: $args" }
     Write-Output 'Installing wheel'
+    Set-Content installed 'engine'
     Set-Content old.cmd '@exit /b 1'
     if ($waitsLeft) { throw 'Tried to install too early' }
 }
@@ -40,6 +52,9 @@ function Start-Sleep {
 $wheel = 'wheel'
 """
         with tempfile.TemporaryDirectory() as folder:
+            data = Path(folder, "local apps", "TFS", "tfs.db")
+            data.parent.mkdir(parents=True)
+            data.write_bytes(b"invented database")
             old = Path(folder) / "old.cmd"
             old.write_text("@echo old install starts\n")
             result = subprocess.run(
@@ -57,6 +72,11 @@ $wheel = 'wheel'
                 check=False,
             )
             old_starts = subprocess.run([str(old)], capture_output=True, text=True, check=False)
+            self.assertEqual(data.read_bytes(), b"invented database")
+            if scenario == "migrate":
+                self.assertFalse(
+                    Path(folder, "tool folder/training-for-something/Scripts/python.exe").exists()
+                )
         return result, old_starts.stdout.strip()
 
     def test_waits_for_helper(self):
@@ -83,6 +103,13 @@ $wheel = 'wheel'
         self.assertEqual(result.stdout.strip(), "Installing wheel")
 
     def test_cancel_preserves_old_install(self):
+        # GIVEN an old alpha alongside the data folder
+        # WHEN the installer replaces the old tool
+        # THEN the data survives and the new install succeeds
+        result, _ = self._run_install_step("migrate")
+        self.assertEqual(result.returncode, 0, result.stderr)
+
+    def test_cancel_during_wait_preserves_old_install(self):
         # GIVEN an interruption during the wait
         # WHEN
         result, old = self._run_install_step("cancel")

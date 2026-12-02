@@ -15,7 +15,7 @@ from tfs.persistence.sqlite import connect
 from tfs.proposals.apply import save
 
 SRC = str(Path(__file__).resolve().parent.parent / "src")
-NO_DATA = "TFS has no data yet. Run tfs import or tfs start first."
+NO_DATA = "TFS has no data yet. Run python -m tfs import or python -m tfs start first."
 TOOLS = ["describe", "query", "propose", "save"]
 
 

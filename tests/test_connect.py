@@ -48,7 +48,7 @@ class ConnectTest(unittest.TestCase):
         code, out, err = self.connect("fake_connector", "--module", MODULE)
         self.assertEqual(
             (code, out, err),
-            (0, "Connected Fake connect. Run tfs sync to fetch your data.\n", ""),
+            (0, "Connected Fake connect. Run python -m tfs sync to fetch your data.\n", ""),
         )
         self.assertEqual(password_store.get("fake_connector:api_key"), SECRET)
         self.assertIsNone(password_store.get("fake_connector:region"))

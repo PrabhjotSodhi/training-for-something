@@ -1,7 +1,9 @@
 import http.client
 import json
+import os
 import socket
 import struct
+import sys
 import tempfile
 import threading
 import unittest
@@ -74,6 +76,12 @@ class RoutesTest(ServerTestCase):
         )
         conn.execute(
             "INSERT INTO phone_pairings (secret_hash, code_expires_at) VALUES (x'01', NULL), (x'02', '2099-01-01')"
+        )
+        self.enterContext(mock.patch.dict(os.environ, {"CLAUDE_CONFIG_DIR": str(db.parent)}))
+        (db.parent / ".claude.json").write_text(
+            json.dumps(
+                {"mcpServers": {"tfs": {"command": sys.executable, "args": ["-m", "tfs", "mcp"]}}}
+            )
         )
         self.start(settings=settings_reader(db))
         with (
