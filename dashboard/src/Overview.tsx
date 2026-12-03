@@ -38,6 +38,7 @@ export function Overview() {
 
   return (
     <>
+      {overview.update_notice && <p className="new-version" role="status">{overview.update_notice}</p>}
       {overview.new_version && overview.update_command &&
         <NewVersion version={overview.new_version} command={overview.update_command} />}
       {overview.plate && <Plate plate={overview.plate} />}

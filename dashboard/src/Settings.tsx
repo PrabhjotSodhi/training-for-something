@@ -155,7 +155,10 @@ export function Settings() {
               ? data.phones.map((phone, index) => <PhoneRow key={index} phone={phone} />)
               : <Row label="Home Wi-Fi">None</Row>}
           </Group>
-          <Group title="About"><Row label="Version">TFS {data.version}</Row></Group>
+          <Group title="About">
+            <Row label="Version">TFS {data.version}</Row>
+            <Row label="Automatic updates">{data.auto_update ? "On" : "Off"}</Row>
+          </Group>
         </>}
       </div>
     </div>

@@ -10,6 +10,7 @@ import os
 import re
 import shlex
 import shutil
+import sqlite3
 import subprocess
 import sys
 import tempfile
@@ -17,10 +18,19 @@ from collections.abc import Callable
 from pathlib import Path
 from time import monotonic, sleep
 
-from tfs import __version__, config
-from tfs.connectors.core.runner import http_get
-from tfs.engine import tfs_answers_ping
-from tfs.providers import PROVIDERS, mcp_tools
+# The handoff runs this file with only the standard library while uv replaces TFS.
+if __name__ != "__main__":
+    from tfs import __version__, config
+    from tfs.config import auto_enabled
+    from tfs.connectors.core.runner import http_get
+    from tfs.engine import tfs_answers_ping
+    from tfs.providers import PROVIDERS, mcp_tools
+
+    _AI_TOOLS = {
+        tool.command: tool.label for tool in (*PROVIDERS, *mcp_tools.TOOLS) if tool.command
+    }
+else:
+    _AI_TOOLS = {}
 
 logger = logging.getLogger(__name__)
 
@@ -35,7 +45,9 @@ _SYNCHRONIZE = 0x00100000
 _RETRY = "TFS could not update. To try again, stop TFS if it runs, then run:"
 _VERSION = re.compile(r"(\d+(?:\.\d+)*)(?:(a|b|rc)(\d+))?")
 _STAGES = ("a", "b", "rc", "")
-_AI_TOOLS = {tool.command: tool.label for tool in (*PROVIDERS, *mcp_tools.TOOLS) if tool.command}
+HEALTH_TIMEOUT = 120
+_RESTART_FOR_UPDATE = 75
+PENDING = "update-pending"
 _PROCESSES = (
     "[Console]::OutputEncoding = [Text.Encoding]::UTF8; Get-CimInstance Win32_Process"
     " | Select-Object ProcessId, ParentProcessId, Name, CommandLine | ConvertTo-Json -Compress"
@@ -45,11 +57,22 @@ _PROCESSES = (
 def add_parser(subparsers: argparse._SubParsersAction) -> None:
     """Register the `update` command."""
     parser = subparsers.add_parser("update", help="install the newest TFS release")
+    parser.add_argument("--auto", choices=("on", "off"), help="turn automatic updates on or off")
     parser.set_defaults(run=run)
 
 
 def run(args: argparse.Namespace) -> int:
     """Update this install and return the exit code."""
+    if args.auto:
+        folder = config.data_dir()
+        folder.mkdir(parents=True, exist_ok=True)
+        disabled = folder / "auto-update-off"
+        if args.auto == "off":
+            disabled.touch()
+        else:
+            disabled.unlink(missing_ok=True)
+        print(f"Automatic updates are {args.auto}.")
+        return 0
     windows = sys.platform == "win32"
     return update(
         __version__,
@@ -118,14 +141,19 @@ def _download(
             )
         version, asset = found
         print(f"Downloading TFS {version}", flush=True)
-        wheel_bytes = fetch(asset["browser_download_url"])
+        wheel_bytes = _verified(asset, fetch)
     except (OSError, ValueError, LookupError, TypeError) as error:
         raise _EarlyExitError(1, f"Could not read the TFS releases on GitHub: {error}") from error
+    return version, asset["name"], wheel_bytes
+
+
+def _verified(asset: dict, fetch: Callable[[str], bytes]) -> bytes:
+    wheel_bytes = fetch(asset["browser_download_url"])
     if asset.get("digest") != "sha256:" + hashlib.sha256(wheel_bytes).hexdigest():
         raise _EarlyExitError(
             1, "The download does not match the release, so TFS installed nothing."
         )
-    return version, asset["name"], wheel_bytes
+    return wheel_bytes
 
 
 def _save(name: str, wheel_bytes: bytes) -> Path:
@@ -189,14 +217,9 @@ def _newest(releases: list[dict], current: str) -> tuple[str, dict] | None:
     eligible = []
     for release in releases:
         version = release["tag_name"].removeprefix("v")
-        wheels = [
-            asset
-            for asset in release["assets"]
-            if asset["name"].startswith(f"training_for_something_engine-{version}-")
-            and asset["name"].endswith(".whl")
-        ]
-        if not release["draft"] and (takes_prereleases or not release["prerelease"]) and wheels:
-            eligible.append((version, wheels[0]))
+        wheel = _wheel(release, version)
+        if wheel and (takes_prereleases or not release["prerelease"]):
+            eligible.append((version, wheel))
     newest = max(eligible, key=lambda found: _key(found[0]), default=None)
     return newest if newest and _key(newest[0]) > _key(current) else None
 
@@ -210,6 +233,21 @@ def _key(version: str) -> tuple[list[int], int, int]:
     return [int(part) for part in release.split(".")], _STAGES.index(stage or ""), int(number or 0)
 
 
+def _wheel(release: dict, version: str) -> dict | None:
+    if release["draft"] or release["tag_name"].removeprefix("v") != version:
+        return None
+    return next(
+        (
+            a
+            for a in release["assets"]
+            if a["name"].startswith(f"training_for_something_engine-{version}-")
+            and a["name"].endswith(".whl")
+            and Path(a["name"]).name == a["name"]
+        ),
+        None,
+    )
+
+
 def _fetch(url: str) -> bytes:
     status, _, body = http_get(url, {"User-Agent": "tfs"})
     if status != 200:
@@ -217,12 +255,15 @@ def _fetch(url: str) -> bytes:
     return body
 
 
-def watch(data_dir: Path) -> None:
-    """Check for a newer release now and every 24 hours, and print each new notice."""
+def watch(data_dir: Path, ready: Callable[[str], None]) -> None:
+    """Hand a verified update to the engine at its next daily check."""
     while True:
-        if notice := check(data_dir):
-            print(notice, flush=True)
         sleep(CHECK_EVERY_SECONDS)
+        if attempt := prepare_auto(data_dir):
+            ready(attempt)
+            return
+        if not auto_enabled(data_dir) and (notice := check(data_dir)):
+            print(notice, flush=True)
 
 
 def check(data_dir: Path, *, fetch: Callable[[str], bytes] = _fetch) -> str | None:
@@ -251,6 +292,8 @@ def check(data_dir: Path, *, fetch: Callable[[str], bytes] = _fetch) -> str | No
 
 def available(data_dir: Path) -> str | None:
     """Return the newer version that the last check found for this install, or None."""
+    if auto_enabled(data_dir):
+        return None
     cache = _cache(data_dir)
     return cache.get("newer") if cache.get("current") == __version__ else None
 
@@ -354,12 +397,7 @@ def _ended(process_id: int, timeout: float) -> bool:
 
 
 def _install(uv: str, wheel: Path, restart: bool, notice: str) -> int:
-    installed = (
-        subprocess.run(
-            [uv, "pip", "install", "--python", sys.executable, wheel], check=False
-        ).returncode
-        == 0
-    )
+    installed = _install_wheel(uv, wheel)
     if installed:
         shutil.rmtree(wheel.parent)
         if notice:
@@ -380,11 +418,6 @@ def _install(uv: str, wheel: Path, restart: bool, notice: str) -> int:
 
 def _hand_off(uv: str, wheel: Path, restart: bool, notice: str) -> int:
     """Install from a new window once this process ends, so Windows can replace loaded packages."""
-    try:
-        waits = ", ".join(str(process_id) for process_id in _updater_ids(_processes()))
-    except (OSError, subprocess.SubprocessError, ValueError):
-        # The parent may be the user's interactive shell.
-        waits = str(os.getpid())
     retry = f"uv pip install --python {_quoted(sys.executable)} {_quoted(wheel)}"
     start = (
         f"Write-Host 'Keep this window open.'; & {_quoted(sys.executable)} -m tfs start --open"
@@ -392,7 +425,6 @@ def _hand_off(uv: str, wheel: Path, restart: bool, notice: str) -> int:
         else ""
     )
     script = (
-        f"Wait-Process -Id {waits} -ErrorAction SilentlyContinue\n"
         f"& {_quoted(uv)} pip install --python {_quoted(sys.executable)} {_quoted(wheel)}\n"
         "if ($? -and $LASTEXITCODE -eq 0) {"
         f" Remove-Item -LiteralPath {_quoted(wheel.parent)} -Recurse;"
@@ -400,14 +432,322 @@ def _hand_off(uv: str, wheel: Path, restart: bool, notice: str) -> int:
         f"else {{ Write-Host {_quoted(_RETRY)}; Write-Host {_quoted(retry)} }}\n"
         f"{start}\n"
     )
-    subprocess.Popen(
-        [shutil.which("powershell") or "powershell", "-NoExit", "-NoProfile", "-Command", script],
-        creationflags=subprocess.CREATE_NEW_CONSOLE,
-    )
+    _windows_handoff(script, keep_open=True)
     print("TFS finishes updating in a new window.")
     return 0
 
 
 def _quoted(text: object) -> str:
     """Quote text as a PowerShell string that expands nothing."""
-    return "'" + str(text).replace("'", "''") + "'"
+    return (
+        "'" + str(text).translate({ord(ch): "'" + ch for ch in "'\u2018\u2019\u201a\u201b"}) + "'"
+    )
+
+
+def _install_wheel(uv: str, wheel: Path) -> bool:
+    return (
+        subprocess.run(
+            [uv, "pip", "install", "--python", sys.executable, wheel], check=False
+        ).returncode
+        == 0
+    )
+
+
+def prepare_auto(data_dir: Path, *, fetch: Callable[[str], bytes] = _fetch) -> str | None:
+    """Stage both verified wheels and return the installer if a restart is needed."""
+    if not auto_enabled(data_dir) or (data_dir / PENDING).exists():
+        return None
+    try:
+        releases = json.loads(fetch(RELEASES_URL))
+        stable = [
+            r
+            for r in releases
+            if not r["prerelease"] and _key(r["tag_name"].removeprefix("v"))[1] == _STAGES.index("")
+        ]
+        skipped = data_dir / "update-skipped"
+        floor = max(__version__, skipped.read_text() if skipped.exists() else __version__, key=_key)
+        found = _newest(stable, floor)
+        uv = shutil.which("uv")
+        if not found or not uv or _defer_install(data_dir):
+            return None
+        version, asset = found
+        previous = next((w for r in releases if (w := _wheel(r, __version__))), None)
+        if previous is None:
+            previous = _wheel(json.loads(fetch(f"{RELEASES_URL}/tags/v{__version__}")), __version__)
+        if previous is None:
+            return None
+        _stage(data_dir, version, asset, previous, fetch)
+        return uv
+    except (
+        OSError,
+        ValueError,
+        LookupError,
+        TypeError,
+        subprocess.SubprocessError,
+        _EarlyExitError,
+    ) as error:
+        logger.info("Automatic update deferred: %s", error)
+        return None
+
+
+def _stage(
+    data_dir: Path,
+    version: str,
+    asset: dict,
+    previous: dict,
+    fetch: Callable[[str], bytes],
+) -> None:
+    candidate_bytes = _verified(asset, fetch)
+    previous_bytes = _verified(previous, fetch)
+    pending = data_dir / PENDING
+    data_dir.mkdir(parents=True, exist_ok=True)
+    with tempfile.TemporaryDirectory(dir=data_dir) as folder:
+        staging = Path(folder) / PENDING
+        staging.mkdir()
+        (staging / asset["name"]).write_bytes(candidate_bytes)
+        (staging / previous["name"]).write_bytes(previous_bytes)
+        record = [
+            os.getpid(),
+            asset["name"],
+            previous["name"],
+            version,
+            __version__,
+            previous["digest"],
+            asset["digest"],
+        ]
+        (staging / "request").write_text(json.dumps(record))
+        staging.rename(pending)
+
+
+def hand_off_auto(data_dir: Path, uv: str, flags: list[str], *, recover: bool = False) -> int:
+    """Run the health check outside the engine so a broken release can be replaced."""
+    if (
+        not recover
+        and sys.platform != "win32"
+        and os.environ.get("TFS_UPDATE_PARENT") == str(os.getppid())
+    ):
+        return _RESTART_FOR_UPDATE
+    mode = "recover" if recover else "install"
+    if sys.platform == "win32":
+        command = [sys.executable, "-I", "-S", __file__, mode, str(data_dir), uv, *flags]
+        _windows_handoff("& " + " ".join(map(_quoted, command)), keep_open=False)
+        return 0
+    return supervise(data_dir, uv, flags, recover=recover)
+
+
+def _windows_handoff(script: str, *, keep_open: bool) -> None:
+    try:
+        waits = ", ".join(str(process_id) for process_id in _updater_ids(_processes()))
+    except (OSError, subprocess.SubprocessError, ValueError):
+        waits = str(os.getpid())
+    powershell = shutil.which("powershell") or "powershell"
+    script = f"Wait-Process -Id {waits} -ErrorAction SilentlyContinue\n" + script
+    subprocess.Popen(
+        [powershell, *(["-NoExit"] if keep_open else []), "-NoProfile", "-Command", script],
+        creationflags=subprocess.CREATE_NEW_CONSOLE,
+    )
+
+
+def before_start(
+    data_dir: Path, flags: list[str], candidate: str | None, *, setup: bool
+) -> int | None:
+    """Hand off an update before starting the engine, or let startup proceed."""
+    if (data_dir / PENDING).exists():
+        if candidate == __version__:
+            return None
+        return _resume(data_dir, flags)
+    if candidate:
+        return 1
+    if setup:
+        return None
+    if auto_enabled(data_dir):
+        if not tfs_answers_ping(config.SCREEN_PORT) and (attempt := prepare_auto(data_dir)):
+            return hand_off_auto(data_dir, attempt, flags)
+    elif notice := check(data_dir):
+        print(notice, flush=True)
+    return None
+
+
+def _alive(pid: int) -> bool:
+    if sys.platform == "win32":
+        return not _ended(pid, 0)
+    try:
+        os.kill(pid, 0)
+    except ProcessLookupError:
+        return False
+    return True
+
+
+def _resume(data_dir: Path, flags: list[str]) -> int:
+    pending = data_dir / PENDING
+    pid = json.loads((pending / "request").read_text())[0]
+    child = pending / "child"
+    if _alive(pid) or (child.exists() and _alive(int(child.read_text()))):
+        print("An automatic update is in progress.", file=sys.stderr)
+        return 1
+    if not (uv := shutil.which("uv")):
+        print("TFS needs uv to recover the interrupted update.", file=sys.stderr)
+        return 1
+    return hand_off_auto(data_dir, uv, flags, recover=True)
+
+
+def report_healthy(data_dir: Path, version: str) -> None:
+    """Signal that the engine and all its listeners started."""
+    (data_dir / PENDING / "healthy").write_text(version)
+
+
+def record_backup(data_dir: Path, backup: Path) -> None:
+    """Record the exact migration backup before the database changes."""
+    (data_dir / PENDING / "backup").write_text(backup.name, encoding="utf-8")
+
+
+def take_notice(data_dir: Path) -> str | None:
+    """Claim the next dashboard notice once across both listeners."""
+    source = data_dir / "update-notice"
+    try:
+        message = source.read_text(encoding="utf-8")
+        source.unlink()
+    except FileNotFoundError:
+        return None
+    return message
+
+
+def _terminate(child: subprocess.Popen) -> None:
+    if sys.platform == "win32":
+        subprocess.run(
+            [shutil.which("taskkill") or "taskkill", "/PID", str(child.pid), "/T", "/F"], check=True
+        )
+    else:
+        child.kill()
+    child.wait()
+
+
+def _healthy(child: subprocess.Popen, pending: Path, version: str) -> bool:
+    deadline = monotonic() + HEALTH_TIMEOUT
+    signal = pending / "healthy"
+    while monotonic() < deadline:
+        if signal.exists() and signal.read_text() == version:
+            return True
+        if child.poll() is not None:
+            return False
+        sleep(POLL_SECONDS)
+    if child.poll() is None:
+        _terminate(child)
+    return False
+
+
+def _restore(data_dir: Path, pending: Path) -> None:
+    marker = pending / "backup"
+    if marker.exists():
+        backup = data_dir / "backups" / Path(marker.read_text(encoding="utf-8")).name
+        # SQLite's backup API also replaces pages still present in the destination WAL.
+        with (
+            contextlib.closing(
+                sqlite3.connect(backup.resolve().as_uri() + "?mode=ro", uri=True)
+            ) as saved,
+            contextlib.closing(sqlite3.connect(data_dir / "tfs.db")) as db,
+        ):
+            saved.backup(db)
+
+
+def supervise(
+    data_dir: Path,
+    uv: str,
+    flags: list[str],
+    *,
+    recover: bool = False,
+) -> int:
+    """Install, wait for this release's listeners, and recover if startup fails."""
+    while True:
+        # A second start can reach recovery during the Windows handoff.
+        with contextlib.closing(sqlite3.connect(data_dir / "update.lock", timeout=0)) as lock:
+            try:
+                lock.execute("BEGIN EXCLUSIVE")
+            except sqlite3.OperationalError:
+                return 1
+            if not (data_dir / PENDING / "request").exists():
+                return 1
+            child = _switch(data_dir, uv, flags, recover=recover)
+        if child is None:
+            return 1
+        with contextlib.suppress(KeyboardInterrupt):
+            child.wait()
+        code = child.wait()
+        if code != _RESTART_FOR_UPDATE:
+            return code
+        recover = False
+
+
+def _switch(
+    data_dir: Path,
+    uv: str,
+    flags: list[str],
+    *,
+    recover: bool,
+) -> subprocess.Popen | None:
+    pending = data_dir / PENDING
+    command = [sys.executable, "-m", "tfs", "start", *flags]
+    env = {**os.environ, "TFS_UPDATE_PARENT": str(os.getpid())}
+    if not recover and _defer_install(data_dir):
+        shutil.rmtree(pending)
+        return subprocess.Popen(command, env=env)
+    _, target, kept, version, old, digest, target_digest = json.loads(
+        (pending / "request").read_text()
+    )
+    wheel = pending / Path(target).name
+    previous = data_dir / "previous-release" / Path(kept).name
+    staged = pending / previous.name
+    if not recover and not (_matches(wheel, target_digest) and _matches(staged, digest)):
+        shutil.rmtree(pending)
+        return subprocess.Popen(command, env=env)
+    if staged.exists():
+        previous.parent.mkdir(exist_ok=True)
+        staged.replace(previous)
+        for other in previous.parent.glob("*.whl"):
+            if other != previous:
+                other.unlink()
+    child = None
+    if not recover and _install_wheel(uv, wheel):
+        with contextlib.suppress(OSError):
+            child = subprocess.Popen(command, env={**env, "TFS_UPDATE_VERSION": version})
+            (pending / "child").write_text(str(child.pid))
+    signal = pending / "healthy"
+    if (recover and signal.exists() and signal.read_text() == version) or (
+        child and _healthy(child, pending, version)
+    ):
+        message = f"TFS updated to {version}."
+        (data_dir / "update-skipped").unlink(missing_ok=True)
+    else:
+        if not _matches(previous, digest) or not _install_wheel(uv, previous):
+            print("TFS could not reinstall the previous release.", file=sys.stderr)
+            return None
+        _restore(data_dir, pending)
+        (data_dir / "update-skipped").write_text(version)
+        message = f"TFS {version} could not start, so TFS went back to {old}."
+        child = None
+    notice = pending / "notice"
+    notice.write_text(message, encoding="utf-8")
+    notice.replace(data_dir / "update-notice")
+    print(message, flush=True)
+    shutil.rmtree(pending)
+    if child is None:
+        child = subprocess.Popen(command, env=env)
+    return child
+
+
+def _matches(wheel: Path, digest: str) -> bool:
+    return "sha256:" + hashlib.sha256(wheel.read_bytes()).hexdigest() == digest
+
+
+def _defer_install(data_dir: Path) -> bool:
+    if (data_dir / "auto-update-off").exists() or os.environ.get("TFS_NO_UPDATE_CHECK") == "1":
+        return True
+    try:
+        return sys.platform == "win32" and bool(_helpers())
+    except (OSError, subprocess.SubprocessError, ValueError):
+        return True
+
+
+if __name__ == "__main__":
+    mode, folder, installer, *options = sys.argv[1:]
+    raise SystemExit(supervise(Path(folder), installer, options, recover=mode == "recover"))

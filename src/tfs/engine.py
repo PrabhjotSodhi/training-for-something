@@ -10,6 +10,7 @@ import threading
 from collections.abc import Callable
 from datetime import UTC, datetime, timedelta, tzinfo
 from pathlib import Path
+from time import sleep
 from typing import Unpack
 
 from tfs import password_store, scores
@@ -62,9 +63,15 @@ class Engine:
         now_fn: Callable[[], datetime] | None = None,
         tz: tzinfo | None = None,
         new_version: Callable[[], str | None] = lambda: None,
+        update_notice: Callable[[], str | None] = lambda: None,
+        on_backup: Callable[[Path], None] | None = None,
+        on_listening: Callable[[], None] | None = None,
     ) -> None:
         self._data_dir = data_dir
         self._new_version = new_version
+        self._update_notice = update_notice
+        self._on_backup = on_backup
+        self._on_listening = on_listening
         self.home_wifi = HomeWifi(data_dir / "tfs.db") if home_wifi else None
         self.serve_identity = self.home_wifi.serve_identity if self.home_wifi else ServeIdentity()
         self._screen_port = screen_port
@@ -95,6 +102,7 @@ class Engine:
         def overview() -> Overview:
             result = read_overview(db_path, self._now_fn().astimezone(self._tz))
             result.new_version = self._new_version()
+            result.update_notice = self._update_notice()
             if result.new_version:
                 result.update_command = terminal_command("update")
             return result
@@ -118,8 +126,7 @@ class Engine:
                     )
                 )
             self._prepare_data(db_path)
-            for server in servers:
-                server.start()
+            self._start_servers(servers)
             worker = threading.Thread(target=self._work)
             worker.start()
         except BaseException:
@@ -133,6 +140,8 @@ class Engine:
         self._delivery_worker.start()
         self._scheduler = threading.Thread(target=self._schedule)
         self._scheduler.start()
+        if self._on_listening:
+            self._on_listening()
 
     def stop(self) -> None:
         """Finish active workers before releasing the exclusive engine port."""
@@ -150,6 +159,13 @@ class Engine:
             scheduler_thread.join()
         for server in running:
             server.stop()
+
+    def _start_servers(self, servers: list[WebServer]) -> None:
+        for server in servers:
+            server.start()
+        if self._on_listening:
+            while not all(server.started for server in servers):
+                sleep(0.05)
 
     def drain(self) -> None:
         """Block until the startup import and queued file reads have finished."""
@@ -215,6 +231,8 @@ class Engine:
 
     def _remember_backup(self, path: Path) -> None:
         self.backup_path = path
+        if self._on_backup:
+            self._on_backup(path)
 
     def _prepare_data(self, db_path: Path) -> None:
         (self._data_dir / "raw").mkdir(parents=True, exist_ok=True)

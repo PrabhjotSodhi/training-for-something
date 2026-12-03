@@ -10,6 +10,13 @@ SCREEN_PORT = 47823
 HOME_WIFI_PORT = 47824
 
 
+def auto_enabled(folder: Path) -> bool:
+    """Return whether this install permits automatic updates."""
+    return (
+        os.environ.get("TFS_NO_UPDATE_CHECK") != "1" and not (folder / "auto-update-off").exists()
+    )
+
+
 def data_dir(
     env: Mapping[str, str] | None = None,
     platform: str | None = None,
