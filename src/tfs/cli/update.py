@@ -38,6 +38,9 @@ RELEASES_URL = "https://api.github.com/repos/PrabhjotSodhi/training-for-somethin
 RUNNING_FILE = "running"
 CHECK_FILE = "update-check.json"
 CHECK_EVERY_SECONDS = 24 * 60 * 60
+LOCK_RETRY_SECONDS = 10 * 60
+# Startup and the watcher share the next wait for the same data folder.
+_watch_delays: dict[Path, int] = {}
 POLL_SECONDS = 1
 STOP_TIMEOUT_SECONDS = 30
 PROCESS_QUERY_SECONDS = 30
@@ -96,6 +99,10 @@ class UpdateLockError(Exception):
     """Setup or the updater could not take the install lock."""
 
 
+class _UpdateLockBusyError(UpdateLockError):
+    """Another process holds the install lock."""
+
+
 @contextlib.contextmanager
 def update_lock(data_dir: Path) -> Iterator[None]:
     """Keep setup prompts and updates from interrupting each other."""
@@ -108,7 +115,7 @@ def update_lock(data_dir: Path) -> Iterator[None]:
             lock.execute("BEGIN EXCLUSIVE")
         except (OSError, sqlite3.Error) as error:
             if getattr(error, "sqlite_errorcode", None) == sqlite3.SQLITE_BUSY:
-                raise UpdateLockError(
+                raise _UpdateLockBusyError(
                     "Finish or exit setup first, or wait for the current update to finish."
                 ) from error
             raise UpdateLockError(f"Could not lock the TFS data folder: {error}") from error
@@ -283,9 +290,10 @@ def _fetch(url: str) -> bytes:
 
 
 def watch(data_dir: Path, ready: Callable[[str], None]) -> None:
-    """Hand a verified update to the engine at its next daily check."""
+    """Check for updates and hand a verified update to the engine."""
     while True:
-        sleep(CHECK_EVERY_SECONDS)
+        if delay := _watch_delays.pop(data_dir, 0):
+            sleep(delay)
         if attempt := prepare_auto(data_dir):
             ready(attempt)
             return
@@ -482,6 +490,7 @@ def _install_wheel(uv: str, wheel: Path) -> bool:
 
 def prepare_auto(data_dir: Path, *, fetch: Callable[[str], bytes] = _fetch) -> str | None:
     """Stage both verified wheels and return the installer if a restart is needed."""
+    _watch_delays[data_dir] = CHECK_EVERY_SECONDS
     if not auto_enabled(data_dir):
         return None
     try:
@@ -498,6 +507,8 @@ def prepare_auto(data_dir: Path, *, fetch: Callable[[str], bytes] = _fetch) -> s
         subprocess.SubprocessError,
         _EarlyExitError,
     ) as error:
+        if isinstance(error, _UpdateLockBusyError):
+            _watch_delays[data_dir] = LOCK_RETRY_SECONDS
         logger.info("Automatic update deferred: %s", error)
         return None
 
@@ -587,6 +598,7 @@ def before_start(
     data_dir: Path, flags: list[str], candidate: str | None, *, setup: bool
 ) -> int | None:
     """Hand off an update before starting the engine, or let startup proceed."""
+    _watch_delays[data_dir] = 0 if setup and auto_enabled(data_dir) else CHECK_EVERY_SECONDS
     if (data_dir / PENDING).exists():
         if candidate == __version__:
             return None

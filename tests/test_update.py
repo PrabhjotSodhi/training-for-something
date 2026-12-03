@@ -446,6 +446,7 @@ class AutomaticUpdateTest(unittest.TestCase):
                     update, "prepare_auto", partial(update.prepare_auto, fetch=self.fetch)
                 ),
             ):
+                update.before_start(self.folder, [], None, setup=True)
                 update.watch(self.folder, updates.append)
         # THEN the next check stages the new wheel and requests a restart
         wait.assert_called_once_with(600)
@@ -461,10 +462,10 @@ class AutomaticUpdateTest(unittest.TestCase):
         with (
             mock.patch.object(update, "prepare_auto", partial(update.prepare_auto, fetch=fetch)),
             mock.patch.object(update, "sleep", side_effect=StopIteration) as wait,
+            self.assertRaises(StopIteration),
         ):
             # WHEN the watcher checks for updates
-            with self.assertRaises(StopIteration):
-                update.watch(self.folder, self.fail)
+            update.watch(self.folder, self.fail)
         # THEN it waits one day before checking again
         fetch.assert_called_once_with(update.RELEASES_URL)
         wait.assert_called_once_with(86400)
