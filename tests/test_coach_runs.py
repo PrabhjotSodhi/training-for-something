@@ -113,6 +113,8 @@ print(json.dumps({"type":"result","subtype":"success","is_error":False,"result":
         for kind, code in [
             ("out_of_usage", """print('{"type":"assistant","error":"rate_limit"}')"""),
             ("not_logged_in", """print('{"type":"assistant","error":"authentication_failed"}')"""),
+            ("out_of_usage", "print('usage limit reached', file=sys.stderr)"),
+            ("not_logged_in", "print('not logged in', file=sys.stderr)"),
             ("command_not_found", ""),
             ("unreadable_output", "print('broken stream')"),
             ("timeout", "import time; time.sleep(60)"),
