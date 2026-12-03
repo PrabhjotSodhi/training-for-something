@@ -2,17 +2,41 @@
 
 Versions follow Python's PEP 440. Each release starts with "Breaking changes". Each breaking change says what to use instead. Changes to `coach_v1` views and the ask TFS tool come first.
 
-## Unreleased
+## 0.1.1, 2026-12-03
 
-Added daily totals for food energy, protein, carbohydrates and fat, plus average blood glucose. The coach can read these values from new and saved exports.
+TFS now updates itself, connects to WHOOP, Oura, COROS and Ultrahuman Ring directly, and reads food and blood glucose totals. Report bugs on GitHub Issues.
 
-Ultrahuman Ring users can connect with a personal API token in setup. TFS reads sleep totals and stages, nightly heart rate variability, resting heart rate, heart rate samples and steps.
+### Breaking changes
 
-Connect your own WHOOP app in setup to import sleep, sleep stages, HRV, resting heart rate and workouts every hour.
+- Over Tailscale, only your own Tailscale login can open the dashboard and send pushes (#310). Other people on your tailnet now get a refusal. Each person runs their own TFS instead.
+- Automatic updates are on. To keep updating by hand, run `python -m tfs update --auto off`.
 
-Connect your own Oura app in setup to import sleep and stages, heart rate, HRV, steps, active energy, profile weight and workouts every hour.
+### Added
 
-Connect COROS in setup to read workouts, laps, sleep, HRV, resting heart rate and steps each hour.
+- TFS updates itself (#364). It checks for a stable release at start and every 24 hours, verifies its SHA-256 and installs it. While TFS runs, it installs only when no AI tool is using TFS on Windows. If the new version does not start within 2 minutes, TFS reinstalls the previous one, restores the database backup it made before the update, skips that release and says so once in the terminal and the dashboard. Settings shows whether automatic updates are on. Pre-releases still update by hand.
+- Shared browser sign-in for connectors. TFS opens the browser, checks the reply on its own address and refreshes tokens before they expire. A rejected refresh turns the source off and shows the command to reconnect.
+- WHOOP connector. Connect your own WHOOP app in setup to import sleep, sleep stages, HRV, resting heart rate and workouts every hour.
+- Oura connector. Connect your own Oura app in setup to import sleep and stages, heart rate, HRV, steps, active energy, profile weight and workouts every hour.
+- COROS connector. Sign in to COROS in setup to read workouts, laps, sleep, HRV, resting heart rate and steps every hour.
+- Ultrahuman Ring connector. Connect with a personal API token in setup to read sleep totals and stages, nightly HRV, resting heart rate, heart rate samples and steps.
+- Daily totals for food energy, protein, carbohydrates and fat, plus average blood glucose, from new and saved exports.
+
+### Changed
+
+- The README is shorter, with pictures of each feature.
+
+### Fixed
+
+- A workout recorded by a watch with many laps keeps all its lifting sets (#311). Lift progress, sets by muscle, strength load and the Overview set count use the same rule.
+- `python -m tfs update` tells you to finish or exit setup first, instead of timing out while setup waits for a phone scan (#332). Automatic updates wait until setup ends.
+- Two upgrades that overlap no longer write to the same backup file (#331).
+
+### Known gaps
+
+- Updating from 0.1.0 is manual one last time: run `python -m tfs update`. From 0.1.1 on, TFS updates itself.
+- WHOOP, Oura, COROS and Ultrahuman Ring have not been tried with a real account. The COROS workout ID and time format are unverified.
+- An automatic update that finds a release while setup runs waits until the next day's check.
+- Home Wi-Fi traffic is not encrypted. Use Tailscale for encrypted phone viewing.
 
 ## 0.1.0, 2026-12-03
 
