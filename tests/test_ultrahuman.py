@@ -4,10 +4,18 @@ import json
 import os
 import tempfile
 import unittest
+from datetime import datetime
 from pathlib import Path
+from typing import ClassVar
 from unittest import mock
 
+from tests.test_setup import FakeCommands, FakeQuestionary, run_without_engine
+from tfs import config
+from tfs.cli import main
+from tfs.connectors.core import runner
 from tfs.connectors.testing.contract_checks import ConnectorContract
+from tfs.importer.session import sync
+from tfs.persistence.sqlite import connect
 
 FIXTURE = Path(__file__).parent / "fixtures" / "ultrahuman" / "daily_metrics.json"
 TOKEN = "invented-ring-token"
@@ -16,8 +24,8 @@ NOW = "2026-10-26T12:00:00Z"
 
 class UltrahumanTest(ConnectorContract, unittest.TestCase):
     module = "tfs.connectors.ultrahuman.connector"
-    fixtures = [(str(FIXTURE), "daily_metrics")]
-    fetch_args = {"cursor": None, "secrets": {"token": TOKEN}}
+    fixtures: ClassVar = [(str(FIXTURE), "daily_metrics")]
+    fetch_args: ClassVar = {"cursor": None, "secrets": {"token": TOKEN}}
 
     def test_daily_metrics_keep_units_and_ignore_scores(self):
         # GIVEN a reduced Daily Metrics example with invented values
@@ -43,13 +51,6 @@ class UltrahumanTest(ConnectorContract, unittest.TestCase):
         self.assertTrue(all(r["local_date"] == "2026-10-26" for r in records))
 
     def test_setup_fetches_history_and_repeated_fetch_updates_a_day(self):
-        from tests.test_setup import FakeCommands, FakeQuestionary, run_without_engine
-        from tfs import config
-        from tfs.cli import main
-        from tfs.connectors.core import runner
-        from tfs.importer.session import sync
-        from tfs.persistence.sqlite import connect
-
         # GIVEN a personal account with one day of data and an otherwise empty history
         page = json.loads(FIXTURE.read_bytes())
         empty = {"data": {"metrics": {}}, "error": None, "status": "ok"}
@@ -64,8 +65,6 @@ class UltrahumanTest(ConnectorContract, unittest.TestCase):
 
         def run(name, op, payload, **options):
             extra = {"http": http} if op == "fetch" else {}
-            if op == "fetch":
-                payload = {**payload, "now": NOW}
             return getattr(self._module(), op)(**payload, **extra)
 
         with (
@@ -77,15 +76,17 @@ class UltrahumanTest(ConnectorContract, unittest.TestCase):
             mock.patch("tfs.providers.shutil.which", FakeCommands(found=set()).which),
             mock.patch("pathlib.Path.home", return_value=Path(folder)),
             mock.patch("tfs.cli.setup.webbrowser.open"),
+            mock.patch("tfs.cli.setup.datetime", wraps=datetime) as clock,
             mock.patch("tfs.cli.setup.start.run", side_effect=run_without_engine),
             contextlib.redirect_stdout(io.StringIO()) as stdout,
         ):
             # WHEN setup imports the docs fixture and the next sync receives a corrected total
+            clock.now.return_value = datetime.fromisoformat(NOW)
             main(["setup"])
             self.assertEqual(len(set(dates)), 28)
             page["data"]["metrics"]["2026-10-26"][0]["object"]["total"] = 89
             with contextlib.closing(connect(config.db_path())) as conn:
-                sync(conn, Path(folder), "ultrahuman", now=NOW)
+                sync(conn, Path(folder), "ultrahuman", now="2026-10-26T13:00:00Z")
                 count = conn.execute("SELECT count(*) FROM source_records").fetchone()[0]
                 steps = conn.execute("SELECT value FROM day_facts WHERE metric='steps'").fetchone()
 
