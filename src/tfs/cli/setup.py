@@ -75,22 +75,24 @@ def run(args: argparse.Namespace) -> int:
         picked = _pick_apps(manifests)
         pair_over_wifi = start._check_firewall(setup=True)
 
-        @cache
-        def offer_tailscale() -> str | None:
+        def offer_tailscale(wifi: HomeWifi) -> str | None:
             return _tailscale.set_up(
-                lambda text, default: _ask(questionary.confirm(text, default=default)), print_qr
+                lambda text, default: _ask(questionary.confirm(text, default=default)),
+                print_qr,
+                wifi.serve_identity,
             )
 
         start_args = argparse.Namespace(home_wifi=True, open=True)
 
         def finish_setup(wifi: HomeWifi, drain: Callable[[], None]) -> tuple[str, str | None]:
-            problem = _import_apps(picked, manifests, wifi, offer_tailscale, pair_over_wifi, drain)
+            phone_link = cache(lambda: offer_tailscale(wifi))
+            problem = _import_apps(picked, manifests, wifi, phone_link, pair_over_wifi, drain)
             if problem:
                 start_args.open = False
                 return problem, None
             message = _goal_message()
             phone_url = _phone_setup(
-                manifests, wifi, offer_tailscale, picked=picked, pair_over_wifi=pair_over_wifi
+                manifests, wifi, phone_link, picked=picked, pair_over_wifi=pair_over_wifi
             )
             footer = f"Keep this window open. TFS receives phone data only while it runs.\n{_next_step(first_tool, message)}"
             return footer, phone_url
