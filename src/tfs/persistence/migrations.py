@@ -8,6 +8,7 @@ from datetime import UTC, datetime
 from importlib import resources
 from importlib.resources.abc import Traversable
 from pathlib import Path
+from uuid import uuid4
 
 _FILE_NAME = re.compile(r"([0-9]{4})_.+\.sql")
 
@@ -106,7 +107,7 @@ _BACKUPS_KEPT = 2
 def _back_up(conn: sqlite3.Connection, folder: Path) -> Path:
     """Copy the database into folder, keep the newest backups and return the new copy's path."""
     day = f"{datetime.now(UTC):%Y-%m-%d}"
-    partial = folder / f"tfs-{day}.tmp"
+    partial = folder / f"tfs-{uuid4().hex}.tmp"
     try:
         folder.mkdir(exist_ok=True)
         with closing(sqlite3.connect(partial)) as copy:
