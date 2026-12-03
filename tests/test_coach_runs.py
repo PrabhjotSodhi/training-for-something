@@ -91,13 +91,15 @@ print(json.dumps({"type":"result","subtype":"success","is_error":False,"result":
                 "--verbose",
             ],
         )
+        tfs_home = config["mcpServers"]["tfs"]["env"]["TFS_HOME"]
+        self.assertTrue(self.path.parent.samefile(tfs_home))
         self.assertEqual(
             config["mcpServers"],
             {
                 "tfs": {
                     "command": sys.executable,
                     "args": ["-m", "tfs", "mcp", "--read-only"],
-                    "env": {"TFS_HOME": str(self.path.parent)},
+                    "env": {"TFS_HOME": tfs_home},
                 }
             },
         )
