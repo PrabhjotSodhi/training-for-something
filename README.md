@@ -95,8 +95,6 @@ To migrate from 0.1.0a3 or earlier, stop TFS, close your AI tools and rerun the 
 
 <p align="center"><sub>Using one marked "should work"? Try it and <a href="https://github.com/PrabhjotSodhi/training-for-something/issues/new">open an issue</a> to tell us how it went.</sub></p>
 
-For Oura, choose Oura in setup and register its localhost redirect URL in [your Oura app](https://cloud.ouraring.com/oauth/applications). TFS makes imported records available to connected AI tools. Oura bars using its API data as input to AI models. [Oura API agreement](https://cloud.ouraring.com/legal/api-agreement)
-
 <a name="data"></a>
 <br>
 <p align="center"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/images/headings/data-dark.png"><img src="docs/images/headings/data.png" alt="Your data stays on your computer" width="670"></picture></p>
