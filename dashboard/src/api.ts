@@ -203,6 +203,8 @@ export interface components {
             cards: (components["schemas"]["WeekOverviewCard"] | components["schemas"]["SleepOverviewCard"] | components["schemas"]["TrendOverviewCard"] | components["schemas"]["SetsByMuscleOverviewCard"] | components["schemas"]["LiftOverviewCard"])[];
             /** New Version */
             new_version?: string | null;
+            /** Update Notice */
+            update_notice?: string | null;
             /** Update Command */
             update_command?: string | null;
         };
@@ -310,6 +312,11 @@ export interface components {
             phones: components["schemas"]["PairedPhone"][];
             /** Version */
             version: string;
+            /**
+             * Auto Update
+             * @default true
+             */
+            auto_update: boolean;
         };
         /**
          * SleepData

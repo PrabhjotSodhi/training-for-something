@@ -5,6 +5,7 @@ import itertools
 import json
 import os
 import shutil
+import sqlite3
 import subprocess
 import sys
 import tempfile
@@ -13,7 +14,7 @@ import unittest
 from pathlib import Path
 from unittest import mock
 
-from tfs.cli import update
+from tfs.cli import main, update
 
 WHEEL = b"invented wheel bytes"
 DIGEST = "sha256:" + hashlib.sha256(WHEEL).hexdigest()
@@ -349,6 +350,162 @@ class UpdateCheckTest(unittest.TestCase):
         # THEN
         self.assertIsNone(notice)
         self.assertEqual(self.requests, [])
+
+
+class AutomaticUpdateTest(unittest.TestCase):
+    def setUp(self) -> None:
+        folder = tempfile.TemporaryDirectory()
+        self.addCleanup(folder.cleanup)
+        self.folder = Path(folder.name)
+        self.releases = [release(v, prerelease=False) for v in ("8.1", "8.2")]
+        for patch in (
+            mock.patch.dict(os.environ, {"TFS_HOME": folder.name, "TFS_NO_UPDATE_CHECK": ""}),
+            mock.patch.object(update, "__version__", "8.1"),
+            mock.patch.object(update, "_helpers", return_value=[]),
+            mock.patch.object(update.shutil, "which", return_value="uv"),
+        ):
+            self.enterContext(patch)
+
+    def prepare(self):
+        return update.prepare_auto(self.folder, fetch=self.fetch)
+
+    def fetch(self, url):
+        return json.dumps(self.releases).encode() if url == update.RELEASES_URL else WHEEL
+
+    def test_the_stable_wheel_starts_only_after_both_downloads_verify(self) -> None:
+        # GIVEN a newer stable release plus a preview
+        self.releases.append(release("8.3rc1", prerelease=True))
+        started = []
+
+        def start(command, *, env):
+            started.append(command)
+            update.report_healthy(self.folder, env["TFS_UPDATE_VERSION"])
+            return mock.Mock()
+
+        # WHEN the new engine reports that its listeners started
+        prepare = update.prepare_auto
+        with (
+            mock.patch.object(
+                update,
+                "prepare_auto",
+                side_effect=lambda folder: prepare(folder, fetch=self.fetch),
+            ),
+            mock.patch.object(update, "tfs_answers_ping", return_value=False),
+            mock.patch.object(update, "hand_off_auto", side_effect=update.supervise),
+            mock.patch("tfs.cli.start.Engine", side_effect=AssertionError("old engine started")),
+            mock.patch.object(
+                update.subprocess, "run", return_value=mock.Mock(returncode=0)
+            ) as pip,
+            mock.patch.object(update.subprocess, "Popen", side_effect=start),
+            contextlib.redirect_stdout(io.StringIO()) as out,
+        ):
+            main(["start", "--home-wifi"])
+        # THEN it installed the stable wheel and both surfaces get one notice
+        self.assertIn("8.2-", str(pip.call_args.args[0][-1]))
+        self.assertEqual(started, [[sys.executable, "-m", "tfs", "start", "--home-wifi"]])
+        self.assertEqual(out.getvalue().count("TFS updated to 8.2."), 1)
+        self.assertEqual(update.take_notice(self.folder), "TFS updated to 8.2.")
+        self.assertIsNone(update.take_notice(self.folder))
+
+    def test_windows_defers_until_the_helper_exits(self) -> None:
+        # GIVEN a Windows helper still using this install
+        updates = []
+        prepare = update.prepare_auto
+        with (
+            mock.patch.object(update.sys, "platform", "win32"),
+            mock.patch.object(update, "sleep") as tick,
+            mock.patch.object(
+                update, "prepare_auto", side_effect=lambda folder: prepare(folder, fetch=self.fetch)
+            ),
+        ):
+            update._helpers.side_effect = [[(42, "Example tool")], []]
+            # WHEN the daily check runs again after the helper exits
+            update.watch(self.folder, updates.append)
+        # THEN only the later check can request a restart
+        self.assertEqual(tick.call_args_list, [mock.call(86400), mock.call(86400)])
+        self.assertEqual(updates, ["uv"])
+
+    def test_interrupted_update_keeps_unmigrated_data_and_restarts_the_old_version(self) -> None:
+        # GIVEN a staged update whose process has ended before any migration
+        db = self.folder / "tfs.db"
+        db.write_bytes(b"original database")
+        self.prepare()
+        # WHEN a fresh start recovers the update
+        with (
+            mock.patch.object(update, "_alive", return_value=False),
+            mock.patch.object(update, "hand_off_auto", side_effect=update.supervise),
+            mock.patch.object(update, "_install_wheel", return_value=True) as install,
+            mock.patch.object(update.subprocess, "Popen") as launch,
+        ):
+            update.before_start(self.folder, [], None, setup=False)
+        # THEN only the saved version installs and the database stays intact
+        self.assertIn("8.1-", install.call_args.args[1].name)
+        self.assertEqual(install.call_count, 1)
+        self.assertEqual(launch.call_args.args[0], [sys.executable, "-m", "tfs", "start"])
+        self.assertEqual(db.read_bytes(), b"original database")
+
+    def test_either_switch_prevents_an_install(self) -> None:
+        # GIVEN a persisted preference changed through the command
+
+        # WHEN
+        main(["update", "--auto", "off"])
+        self.assertIsNone(self.prepare())
+        main(["update", "--auto", "on"])
+        # THEN
+        with mock.patch.dict(os.environ, {"TFS_NO_UPDATE_CHECK": "1"}):
+            self.assertIsNone(self.prepare())
+        self.assertIsNotNone(self.prepare())
+
+    def test_a_bad_digest_for_either_wheel_leaves_the_engine_alone(self) -> None:
+        # GIVEN a mismatch in the rollback wheel or the candidate
+        for index in (0, 1):
+            with self.subTest(index=index):
+                asset = self.releases[index]["assets"][0]
+                # WHEN
+                with mock.patch.dict(asset, digest="sha256:wrong"):
+                    # THEN no install is handed off
+                    self.assertIsNone(self.prepare())
+
+    def test_timeout_restores_only_this_migration_and_skips_until_a_newer_release(self) -> None:
+        # GIVEN a candidate that migrates the database and never becomes healthy
+        db = self.folder / "tfs.db"
+        backup = self.folder / "backups" / "tfs-v1-invented.db"
+        backup.parent.mkdir()
+        for path, schema in ((db, 2), (backup, 1)):
+            with contextlib.closing(sqlite3.connect(path)) as conn:
+                conn.execute(f"PRAGMA user_version = {schema}")
+        attempt = self.prepare()
+        child = mock.Mock()
+        child.poll.return_value = None
+
+        def start(command, *, env):
+            if env.get("TFS_UPDATE_VERSION"):
+                update.record_backup(self.folder, backup)
+            return child
+
+        # WHEN the two minute deadline expires
+        with (
+            mock.patch.object(update, "monotonic", side_effect=[10, 130]),
+            mock.patch.object(update, "_terminate", return_value=None),
+            mock.patch.object(update.subprocess, "Popen", side_effect=start) as launch,
+            mock.patch.object(
+                update.subprocess, "run", return_value=mock.Mock(returncode=0)
+            ) as pip,
+            contextlib.redirect_stdout(io.StringIO()) as out,
+        ):
+            update.supervise(self.folder, attempt, [])
+        # THEN the old wheel and database return, and only a newer release can update
+        self.assertIn("8.1-", str(pip.call_args.args[0][-1]))
+        self.assertEqual(launch.call_count, 2)
+        with contextlib.closing(sqlite3.connect(db)) as conn:
+            self.assertEqual(conn.execute("PRAGMA user_version").fetchone()[0], 1)
+        message = "TFS 8.2 could not start, so TFS went back to 8.1."
+        self.assertEqual(out.getvalue().count(message), 1)
+        self.assertEqual(update.take_notice(self.folder), message)
+        self.assertIsNone(update.take_notice(self.folder))
+        self.assertIsNone(self.prepare())
+        self.releases.append(release("8.3", prerelease=False))
+        self.assertIsNotNone(self.prepare())
 
 
 if __name__ == "__main__":

@@ -193,9 +193,26 @@ def run(
     finish_setup: Callable[[HomeWifi, Callable[[], None]], tuple[str, str | None]] | None = None,
 ) -> int:
     """Start the engine, finish any setup, then show the banner and wait for Ctrl+C."""
-    home_wifi = args.home_wifi or _home_wifi_enabled()
     data_dir = config.data_dir()
-    engine = Engine(data_dir, home_wifi=home_wifi, new_version=lambda: update.available(data_dir))
+    candidate = os.environ.pop("TFS_UPDATE_VERSION", None)
+    flags = [
+        flag
+        for flag, enabled in (("--open", args.open), ("--home-wifi", args.home_wifi))
+        if enabled
+    ]
+    if (
+        result := update.before_start(data_dir, flags, candidate, setup=finish_setup is not None)
+    ) is not None:
+        return result
+    home_wifi = args.home_wifi or _home_wifi_enabled()
+    engine = Engine(
+        data_dir,
+        home_wifi=home_wifi,
+        new_version=lambda: update.available(data_dir),
+        update_notice=lambda: update.take_notice(data_dir),
+        on_backup=(lambda path: update.record_backup(data_dir, path)) if candidate else None,
+        on_listening=(lambda: update.report_healthy(data_dir, candidate)) if candidate else None,
+    )
     if home_wifi and finish_setup is None:
         _check_firewall(setup=False)
     try:
@@ -213,6 +230,7 @@ def run(
         print(f"Saved a backup of your database before updating it: {engine.backup_path}")
     running = data_dir / update.RUNNING_FILE
     footer = None
+    updates: list[str] = []
     try:
         running.write_text(str(os.getpid()))
         footer, phone_url = (
@@ -243,14 +261,13 @@ def run(
         )
         if footer:
             print(footer, flush=True)
-        threading.Thread(target=update.watch, args=(data_dir,), daemon=True).start()
+        threading.Thread(target=update.watch, args=(data_dir, updates.append), daemon=True).start()
         if args.open:
             webbrowser.open(f"http://{config.SCREEN_HOST}:{config.SCREEN_PORT}/")
         # Ctrl+C interrupts sleep at once. `tfs update` stops TFS by deleting the running file.
-        while running.exists():
+        while running.exists() and not updates:
             sleep(1)
         print("TFS stopped for an update.", flush=True)
-        return 0
     except KeyboardInterrupt:
         if finish_setup and footer is None:
             raise
@@ -258,6 +275,7 @@ def run(
     finally:
         engine.stop()
         running.unlink(missing_ok=True)
+    return update.hand_off_auto(data_dir, updates[0], flags) if updates else 0
 
 
 def _home_wifi_enabled() -> bool:

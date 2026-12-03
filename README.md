@@ -142,7 +142,7 @@ Keep the `save` tool set to ask for permission. An always allow setting skips th
 <details>
 <summary><b>How do I open TFS again or update it?</b></summary>
 
-Setup opens the dashboard and keeps running in that terminal. After you stop it with Ctrl+C, open a new terminal, select the TFS environment, and run `python -m tfs start --open`. Run `python -m tfs update` to update.
+Setup opens the dashboard and keeps running in that terminal. After you stop it with Ctrl+C, open a new terminal, select the TFS environment, and run `python -m tfs start --open`. TFS updates itself. To turn that off, run `python -m tfs update --auto off`.
 
 - PowerShell: `$env:Path = "$env:LOCALAPPDATA\TFS-Python\Scripts;$env:Path"`
 - macOS or Linux: `. "$HOME/.tfs-python/bin/activate"`

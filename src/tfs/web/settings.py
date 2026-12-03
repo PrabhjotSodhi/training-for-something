@@ -10,6 +10,7 @@ from typing import Literal
 from pydantic import BaseModel
 
 from tfs import __version__, providers
+from tfs.config import auto_enabled
 from tfs.connectors.core.contract import load_manifests
 from tfs.persistence.sqlite import connect
 
@@ -35,6 +36,7 @@ class Settings(BaseModel):
     tools: list[ToolStatus]
     phones: list[PairedPhone]
     version: str
+    auto_update: bool = True
 
 
 def settings_reader(db: Path) -> Callable[[bool], Settings]:
@@ -83,6 +85,12 @@ def settings_reader(db: Path) -> Callable[[bool], Settings]:
             )
             for name, manifest in load_manifests().items()
         ]
-        return Settings(apps=apps, tools=tools, phones=phones, version=__version__)
+        return Settings(
+            apps=apps,
+            tools=tools,
+            phones=phones,
+            version=__version__,
+            auto_update=auto_enabled(db.parent),
+        )
 
     return read

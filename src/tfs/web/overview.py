@@ -262,6 +262,7 @@ class Overview(BaseModel):
         ]
     ]
     new_version: str | None = None
+    update_notice: str | None = None
     update_command: str | None = None
 
 
