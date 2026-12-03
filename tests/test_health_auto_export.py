@@ -148,6 +148,18 @@ class HealthAutoExportReadTest(unittest.TestCase):
             ],
         )
 
+    def test_glucose_with_molar_mass_keeps_its_value(self) -> None:
+        # GIVEN a push with a shorter molar mass
+        entry = {
+            "name": "blood_glucose",
+            "units": "mmol<180.16>/L",
+            "data": [{"date": STEPS_DATE, "qty": 4.75}],
+        }
+        # WHEN the push is read
+        _, records = self._read_body(json.dumps({"data": {"metrics": [entry]}}))
+        # THEN the reading keeps its value in mmol/L
+        self.assertEqual([r["values"] for r in records], [{"value": 4.75, "unit": "mmol/L"}])
+
     def test_other_json_is_unreadable(self) -> None:
         result, records = self._read_body('{"foo": 1}')
 

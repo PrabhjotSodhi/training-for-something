@@ -124,6 +124,19 @@ class AppleHealthReadTest(unittest.TestCase):
         )
         self.assertEqual({r["origin_app"] for r in found.values()}, {"Ana's iPhone"})
 
+    def test_glucose_with_molar_mass_keeps_its_value(self) -> None:
+        # GIVEN an XML unit with the glucose molar mass
+        path = self._export_with(
+            _record(
+                "HKQuantityTypeIdentifierBloodGlucose", "mmol&lt;180.1558800000541&gt;/L", "6.25"
+            )
+        )
+        # WHEN the export is read
+        _, records = self._read(path)
+        # THEN the coach receives the reading in mmol/L
+        values = [r["values"] for r in records if r.get("metric") == "blood_glucose"]
+        self.assertEqual(values, [{"value": 6.25, "unit": "mmol/L"}])
+
     def test_other_types_are_skipped_silently(self) -> None:
         path = self._export_with(_record("HKQuantityTypeIdentifierDietaryWater", "mL", "250"))
 
