@@ -9,52 +9,27 @@ and answers your questions through the AI tool you already use.
 
 [![tests](https://github.com/PrabhjotSodhi/training-for-something/actions/workflows/tests.yml/badge.svg)](https://github.com/PrabhjotSodhi/training-for-something/actions/workflows/tests.yml)
 [![License: AGPL v3](https://img.shields.io/badge/license-AGPL--3.0-blue)](LICENSE)
-[![Release](https://img.shields.io/github/v/release/PrabhjotSodhi/training-for-something?include_prereleases)](https://github.com/PrabhjotSodhi/training-for-something/releases)
+[![Release](https://img.shields.io/github/v/release/PrabhjotSodhi/training-for-something)](https://github.com/PrabhjotSodhi/training-for-something/releases)
 
-[Install](#install) · [Releases](https://github.com/PrabhjotSodhi/training-for-something/releases) · [License](#license)
+<sub><a href="#install">Install</a> · <a href="#features">Features</a> · <a href="#works-with">Works with</a> · <a href="#questions">Questions</a> · <a href="#developers">Developers</a></sub>
 
 </div>
 
-## Know where you stand every morning
+<a name="install"></a>
+<br>
+<p align="center"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/images/headings/install-dark.png"><img src="docs/images/headings/install.png" alt="How to install TFS" width="390"></picture></p>
 
-- Fall behind and your coach adjusts the plan. You ask in chat and approve the change.
-- A recovery score from your HRV, resting heart rate and sleep, against your own normal.
-- How much sleep you need tonight. `Coming soon` Today the sleep card shows your nights against a target.
-- Food from a photo, with protein, carbs and fat. `Coming soon`
-- Lab results over time. `Coming soon`
-
-## Features
-
-<table>
-<tr>
-<td width="50%" valign="top"><img src="docs/images/feature-goal.webp" alt="The goal plate with a forecast range of 0:48 to 0:50"><br><b>Know where you stand</b><br>See your forecast for your goal and your week at a glance. The dashboard runs on your computer.</td>
-<td width="50%" valign="top"><img src="docs/images/feature-ask.webp" alt="A question about long runs answered with the person's own numbers"><br><b>Ask anything</b><br>Ask in your AI tool. Answers come from your own data and the research.</td>
-</tr>
-<tr>
-<td width="50%" valign="top"><img src="docs/images/feature-approve.webp" alt="A prompt asking to save one added easy run, with Yes and No"><br><b>A plan that updates</b><br>Say yes and your coach saves the change. Nothing changes without your yes.</td>
-<td width="50%" valign="top"><img src="docs/images/feature-hevy.webp" alt="An upper body routine marked as sent to Hevy"><br><b>Your plan in Hevy</b><br>Today's strength session waits for you in Hevy. Sending plans to Garmin <code>Coming soon</code></td>
-</tr>
-<tr>
-<td width="50%" valign="top"><b>Train the right muscles</b><br>See your sets by muscle each week. Ask your coach how your lean mass and waist are changing.</td>
-<td width="50%" valign="top"><img src="docs/images/feature-apps.webp" alt="Apple Health, Hevy, Health Auto Export, Claude Code and Codex"><br><b>Runs on the AI subscription you already pay for</b><br>Pick from 9 AI tools, including Claude Code and Codex.</td>
-</tr>
-<tr>
-<td width="50%" valign="top"><img src="docs/images/feature-morning.webp" alt="A morning note that changes today's intervals to an easy run"><br><b>A coach in the background</b> <code>Coming soon</code><br>It checks your data each morning, so you do not have to ask.</td>
-<td width="50%" valign="top"><img src="docs/images/feature-effort.webp" alt="Effort up 12 percent this week against the normal"><br><b>Know how hard your week was</b><br>Your workout ratings against your own normal.</td>
-</tr>
-</table>
-
-See the [roadmap](ROADMAP.md) for what comes after 0.1.0.
-
-## Install
-
-The easy way: paste this prompt into Claude Code, the Code tab in Claude Desktop, or the Codex app. Your AI installs TFS and opens setup in its own window.
+<p align="center">Paste this prompt into Claude Code, the Code tab in Claude Desktop, or the Codex app.<br>Your AI installs TFS and opens setup in its own window.</p>
 
 ```text
 Install Training For Something (TFS) on this computer from https://github.com/PrabhjotSodhi/training-for-something. If you cannot run commands here, tell me to use Claude Code, the Code tab in Claude Desktop, or the Codex app instead. Check for Python 3.12 or newer and ask me before installing it from python.org. Then follow the README's Install section and open a new terminal window that runs the installer, so I can answer the setup questions there myself. Explain any step when I ask, and never ask me to paste an API key into this chat.
 ```
 
-To install it yourself: install Python 3.12 or newer from [python.org](https://www.python.org/downloads/) and one of the AI tools listed below. The installer creates a dedicated Python environment and starts setup. To migrate from 0.1.0a3 or earlier, stop TFS, close your AI tools and rerun the same installer. It keeps your training data.
+<details>
+<summary><b>Install it yourself</b></summary>
+
+1. Install Python 3.12 or newer from [python.org](https://www.python.org/downloads/) and one of the AI tools below.
+2. Run the installer. It creates a dedicated Python environment and starts setup.
 
 Mac and Linux:
 
@@ -68,76 +43,147 @@ Windows, in PowerShell:
 $f = "$env:TEMP\tfs-install-$(Get-Random).ps1"; curl.exe -fsSLo $f https://raw.githubusercontent.com/PrabhjotSodhi/training-for-something/main/install.ps1; if ($?) { powershell -ExecutionPolicy ByPass -File $f }; Remove-Item $f -ErrorAction Ignore
 ```
 
-Keep your phone and computer on the same home Wi-Fi. Scan the Health Auto Export setup code once. Follow the health metrics step first, then workouts. For each data type:
+Setup walks you through each app. For Health Auto Export, keep your phone and computer on the same home Wi-Fi and scan the setup code once. Setup waits until your history is imported, then opens the dashboard.
 
-1. Open the automation. Turn on **Enabled**, select **Since Last Sync** under **Date Range**, and save.
-2. Open **Export Existing Data** and tap **Manual Upload**. Choose January 1 of the first year you recorded that data in Apple Health, with today as the end date.
-3. Tap **Begin Export**. Keep the phone unlocked. When the export reports success, press Enter on the computer for the next step.
+To migrate from 0.1.0a3 or earlier, stop TFS, close your AI tools and rerun the same installer. It keeps your training data.
 
-Setup waits for TFS to finish importing the uploaded history before it opens the dashboard. Leave the automations enabled for future updates. Adding Tailscale later has its own optional setup code.
+</details>
 
-To view TFS on your phone, scan the pairing code on your home Wi-Fi. On Windows, setup asks for admin approval when it needs to add or repair its own firewall rule. It changes no other rules. If Windows blocks Python on home networks, setup offers Tailscale. Home Wi-Fi traffic is not encrypted, so anyone on the same Wi-Fi network could read it. Add Tailscale to view TFS away from home, with encrypted traffic. Run `python -m tfs phones forget` to remove home Wi-Fi access for all paired phones.
+<a name="features"></a>
+<br>
+<p align="center"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/images/headings/features-dark.png"><img src="docs/images/headings/features.png" alt="Features" width="210"></picture></p>
 
-Setup opens the dashboard on your computer. Keep that terminal open while you use TFS. For commands in a new terminal, select the TFS Python environment for that terminal first.
+<p align="center">Your goal, your week and your recovery in one place,<br>with a coach you talk to in the AI tool you already use.</p>
+
+<table>
+<tr>
+<td width="50%" valign="top"><img src="docs/images/feature-goal.webp" alt="The goal plate with a forecast range of 0:48 to 0:50"><br><b>Know where you stand</b><br>See your forecast for your goal and your week at a glance.</td>
+<td width="50%" valign="top"><img src="docs/images/feature-ask.webp" alt="A question about long runs answered with the person's own numbers"><br><b>Ask anything</b><br>Answers come from your own data and the research.</td>
+</tr>
+<tr>
+<td width="50%" valign="top"><img src="docs/images/feature-approve.webp" alt="A prompt asking to save one added easy run, with Yes and No"><br><b>A plan that updates</b><br>Fall behind and your coach suggests a change. Nothing saves until you say yes.</td>
+<td width="50%" valign="top"><img src="docs/images/feature-hevy.webp" alt="An upper body routine marked as sent to Hevy"><br><b>Your plan in Hevy</b><br>Today's strength session waits for you in Hevy.</td>
+</tr>
+<tr>
+<td width="50%" valign="top"><img src="docs/images/feature-effort.webp" alt="Effort up 12 percent this week against the normal"><br><b>Know how hard your week was</b><br>Your workout ratings against your own normal.</td>
+<td width="50%" valign="top"><img src="docs/images/feature-once.webp" alt="One easy run from Apple Health and Health Auto Export records"><br><b>Every workout counts once</b><br>The same run from two apps shows up one time.</td>
+</tr>
+</table>
+
+<a name="works-with"></a>
+<br>
+<p align="center"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/images/headings/works-with-dark.png"><img src="docs/images/headings/works-with.png" alt="Works with your apps" width="430"></picture></p>
+
+<table align="center">
+<tr><th></th><th>Tested</th><th>Should work</th></tr>
+<tr>
+<td><b>AI tools</b></td>
+<td valign="top"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/images/logos/claude-dark.svg"><img src="docs/images/logos/claude.svg" width="16" height="16"></picture> Claude Code<br><picture><source media="(prefers-color-scheme: dark)" srcset="docs/images/logos/openai-dark.svg"><img src="docs/images/logos/openai.svg" width="16" height="16"></picture> Codex</td>
+<td valign="top"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/images/logos/cursor-dark.svg"><img src="docs/images/logos/cursor.svg" width="16" height="16"></picture> Cursor<br><picture><source media="(prefers-color-scheme: dark)" srcset="docs/images/logos/opencode-dark.svg"><img src="docs/images/logos/opencode.svg" width="16" height="16"></picture> OpenCode<br><img src="docs/images/logos/grok.svg" width="16" height="16"> Grok Build<br><img src="docs/images/logos/antigravity.svg" width="16" height="16"> Google Antigravity CLI<br><img src="docs/images/logos/kiro.svg" width="16" height="16"> Kiro CLI<br><img src="docs/images/logos/pi.svg" width="16" height="16"> Pi<br><picture><source media="(prefers-color-scheme: dark)" srcset="docs/images/logos/meta-dark.svg"><img src="docs/images/logos/meta.svg" width="16" height="16"></picture> Meta Muse Code</td>
+</tr>
+<tr>
+<td><b>Apps</b></td>
+<td valign="top">Apple Health<br><img src="docs/images/logos/healthautoexport.png" width="16" height="16"> Health Auto Export (Premium)<br><picture><source media="(prefers-color-scheme: dark)" srcset="docs/images/logos/hevy-dark.svg"><img src="docs/images/logos/hevy.svg" width="16" height="16"></picture> Hevy (Pro)<br><picture><source media="(prefers-color-scheme: dark)" srcset="docs/images/logos/garmin-delta-dark.svg"><img src="docs/images/logos/garmin-delta.svg" width="16" height="16"></picture> Garmin</td>
+<td valign="top">Anything that writes to Apple Health, through Health Auto Export: Fitbit, Oura, WHOOP, Polar, Withings, COROS, Strava, Eight Sleep and more</td>
+</tr>
+<tr>
+<td><b>Computers</b></td>
+<td valign="top">Windows, macOS</td>
+<td valign="top">Linux</td>
+</tr>
+</table>
+
+<p align="center"><sub>Using one marked "should work"? Try it and <a href="https://github.com/PrabhjotSodhi/training-for-something/issues/new">open an issue</a> to tell us how it went.</sub></p>
+
+<a name="data"></a>
+<br>
+<p align="center"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/images/headings/data-dark.png"><img src="docs/images/headings/data.png" alt="Your data stays on your computer" width="670"></picture></p>
+
+- **Runs on your computer.** Your data goes only to the apps you connect and the AI tool you choose.
+- **Changes need your yes.** Your coach shows each change and the reason. Nothing saves until you approve it.
+- **Free and open source.** Read every line, or change it.
+
+<a name="next"></a>
+<br>
+<p align="center"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/images/headings/next-dark.png"><img src="docs/images/headings/next.png" alt="Coming next" width="250"></picture></p>
+
+- Direct connections for Oura, WHOOP, Ultrahuman and COROS
+- How much sleep you need tonight
+- Food from a photo, with protein, carbs and fat
+- A coach that checks your data each morning, so you do not have to ask
+- Your plan sent to Garmin
+
+<a name="questions"></a>
+<br>
+<p align="center"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/images/headings/questions-dark.png"><img src="docs/images/headings/questions.png" alt="Questions" width="230"></picture></p>
+
+<details>
+<summary><b>What does it cost?</b></summary>
+
+TFS is free. It runs on the AI tool you already pay for, like Claude Code or Codex. Some apps need their paid plan: Health Auto Export Premium to send data from your iPhone, and Hevy Pro for a Hevy API key.
+
+</details>
+
+<details>
+<summary><b>Do I need an iPhone?</b></summary>
+
+For Apple Health, yes. Garmin and Hevy connect without a phone, so they work with any phone.
+
+</details>
+
+<details>
+<summary><b>How do plan changes work?</b></summary>
+
+Ask for a change, like "Limit my sessions to 45 minutes and add an easy run tomorrow." TFS shows the exact changes and the reason for each. Nothing saves until you approve it in your AI tool's permission prompt. Approved strength sessions go to Hevy, into a routine you pick or a new one.
+
+Keep the `save` tool set to ask for permission. An always allow setting skips that prompt.
+
+</details>
+
+<details>
+<summary><b>How do I open TFS again or update it?</b></summary>
+
+Setup opens the dashboard and keeps running in that terminal. After you stop it with Ctrl+C, open a new terminal, select the TFS environment, and run `python -m tfs start --open`. Run `python -m tfs update` to update.
 
 - PowerShell: `$env:Path = "$env:LOCALAPPDATA\TFS-Python\Scripts;$env:Path"`
 - macOS or Linux: `. "$HOME/.tfs-python/bin/activate"`
 
-After you stop TFS with Ctrl+C, run `python -m tfs start --open` in a new terminal to reopen it. Run `python -m tfs update` to update.
+</details>
 
-## Works with
+<details>
+<summary><b>How do I view TFS on my phone?</b></summary>
 
-| AI tools | Apps |
-|---|---|
-| Claude Code (tested) | Apple Health export |
-| Codex (tested) | Health Auto Export (Premium) |
-| Cursor (should work) | Hevy (Pro and an API key) |
-| OpenCode (should work) | Garmin (read only, with a Garmin Connect Personal API key) |
-| Grok Build (should work) | |
-| Google Antigravity CLI (should work) | |
-| Kiro CLI (should work) | |
-| Pi (should work) | |
-| Meta Muse Code (should work) | |
+Scan the pairing code on your home Wi-Fi. On Windows, setup asks for admin approval when it needs to add or repair its own firewall rule. Home Wi-Fi traffic is not encrypted, so add Tailscale to view TFS away from home with encrypted traffic. Run `python -m tfs phones forget` to remove access for all paired phones.
 
-Windows and macOS are tested. Linux should work but is untested.
+</details>
 
-TFS works next to other MCP servers in the same AI tool. Strava runs an [official MCP server](https://support.strava.com/en-us/articles/15401531-what-is-the-strava-mcp-connector) for subscribers.
+<details>
+<summary><b>Can I go back to an older version?</b></summary>
 
-## How it works
+Before an update changes your database, TFS saves a copy in the `backups` folder of the TFS data folder and keeps the 2 newest. To go back:
+
+1. Stop TFS with Ctrl+C, and close your AI tools.
+2. Select the TFS environment and install the older release's wheel with `uv pip install --python python <wheel URL>`.
+3. In the data folder, move `tfs.db`, `tfs.db-wal` and `tfs.db-shm` into a new folder. A leftover `tfs.db-wal` can undo the restore.
+4. Copy the backup you want into the data folder and name it `tfs.db`.
+
+Data saved after the update is lost.
+
+</details>
+
+<a name="developers"></a>
+<br>
+<p align="center"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/images/headings/developers-dark.png"><img src="docs/images/headings/developers.png" alt="For developers" width="310"></picture></p>
 
 ```mermaid
 flowchart LR
   A[Your apps] --> B[TFS on your computer] --> C[Your AI tool]
 ```
 
-Plain code stores your data, counts each workout once and builds daily totals. The same workout from two apps counts once. Your AI tool reads those numbers through the local TFS tool. Your data goes only to the apps you connect and the AI tool you choose.
+Plain code stores your data, counts each workout once and builds daily totals. Your AI tool reads those numbers through the local TFS tool. Read the [high level design](docs/HLD.md), the [code map](docs/code-map.md) and the [specs](docs/specs/).
 
-Read more in the [high level design](docs/HLD.md), the [code map](docs/code-map.md) and the [specs](docs/specs/).
-
-## Plan changes in chat
-
-Ask for a change, like "Limit my sessions to 45 minutes and add an easy run tomorrow." TFS shows the exact changes and the reason for each. Nothing saves until you approve it in your AI tool's permission prompt. Approved strength sessions go to Hevy, into a routine you pick or a new one.
-
-Keep the `save` tool set to ask for permission. An always allow setting skips that prompt. Your AI tool runs with your computer's permissions, so TFS cannot stop it from writing a change you refused through another route.
-
-## Go back to an older version
-
-Before an update changes your database, TFS saves a copy in the `backups` folder of the TFS data folder. It keeps the 2 newest. To go back:
-
-1. Stop TFS with Ctrl+C, and close your AI tools so nothing has the database open.
-2. Select the TFS environment as shown under Install. Install the exact wheel from the older release with `uv pip install --python python <wheel URL>`. For a launcher-based alpha, first run `uv pip uninstall --python python training-for-something-engine`. Both packages use the same module files.
-3. In the data folder, move `tfs.db`, `tfs.db-wal` and `tfs.db-shm` into a new folder. Moving all three matters: a leftover `tfs.db-wal` can undo the restore.
-4. Copy the backup you want into the data folder and name it `tfs.db`.
-
-Data saved after the update is lost.
-
-To return from that alpha to the engine, stop TFS and close your AI tools. In the TFS environment, run `uv pip uninstall --python python training-for-something` and rerun the current installer.
-
-## Not medical advice
-
-Training For Something gives no medical advice, diagnoses or doses, and never changes a clinician's targets. Its answers are not a substitute for a doctor or physio. If something feels like an emergency, call your local emergency number.
-
-## From source
+<details>
+<summary><b>Run from source</b></summary>
 
 ```sh
 uv sync
@@ -146,12 +192,12 @@ npm --prefix dashboard run build
 uv run python -m tfs setup
 ```
 
-## Contributing
+</details>
 
 Work is planned as GitHub issues, grouped by milestone. Read [AGENTS.md](AGENTS.md) before you open a pull request.
 
-## License
+TFS is free software under the [GNU Affero General Public License v3.0 or later](LICENSE). If you share a changed version, or run one as a service for others, you must publish your source code under the same license. The license gives no right to use the Training For Something name or logo.
 
-TFS is free software under the [GNU Affero General Public License v3.0 or later](LICENSE). You may use, change and share it. If you share a changed version, or run one as a service for others, you must publish your source code under the same license.
+<br>
 
-The license covers the code only. It gives no right to use the Training For Something name or logo.
+<p align="center"><sub>Not medical advice. TFS gives no diagnoses or doses and never changes a clinician's targets. In an emergency, call your local emergency number.</sub></p>
