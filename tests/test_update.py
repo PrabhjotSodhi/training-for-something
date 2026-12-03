@@ -36,6 +36,8 @@ def release(
 
 class UpdateTest(unittest.TestCase):
     def setUp(self) -> None:
+        folder = self.enterContext(tempfile.TemporaryDirectory())
+        self.enterContext(mock.patch.dict(os.environ, {"TFS_HOME": folder}))
         self.events: list = []
 
     def update(self, current: str, releases: list[dict], **fakes) -> tuple[int, str]:

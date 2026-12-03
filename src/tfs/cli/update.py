@@ -14,7 +14,7 @@ import sqlite3
 import subprocess
 import sys
 import tempfile
-from collections.abc import Callable
+from collections.abc import Callable, Iterator
 from pathlib import Path
 from time import monotonic, sleep
 
@@ -92,6 +92,29 @@ class _EarlyExitError(Exception):
         self.code = code
 
 
+class UpdateLockError(Exception):
+    """Setup or the updater could not take the install lock."""
+
+
+@contextlib.contextmanager
+def update_lock(data_dir: Path) -> Iterator[None]:
+    """Keep setup prompts and updates from interrupting each other."""
+    with contextlib.ExitStack() as stack:
+        try:
+            data_dir.mkdir(parents=True, exist_ok=True)
+            lock = stack.enter_context(
+                contextlib.closing(sqlite3.connect(data_dir / "update.lock", timeout=0))
+            )
+            lock.execute("BEGIN EXCLUSIVE")
+        except (OSError, sqlite3.Error) as error:
+            if getattr(error, "sqlite_errorcode", None) == sqlite3.SQLITE_BUSY:
+                raise UpdateLockError(
+                    "Finish or exit setup first, or wait for the current update to finish."
+                ) from error
+            raise UpdateLockError(f"Could not lock the TFS data folder: {error}") from error
+        yield
+
+
 def update(
     current: str,
     *,
@@ -109,10 +132,14 @@ def update(
     """
     wheel = None
     try:
-        version, name, wheel_bytes = _download(current, fetch, uv)
-        wheel = _save(name, wheel_bytes)
-        stopped = _stop_helpers(helpers)
-        restart = _stop_with(stop)
+        with update_lock(config.data_dir()):
+            version, name, wheel_bytes = _download(current, fetch, uv)
+            wheel = _save(name, wheel_bytes)
+            stopped = _stop_helpers(helpers)
+            restart = _stop_with(stop)
+    except UpdateLockError as error:
+        print(error, file=sys.stderr)
+        return 1
     except _EarlyExitError as ended:
         if wheel:
             shutil.rmtree(wheel.parent, ignore_errors=True)
@@ -455,30 +482,15 @@ def _install_wheel(uv: str, wheel: Path) -> bool:
 
 def prepare_auto(data_dir: Path, *, fetch: Callable[[str], bytes] = _fetch) -> str | None:
     """Stage both verified wheels and return the installer if a restart is needed."""
-    if not auto_enabled(data_dir) or (data_dir / PENDING).exists():
+    if not auto_enabled(data_dir):
         return None
     try:
-        releases = json.loads(fetch(RELEASES_URL))
-        stable = [
-            r
-            for r in releases
-            if not r["prerelease"] and _key(r["tag_name"].removeprefix("v"))[1] == _STAGES.index("")
-        ]
-        skipped = data_dir / "update-skipped"
-        floor = max(__version__, skipped.read_text() if skipped.exists() else __version__, key=_key)
-        found = _newest(stable, floor)
-        uv = shutil.which("uv")
-        if not found or not uv or _defer_install(data_dir):
-            return None
-        version, asset = found
-        previous = next((w for r in releases if (w := _wheel(r, __version__))), None)
-        if previous is None:
-            previous = _wheel(json.loads(fetch(f"{RELEASES_URL}/tags/v{__version__}")), __version__)
-        if previous is None:
-            return None
-        _stage(data_dir, version, asset, previous, fetch)
-        return uv
+        with update_lock(data_dir):
+            if (data_dir / PENDING).exists():
+                return None
+            return _prepare_auto(data_dir, fetch)
     except (
+        UpdateLockError,
         OSError,
         ValueError,
         LookupError,
@@ -488,6 +500,29 @@ def prepare_auto(data_dir: Path, *, fetch: Callable[[str], bytes] = _fetch) -> s
     ) as error:
         logger.info("Automatic update deferred: %s", error)
         return None
+
+
+def _prepare_auto(data_dir: Path, fetch: Callable[[str], bytes]) -> str | None:
+    releases = json.loads(fetch(RELEASES_URL))
+    stable = [
+        r
+        for r in releases
+        if not r["prerelease"] and _key(r["tag_name"].removeprefix("v"))[1] == _STAGES.index("")
+    ]
+    skipped = data_dir / "update-skipped"
+    floor = max(__version__, skipped.read_text() if skipped.exists() else __version__, key=_key)
+    found = _newest(stable, floor)
+    uv = shutil.which("uv")
+    if not found or not uv or _defer_install(data_dir):
+        return None
+    version, asset = found
+    previous = next((w for r in releases if (w := _wheel(r, __version__))), None)
+    if previous is None:
+        previous = _wheel(json.loads(fetch(f"{RELEASES_URL}/tags/v{__version__}")), __version__)
+    if previous is None:
+        return None
+    _stage(data_dir, version, asset, previous, fetch)
+    return uv
 
 
 def _stage(
@@ -660,14 +695,14 @@ def supervise(
     """Install, wait for this release's listeners, and recover if startup fails."""
     while True:
         # A second start can reach recovery during the Windows handoff.
-        with contextlib.closing(sqlite3.connect(data_dir / "update.lock", timeout=0)) as lock:
-            try:
-                lock.execute("BEGIN EXCLUSIVE")
-            except sqlite3.OperationalError:
-                return 1
-            if not (data_dir / PENDING / "request").exists():
-                return 1
-            child = _switch(data_dir, uv, flags, recover=recover)
+        try:
+            with update_lock(data_dir):
+                if not (data_dir / PENDING / "request").exists():
+                    return 1
+                child = _switch(data_dir, uv, flags, recover=recover)
+        except UpdateLockError as error:
+            print(error, file=sys.stderr)
+            return 1
         if child is None:
             return 1
         with contextlib.suppress(KeyboardInterrupt):

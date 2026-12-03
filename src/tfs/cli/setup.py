@@ -19,7 +19,7 @@ import questionary
 from questionary import Separator, Style
 
 from tfs import config, password_store, providers
-from tfs.cli import _tailscale, import_, start, terminal_command
+from tfs.cli import _tailscale, import_, start, terminal_command, update
 from tfs.cli.connect import connect_source
 from tfs.cli.start import print_qr
 from tfs.connectors.core import runner
@@ -70,10 +70,12 @@ def run(args: argparse.Namespace) -> int:
         print("Run python -m tfs setup in a terminal.", file=sys.stderr)
         return 1
     try:
-        first_tool = _connect_ai_tools()
-        manifests = load_manifests()
-        picked = _pick_apps(manifests)
-        pair_over_wifi = start._check_firewall(setup=True)
+        data_dir = config.data_dir()
+        with update.update_lock(data_dir):
+            first_tool = _connect_ai_tools()
+            manifests = load_manifests()
+            picked = _pick_apps(manifests)
+            pair_over_wifi = start._check_firewall(setup=True)
 
         def offer_tailscale(wifi: HomeWifi) -> str | None:
             return _tailscale.set_up(
@@ -84,6 +86,7 @@ def run(args: argparse.Namespace) -> int:
 
         start_args = argparse.Namespace(home_wifi=True, open=True)
 
+        @update.update_lock(data_dir)
         def finish_setup(wifi: HomeWifi, drain: Callable[[], None]) -> tuple[str, str | None]:
             phone_link = cache(lambda: offer_tailscale(wifi))
             problem = _import_apps(picked, manifests, wifi, phone_link, pair_over_wifi, drain)
@@ -107,7 +110,7 @@ def run(args: argparse.Namespace) -> int:
             file=sys.stderr,
         )
         return 1
-    except (DatabaseTooNewError, BackupFailedError) as error:
+    except (DatabaseTooNewError, BackupFailedError, update.UpdateLockError) as error:
         print(f"  {error}", file=sys.stderr)
         return 1
 
