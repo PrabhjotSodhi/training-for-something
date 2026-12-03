@@ -35,7 +35,7 @@ def fetch(cursor: dict | None, secrets: dict, out_dir: str, http, now: str) -> d
     while day <= last:
         status, headers, body = http(f"{_URL}?date={day}", {"Authorization": secrets["token"]})
         if status in (401, 403):
-            return result | {"auth_failed": True}
+            return result | {"auth_failed": True, "disable_source": True}
         if status == 429:
             retry = next((v for k, v in headers.items() if k.lower() == "retry-after"), "")
             seconds = int(retry) if retry.isascii() and retry.isdigit() else 300

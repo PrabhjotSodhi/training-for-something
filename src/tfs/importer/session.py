@@ -171,16 +171,20 @@ def sync(
         )
     saved: list[SavedFile] = []
     needs_you = None
+    disable_source = False
     try:
         last_error = _fetch_and_save(conn, data_dir, connector, manifest, now, module, saved)
     except _FETCH_ERRORS as error:
         last_error, needs_you = str(error), f"{label}: {error}"
     else:
-        if last_error == "auth_failed":
+        disable_source = last_error == "disable_source"
+        if disable_source or last_error == "auth_failed":
             needs_you = f"Reconnect {label}: python -m tfs connect {connector}"
     with transaction(conn):
         conn.execute(
-            "UPDATE sources SET last_error = ? WHERE connector = ?", (last_error, connector)
+            "UPDATE sources SET last_error = ?, enabled = CASE WHEN ? THEN 0 ELSE enabled END"
+            " WHERE connector = ?",
+            (needs_you if disable_source else last_error, disable_source, connector),
         )
     results = process_pending(conn, data_dir, tz=tz, retry_failed=True, module=module)
     stored = sum(
@@ -405,7 +409,7 @@ def _fetch_and_save(
     module: str | None,
     saved: list[SavedFile],
 ) -> str | None:
-    """Fetch and save the pages. Return the last_error text: None, "auth_failed" or a wait."""
+    """Fetch and save the pages. Return an auth failure, a request to disable the source, or a wait."""
     secrets = {
         ask["key"]: password_store.get(f"{connector}:{ask['key']}")
         for ask in manifest["asks"]
@@ -422,7 +426,7 @@ def _fetch_and_save(
         payload = {"cursor": cursor, "secrets": secrets, "out_dir": out_dir, "now": now}
         reply = runner.run(connector, "fetch", payload, timeout_s=_FETCH_TIMEOUT_S, module=module)
         if reply["auth_failed"]:
-            return "auth_failed"
+            return "disable_source" if reply.get("disable_source") else "auth_failed"
         if reply["wait_until"]:
             return f"try again after {reply['wait_until']}."
         next_cursor = None if reply["cursor"] is None else json.dumps(reply["cursor"])
