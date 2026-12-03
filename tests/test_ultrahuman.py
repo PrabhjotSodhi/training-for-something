@@ -5,6 +5,7 @@ import os
 import tempfile
 import unittest
 from datetime import datetime
+from importlib import import_module
 from pathlib import Path
 from typing import ClassVar
 from unittest import mock
@@ -12,8 +13,10 @@ from unittest import mock
 from tests.test_setup import FakeCommands, FakeQuestionary, run_without_engine
 from tfs import config
 from tfs.cli import main
+from tfs.cli.connect import connect_source
 from tfs.connectors.core import runner
 from tfs.connectors.testing.contract_checks import ConnectorContract
+from tfs.engine import FETCH_INTERVAL, Engine
 from tfs.importer.session import sync
 from tfs.persistence.sqlite import connect
 
@@ -96,6 +99,52 @@ class UltrahumanTest(ConnectorContract, unittest.TestCase):
             self.assertEqual(count, 10)
             self.assertEqual(steps[0], 89)
             self.assertLess(len(dates) - 28, 5)
+
+    def test_hourly_sync_stops_after_token_rejection_until_reconnected(self):
+        # GIVEN three connected sources whose providers reject their credentials
+        calls = []
+        http = mock.Mock(return_value=(401, {}, b""))
+
+        def run(name, op, payload, **options):
+            module = import_module(f"tfs.connectors.{name}.connector")
+            if op == "fetch":
+                calls.append(name)
+                return module.fetch(**payload, http=http)
+            return module.connect(**payload)
+
+        with (
+            tempfile.TemporaryDirectory() as folder,
+            mock.patch.dict(os.environ, {"TFS_HOME": folder}),
+            mock.patch.object(runner, "run", run),
+        ):
+            for name in ("hevy", "garmin"):
+                connect_source(name, {"api_key": TOKEN})
+            connect_source("ultrahuman", {"token": TOKEN})
+            now = datetime.fromisoformat(NOW)
+            engine = Engine(Path(folder), now_fn=lambda: now)
+            # WHEN the scheduler fetches twice, an hour apart
+            engine._fetch_due()
+            calls.clear()
+            now += FETCH_INTERVAL
+            engine._fetch_due()
+            # THEN only the other sources retry, and status tells the user how to reconnect
+            self.assertCountEqual(calls, ["hevy", "garmin"])
+            with contextlib.closing(connect(config.db_path())) as conn:
+                row = conn.execute(
+                    "SELECT enabled, last_error FROM sources WHERE connector = 'ultrahuman'"
+                ).fetchone()
+                self.assertEqual(row["enabled"], 0)
+                self.assertIn("python -m tfs connect ultrahuman", row["last_error"])
+            connect_source("ultrahuman", {"token": "invented-replacement"})
+            http.return_value = (200, {}, b'{"data":{"metrics":{}}}')
+            calls.clear()
+            engine._fetch_due()
+            self.assertEqual(calls, ["ultrahuman"])
+            with contextlib.closing(connect(config.db_path())) as conn:
+                row = conn.execute(
+                    "SELECT enabled, last_error FROM sources WHERE connector = 'ultrahuman'"
+                ).fetchone()
+                self.assertEqual(tuple(row), (1, None))
 
     def test_rate_limit_preserves_cursor_and_returns_no_partial_batch(self):
         # GIVEN a successful day followed by a rate limit
