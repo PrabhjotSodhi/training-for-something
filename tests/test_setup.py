@@ -853,6 +853,42 @@ class TailscaleTest(TfsHomeTestCase):
         self.assertIn(f"Dashboard (phone): {url}\n{qr.getvalue()}", banner)
         self.assertIn(f"https://{self.host}/push/health_auto_export", banner)
 
+    def test_only_the_local_profile_can_use_serve(self):
+        # GIVEN a running instance with two invented profiles in Tailscale status
+        from tfs.engine import Engine
+
+        login = "member@example.test"
+        guest = "guest@example.test"
+        self.state["Self"]["UserID"] = 72
+        self.state["User"] = {"31": {"LoginName": guest}, "72": {"LoginName": login}}
+        running = Engine(self.home, screen_port=47960)
+
+        def check_access(_):
+            # WHEN Serve forwards requests for the Overview and a token-protected push
+            for method, path in (("GET", "/api/overview"), ("POST", "/push/missing")):
+                for caller in (login, guest, None):
+                    with self.subTest(path=path, caller=caller):
+                        headers = {"Host": self.host}
+                        if caller:
+                            headers["Tailscale-User-Login"] = caller
+                        with contextlib.closing(
+                            http.client.HTTPConnection("127.0.0.1", 47960, timeout=5)
+                        ) as client:
+                            client.request(method, path, headers=headers)
+                            status = client.getresponse().status
+                        # THEN only the local profile can see data or reach push authentication
+                        expected = 200 if method == "GET" else 401
+                        self.assertEqual(status, expected if caller == login else 403)
+            raise KeyboardInterrupt
+
+        with (
+            mock.patch.object(start, "Engine", return_value=running),
+            mock.patch.object(start, "sleep", side_effect=check_access),
+            mock.patch.object(start.update, "watch"),
+            contextlib.redirect_stdout(io.StringIO()),
+        ):
+            self.assertEqual(main(["start"]), 0)
+
     def test_cp1252_stdout_keeps_the_phone_link_and_omits_the_qr(self):
         # GIVEN a phone link and redirected Windows output
         url = f"https://{self.host}/"
