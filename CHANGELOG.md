@@ -12,6 +12,8 @@ Connect your own WHOOP app in setup to import sleep, sleep stages, HRV, resting 
 
 Connect your own Oura app in setup to import sleep and stages, heart rate, HRV, steps, active energy, profile weight and workouts every hour.
 
+Connect COROS in setup to read workouts, laps, sleep, HRV, resting heart rate and steps each hour.
+
 ## 0.1.0, 2026-12-03
 
 The public beta. It ships the 0.1.0rc1 release candidate unchanged. The notes below list everything since 0.1.0a3.

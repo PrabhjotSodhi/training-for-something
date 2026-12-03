@@ -1,0 +1,8 @@
+{
+  "querySportRecords": "Sport Records — 2030-01-01 to 2030-01-07 (1 records)\n\n1. Outdoor Run — 2030-01-07\n   Time Window: startTimestamp=1893974400 | endTimestamp=1893974760\n   Duration: 6:00 | Distance: 1.20 km\n   Avg HR: 123 bpm | Calories: 42 kcal\n   LabelId: 900719925474099333 | SportType: 100",
+  "queryActivityLapData": {"lapGroups":[{"laps":[{"lapIndex":1,"time":360.0,"avgHr":123}]}]},
+  "queryDailyHealthData": "--- 20300107 ---\nSteps: 1,234",
+  "querySleepOverview": "Sleep Overview\n\n2030-01-07\nDaily Sleep: 8h 12min (incl. naps)\nMain Sleep (asleep): 8h 2min",
+  "querySleepHrv": "2030-01-07:\n  HRV Avg: 42 ms — Normal\n  Normal Range: 35-55 ms",
+  "queryRestingHeartRate": "2030-01-07: 57 bpm"
+}

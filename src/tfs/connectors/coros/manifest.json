@@ -1,0 +1,16 @@
+{
+  "label": "COROS",
+  "about": "Reads workouts, laps, sleep, HRV, resting heart rate and steps from COROS.",
+  "routes": {"fetch": true, "push": false, "files": []},
+  "sign_in": {
+    "client_type": "public",
+    "discovery_url": "https://mcp.coros.com/.well-known/openid-configuration",
+    "scopes": ["openid", "offline_access", "mcp.tools"]
+  },
+  "asks": [],
+  "stale_after_hours": 48,
+  "app_ids": [],
+  "notices_deletes": false,
+  "sends": [],
+  "setup": {"steps": ["Needs a COROS account.", "Sign in to COROS in the browser and allow access. Return here when the browser says you can close the tab."]}
+}
