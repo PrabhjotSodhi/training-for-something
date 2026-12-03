@@ -115,7 +115,10 @@ class OverviewApiTest(unittest.TestCase):
         # WHEN strength load rebuilds and the Overview loads
         load.rebuild(self.conn)
         cards = {card["type"]: card["data"] for card in self.get()["cards"]}
-        # THEN all three count the same 12 sets
+        # THEN the Overview and strength load count the same 12 sets
+        with self.subTest("weekly set count"):
+            total = cards["week"]["totals"][0]
+            self.assertEqual((total["unit"], total["done"]), ("sets", 12))
         with self.subTest("lift progress"):
             self.assertEqual(cards["lift"]["exercises"][0]["weekly_kg"][-1], 12 * 5 * 20)
         with self.subTest("sets by muscle"):
