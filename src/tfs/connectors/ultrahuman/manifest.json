@@ -1,0 +1,14 @@
+{
+  "label": "Ultrahuman",
+  "about": "Reads sleep, heart readings and steps from your ring.",
+  "routes": {"fetch": true, "push": false, "files": []},
+  "asks": [{"key": "token", "label": "Personal API token", "secret": true}],
+  "stale_after_hours": 48,
+  "app_ids": ["Ultrahuman"],
+  "notices_deletes": false,
+  "sends": [],
+  "setup": {
+    "opens": "https://vision.ultrahuman.com/developer",
+    "steps": ["Sign in to Ultrahuman Vision with your ring account.", "Under Personal API Tokens, create a token. Copy it and paste it at the hidden prompt."]
+  }
+}

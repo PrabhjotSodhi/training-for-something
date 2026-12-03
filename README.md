@@ -84,7 +84,7 @@ To migrate from 0.1.0a3 or earlier, stop TFS, close your AI tools and rerun the 
 <tr>
 <td><b>Apps</b></td>
 <td valign="top">Apple Health<br><img src="docs/images/logos/healthautoexport.png" width="16" height="16"> Health Auto Export (Premium)<br><picture><source media="(prefers-color-scheme: dark)" srcset="docs/images/logos/hevy-dark.svg"><img src="docs/images/logos/hevy.svg" width="16" height="16"></picture> Hevy (Pro)<br><picture><source media="(prefers-color-scheme: dark)" srcset="docs/images/logos/garmin-delta-dark.svg"><img src="docs/images/logos/garmin-delta.svg" width="16" height="16"></picture> Garmin</td>
-<td valign="top">Anything that writes to Apple Health, through Health Auto Export: Fitbit, Oura, WHOOP, Polar, Withings, COROS, Strava, Eight Sleep and more</td>
+<td valign="top">Ultrahuman Ring, with a personal API token<br><br>Anything that writes to Apple Health, through Health Auto Export: Fitbit, Oura, WHOOP, Polar, Withings, COROS, Strava, Eight Sleep and more</td>
 </tr>
 <tr>
 <td><b>Computers</b></td>
@@ -107,7 +107,7 @@ To migrate from 0.1.0a3 or earlier, stop TFS, close your AI tools and rerun the 
 <br>
 <p align="center"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/images/headings/next-dark.png"><img src="docs/images/headings/next.png" alt="Coming next" width="250"></picture></p>
 
-- Direct connections for Oura, WHOOP, Ultrahuman and COROS
+- Direct connections for Oura, WHOOP and COROS
 - How much sleep you need tonight
 - Food from a photo, with protein, carbs and fat
 - A coach that checks your data each morning, so you do not have to ask

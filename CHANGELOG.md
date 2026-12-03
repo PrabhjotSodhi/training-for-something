@@ -6,6 +6,8 @@ Versions follow Python's PEP 440. Each release starts with "Breaking changes". E
 
 Added daily totals for food energy, protein, carbohydrates and fat, plus average blood glucose. The coach can read these values from new and saved exports.
 
+Ultrahuman Ring users can connect with a personal API token in setup. TFS reads sleep totals and stages, nightly heart rate variability, resting heart rate, heart rate samples and steps.
+
 ## 0.1.0, 2026-12-03
 
 The public beta. It ships the 0.1.0rc1 release candidate unchanged. The notes below list everything since 0.1.0a3.

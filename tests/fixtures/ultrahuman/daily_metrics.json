@@ -1,0 +1,21 @@
+{
+  "data": {
+    "metrics": {
+      "2026-10-26": [
+        {"type":"steps","object":{"day_start_timestamp":1792972800,"values":[{"value":24,"timestamp":1793001600},{"value":55,"timestamp":1793005200}],"total":79,"unit":"steps"}},
+        {"type":"hr","object":{"day_start_timestamp":1792972800,"values":[{"value":71,"timestamp":1793001600},{"value":73,"timestamp":1793005200}],"unit":"BPM"}},
+        {"type":"sleep_rhr","object":{"day_start_timestamp":1792972800,"value":54}},
+        {"type":"avg_sleep_hrv","object":{"day_start_timestamp":1792972800,"value":47}},
+        {"type":"total_sleep","object":{"day_start_timestamp":1792972800,"value":21600,"unit":"seconds"}},
+        {"type":"deep_sleep","object":{"day_start_timestamp":1792972800,"value":3600,"unit":"seconds"}},
+        {"type":"light_sleep","object":{"day_start_timestamp":1792972800,"value":7200,"unit":"seconds"}},
+        {"type":"rem_sleep","object":{"day_start_timestamp":1792972800,"value":10800,"unit":"seconds"}},
+        {"type":"sleep","object":{"details":{"bedtime_start":1792954800,"bedtime_end":1792976700,"sleep_graph":{"data":[{"start":1792954800,"end":1792955100,"type":"awake"}]}}}},
+        {"type":"sleep_score","object":{"day_start_timestamp":1792972800,"value":86,"unit":"score"}}
+      ]
+    },
+    "latest_time_zone": "UTC"
+  },
+  "error": null,
+  "status": "ok"
+}
