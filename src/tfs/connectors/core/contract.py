@@ -106,6 +106,9 @@ _INSTANT = re.compile(r"\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}Z")
 _REVISION = re.compile(r"\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}\.\d{3}Z")
 _LOCAL_DATE = re.compile(r"\d{4}-\d{2}-\d{2}")
 _LOCAL_TIME = re.compile(r"\d{4}-\d{2}-\d{2} \d{2}:\d{2}:\d{2} [+-]\d{4}")
+_MOLAR_GLUCOSE_UNIT = re.compile(
+    r"mmol<[+-]?(?:[0-9]+(?:\.[0-9]*)?|\.[0-9]+)(?:[eE][+-]?[0-9]+)?>/L"
+)
 
 _UNITS = {
     "kJ": ("kcal", lambda value: value / 4.184),
@@ -212,11 +215,16 @@ def to_revision_text(dt: datetime) -> str:
 
 
 def convert(value: float, unit: str, *, target_unit: str | None = None) -> tuple[float, str]:
-    """Convert to stored units, keeping grams for metrics measured in grams."""
+    """Return value in the unit TFS stores, or raise RecordError for a bad number, an unknown unit or a result too large.
+
+    The target unit keeps food in grams and glucose in mmol/L.
+    """
     if not _is_finite_number(value):
         raise RecordError(
             f"value must be a finite number, got {value!r}. Turn text into a number before converting."
         )
+    if target_unit == "mmol/L" and isinstance(unit, str) and _MOLAR_GLUCOSE_UNIT.fullmatch(unit):
+        unit = "mmol/L"
     if unit not in _UNITS:
         raise RecordError(f"unit {unit!r} is not supported, use one of {', '.join(_UNITS)}")
     if unit == "g" and target_unit == "g":
