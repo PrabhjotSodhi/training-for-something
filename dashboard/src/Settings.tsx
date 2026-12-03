@@ -155,7 +155,7 @@ export function Settings() {
               ? data.phones.map((phone, index) => <PhoneRow key={index} phone={phone} />)
               : <Row label="Home Wi-Fi">None</Row>}
           </Group>
-          <Group title="About">
+          <Group title="About" note={data.auto_update ? "To turn off automatic updates, run python -m tfs update --auto off." : "To turn on automatic updates, run python -m tfs update --auto on."}>
             <Row label="Version">TFS {data.version}</Row>
             <Row label="Automatic updates">{data.auto_update ? "On" : "Off"}</Row>
           </Group>
