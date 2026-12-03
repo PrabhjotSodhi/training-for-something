@@ -318,6 +318,27 @@ class MigrateTest(unittest.TestCase):
             self.assertEqual(backup.execute("SELECT x FROM a").fetchall(), [(41,)])
             self.assertEqual(backup.execute("PRAGMA user_version").fetchone()[0], 1)
 
+    def test_overlapping_upgrades_both_finish_and_save_the_old_rows(self):
+        # GIVEN two connections upgrading the same database
+        other = self.upgrade_to_version_one_with_a_row()
+        migrations = self.migrations
+
+        class OverlappingUpgrade(sqlite3.Connection):
+            def backup(self, target: sqlite3.Connection) -> None:
+                """Finish the other upgrade before this connection publishes its copy."""
+                super().backup(target)
+                migrate(other, migrations_dir=migrations)
+
+        # WHEN the second upgrade runs while the first backup is still open
+        saved: list[Path] = []
+        with closing(sqlite3.connect(self.path, factory=OverlappingUpgrade)) as first:
+            self.assertEqual(migrate(first, migrations_dir=migrations, on_backup=saved.append), 2)
+
+        # THEN both upgrades finish and the backup still holds the original row
+        self.assertEqual(user_version(other), 2)
+        with closing(sqlite3.connect(saved[0])) as backup:
+            self.assertEqual(backup.execute("SELECT x FROM a").fetchall(), [(41,)])
+
     def test_a_backup_that_cannot_be_written_stops_the_migration(self):
         # GIVEN a backups path that is a file
         conn = self.upgrade_to_version_one_with_a_row()
