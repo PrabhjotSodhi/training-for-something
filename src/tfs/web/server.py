@@ -9,6 +9,8 @@ import threading
 import webbrowser
 from collections.abc import AsyncIterator, Awaitable, Callable, Mapping
 from dataclasses import dataclass, field
+from email.errors import HeaderParseError
+from email.header import decode_header
 from http import HTTPStatus
 from pathlib import Path
 from typing import BinaryIO, TypedDict, Unpack
@@ -86,11 +88,37 @@ class BrowserSignIn:
 
 
 @dataclass
+class ServeIdentity:
+    """The local Tailscale login, filled in when start or setup reads status."""
+
+    login: str | None = None
+
+    def check(self, request: Request, host: str) -> None:
+        """Require the local login for requests forwarded by Serve."""
+        if not host.endswith(".ts.net") and "x-forwarded-host" not in request.headers:
+            return
+        callers = request.headers.getlist("tailscale-user-login")
+        login = self.login
+        if login and len(callers) == 1:
+            if login.isascii() and callers[0] == login:
+                return
+            # Serve uses UTF-8 encoded words for non-ASCII logins.
+            if not login.isascii():
+                try:
+                    if decode_header(callers[0]) == [(login.encode(), "utf-8")]:
+                        return
+                except HeaderParseError:
+                    pass
+        raise HTTPException(403, "This dashboard requires your Tailscale login.")
+
+
+@dataclass
 class HomeWifi:
     """The pairing database and optional public setup link on this listener."""
 
     db: Path
     sign_in: BrowserSignIn = field(default_factory=BrowserSignIn, init=False)
+    serve_identity: ServeIdentity = field(default_factory=ServeIdentity, init=False)
     setup: tuple[str, Callable[[], Response]] | None = None
     pairing_scan: tuple[str, threading.Event] | None = None
     upload_receipts: dict[tuple[str, str], tuple[threading.Event, set[str]]] = field(
@@ -104,6 +132,7 @@ class DashboardReaders(TypedDict, total=False):
     overview: Callable[[], Overview]
     settings: Callable[[bool], Settings]
     sign_in: BrowserSignIn
+    serve_identity: ServeIdentity
 
 
 class _Body(io.RawIOBase):
@@ -205,15 +234,18 @@ def _make_app(
     overview: Callable[[], Overview] | None = None,
     settings: Callable[[bool], Settings] | None = None,
     sign_in: BrowserSignIn | None = None,
+    serve_identity: ServeIdentity | None = None,
 ) -> FastAPI:
     # Only phones on the Wi-Fi reach the server by IP address.
     wifi_ips = own_addresses() if home_wifi else set()
     own_names = {"localhost", "127.0.0.1", socket.gethostname().lower(), *wifi_ips}
+    identity = serve_identity or ServeIdentity()
 
     async def check_host(request: Request) -> None:
         host = request.headers.get("host", "").rsplit(":", 1)[0].lower()
         if host.removesuffix(".local") not in own_names and not host.endswith(".ts.net"):
             raise HTTPException(421, "This server answers only to this computer's own name.")
+        identity.check(request, host)
 
     app = FastAPI(
         docs_url=None, redoc_url=None, openapi_url=None, dependencies=[Depends(check_host)]

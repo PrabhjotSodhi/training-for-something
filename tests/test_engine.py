@@ -169,6 +169,7 @@ class EngineTest(unittest.TestCase):
         # GIVEN two routes to the same engine and three invented step readings
         wifi, screen = free_port(), free_port()
         running = self.new_engine(home_wifi=True, home_wifi_port=wifi, screen_port=screen)
+        running.serve_identity.login = "member@example.test"
         running.start()
         shared = {"date": "2026-10-20 08:00:00 +0000", "qty": 7}
         wifi_only = {"date": "2026-10-20 09:00:00 +0000", "qty": 12}
@@ -180,15 +181,13 @@ class EngineTest(unittest.TestCase):
         ):
             metric = {"name": "step_count", "units": "count", "data": readings}
             payload = json.dumps({"data": {"metrics": [metric]}}).encode()
+            headers = {"Host": host, "Authorization": f"Bearer {password_store.get('push_token')}"}
+            if port == screen:
+                headers["Tailscale-User-Login"] = "member@example.test"
             with contextlib.closing(
                 http.client.HTTPConnection(config.SCREEN_HOST, port, timeout=5)
             ) as client:
-                client.request(
-                    "POST",
-                    "/push/health_auto_export",
-                    payload,
-                    {"Host": host, "Authorization": f"Bearer {password_store.get('push_token')}"},
-                )
+                client.request("POST", "/push/health_auto_export", payload, headers)
                 self.assertEqual(client.getresponse().status, 200)
             running.drain()
         # THEN all three readings survive and the rebuilt daily total counts each once

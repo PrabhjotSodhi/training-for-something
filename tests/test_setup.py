@@ -927,11 +927,16 @@ class TailscaleTest(TfsHomeTestCase):
     def test_missing_program_can_be_installed_and_signed_in_on_retry(self):
         # GIVEN no program, then an installation that needs one more sign-in attempt
         self.state = {"BackendState": "NeedsLogin"}
+        self.wifi = HomeWifi(config.db_path())
         programs = iter([None, "tailscale", "tailscale"])
 
         def signed_in(*_):
             if self.commands.call_count:
-                self.state = {"BackendState": "Running", "Self": {"DNSName": self.host}}
+                self.state = {
+                    "BackendState": "Running",
+                    "Self": {"DNSName": self.host, "UserID": 72},
+                    "User": {"72": {"LoginName": "member@example.test"}},
+                }
 
         # WHEN the person creates an account, installs the program and retries
         with (
@@ -940,6 +945,7 @@ class TailscaleTest(TfsHomeTestCase):
             mock.patch.object(setup, "print_qr") as qr,
         ):
             out = self.run_cli(phone=[True, False, True])
+        self.assertEqual(self.wifi.serve_identity.login, "member@example.test")
         # THEN the browser and QR codes lead to the requested destinations
         self.browser.assert_any_call("https://login.tailscale.com/start")
         self.browser.assert_any_call("https://tailscale.com/download")

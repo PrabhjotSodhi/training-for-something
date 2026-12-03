@@ -11,6 +11,7 @@ from collections.abc import Callable
 from pathlib import Path
 
 from tfs import config
+from tfs.web.server import ServeIdentity
 
 _TARGET = f"http://{config.SCREEN_HOST}:{config.SCREEN_PORT}"
 _APPROVAL_PREFIX = "https://login.tailscale.com/"
@@ -63,10 +64,17 @@ def _read(program: str, *args: str) -> dict | None:
     return data if isinstance(data, dict) else None
 
 
-def _hostname(program: str) -> str:
+def _hostname(program: str, identity: ServeIdentity) -> str:
     status = _read(program, "status") or {}
-    if status.get("BackendState") == "Running":
-        name = (status.get("Self") or {}).get("DNSName")
+    identity.login = None
+    device = status.get("Self")
+    if status.get("BackendState") == "Running" and isinstance(device, dict):
+        users = status.get("User")
+        if isinstance(users, dict) and isinstance(device.get("UserID"), int):
+            match users.get(str(device["UserID"])):
+                case {"LoginName": str(login)}:
+                    identity.login = login
+        name = device.get("DNSName")
         if isinstance(name, str):
             return name.rstrip(".")
     return ""
@@ -104,9 +112,9 @@ def _link(host: str, ports: dict[int, bool]) -> str | None:
     return next((f"https://{host}:{port}/" for port in sorted(ports) if ports[port]), None)
 
 
-def phone_link() -> str | None:
+def phone_link(identity: ServeIdentity) -> str | None:
     """Read the private HTTPS address of the running dashboard."""
-    if (program := _program()) and (host := _hostname(program)):
+    if (program := _program()) and (host := _hostname(program, identity)):
         return _link(host, _ports(program, host) or {})
     return None
 
@@ -118,10 +126,12 @@ def _shell_program(program: str) -> str:
     return prefix + shlex.quote(program)
 
 
-def set_up(confirm: Callable[[str, bool], bool], print_qr: Callable[[str], None]) -> str | None:
+def set_up(
+    confirm: Callable[[str, bool], bool], print_qr: Callable[[str], None], identity: ServeIdentity
+) -> str | None:
     """Set up private phone access and return its verified URL when available."""
     program = _program()
-    host = _hostname(program) if program else ""
+    host = _hostname(program, identity) if program else ""
     if host:
         if not confirm(
             "Tailscale is already on this computer. Use it to open TFS away from home too? "
@@ -148,7 +158,7 @@ def set_up(confirm: Callable[[str, bool], bool], print_qr: Callable[[str], None]
                 print("Install Tailscale on this computer and sign in, then press Enter.")
             input()
             program = _program()
-            host = _hostname(program) if program else ""
+            host = _hostname(program, identity) if program else ""
             if not host and not confirm("Tailscale is still not signed in. Try again?", False):
                 return None
         print(

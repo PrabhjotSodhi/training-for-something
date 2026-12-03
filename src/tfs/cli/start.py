@@ -218,7 +218,7 @@ def run(
         footer, phone_url = (
             finish_setup(engine.home_wifi, engine.drain)
             if finish_setup
-            else ("", _tailscale.phone_link())
+            else ("", _tailscale.phone_link(engine.serve_identity))
         )
         manifests = load_manifests()
         push_connectors = [

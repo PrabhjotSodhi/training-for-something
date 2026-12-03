@@ -23,7 +23,14 @@ from tfs.persistence.sqlite import connect, transaction
 from tfs.scheduling import jobs, scheduler
 from tfs.web.overview import Overview, read_overview
 from tfs.web.push import make_push_handler
-from tfs.web.server import DashboardReaders, HomeWifi, PushHandler, WebServer, make_server
+from tfs.web.server import (
+    DashboardReaders,
+    HomeWifi,
+    PushHandler,
+    ServeIdentity,
+    WebServer,
+    make_server,
+)
 from tfs.web.settings import settings_reader
 
 HOME_WIFI_HOST = "0.0.0.0"
@@ -59,6 +66,7 @@ class Engine:
         self._data_dir = data_dir
         self._new_version = new_version
         self.home_wifi = HomeWifi(data_dir / "tfs.db") if home_wifi else None
+        self.serve_identity = self.home_wifi.serve_identity if self.home_wifi else ServeIdentity()
         self._screen_port = screen_port
         self._home_wifi_port = home_wifi_port
         self._now_fn = now_fn or (lambda: datetime.now(UTC))
@@ -95,6 +103,7 @@ class Engine:
         servers: list[WebServer] = []
         try:
             screen = dashboard.copy()
+            screen["serve_identity"] = self.serve_identity
             if self.home_wifi:
                 screen["sign_in"] = self.home_wifi.sign_in
             servers.append(_bind(SCREEN_HOST, self._screen_port, handler, **screen))

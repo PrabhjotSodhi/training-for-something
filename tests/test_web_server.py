@@ -12,7 +12,7 @@ from unittest import mock
 
 from tests.helpers import open_database
 from tfs import config, providers
-from tfs.web.server import HomeWifi, make_server
+from tfs.web.server import HomeWifi, ServeIdentity, make_server
 from tfs.web.settings import settings_reader
 
 # Client side only. A broken server fails a test instead of hanging it.
@@ -129,9 +129,17 @@ class RoutesTest(ServerTestCase):
     def test_phone_origin_and_host_reach_ping(self):
         # GIVEN a phone opens the dashboard through private HTTPS
         host = "laptop.example-tailnet.ts.net"
-        self.start()
+        self.start(serve_identity=ServeIdentity("mémber@example.test"))
         # WHEN it requests the engine on the same origin
-        reply = self.request("GET", "/ping", headers={"Host": host, "Origin": f"https://{host}"})
+        reply = self.request(
+            "GET",
+            "/ping",
+            headers={
+                "Host": host,
+                "Origin": f"https://{host}",
+                "Tailscale-User-Login": "=?utf-8?q?m=C3=A9mber@example.test?=",
+            },
+        )
         # THEN the engine answers
         self.assertEqual(reply, (200, b"tfs"))
 
@@ -233,10 +241,14 @@ class RoutesTest(ServerTestCase):
             with self.subTest(path=path):
                 # THEN it gets 421
                 self.assertEqual(self.request(method, path, headers={"Host": "evil.test"})[0], 421)
-        # AND a Tailscale name and a local name are answered
-        for host in ("my-pc.tail1234.ts.net", f"{socket.gethostname()}.local:47823"):
-            with self.subTest(host=host):
-                self.assertEqual(self.request("GET", "/ping", headers={"Host": host})[0], 200)
+        # AND only the local name is answered when the login is unknown
+        for headers, expected in (
+            ({"Host": "my-pc.tail1234.ts.net", "Tailscale-User-Login": "guest@example.test"}, 403),
+            ({"Host": "localhost", "X-Forwarded-Host": "localhost"}, 403),
+            ({"Host": f"{socket.gethostname()}.local:47823"}, 200),
+        ):
+            with self.subTest(headers=headers):
+                self.assertEqual(self.request("GET", "/ping", headers=headers)[0], expected)
         self.assertEqual(self.calls, [])
 
     def test_a_push_to_the_computers_own_ip_address_is_accepted(self):
