@@ -30,6 +30,7 @@ class BrowserSignInTest(unittest.TestCase):
         self.spec = {
             "client_type": "own_app",
             "token_auth": "client_secret_post",
+            "state_length": 8,
             "authorize_url": "https://provider.test/authorize",
             "token_url": "https://provider.test/token",
             "scopes": ["read", "offline"],
@@ -57,6 +58,8 @@ class BrowserSignInTest(unittest.TestCase):
 
     def visit(self, url):
         self.query = {k: v[0] for k, v in parse_qs(urlsplit(url).query).items()}
+        if "state_length" in self.spec:
+            self.assertEqual(len(self.query["state"]), self.spec["state_length"])
         callback = urlsplit(self.query["redirect_uri"]).path
         self.assertEqual(
             self.client.get(callback, params={"state": "wrong", "code": "bad"}).status_code, 400
@@ -111,7 +114,7 @@ class BrowserSignInTest(unittest.TestCase):
             number = 0
         else:
             self.refreshes.append(form["refresh_token"])
-            self.assertEqual(form["scope"], "offline")
+            self.assertEqual(form.get("scope"), self.spec.get("refresh_fields", {}).get("scope"))
             if self.revoke:
                 return 400, {}, b'{"error":"invalid_grant"}'
             number = len(self.refreshes)
@@ -146,6 +149,14 @@ class BrowserSignInTest(unittest.TestCase):
         # THEN registration, consent and the token request used the same return URL
         self.assertEqual(self.query["redirect_uri"], self.registered_redirect)
         self.assertEqual(self.query["client_id"], "registered")
+        now = to_utc_text(datetime.now(UTC) + timedelta(hours=2))
+        reply = {"files": [], "cursor": None, "auth_failed": False, "wait_until": None}
+        with (
+            closing(connect(config.db_path())) as conn,
+            patch.object(runner, "run", return_value=reply) as fetch,
+        ):
+            self.assertIsNone(sync(conn, config.data_dir(), "sample", now=now).needs_you)
+            self.assertEqual(fetch.call_args.args[2]["secrets"], {"access_token": "access-1"})
 
     def test_concurrent_sync_refreshes_once_then_reconnects_after_revocation(self):
         # GIVEN an access token close to expiry and two syncs using separate connections
