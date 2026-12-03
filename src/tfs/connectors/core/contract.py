@@ -69,6 +69,11 @@ SLEEP_STAGES = ("sleep_awake", "sleep_rem", "sleep_core", "sleep_deep")
 METRICS = {
     "steps": Metric("count", "sum", False),
     "active_energy": Metric("kcal", "sum", False),
+    "dietary_energy": Metric("kcal", "sum", False),
+    "protein": Metric("g", "sum", False),
+    "carbohydrates": Metric("g", "sum", False),
+    "fat": Metric("g", "sum", False),
+    "blood_glucose": Metric("mmol/L", "mean", True),
     "sleep_asleep": Metric("h", "sum", True),
     **{stage: Metric("h", "sum", False) for stage in SLEEP_STAGES},
     "resting_hr": Metric("bpm", "latest", True),
@@ -106,6 +111,8 @@ _UNITS = {
     "kJ": ("kcal", lambda value: value / 4.184),
     "kcal": ("kcal", lambda value: value),
     "Cal": ("kcal", lambda value: value),
+    "mg/dL": ("mmol/L", lambda value: value / 18.016),
+    "mmol/L": ("mmol/L", lambda value: value),
     "lb": ("kg", lambda value: value * 0.45359237),
     "st": ("kg", lambda value: value * 6.35029318),
     "g": ("kg", lambda value: value / 1000),
@@ -204,14 +211,16 @@ def to_revision_text(dt: datetime) -> str:
     return _utc_isoformat(dt, "milliseconds")
 
 
-def convert(value: float, unit: str) -> tuple[float, str]:
-    """Return value in the unit TFS stores, or raise RecordError for a bad number, an unknown unit or a result too large."""
+def convert(value: float, unit: str, *, target_unit: str | None = None) -> tuple[float, str]:
+    """Convert to stored units, keeping grams for metrics measured in grams."""
     if not _is_finite_number(value):
         raise RecordError(
             f"value must be a finite number, got {value!r}. Turn text into a number before converting."
         )
     if unit not in _UNITS:
         raise RecordError(f"unit {unit!r} is not supported, use one of {', '.join(_UNITS)}")
+    if unit == "g" and target_unit == "g":
+        return float(value), "g"
     target, change = _UNITS[unit]
     try:
         converted = float(change(value))

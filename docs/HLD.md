@@ -390,6 +390,8 @@ Here, a source means one connector stream from one device.
 2. Across connectors, use one connector per day: the first in your priority list with data that day. Before you set a list, a total the reader marks as merged wins, such as Health Auto Export's phone-and-watch total or a Health Connect aggregate. Otherwise, the largest total wins.
 3. Store the chosen sources and the coverage beside each total. A day is partial when the chosen connector's last file arrived before that day ended.
 
+Daily food totals include dietary energy in kcal and protein, carbohydrates and fat in grams. A recorded zero counts. Daily blood glucose is the mean of nonzero readings in mmol/L. A day with only zero glucose readings has no glucose row.
+
 ### 7.4 Deletions and corrections
 
 The connector's reader turns app deletions into two record types. The engine handles each type without app-specific rules.
