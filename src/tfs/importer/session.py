@@ -9,6 +9,7 @@ from collections import Counter
 from collections.abc import Iterator
 from dataclasses import dataclass, field
 from datetime import tzinfo
+from functools import partial
 from importlib.util import find_spec
 from pathlib import Path
 from types import TracebackType
@@ -16,7 +17,7 @@ from typing import TextIO
 
 from tfs import password_store, scores
 from tfs.connectors.core import runner
-from tfs.connectors.core.contract import load_manifest, load_manifests
+from tfs.connectors.core.contract import load_manifest, load_manifests, parse_iso_time
 from tfs.duplicates import workouts
 from tfs.importer import records
 from tfs.importer.raw_store import FileConflictError, SavedFile, save_raw
@@ -180,6 +181,10 @@ def sync(
         disable_source = last_error == "disable_source"
         if disable_source or last_error == "auth_failed":
             needs_you = f"Reconnect {label}: python -m tfs connect {connector}"
+            if password_store.get(f"{connector}:oauth") is not None:
+                with transaction(conn):
+                    conn.execute("UPDATE sources SET enabled = 0 WHERE connector = ?", (connector,))
+                needs_you = f"Reconnect {label}: run python -m tfs setup."
     with transaction(conn):
         conn.execute(
             "UPDATE sources SET last_error = ?, enabled = CASE WHEN ? THEN 0 ELSE enabled END"
@@ -410,21 +415,17 @@ def _fetch_and_save(
     saved: list[SavedFile],
 ) -> str | None:
     """Fetch and save the pages. Return None, "auth_failed", "disable_source" or a wait."""
-    secrets = {
-        ask["key"]: password_store.get(f"{connector}:{ask['key']}")
-        for ask in manifest["asks"]
-        if ask["secret"]
-    }
-    if None in secrets.values():
-        return "auth_failed"
     row = conn.execute(
-        "SELECT cursor_json FROM sources WHERE connector = ?", (connector,)
+        "SELECT cursor_json, last_error FROM sources WHERE connector = ?", (connector,)
     ).fetchone()
+    wait = row["last_error"] or ""
+    if wait.startswith("try again after ") and wait > f"try again after {now}.":
+        return wait
     cursor = None if row["cursor_json"] is None else json.loads(row["cursor_json"])
     # Each fetch gets a new folder, so pages a failed run left behind are never saved later.
     with tempfile.TemporaryDirectory() as out_dir:
-        payload = {"cursor": cursor, "secrets": secrets, "out_dir": out_dir, "now": now}
-        reply = runner.run(connector, "fetch", payload, timeout_s=_FETCH_TIMEOUT_S, module=module)
+        payload = {"cursor": cursor, "out_dir": out_dir, "now": now}
+        reply = _fetch(connector, manifest, payload, module)
         if reply["auth_failed"]:
             return "disable_source" if reply.get("disable_source") else "auth_failed"
         if reply["wait_until"]:
@@ -457,6 +458,66 @@ def _fetch_and_save(
                 (next_cursor, now, connector),
             )
     return None
+
+
+def _fetch(connector: str, manifest: dict, payload: dict, module: str | None) -> dict:
+    def download(secrets: dict) -> dict:
+        return runner.run(
+            connector,
+            "fetch",
+            payload | {"secrets": secrets},
+            timeout_s=_FETCH_TIMEOUT_S,
+            module=module,
+        )
+
+    name = f"{connector}:oauth"
+    if password_store.get(name) is None:
+        secrets = {
+            ask["key"]: password_store.get(f"{connector}:{ask['key']}")
+            for ask in manifest["asks"]
+            if ask["secret"]
+        }
+        return {"auth_failed": True} if None in secrets.values() else download(secrets)
+
+    rejected = None
+
+    for _attempt in range(2):
+        try:
+            stored = password_store.update(
+                name, partial(_renew, connector, payload["now"], module, rejected)
+            )
+        except _RevokedAccessError:
+            break
+        if not stored:
+            break
+        token = json.loads(stored)["access_token"]
+        reply = download({"access_token": token})
+        if not reply["auth_failed"]:
+            return reply
+        rejected = token
+    return {"auth_failed": True}
+
+
+class _RevokedAccessError(Exception):
+    """The provider rejected the stored refresh token."""
+
+
+def _renew(
+    connector: str, now: str, module: str | None, rejected: str | None, stored: str | None
+) -> str | None:
+    if not stored:
+        return None
+    credentials = json.loads(stored)
+    if credentials["access_token"] != rejected and parse_iso_time(
+        credentials["expires_at"]
+    ) > parse_iso_time(now):
+        return stored
+    reply = runner.run(
+        connector, "refresh", {"secrets": credentials, "now": now}, timeout_s=60, module=module
+    )
+    if reply.get("auth_failed"):
+        raise _RevokedAccessError
+    return json.dumps(reply["oauth"])
 
 
 def _replace_targets(conn: sqlite3.Connection, connector: str, targets: list[dict]) -> None:

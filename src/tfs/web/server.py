@@ -3,8 +3,10 @@
 import asyncio
 import io
 import logging
+import secrets
 import socket
 import threading
+import webbrowser
 from collections.abc import AsyncIterator, Awaitable, Callable, Mapping
 from dataclasses import dataclass, field
 from http import HTTPStatus
@@ -42,11 +44,50 @@ BUILD_HINT = "The dashboard is not built. Run: npm --prefix dashboard install &&
 logger = logging.getLogger(__name__)
 
 
+class BrowserSignIn:
+    """Hold one browser return in memory while terminal setup waits."""
+
+    def __init__(self) -> None:
+        self._lock = threading.Lock()
+        self._ready = threading.Event()
+        self._state = ""
+        self._code = ""
+
+    def authorize(self, url: str, state: str) -> str:
+        """Open the sign-in page and wait up to five minutes for its return."""
+        with self._lock:
+            self._state, self._code = state, ""
+            self._ready.clear()
+        try:
+            if not webbrowser.open(url):
+                raise ValueError(
+                    "TFS could not open your browser. Check your default browser and run setup again."
+                )
+            if not self._ready.wait(300):
+                raise ValueError("Sign-in timed out. Run setup again.")
+            if not self._code:
+                raise ValueError("Sign-in was canceled. Run setup again to connect.")
+            return self._code
+        finally:
+            with self._lock:
+                self._state, self._code = "", ""
+
+    def receive(self, state: str, code: str) -> bool:
+        """Accept a single return with the state for the active sign-in."""
+        with self._lock:
+            if not self._state or not secrets.compare_digest(state.encode(), self._state.encode()):
+                return False
+            self._state, self._code = "", code
+            self._ready.set()
+            return True
+
+
 @dataclass
 class HomeWifi:
     """The pairing database and optional public setup link on this listener."""
 
     db: Path
+    sign_in: BrowserSignIn = field(default_factory=BrowserSignIn, init=False)
     setup: tuple[str, Callable[[], Response]] | None = None
     pairing_scan: tuple[str, threading.Event] | None = None
     upload_receipts: dict[tuple[str, str], tuple[threading.Event, set[str]]] = field(
@@ -59,6 +100,7 @@ class DashboardReaders(TypedDict, total=False):
 
     overview: Callable[[], Overview]
     settings: Callable[[bool], Settings]
+    sign_in: BrowserSignIn
 
 
 class _Body(io.RawIOBase):
@@ -159,6 +201,7 @@ def _make_app(
     read_timeout_s: float,
     overview: Callable[[], Overview] | None = None,
     settings: Callable[[bool], Settings] | None = None,
+    sign_in: BrowserSignIn | None = None,
 ) -> FastAPI:
     # Only phones on the Wi-Fi reach the server by IP address.
     wifi_ips = own_addresses() if home_wifi else set()
@@ -184,6 +227,18 @@ def _make_app(
             return PlainTextResponse("tfs")
 
         _add_dashboard(app, check_host, overview, settings)
+        if sign_in is not None:
+
+            @app.get("/oauth/callback")
+            async def oauth_callback(request: Request) -> Response:
+                query = request.query_params
+                code = "" if "error" in query else query.get("code", "")
+                accepted = sign_in.receive(query.get("state", ""), code)
+                return PlainTextResponse(
+                    "Return to the TFS terminal." if accepted else "This sign-in link is inactive.",
+                    200 if accepted else 400,
+                    headers={"Cache-Control": "no-store", "Referrer-Policy": "no-referrer"},
+                )
 
     if push_handler is not None:
         _add_push(app, push_handler, max_body, read_timeout_s)

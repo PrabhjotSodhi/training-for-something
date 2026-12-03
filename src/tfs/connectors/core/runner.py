@@ -13,9 +13,10 @@ import sys
 import tempfile
 import urllib.request
 from collections.abc import Iterator
+from functools import partial
 from pathlib import Path
 
-_OPS = ("fetch", "read", "send", "connect")
+_OPS = ("fetch", "read", "send", "connect", "refresh")
 _NAME = re.compile(r"[a-z0-9_]+")
 _NOT_CONNECTORS = ("core", "testing")
 _CONTRACT_PATH = Path(__file__).with_name("contract.py")
@@ -188,6 +189,9 @@ def _child(module_name: str, op: str) -> None:
         extra = (
             {"http": http_get} if op == "fetch" else {"http": http_request} if op == "send" else {}
         )
+        if op == "fetch" and "access_token" in payload.get("secrets", {}):
+            # Never forward a browser sign-in token to a redirect target.
+            extra = {"http": partial(http_request, "GET")}
         try:
             result = function(**payload, **extra)
         except ValueError as error:

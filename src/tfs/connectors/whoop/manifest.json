@@ -1,0 +1,20 @@
+{
+  "label": "WHOOP",
+  "about": "Reads sleep, resting heart rate, HRV and workouts from your WHOOP account.",
+  "routes": {"fetch": true, "push": false, "files": []},
+  "asks": [
+    {"key": "client_id", "label": "Client ID", "secret": true},
+    {"key": "client_secret", "label": "Client secret", "secret": true}
+  ],
+  "stale_after_hours": 48,
+  "app_ids": [],
+  "notices_deletes": false,
+  "sends": [],
+  "setup": {
+    "opens": "https://developer-dashboard.whoop.com/",
+    "steps": [
+      "Create your own app in the WHOOP Developer Dashboard. Use http://localhost:47823/oauth/callback as the redirect URL.",
+      "Enable read access to sleep, recovery and workouts. Enter your app details here, then approve access in your browser."
+    ]
+  }
+}

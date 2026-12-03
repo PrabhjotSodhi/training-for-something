@@ -30,7 +30,7 @@ from tfs.persistence.migrations import BackupFailedError, DatabaseTooNewError, m
 from tfs.providers import mcp_tools
 from tfs.web import setup_page
 from tfs.web.pairing import make_pairing_link, wifi_host
-from tfs.web.server import HomeWifi
+from tfs.web.server import BrowserSignIn, HomeWifi
 
 # prompt_toolkit raises this on Windows when the terminal is not a real console, such as Git Bash.
 # Its module refuses to import on other systems, so the tuple stays empty there.
@@ -502,7 +502,7 @@ def _set_up_app(
                 introduction=manifest.get("about", ""),
             )
         if manifest["asks"]:
-            _connect_with_asks(name, manifest, setup.get("opens"))
+            _connect_with_asks(name, manifest, setup.get("opens"), wifi.sign_in)
     except _CONNECT_ERRORS as error:
         print(f"  {error}", file=sys.stderr)
         return None
@@ -658,7 +658,9 @@ def _phone_reached() -> None:
     questionary.print("  Choose the uploads to enable on your phone.", style=_DIM)
 
 
-def _connect_with_asks(name: str, manifest: dict, opens: str | None) -> None:
+def _connect_with_asks(
+    name: str, manifest: dict, opens: str | None, sign_in: BrowserSignIn
+) -> None:
     if opens:
         webbrowser.open(opens)
     answers = {}
@@ -666,12 +668,14 @@ def _connect_with_asks(name: str, manifest: dict, opens: str | None) -> None:
         prompt = questionary.password if ask["secret"] else questionary.text
         answers[ask["key"]] = _ask(prompt(f"{ask['label']}:"))
     with _spinner(f"Connecting {manifest['label']}"):
-        connect_source(name, answers)
+        browser_connected = connect_source(name, answers, sign_in=sign_in)
         arrived, summary = (
             _first_sync(name, manifest["label"]) if manifest["routes"]["fetch"] else (None, None)
         )
     if arrived:
         print(f"  ✔ {arrived}")
+        if browser_connected:
+            print(f"  {summary}")
         return
     print(f"  Connected {manifest['label']}.")
     if summary:
