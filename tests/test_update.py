@@ -11,6 +11,7 @@ import sys
 import tempfile
 import threading
 import unittest
+from functools import partial
 from pathlib import Path
 from unittest import mock
 
@@ -412,20 +413,62 @@ class AutomaticUpdateTest(unittest.TestCase):
     def test_windows_defers_until_the_helper_exits(self) -> None:
         # GIVEN a Windows helper still using this install
         updates = []
-        prepare = update.prepare_auto
         with (
             mock.patch.object(update.sys, "platform", "win32"),
             mock.patch.object(update, "sleep") as tick,
             mock.patch.object(
-                update, "prepare_auto", side_effect=lambda folder: prepare(folder, fetch=self.fetch)
+                update, "prepare_auto", partial(update.prepare_auto, fetch=self.fetch)
             ),
         ):
-            update._helpers.side_effect = [[(42, "Example tool")], []]
+            update._helpers.side_effect = [[(42, "Example tool")], [(42, "Example tool")], []]
+            self.assertIsNone(update.prepare_auto(self.folder))
             # WHEN the daily check runs again after the helper exits
             update.watch(self.folder, updates.append)
         # THEN only the later check can request a restart
         self.assertEqual(tick.call_args_list, [mock.call(86400), mock.call(86400)])
         self.assertEqual(updates, ["uv"])
+
+    def test_watch_retries_a_busy_update_lock_after_ten_minutes(self) -> None:
+        # GIVEN setup holds the lock while a newer release is available
+        with contextlib.ExitStack() as setup:
+            setup.enter_context(update.update_lock(self.folder))
+            updates = []
+
+            def finish_setup(seconds):
+                self.assertEqual(seconds, 600)
+                self.assertFalse((self.folder / update.PENDING).exists())
+                setup.close()
+
+            # WHEN setup ends during the wait
+            with (
+                mock.patch.object(update, "sleep", side_effect=finish_setup) as wait,
+                mock.patch.object(
+                    update, "prepare_auto", partial(update.prepare_auto, fetch=self.fetch)
+                ),
+            ):
+                update.before_start(self.folder, [], None, setup=True)
+                update.watch(self.folder, updates.append)
+        # THEN the next check stages the new wheel and requests a restart
+        wait.assert_called_once_with(600)
+        self.assertTrue(
+            (self.folder / update.PENDING / self.releases[1]["assets"][0]["name"]).is_file()
+        )
+        self.assertEqual(updates, ["uv"])
+
+    def test_watch_waits_a_day_when_there_is_no_newer_release(self) -> None:
+        # GIVEN the installed release is the newest
+        self.releases.pop()
+        fetch = mock.Mock(wraps=self.fetch)
+        with (
+            mock.patch.object(update, "prepare_auto", partial(update.prepare_auto, fetch=fetch)),
+            mock.patch.object(update, "sleep", side_effect=StopIteration) as wait,
+            self.assertRaises(StopIteration),
+        ):
+            # WHEN the watcher checks for updates
+            update.watch(self.folder, self.fail)
+        # THEN it waits one day before checking again
+        fetch.assert_called_once_with(update.RELEASES_URL)
+        wait.assert_called_once_with(86400)
 
     def test_interrupted_update_keeps_unmigrated_data_and_restarts_the_old_version(self) -> None:
         # GIVEN a staged update whose process has ended before any migration
