@@ -6,6 +6,7 @@ from pathlib import Path
 
 from tests.helpers import insert_file, insert_workout, open_database
 from tfs import config, providers
+from tfs.scores import load
 from tfs.web.overview import read_overview
 from tfs.web.server import make_server
 
@@ -100,6 +101,35 @@ class OverviewApiTest(unittest.TestCase):
                 " extras_json) VALUES (?, ?, 'set', 'Press', ?, ?, ?)",
                 (key, seq, kg, reps, extras),
             )
+
+    def test_grouped_workout_keeps_lifting_sets_when_a_watch_records_more_laps(self):
+        # GIVEN one workout with 12 lifting sets and 20 watch laps
+        self.lift_workout("lift", 0, *[("press", 20, 5, "normal")] * 12)
+        insert_workout(self.conn, "watch", "watch", start=f"{self.today}T07:00:00Z")
+        self.conn.execute("INSERT INTO session_group_members VALUES ('lift', 'watch')")
+        self.conn.executemany(
+            "INSERT INTO session_parts (record_id, seq, part_kind) VALUES ('watch', ?, 'lap')",
+            [(seq,) for seq in range(20)],
+        )
+        self.conn.execute("INSERT INTO exercise_muscles VALUES ('invented', 'press', 'chest')")
+        # WHEN strength load rebuilds and the Overview loads
+        load.rebuild(self.conn)
+        cards = {card["type"]: card["data"] for card in self.get()["cards"]}
+        # THEN the Overview and strength load count the same 12 sets
+        with self.subTest("weekly set count"):
+            total = cards["week"]["totals"][0]
+            self.assertEqual((total["unit"], total["done"]), ("sets", 12))
+        with self.subTest("lift progress"):
+            self.assertEqual(cards["lift"]["exercises"][0]["weekly_kg"][-1], 12 * 5 * 20)
+        with self.subTest("sets by muscle"):
+            self.assertEqual(cards["sets_by_muscle"]["muscles"], [{"name": "chest", "sets": 12}])
+        with self.subTest("strength load"):
+            row = self.conn.execute(
+                "SELECT json_extract(inputs_json, '$.working_sets') FROM scores"
+                " WHERE score = 'load_strength'"
+            ).fetchone()
+            self.assertIsNotNone(row)
+            self.assertEqual(row[0], 12)
 
     def test_lift_keeps_same_day_workouts_and_skips_warmups(self):
         # GIVEN two workouts on one day and a heavier warmup

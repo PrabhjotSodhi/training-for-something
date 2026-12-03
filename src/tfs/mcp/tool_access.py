@@ -10,6 +10,18 @@ from typing import Any
 
 from tfs.persistence import sqlite
 
+WORKOUT_PARTS_FROM = """
+FROM main.session_groups g
+JOIN main.session_parts p ON p.record_id = (
+  SELECT m.record_id FROM main.session_group_members m
+  JOIN main.source_records live ON live.id = m.record_id AND live.deleted_at IS NULL
+  JOIN main.session_parts parts ON parts.record_id = m.record_id
+  WHERE m.group_id = g.id
+  GROUP BY m.record_id
+  ORDER BY count(*) FILTER (WHERE parts.part_kind = 'set') DESC, count(*) DESC, m.record_id
+  LIMIT 1)
+"""
+
 VIEWS = {
     "coach_v1_deliveries": (
         "One row per approved delivery job, including cancelled history. op_id is stable."
@@ -116,7 +128,8 @@ def _authorize(
 def open_reader(db_path: Path) -> sqlite3.Connection:
     """Open a read-only connection that can read only the coach_v1 views."""
     conn = sqlite.connect(db_path, "read_only")
-    conn.executescript(resources.files("tfs.mcp").joinpath("views.sql").read_text("utf-8"))
+    views = resources.files("tfs.mcp").joinpath("views.sql").read_text("utf-8")
+    conn.executescript(views.replace("{workout_parts_from}", WORKOUT_PARTS_FROM))
     conn.set_authorizer(_authorize)
     return conn
 

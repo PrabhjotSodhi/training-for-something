@@ -68,31 +68,16 @@ SELECT g.id AS workout_id, p.seq, p.part_kind, p.label, p.reps, p.weight_kg,
   p.avg_hr, r.connector AS source,
   json_extract(p.extras_json, '$.set_type') AS set_type,
   json_extract(p.extras_json, '$.exercise_template_id') AS exercise_template_id
-FROM main.session_groups g
-JOIN main.session_parts p ON p.record_id = (
-  SELECT m.record_id FROM main.session_group_members m
-  JOIN main.source_records live ON live.id = m.record_id AND live.deleted_at IS NULL
-  WHERE m.group_id = g.id
-  ORDER BY (SELECT count(*) FROM main.session_parts WHERE record_id = m.record_id) DESC,
-    m.record_id
-  LIMIT 1)
+{workout_parts_from}
 JOIN main.source_records r ON r.id = p.record_id;
 
 CREATE TEMP VIEW coach_v1_sets_by_muscle AS
 SELECT date(g.local_date, '-' || ((strftime('%w', g.local_date) + 6) % 7) || ' days') AS week_start,
   coalesce(m.muscle, 'other') AS muscle, count(*) AS sets
 FROM main.session_groups g
-JOIN main.session_parts p ON p.record_id = (
-  SELECT x.record_id FROM main.session_group_members x
-  JOIN main.source_records live ON live.id = x.record_id AND live.deleted_at IS NULL
-  WHERE x.group_id = g.id
-  ORDER BY (SELECT count(*) FROM main.session_parts WHERE record_id = x.record_id) DESC,
-    x.record_id
-  LIMIT 1)
-JOIN main.source_records r ON r.id = p.record_id
-LEFT JOIN main.exercise_muscles m ON m.connector = r.connector
-  AND m.template_id = json_extract(p.extras_json, '$.exercise_template_id')
-WHERE p.part_kind = 'set' AND coalesce(json_extract(p.extras_json, '$.set_type'), '') != 'warmup'
+JOIN temp.coach_v1_workout_parts p ON p.workout_id = g.id
+LEFT JOIN main.exercise_muscles m ON m.connector = p.source AND m.template_id = p.exercise_template_id
+WHERE p.part_kind = 'set' AND coalesce(p.set_type, '') != 'warmup'
 GROUP BY 1, 2;
 
 CREATE TEMP VIEW coach_v1_sources AS

@@ -9,6 +9,8 @@ from importlib import resources
 from math import exp
 from statistics import mean, median
 
+from tfs.mcp.tool_access import WORKOUT_PARTS_FROM
+
 SCORE = "load_strength"
 CARDIO_SCORE = "load_cardio"
 EFFORT_SCORE = "load_effort"
@@ -22,16 +24,9 @@ FORMULA_VERSION = _COEFFICIENTS["formula_version"]
 CARDIO_FORMULA_VERSION = _CARDIO["formula_version"]
 EFFORT_FORMULA_VERSION = _EFFORT["formula_version"]
 
-# Each workout counts once: its parts come from the member with the most parts, as in coach_v1_workout_parts.
-_WORKING_SETS = """
+_WORKING_SETS = f"""
 SELECT g.local_date, p.reps, p.weight_kg, json_extract(p.extras_json, '$.rpe')
-FROM session_groups g
-JOIN session_parts p ON p.record_id = (
-  SELECT m.record_id FROM session_group_members m
-  JOIN source_records live ON live.id = m.record_id AND live.deleted_at IS NULL
-  WHERE m.group_id = g.id
-  ORDER BY (SELECT count(*) FROM session_parts WHERE record_id = m.record_id) DESC, m.record_id
-  LIMIT 1)
+{WORKOUT_PARTS_FROM}
 WHERE p.part_kind = 'set' AND coalesce(json_extract(p.extras_json, '$.set_type'), '') != 'warmup'
 """
 
