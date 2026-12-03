@@ -409,7 +409,7 @@ def _fetch_and_save(
     module: str | None,
     saved: list[SavedFile],
 ) -> str | None:
-    """Fetch and save the pages. Return an auth failure, a request to disable the source, or a wait."""
+    """Fetch and save the pages. Return None, "auth_failed", "disable_source" or a wait."""
     secrets = {
         ask["key"]: password_store.get(f"{connector}:{ask['key']}")
         for ask in manifest["asks"]
