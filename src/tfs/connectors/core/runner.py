@@ -13,10 +13,9 @@ import sys
 import tempfile
 import urllib.request
 from collections.abc import Iterator
-from functools import partial
 from pathlib import Path
 
-_OPS = ("fetch", "read", "send", "connect", "refresh")
+_OPS = ("fetch", "read", "send", "connect")
 _NAME = re.compile(r"[a-z0-9_]+")
 _NOT_CONNECTORS = ("core", "testing")
 _CONTRACT_PATH = Path(__file__).with_name("contract.py")
@@ -92,6 +91,12 @@ def http_get(
 ) -> tuple[int, dict, bytes]:
     """Send an https GET, or a POST with a body, and return status, headers and body. 4xx and 5xx are returned, not raised."""
     return _request(method, url, headers, body, timeout_s, _HttpsOnlyRedirects)
+
+
+def _authenticated_fetch(
+    url: str, headers: dict, timeout_s: float = 30, method: str = "GET", body: bytes | None = None
+) -> tuple[int, dict, bytes]:
+    return http_request(method, url, headers, body, timeout_s)
 
 
 def http_request(
@@ -191,7 +196,7 @@ def _child(module_name: str, op: str) -> None:
         )
         if op == "fetch" and "access_token" in payload.get("secrets", {}):
             # Never forward a browser sign-in token to a redirect target.
-            extra = {"http": partial(http_request, "GET")}
+            extra = {"http": _authenticated_fetch}
         try:
             result = function(**payload, **extra)
         except ValueError as error:

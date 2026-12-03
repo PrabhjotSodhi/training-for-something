@@ -348,7 +348,7 @@ def load_manifest(path: Path | str) -> dict:
     except ValueError as error:
         raise ManifestError(f"{path}: not valid JSON: {error}") from error
     try:
-        _check_object("manifest", manifest, _MANIFEST_FIELDS, optional=("setup",))
+        _check_object("manifest", manifest, _MANIFEST_FIELDS, optional=("setup", "sign_in"))
     except ManifestError as error:
         raise ManifestError(f"{path}: {error}") from error
     return manifest
@@ -423,11 +423,65 @@ def _check_links(name: str, value: object) -> None:
         _check_object(f"{name}[{index}]", link, _LINK_FIELDS)
 
 
+def _check_sign_in(name: str, value: object) -> None:
+    optional = (
+        "authorize_url",
+        "token_url",
+        "token_auth",
+        "refresh_fields",
+        "registration_url",
+        "client_id",
+        "discovery_url",
+        "state_length",
+    )
+    fields = dict.fromkeys(optional, _check_text)
+    fields.update(
+        client_type=_check_text,
+        scopes=_check_text_list,
+        refresh_fields=_check_refresh_fields,
+        state_length=_check_state_length,
+    )
+    _check_object(name, value, fields, optional)
+    static = {"authorize_url", "token_url"} & value.keys()
+    if static != (set() if "discovery_url" in value else {"authorize_url", "token_url"}):
+        raise ManifestError(f"{name} needs discovery_url or both authorize_url and token_url.")
+    for key in ("authorize_url", "token_url", "registration_url", "discovery_url"):
+        if key in value and not value[key].startswith("https://"):
+            raise ManifestError(f"{name}.{key} needs an HTTPS URL.")
+    if value["client_type"] == "own_app":
+        if value.get("token_auth") not in ("client_secret_post", "client_secret_basic"):
+            raise ManifestError(f"{name}.token_auth must select how the app sends its secret.")
+        if "registration_url" in value or "client_id" in value:
+            raise ManifestError(f"{name} uses the user's own app credentials.")
+    elif value["client_type"] == "public":
+        if "token_auth" in value or not any(
+            k in value for k in ("registration_url", "discovery_url", "client_id")
+        ):
+            raise ManifestError(
+                f"{name} needs a public client ID or registration endpoint and no secret."
+            )
+    else:
+        raise ManifestError(f"{name}.client_type must be own_app or public.")
+
+
+def _check_state_length(name: str, value: object) -> None:
+    if not isinstance(value, int) or value < 8:
+        raise ManifestError(f"{name} must be a whole number of at least 8 characters.")
+
+
+def _check_refresh_fields(name: str, value: object) -> None:
+    if not isinstance(value, dict) or not all(isinstance(item, str) for item in value.values()):
+        raise ManifestError(f"{name} must contain text fields.")
+    if value.keys() & {"client_id", "client_secret", "refresh_token", "grant_type"}:
+        raise ManifestError(f"{name} cannot replace credentials or the grant type.")
+
+
 _LINK_FIELDS = {"label": _check_text, "url": _check_text}
 _SETUP_FIELDS = {"steps": _check_text_list, "links": _check_links, "opens": _check_text}
 _ROUTE_FIELDS = {"fetch": _check_flag, "push": _check_flag, "files": _check_text_list}
 _ASK_FIELDS = {"key": _check_text, "label": _check_text, "secret": _check_flag}
 _MANIFEST_FIELDS = {
+    "sign_in": _check_sign_in,
     "label": _check_text,
     "about": _check_text,
     "routes": lambda name, value: _check_object(name, value, _ROUTE_FIELDS),

@@ -9,15 +9,14 @@ from collections import Counter
 from collections.abc import Iterator
 from dataclasses import dataclass, field
 from datetime import tzinfo
-from functools import partial
 from importlib.util import find_spec
 from pathlib import Path
 from types import TracebackType
 from typing import TextIO
 
-from tfs import password_store, scores
+from tfs import browser_sign_in, password_store, scores
 from tfs.connectors.core import runner
-from tfs.connectors.core.contract import load_manifest, load_manifests, parse_iso_time
+from tfs.connectors.core.contract import load_manifest, load_manifests
 from tfs.duplicates import workouts
 from tfs.importer import records
 from tfs.importer.raw_store import FileConflictError, SavedFile, save_raw
@@ -181,10 +180,6 @@ def sync(
         disable_source = last_error == "disable_source"
         if disable_source or last_error == "auth_failed":
             needs_you = f"Reconnect {label}: python -m tfs connect {connector}"
-            if password_store.get(f"{connector}:oauth") is not None:
-                with transaction(conn):
-                    conn.execute("UPDATE sources SET enabled = 0 WHERE connector = ?", (connector,))
-                needs_you = f"Reconnect {label}: run python -m tfs setup."
     with transaction(conn):
         conn.execute(
             "UPDATE sources SET last_error = ?, enabled = CASE WHEN ? THEN 0 ELSE enabled END"
@@ -416,11 +411,8 @@ def _fetch_and_save(
 ) -> str | None:
     """Fetch and save the pages. Return None, "auth_failed", "disable_source" or a wait."""
     row = conn.execute(
-        "SELECT cursor_json, last_error FROM sources WHERE connector = ?", (connector,)
+        "SELECT cursor_json FROM sources WHERE connector = ?", (connector,)
     ).fetchone()
-    wait = row["last_error"] or ""
-    if wait.startswith("try again after ") and wait > f"try again after {now}.":
-        return wait
     cursor = None if row["cursor_json"] is None else json.loads(row["cursor_json"])
     # Each fetch gets a new folder, so pages a failed run left behind are never saved later.
     with tempfile.TemporaryDirectory() as out_dir:
@@ -470,8 +462,7 @@ def _fetch(connector: str, manifest: dict, payload: dict, module: str | None) ->
             module=module,
         )
 
-    name = f"{connector}:oauth"
-    if password_store.get(name) is None:
+    if "sign_in" not in manifest:
         secrets = {
             ask["key"]: password_store.get(f"{connector}:{ask['key']}")
             for ask in manifest["asks"]
@@ -480,44 +471,18 @@ def _fetch(connector: str, manifest: dict, payload: dict, module: str | None) ->
         return {"auth_failed": True} if None in secrets.values() else download(secrets)
 
     rejected = None
-
     for _attempt in range(2):
         try:
-            stored = password_store.update(
-                name, partial(_renew, connector, payload["now"], module, rejected)
+            token = browser_sign_in.access_token(
+                connector, manifest["sign_in"], payload["now"], rejected
             )
-        except _RevokedAccessError:
+        except browser_sign_in.ReconnectError:
             break
-        if not stored:
-            break
-        token = json.loads(stored)["access_token"]
         reply = download({"access_token": token})
-        if not reply["auth_failed"]:
+        if not reply["auth_failed"] or reply.get("disable_source"):
             return reply
         rejected = token
-    return {"auth_failed": True}
-
-
-class _RevokedAccessError(Exception):
-    """The provider rejected the stored refresh token."""
-
-
-def _renew(
-    connector: str, now: str, module: str | None, rejected: str | None, stored: str | None
-) -> str | None:
-    if not stored:
-        return None
-    credentials = json.loads(stored)
-    if credentials["access_token"] != rejected and parse_iso_time(
-        credentials["expires_at"]
-    ) > parse_iso_time(now):
-        return stored
-    reply = runner.run(
-        connector, "refresh", {"secrets": credentials, "now": now}, timeout_s=60, module=module
-    )
-    if reply.get("auth_failed"):
-        raise _RevokedAccessError
-    return json.dumps(reply["oauth"])
+    return {"auth_failed": True, "disable_source": True}
 
 
 def _replace_targets(conn: sqlite3.Connection, connector: str, targets: list[dict]) -> None:

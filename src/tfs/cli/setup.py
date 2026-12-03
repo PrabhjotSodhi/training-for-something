@@ -501,7 +501,7 @@ def _set_up_app(
                 steps=setup.get("steps", []),
                 introduction=manifest.get("about", ""),
             )
-        if manifest["asks"]:
+        if manifest["asks"] or "sign_in" in manifest:
             _connect_with_asks(name, manifest, setup.get("opens"), wifi.sign_in)
     except _CONNECT_ERRORS as error:
         print(f"  {error}", file=sys.stderr)
@@ -668,13 +668,15 @@ def _connect_with_asks(
         prompt = questionary.password if ask["secret"] else questionary.text
         answers[ask["key"]] = _ask(prompt(f"{ask['label']}:"))
     with _spinner(f"Connecting {manifest['label']}"):
-        browser_connected = connect_source(name, answers, sign_in=sign_in)
+        connect_source(name, answers, sign_in=sign_in)
         arrived, summary = (
-            _first_sync(name, manifest["label"]) if manifest["routes"]["fetch"] else (None, None)
+            _first_sync(name, manifest["label"], browser="sign_in" in manifest)
+            if manifest["routes"]["fetch"]
+            else (None, None)
         )
     if arrived:
         print(f"  ✔ {arrived}")
-        if browser_connected:
+        if "sign_in" in manifest:
             print(f"  {summary}")
         return
     print(f"  Connected {manifest['label']}.")
@@ -682,16 +684,17 @@ def _connect_with_asks(
         print(f"  {summary}")
 
 
-def _first_sync(name: str, label: str) -> tuple[str | None, str]:
-    """Fetch once so a rejected key shows now. A failed sync turns the source off and raises.
+def _first_sync(name: str, label: str, *, browser: bool = False) -> tuple[str | None, str]:
+    """Fetch once so a rejected key shows now. A rejected sign-in asks the user to reconnect.
 
     Return what arrived, or None when the app holds no workouts yet, and the sync's own message.
     """
     with contextlib.closing(sqlite.connect(config.db_path())) as conn:
         result = sync(conn, config.data_dir(), name, now=to_utc_text(datetime.now(UTC)))
         if result.needs_you:
-            with sqlite.transaction(conn):
-                conn.execute("UPDATE sources SET enabled = 0 WHERE connector = ?", (name,))
+            if not browser:
+                with sqlite.transaction(conn):
+                    conn.execute("UPDATE sources SET enabled = 0 WHERE connector = ?", (name,))
             raise runner.ConnectorUserError(result.needs_you)
         count, latest = conn.execute(
             "SELECT COUNT(*), MAX(local_date) FROM source_records"

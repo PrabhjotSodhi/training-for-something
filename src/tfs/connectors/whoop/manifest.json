@@ -2,6 +2,22 @@
   "label": "WHOOP",
   "about": "Reads sleep, resting heart rate, HRV and workouts from your WHOOP account.",
   "routes": {"fetch": true, "push": false, "files": []},
+  "sign_in": {
+    "client_type": "own_app",
+    "token_auth": "client_secret_post",
+    "state_length": 8,
+    "authorize_url": "https://api.prod.whoop.com/oauth/oauth2/auth",
+    "token_url": "https://api.prod.whoop.com/oauth/oauth2/token",
+    "scopes": [
+      "offline",
+      "read:sleep",
+      "read:recovery",
+      "read:workout"
+    ],
+    "refresh_fields": {
+      "scope": "offline"
+    }
+  },
   "asks": [
     {"key": "client_id", "label": "Client ID", "secret": true},
     {"key": "client_secret", "label": "Client secret", "secret": true}

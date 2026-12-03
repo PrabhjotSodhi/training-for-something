@@ -56,6 +56,8 @@ class BrowserSignIn:
     def authorize(self, url: str, state: str) -> str:
         """Open the sign-in page and wait up to five minutes for its return."""
         with self._lock:
+            if self._state or self._ready.is_set():
+                raise ValueError("Finish the active sign-in before starting another.")
             self._state, self._code = state, ""
             self._ready.clear()
         try:
@@ -71,6 +73,7 @@ class BrowserSignIn:
         finally:
             with self._lock:
                 self._state, self._code = "", ""
+                self._ready.clear()
 
     def receive(self, state: str, code: str) -> bool:
         """Accept a single return with the state for the active sign-in."""
