@@ -1,0 +1,7 @@
+{
+  "daily_activity": {"data": [{"id": "activity-day", "day": "2026-03-06", "timestamp": "2026-03-06T04:00:00+02:00", "steps": 3201, "active_calories": 219}], "next_token": null},
+  "sleep": {"data": [{"id": "sleep-period", "type": "long_sleep", "day": "2026-03-06", "bedtime_start": "2026-03-05T23:00:00+02:00", "bedtime_end": "2026-03-06T06:30:00+02:00", "total_sleep_duration": 25200, "awake_time": 1800, "light_sleep_duration": 14400, "deep_sleep_duration": 5400, "rem_sleep_duration": 5400, "average_hrv": 47, "lowest_heart_rate": 53}], "next_token": null},
+  "heartrate": {"data": [{"timestamp": "2026-03-06T04:12:00+02:00", "bpm": 57, "source": "sleep"}], "next_token": null},
+  "workout": {"data": [{"id": "morning-run", "day": "2026-03-06", "activity": "running", "label": null, "source": "confirmed", "intensity": "moderate", "start_datetime": "2026-03-06T08:00:00+02:00", "end_datetime": "2026-03-06T08:30:00+02:00", "distance": 4012, "calories": 221}], "next_token": null},
+  "personal_info": {"id": "example-profile", "weight": 68.5}
+}
