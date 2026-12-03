@@ -280,6 +280,14 @@ class HelpersTest(unittest.TestCase):
             }
         )
         listing.append({**listing[1], "ProcessId": 5})
+        listing.append(
+            {
+                "ProcessId": 6,
+                "ParentProcessId": 1,
+                "Name": "python.exe",
+                "CommandLine": f'"{python}" -m tfs mcp --read-only',
+            }
+        )
         done = subprocess.CompletedProcess([], 0, stdout=json.dumps(listing))
         # WHEN
         with (
@@ -288,7 +296,7 @@ class HelpersTest(unittest.TestCase):
         ):
             names = update._helpers()
         # THEN
-        self.assertEqual(names, [(2, "Claude Code")])
+        self.assertEqual(names, [(2, "Claude Code"), (6, "Claude Code")])
 
 
 class UpdateCheckTest(unittest.TestCase):
