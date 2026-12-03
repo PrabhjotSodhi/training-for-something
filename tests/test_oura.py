@@ -3,7 +3,7 @@ import os
 import tempfile
 import unittest
 from pathlib import Path
-from unittest.mock import patch
+from unittest.mock import Mock, patch
 from urllib.parse import parse_qs, urlsplit
 
 from tests.helpers import open_database
@@ -85,9 +85,7 @@ class OuraTests(unittest.TestCase):
                     ]
                 )
                 # WHEN a later request fails
-                result = connector.fetch(
-                    cursor, ACCESS, folder, lambda url, headers: next(replies), NOW
-                )
+                result = connector.fetch(cursor, ACCESS, folder, Mock(side_effect=replies), NOW)
                 # THEN partial files stay out of the import and the engine gets a retry or reconnect signal
                 self.assertEqual((result["files"], result["cursor"]), ([], cursor))
                 self.assertEqual(result["auth_failed"], status in (401, 403))

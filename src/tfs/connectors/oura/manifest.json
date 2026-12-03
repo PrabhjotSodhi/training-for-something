@@ -1,0 +1,28 @@
+{
+  "label": "Oura",
+  "about": "Reads sleep, heart rate, activity, profile weight and workouts from your Oura account.",
+  "routes": {"fetch": true, "push": false, "files": []},
+  "sign_in": {
+    "client_type": "own_app",
+    "token_auth": "client_secret_basic",
+    "authorize_url": "https://cloud.ouraring.com/oauth/authorize",
+    "token_url": "https://api.ouraring.com/oauth/token",
+    "scopes": ["daily", "heartrate", "personal", "workout"]
+  },
+  "asks": [
+    {"key": "client_id", "label": "Oura client ID", "secret": true},
+    {"key": "client_secret", "label": "Oura client secret", "secret": true}
+  ],
+  "stale_after_hours": 48,
+  "app_ids": [],
+  "notices_deletes": false,
+  "sends": [],
+  "setup": {
+    "opens": "https://cloud.ouraring.com/oauth/applications",
+    "steps": [
+      "Create your own API application at https://cloud.ouraring.com/oauth/applications.",
+      "Set its redirect URI to http://localhost:47823/oauth/callback and save it.",
+      "Paste the client ID and secret here. Sign in to Oura in the browser and allow the requested data."
+    ]
+  }
+}

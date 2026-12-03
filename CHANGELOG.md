@@ -10,6 +10,8 @@ Ultrahuman Ring users can connect with a personal API token in setup. TFS reads 
 
 Connect your own WHOOP app in setup to import sleep, sleep stages, HRV, resting heart rate and workouts every hour.
 
+Connect your own Oura app in setup to import sleep and stages, heart rate, HRV, steps, active energy, profile weight and workouts every hour.
+
 ## 0.1.0, 2026-12-03
 
 The public beta. It ships the 0.1.0rc1 release candidate unchanged. The notes below list everything since 0.1.0a3.
