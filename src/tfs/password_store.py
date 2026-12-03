@@ -1,7 +1,11 @@
 """App tokens and API keys, kept in one private .env file in the data folder."""
 
+import ctypes
+import hashlib
 import os
 import tempfile
+from collections.abc import Callable, Iterator
+from contextlib import contextmanager
 from pathlib import Path
 
 from tfs import config
@@ -18,18 +22,64 @@ def get(name: str) -> str | None:
 
 def set(name: str, value: str) -> None:
     """Store a secret under name, replacing any earlier one."""
-    if "\n" in value or "\r" in value:
-        raise PasswordStoreError("A secret cannot contain a line break.")
-    secrets = _read_file()
-    secrets[_stored_name(name)] = value
-    _write_file(secrets)
+    update(name, lambda _: value)
 
 
 def delete(name: str) -> None:
     """Remove the secret stored under name. A name with no secret is not an error."""
-    secrets = _read_file()
-    if secrets.pop(_stored_name(name), None) is not None:
+    update(name, lambda _: None)
+
+
+def update(name: str, change: Callable[[str | None], str | None]) -> str | None:
+    """Read and replace a secret while other processes wait for the new value."""
+    with _write_lock():
+        secrets = _read_file()
+        key = _stored_name(name)
+        old = secrets.get(key)
+        value = change(old)
+        if value == old:
+            return value
+        if value is None:
+            del secrets[key]
+        elif "\n" in value or "\r" in value:
+            raise PasswordStoreError("A secret cannot contain a line break.")
+        else:
+            secrets[key] = value
         _write_file(secrets)
+        return value
+
+
+@contextmanager
+def _write_lock() -> Iterator[None]:
+    # Token rotation invalidates the old pair. A second process must read the replacement.
+    folder = config.data_dir()
+    folder.mkdir(parents=True, exist_ok=True)
+    if os.name == "nt":
+        kernel = ctypes.windll.kernel32
+        key = hashlib.sha256(os.path.normcase(str(folder.resolve())).encode()).hexdigest()
+        kernel.CreateMutexW.restype = ctypes.c_void_p
+        handle = ctypes.c_void_p(kernel.CreateMutexW(None, False, f"Local\\TFS-env-{key}"))
+        if not handle.value:
+            raise PasswordStoreError("TFS could not lock its password file.")
+        try:
+            # An abandoned mutex is ours too. The previous writer used atomic replace.
+            if kernel.WaitForSingleObject(handle, 60000) not in (0, 0x80):
+                raise PasswordStoreError("The password file is busy. Try again.")
+            try:
+                yield
+            finally:
+                kernel.ReleaseMutex(handle)
+        finally:
+            kernel.CloseHandle(handle)
+    else:
+        import fcntl
+
+        directory = os.open(folder, os.O_RDONLY)
+        try:
+            fcntl.flock(directory, fcntl.LOCK_EX)
+            yield
+        finally:
+            os.close(directory)
 
 
 def _stored_name(name: str) -> str:

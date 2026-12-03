@@ -93,6 +93,12 @@ def http_get(
     return _request(method, url, headers, body, timeout_s, _HttpsOnlyRedirects)
 
 
+def _authenticated_fetch(
+    url: str, headers: dict, timeout_s: float = 30, method: str = "GET", body: bytes | None = None
+) -> tuple[int, dict, bytes]:
+    return http_request(method, url, headers, body, timeout_s)
+
+
 def http_request(
     method: str, url: str, headers: dict, body: bytes | None = None, timeout_s: float = 30
 ) -> tuple[int, dict, bytes]:
@@ -188,6 +194,9 @@ def _child(module_name: str, op: str) -> None:
         extra = (
             {"http": http_get} if op == "fetch" else {"http": http_request} if op == "send" else {}
         )
+        if op == "fetch" and "access_token" in payload.get("secrets", {}):
+            # Never forward a browser sign-in token to a redirect target.
+            extra = {"http": _authenticated_fetch}
         try:
             result = function(**payload, **extra)
         except ValueError as error:

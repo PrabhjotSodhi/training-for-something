@@ -94,7 +94,10 @@ class Engine:
         dashboard = DashboardReaders(overview=overview, settings=settings_reader(db_path))
         servers: list[WebServer] = []
         try:
-            servers.append(_bind(SCREEN_HOST, self._screen_port, handler, **dashboard))
+            screen = dashboard.copy()
+            if self.home_wifi:
+                screen["sign_in"] = self.home_wifi.sign_in
+            servers.append(_bind(SCREEN_HOST, self._screen_port, handler, **screen))
             if self.home_wifi:
                 servers.append(
                     _bind(

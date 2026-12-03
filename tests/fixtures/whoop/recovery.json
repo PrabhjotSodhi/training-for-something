@@ -1,0 +1,19 @@
+{
+  "records": [
+    {
+      "cycle_id": 211,
+      "sleep_id": "10000000-0000-4000-8000-000000000001",
+      "user_id": 42,
+      "created_at": "2026-05-04T08:00:00.000Z",
+      "updated_at": "2026-05-04T08:05:00.000Z",
+      "score_state": "SCORED",
+      "score": {
+        "user_calibrating": false,
+        "recovery_score": 70,
+        "resting_heart_rate": 55,
+        "hrv_rmssd_milli": 48.5
+      }
+    }
+  ],
+  "next_token": "invented-next-page"
+}

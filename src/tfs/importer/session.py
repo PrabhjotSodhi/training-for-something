@@ -14,7 +14,7 @@ from pathlib import Path
 from types import TracebackType
 from typing import TextIO
 
-from tfs import password_store, scores
+from tfs import browser_sign_in, password_store, scores
 from tfs.connectors.core import runner
 from tfs.connectors.core.contract import load_manifest, load_manifests
 from tfs.duplicates import workouts
@@ -410,21 +410,14 @@ def _fetch_and_save(
     saved: list[SavedFile],
 ) -> str | None:
     """Fetch and save the pages. Return None, "auth_failed", "disable_source" or a wait."""
-    secrets = {
-        ask["key"]: password_store.get(f"{connector}:{ask['key']}")
-        for ask in manifest["asks"]
-        if ask["secret"]
-    }
-    if None in secrets.values():
-        return "auth_failed"
     row = conn.execute(
         "SELECT cursor_json FROM sources WHERE connector = ?", (connector,)
     ).fetchone()
     cursor = None if row["cursor_json"] is None else json.loads(row["cursor_json"])
     # Each fetch gets a new folder, so pages a failed run left behind are never saved later.
     with tempfile.TemporaryDirectory() as out_dir:
-        payload = {"cursor": cursor, "secrets": secrets, "out_dir": out_dir, "now": now}
-        reply = runner.run(connector, "fetch", payload, timeout_s=_FETCH_TIMEOUT_S, module=module)
+        payload = {"cursor": cursor, "out_dir": out_dir, "now": now}
+        reply = _fetch(connector, manifest, payload, module)
         if reply["auth_failed"]:
             return "disable_source" if reply.get("disable_source") else "auth_failed"
         if reply["wait_until"]:
@@ -457,6 +450,39 @@ def _fetch_and_save(
                 (next_cursor, now, connector),
             )
     return None
+
+
+def _fetch(connector: str, manifest: dict, payload: dict, module: str | None) -> dict:
+    def download(secrets: dict) -> dict:
+        return runner.run(
+            connector,
+            "fetch",
+            payload | {"secrets": secrets},
+            timeout_s=_FETCH_TIMEOUT_S,
+            module=module,
+        )
+
+    if "sign_in" not in manifest:
+        secrets = {
+            ask["key"]: password_store.get(f"{connector}:{ask['key']}")
+            for ask in manifest["asks"]
+            if ask["secret"]
+        }
+        return {"auth_failed": True} if None in secrets.values() else download(secrets)
+
+    rejected = None
+    for _attempt in range(2):
+        try:
+            token = browser_sign_in.access_token(
+                connector, manifest["sign_in"], payload["now"], rejected
+            )
+        except browser_sign_in.ReconnectError:
+            break
+        reply = download({"access_token": token})
+        if not reply["auth_failed"] or reply.get("disable_source"):
+            return reply
+        rejected = token
+    return {"auth_failed": True, "disable_source": True}
 
 
 def _replace_targets(conn: sqlite3.Connection, connector: str, targets: list[dict]) -> None:
