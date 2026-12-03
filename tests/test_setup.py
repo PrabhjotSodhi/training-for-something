@@ -25,7 +25,7 @@ from prompt_toolkit.output import DummyOutput
 
 from tests.test_setup_page import Hrefs
 from tfs import config, password_store, providers
-from tfs.cli import _tailscale, main, setup, start
+from tfs.cli import _tailscale, main, setup, start, update
 from tfs.connectors.core.contract import load_manifests
 from tfs.importer.raw_store import save_raw
 from tfs.importer.session import read_file
@@ -242,6 +242,35 @@ function Get-NetIPAddress { @{PrefixLength=24} }
         self.assertEqual(code, 0)
         self.assertFalse(started.call_args.args[0].open)
         self.assertIn("could not finish importing from Apple Health", output)
+
+    def test_updates_wait_until_the_phone_setup_prompt_finishes(self):
+        # GIVEN a setup session with automatic updates enabled
+        releases = mock.Mock(return_value=b"[]")
+
+        def phone_prompt(*args, **kwargs):
+            # WHEN both update paths run while setup waits for a scan
+            self.assertEqual(main(["update"]), 1)
+            self.assertIsNone(update.prepare_auto(self.home, fetch=releases))
+            releases.assert_not_called()
+
+        def finish(args, *, finish_setup):
+            finish_setup(HomeWifi(config.db_path()), lambda: None)
+            # THEN updates can check again while the same engine stays open
+            self.assertEqual(main(["update"]), 0)
+            update.prepare_auto(self.home, fetch=releases)
+            self.assertEqual(releases.call_count, 2)
+            return 0
+
+        with (
+            mock.patch.dict(os.environ, {"TFS_NO_UPDATE_CHECK": ""}),
+            mock.patch.object(update, "_fetch", releases),
+            mock.patch.object(setup, "_phone_setup", side_effect=phone_prompt),
+        ):
+            code, _, error, _ = self.run_setup(
+                FakeQuestionary([]), FakeCommands(set()), finish=finish
+            )
+        self.assertEqual(code, 0)
+        self.assertIn("finish or exit setup", error.lower())
 
     def test_setup_installs_the_skill_and_registers_the_user_server(self):
         commands = FakeCommands(found={"claude"})
