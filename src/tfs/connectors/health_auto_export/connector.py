@@ -15,6 +15,11 @@ _NOT_A_PAYLOAD = "Not a Health Auto Export payload."
 _METRIC_BY_NAME = {
     "step_count": "steps",
     "active_energy": "active_energy",
+    "dietary_energy": "dietary_energy",
+    "protein": "protein",
+    "carbohydrates": "carbohydrates",
+    "total_fat": "fat",
+    "blood_glucose": "blood_glucose",
     "resting_heart_rate": "resting_hr",
     "weight_body_mass": "weight",
     "body_fat_percentage": "body_fat",
@@ -265,7 +270,7 @@ def _number(raw: object, units: object, target: str) -> float:
     if not isinstance(raw, int | float) or isinstance(raw, bool) or not math.isfinite(raw):
         raise _SkipError(_NOT_A_NUMBER)
     try:
-        value, unit = convert(raw, units)
+        value, unit = convert(raw, units, target_unit=target)
     except (RecordError, TypeError):
         raise _SkipError(_UNREADABLE_UNIT) from None
     if unit != target:

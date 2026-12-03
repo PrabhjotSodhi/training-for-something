@@ -19,6 +19,11 @@ _STREAM = "records"
 _METRIC_BY_TYPE = {
     "HKQuantityTypeIdentifierStepCount": "steps",
     "HKQuantityTypeIdentifierActiveEnergyBurned": "active_energy",
+    "HKQuantityTypeIdentifierDietaryEnergyConsumed": "dietary_energy",
+    "HKQuantityTypeIdentifierDietaryProtein": "protein",
+    "HKQuantityTypeIdentifierDietaryCarbohydrates": "carbohydrates",
+    "HKQuantityTypeIdentifierDietaryFatTotal": "fat",
+    "HKQuantityTypeIdentifierBloodGlucose": "blood_glucose",
     "HKQuantityTypeIdentifierRestingHeartRate": "resting_hr",
     "HKQuantityTypeIdentifierBodyMass": "weight",
     "HKQuantityTypeIdentifierBodyFatPercentage": "body_fat",
@@ -159,7 +164,7 @@ def _measurements(element: ElementTree.Element) -> Iterator[dict]:
         if metric is None:
             return
         metrics = (metric,)
-        value, unit = _quantity(raw_value, element.get("unit"))
+        value, unit = _quantity(raw_value, element.get("unit"), METRICS[metric].unit)
         if metric == "body_fat":
             # Apple stores body fat as a fraction, 0.21 for 21 percent.
             value = round(value * 100, 7)
@@ -258,7 +263,9 @@ def _amount(raw_value: str | None, unit: str | None, target: str) -> float | Non
     return value
 
 
-def _quantity(raw_value: str, unit: str | None) -> tuple[float, str]:
+def _quantity(
+    raw_value: str, unit: str | None, target_unit: str | None = None
+) -> tuple[float, str]:
     try:
         number = float(raw_value)
     except ValueError:
@@ -266,7 +273,7 @@ def _quantity(raw_value: str, unit: str | None) -> tuple[float, str]:
     if not math.isfinite(number):
         raise _SkipError(_NOT_A_NUMBER)
     try:
-        return convert(number, unit)
+        return convert(number, unit, target_unit=target_unit)
     except ValueError:
         raise _SkipError(_UNREADABLE_FIELD) from None
 

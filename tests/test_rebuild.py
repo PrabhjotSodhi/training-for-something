@@ -1,12 +1,14 @@
 import copy
 import io
 import json
+from contextlib import closing
 from datetime import timedelta, timezone
 from pathlib import Path
 
 from tests.test_read_file import NOW, SessionTest
 from tfs.importer.raw_store import save_raw
 from tfs.importer.session import process_pending, rebuild_all
+from tfs.mcp.tool_access import open_reader, query
 
 FIXTURES = Path(__file__).parent / "fixtures"
 NZ = timezone(timedelta(hours=13))
@@ -28,6 +30,63 @@ LIVE_FILES = (
 
 
 class RebuildAllTest(SessionTest):
+    def test_nutrition_and_glucose_reach_the_coach_live_and_from_raw(self) -> None:
+        # GIVEN a push and an XML export on different days, so each reader must supply its own facts
+        metrics = (
+            ("dietary_energy", "DietaryEnergyConsumed", "kJ", (41.84, 83.68)),
+            ("protein", "DietaryProtein", "g", (7, 3)),
+            ("carbohydrates", "DietaryCarbohydrates", "g", (8, 9)),
+            ("total_fat", "DietaryFatTotal", "g", (2, 4)),
+            ("blood_glucose", "BloodGlucose", "mg/dL", (72.064, 108.096, 0)),
+        )
+        entries, records = [], []
+        for name, apple_type, unit, values in metrics:
+            samples = []
+            for hour, value in enumerate((*values, 0)):
+                day = 1 if hour < len(values) else 2
+                time = f"{hour:02}:00:00 +0000"
+                samples.append({"date": f"2026-03-0{day} {time}", "qty": value})
+                stamp = f"2026-04-0{day} {time}"
+                records.append(
+                    f'<Record type="HKQuantityTypeIdentifier{apple_type}" unit="{unit}" '
+                    f'startDate="{stamp}" endDate="{stamp}" value="{value}"/>'
+                )
+            entries.append({"name": name, "units": unit, "data": samples})
+
+        # WHEN both files arrive and later rebuild from raw
+        self.save_and_process(
+            "health_auto_export",
+            "rest_json",
+            "json",
+            json.dumps({"data": {"metrics": entries}}).encode(),
+        )
+        self.save_and_process(
+            "apple_health",
+            "file",
+            "xml",
+            ("<HealthData>" + "".join(records) + "</HealthData>").encode(),
+        )
+        sql = "SELECT local_date, metric, value, unit FROM coach_v1_day_facts ORDER BY 1, 2"
+        with closing(open_reader(self.data_dir / "tfs.db")) as reader:
+            live = query(reader, sql)["rows"]
+            rebuild_all(self.conn, self.data_dir, tz=NZ)
+            self.assertEqual(query(reader, sql)["rows"], live)
+
+        # THEN each reader sums food, averages measured glucose and keeps only food on the zero day
+        expected = []
+        for month in ("03", "04"):
+            for metric, value, unit in (
+                ("blood_glucose", 5, "mmol/L"),
+                ("carbohydrates", 17, "g"),
+                ("dietary_energy", 30, "kcal"),
+                ("fat", 6, "g"),
+                ("protein", 10, "g"),
+            ):
+                expected.append([f"2026-{month}-01", metric, value, unit])
+                if metric != "blood_glucose":
+                    expected.append([f"2026-{month}-02", metric, 0, unit])
+        self.assertEqual(live, sorted(expected))
+
     def test_a_revised_sleep_summary_replaces_its_stages(self) -> None:
         # GIVEN an aggregated night that reports REM and core
         night = {
