@@ -14,8 +14,10 @@ from pydantic import BaseModel
 from tfs.connectors.core.contract import to_utc_text
 from tfs.persistence.sqlite import connect, transaction
 from tfs.proposals import apply
+from tfs.proposals.actions import PAST_DATE
 
 STALE = "Your plan changed since this suggestion. Ask your coach again."
+PASSED = "This suggestion uses a day that has passed. Ask your coach again."
 GONE = "This suggestion is no longer open."
 
 
@@ -116,7 +118,7 @@ def save(db_path: Path, suggestion: int, now: datetime) -> None:
         )
     except ValueError as error:
         _resolve(db_path, suggestion, "stale", now, force=False)
-        raise ValueError(STALE) from error
+        raise ValueError(PASSED if str(error) == PAST_DATE else STALE) from error
     # The plan changed, so the row says saved even if a dismiss landed in between.
     _resolve(db_path, suggestion, "saved", now, force=True)
 

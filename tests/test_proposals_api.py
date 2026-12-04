@@ -141,6 +141,21 @@ class ProposalsApiTest(unittest.TestCase):
         self.assertEqual(self.resolution(suggestion), "stale")
         self.assertEqual(self.request("GET", "/api/proposals"), (200, []))
 
+    def test_a_suggestion_for_a_day_that_has_passed_says_so(self):
+        # GIVEN a suggestion to move a session to Wed 4 Mar, opened on Fri 6 Mar
+        suggestion = self.suggest(MOVE)
+        before = self.plan()
+        with patch(f"{__name__}.NOW", NOW + timedelta(days=3)):
+            # WHEN the person taps Save
+            status, body = self.request("POST", f"/api/proposals/{suggestion}/save")
+        # THEN TFS names the passed day, keeps the plan and marks the suggestion stale
+        self.assertEqual(status, 409)
+        self.assertEqual(
+            body["error"], "This suggestion uses a day that has passed. Ask your coach again."
+        )
+        self.assertEqual(self.plan(), before)
+        self.assertEqual(self.resolution(suggestion), "stale")
+
     def test_dismiss_drops_the_suggestion_without_another_review(self):
         # GIVEN one open suggestion
         suggestion = self.suggest(MOVE)
