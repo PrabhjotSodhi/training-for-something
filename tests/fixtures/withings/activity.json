@@ -1,0 +1,20 @@
+{
+  "status": 0,
+  "body": {
+    "activities": [
+      {
+        "date": "2026-10-26",
+        "timezone": "Pacific/Auckland",
+        "deviceid": "invented-watch",
+        "hash_deviceid": "invented-watch",
+        "brand": 18,
+        "is_tracker": true,
+        "modified": 1793048400,
+        "steps": 9876,
+        "calories": 612.5
+      }
+    ],
+    "more": false,
+    "offset": 0
+  }
+}

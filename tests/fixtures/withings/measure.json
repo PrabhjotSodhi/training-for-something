@@ -1,0 +1,54 @@
+{
+  "status": 0,
+  "body": {
+    "updatetime": "1793048400",
+    "timezone": "Pacific/Auckland",
+    "measuregrps": [
+      {
+        "grpid": 5001,
+        "attrib": 0,
+        "date": 1792955400,
+        "created": 1792955460,
+        "modified": 1792955460,
+        "category": 1,
+        "deviceid": "invented-scale",
+        "hash_deviceid": "invented-scale",
+        "measures": [
+          {"value": 72450, "type": 1, "unit": -3, "algo": 0, "fm": 131},
+          {"value": 185, "type": 6, "unit": -1, "algo": 0, "fm": 131},
+          {"value": 59047, "type": 5, "unit": -3, "algo": 0, "fm": 131}
+        ],
+        "model": "Body+",
+        "modelid": 5
+      },
+      {
+        "grpid": 5002,
+        "attrib": 1,
+        "date": 1792955500,
+        "created": 1792955560,
+        "modified": 1792955560,
+        "category": 1,
+        "deviceid": "invented-scale",
+        "hash_deviceid": "invented-scale",
+        "measures": [{"value": 80100, "type": 1, "unit": -3, "algo": 0, "fm": 131}],
+        "model": "Body+",
+        "modelid": 5
+      },
+      {
+        "grpid": 5003,
+        "attrib": 2,
+        "date": 1792886400,
+        "created": 1792886400,
+        "modified": 1792886400,
+        "category": 1,
+        "deviceid": null,
+        "hash_deviceid": null,
+        "measures": [{"value": 178, "type": 4, "unit": -2, "algo": 0, "fm": 0}],
+        "model": null,
+        "modelid": null
+      }
+    ],
+    "more": 0,
+    "offset": 0
+  }
+}

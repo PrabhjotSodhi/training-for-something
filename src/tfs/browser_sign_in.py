@@ -24,7 +24,9 @@ def _endpoint(url: str) -> str:
     return url
 
 
-def _request(method: str, url: str, headers: dict, body: bytes | None = None) -> dict:
+def _request(
+    method: str, url: str, headers: dict, body: bytes | None = None, envelope: str | None = None
+) -> dict:
     status, _, raw = runner.http_request(
         method, _endpoint(url), {"User-Agent": "TFS"} | headers, body
     )
@@ -32,6 +34,12 @@ def _request(method: str, url: str, headers: dict, body: bytes | None = None) ->
         reply = json.loads(raw)
     except ValueError:
         reply = None
+    if envelope and status == 200 and isinstance(reply, dict):
+        # Some providers answer HTTP 200 and report their own status beside the reply.
+        status, reply = (
+            200 if reply.get("status") == 0 else reply.get("status"),
+            reply.get(envelope),
+        )
     if status in (401, 403) or (
         status == 400
         and isinstance(reply, dict)
@@ -73,12 +81,13 @@ def _client(spec: dict, answers: dict, registration: str | None, redirect: str) 
 
 def _exchange(spec: dict, url: str, client: dict, grant: dict, now: datetime) -> dict:
     headers = {"Content-Type": "application/x-www-form-urlencoded"}
+    grant = spec.get("token_fields", {}) | grant
     if spec.get("token_auth") == "client_secret_basic":
         pair = ":".join(quote_plus(client[key]) for key in ("client_id", "client_secret"))
         headers["Authorization"] = "Basic " + base64.b64encode(pair.encode()).decode()
     else:
         grant = grant | client
-    reply = _request("POST", url, headers, urlencode(grant).encode())
+    reply = _request("POST", url, headers, urlencode(grant).encode(), spec.get("token_envelope"))
     try:
         access = reply["access_token"]
         refresh = reply.get("refresh_token", grant.get("refresh_token"))
