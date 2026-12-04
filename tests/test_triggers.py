@@ -30,8 +30,8 @@ class MissedSessionTest(unittest.TestCase):
             " VALUES ('practice', 1, 1, '2026-03-02', 'run', 'Practice', 'Training')"
         )
         self.conn.execute(
-            "INSERT INTO files (sha256, arrival_seq, connector, format, ext, size_bytes, received_at)"
-            " VALUES ('f', 1, 'watch', 'json', 'json', 1, '2026-03-02T00:00:00Z')"
+            "INSERT INTO files (sha256, arrival_seq, connector, format, ext, size_bytes, received_at, status)"
+            " VALUES ('f', 1, 'watch', 'json', 'json', 1, '2026-03-02T00:00:00Z', 'ok')"
         )
         self.conn.executemany(
             "INSERT INTO sources (connector, last_contact_at) VALUES (?, '2026-03-02T20:00:00Z')",
@@ -59,7 +59,11 @@ class MissedSessionTest(unittest.TestCase):
         self.script.write_text(f"print({event!r})\n", encoding="utf-8")
 
     def check(self) -> bool:
-        return triggers.run_one(self.path, self.now, tz=self.zone)
+        review = triggers.claim(self.path, self.now, tz=self.zone)
+        if review is None:
+            return False
+        review()
+        return True
 
     def test_review_is_pending_once_and_the_next_briefing_includes_it(self) -> None:
         # GIVEN all running sources have synced since local midnight
@@ -132,6 +136,25 @@ class MissedSessionTest(unittest.TestCase):
         # THEN no review starts
         self.assertFalse(self.check())
         self.assertEqual(self.conn.execute("SELECT count(*) FROM coach_runs").fetchone()[0], 0)
+
+    def test_a_late_completion_during_review_leaves_only_the_coach_answer(self) -> None:
+        # GIVEN one missed session under review and a second one due
+        review = triggers.claim(self.path, self.now, tz=self.zone)
+        self.assertIsNotNone(review)
+        self.conn.execute(
+            "INSERT INTO plan_items (id, version, plan_version, local_date, family, label, why)"
+            " VALUES ('second', 1, 1, '2026-03-02', 'run', 'Practice', 'Training')"
+        )
+        self.assertIsNone(triggers.claim(self.path, self.now, tz=self.zone))
+        # WHEN the user marks the first item done before its answer arrives
+        self.conn.execute("UPDATE plan_items SET status='done' WHERE id='practice'")
+        review()
+        # THEN the answer survives, its proposal does not, and another review can start
+        self.assertEqual(self.conn.execute("SELECT status FROM coach_runs").fetchone()[0], "done")
+        self.assertEqual(
+            self.conn.execute("SELECT count(*) FROM pending_proposals").fetchone()[0], 0
+        )
+        self.assertTrue(self.check())
 
     def test_invalid_answers_leave_only_the_run_for_each_version(self) -> None:
         # GIVEN answers without a proposal, stale previews or actions outside the rule

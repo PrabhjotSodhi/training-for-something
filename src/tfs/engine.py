@@ -21,7 +21,7 @@ from tfs.importer.raw_store import scan_raw
 from tfs.importer.session import process_pending, sync
 from tfs.persistence.migrations import migrate
 from tfs.persistence.sqlite import connect, transaction
-from tfs.scheduling import jobs, scheduler
+from tfs.scheduling import jobs, scheduler, triggers
 from tfs.web.overview import Overview, read_overview
 from tfs.web.push import make_push_handler
 from tfs.web.server import (
@@ -86,6 +86,7 @@ class Engine:
         self._worker: threading.Thread | None = None
         self._delivery_worker: threading.Thread | None = None
         self._scheduler: threading.Thread | None = None
+        self._coach_worker: threading.Thread | None = None
 
     def start(self) -> None:
         """Claim the ports, prepare the data and start serving. On any failure, release the ports."""
@@ -157,6 +158,9 @@ class Engine:
         scheduler_thread, self._scheduler = self._scheduler, None
         if scheduler_thread is not None:
             scheduler_thread.join()
+        if self._coach_worker is not None:
+            self._coach_worker.join()
+            self._coach_worker = None
         for server in running:
             server.stop()
 
@@ -198,8 +202,15 @@ class Engine:
     def _schedule(self) -> None:
         while not self._stopping.is_set():
             try:
-                with contextlib.closing(connect(self._data_dir / "tfs.db", "save")) as conn:
-                    scheduler.run_due(conn, to_utc_text(self._now_fn()))
+                db_path = self._data_dir / "tfs.db"
+                now = self._now_fn()
+                with contextlib.closing(connect(db_path, "save")) as conn:
+                    scheduler.run_due(conn, to_utc_text(now))
+                if self._coach_worker is None or not self._coach_worker.is_alive():
+                    review = triggers.claim(db_path, now, tz=self._tz)
+                    if review is not None:
+                        self._coach_worker = threading.Thread(target=review)
+                        self._coach_worker.start()
             except (OSError, ValueError, sqlite3.Error):
                 logger.error("Scheduler run failed. TFS tries again in a minute.")
             self._fetch_due()

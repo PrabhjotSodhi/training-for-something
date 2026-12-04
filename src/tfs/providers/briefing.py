@@ -15,18 +15,24 @@ def briefing(db_path: Path, today: date) -> str:
         goals = conn.execute("SELECT * FROM coach_v1_goals ORDER BY goal_id")
         limits = conn.execute("SELECT * FROM coach_v1_limits ORDER BY limit_id")
         plan = conn.execute(
-            "SELECT local_date, start_hint, family, label, why, status FROM coach_v1_plan_items"
+            "SELECT plan_item_id, local_date, start_hint, family, label, why, status FROM coach_v1_plan_items"
             " WHERE local_date >= ? AND local_date < ? AND status NOT IN ('removed', 'replaced')"
             " ORDER BY local_date, start_hint, plan_item_id",
             (monday.isoformat(), (monday + timedelta(days=7)).isoformat()),
+        )
+        pending = conn.execute(
+            "SELECT item_id, item_version, proposal_json FROM coach_v1_pending_proposals"
+            " ORDER BY coach_run_id"
         )
         return json.dumps(
             {
                 "goals": [dict(row) for row in goals],
                 "limits": [dict(row) for row in limits],
                 "this_week": [dict(row) for row in plan],
-                # Proposal previews exist only in the client until saved.
-                "pending_proposals": [],
+                "pending_proposals": [
+                    {"item_id": item, "item_version": version, "proposal": json.loads(proposal)}
+                    for item, version, proposal in pending
+                ],
             },
             ensure_ascii=False,
         )

@@ -166,6 +166,7 @@ class ToolAccessTest(unittest.TestCase):
             list(result),
             [
                 "coach_v1_deliveries",
+                "coach_v1_pending_proposals",
                 "coach_v1_day_facts",
                 "coach_v1_scores",
                 "coach_v1_workouts",
