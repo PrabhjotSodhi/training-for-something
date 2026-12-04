@@ -4,12 +4,14 @@ import { catalogue } from "./catalogue";
 import { FirstRun } from "./cards/FirstRun";
 import { Plate } from "./cards/Plate";
 import { getJson } from "./http";
+import { Suggestions } from "./suggestions/Suggestions";
 
 type Overview = components["schemas"]["Overview"];
 
 export function Overview() {
   const [overview, setOverview] = useState<Overview>();
   const [reason, setReason] = useState<string>();
+  const [loads, setLoads] = useState(0);
 
   useEffect(() => {
     getJson<Overview>("/api/overview").then(
@@ -19,7 +21,7 @@ export function Overview() {
       },
       (error: Error) => setReason(error.message),
     );
-  }, []);
+  }, [loads]);
 
   if (reason) return <p className="error">The page cannot reach TFS: {reason}</p>;
 
@@ -39,6 +41,7 @@ export function Overview() {
         <NewVersion version={overview.new_version} command={overview.update_command} />}
       {overview.plate && <Plate plate={overview.plate} />}
       {overview.first_run && <FirstRun firstRun={overview.first_run} />}
+      <Suggestions onSaved={() => setLoads((count) => count + 1)} />
       <div className="cards">
         {overview.cards.map((card, index) => {
           const entry = catalogue[card.type];

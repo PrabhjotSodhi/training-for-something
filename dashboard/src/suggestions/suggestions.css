@@ -1,0 +1,125 @@
+.suggestion {
+  min-height: 0;
+  margin-bottom: 20px;
+  overflow: hidden;
+}
+
+.suggestion-header {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.suggestion-header h2 {
+  margin: 0 0 4px;
+}
+
+.suggestion-details {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  min-height: 44px;
+  margin: -10px -8px 0 0;
+  padding: 0 8px;
+  border: 0;
+  background: none;
+  color: var(--muted);
+  font: var(--body);
+  cursor: pointer;
+}
+
+.suggestion-why {
+  max-width: 62ch;
+  margin: 12px 0 0;
+}
+
+.suggestion-heading {
+  margin: 24px 0 0;
+  color: var(--muted);
+  font: var(--caption);
+}
+
+.suggestion-list {
+  margin: 8px 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.suggestion-list li {
+  display: flex;
+  align-items: baseline;
+  gap: 4px;
+  padding: 5px 0;
+}
+
+.suggestion-list a {
+  color: var(--ink);
+}
+
+.suggestion-changes li::before {
+  content: "";
+  flex: none;
+  align-self: flex-start;
+  width: 6px;
+  height: 6px;
+  margin: 7.5px 8px 0 0;
+  border-radius: 50%;
+  background: var(--muted);
+}
+
+.suggestion-stale,
+.suggestion-error {
+  margin: 12px 0 0;
+  color: var(--muted);
+}
+
+.suggestion-actions {
+  display: flex;
+  gap: 8px;
+  margin-top: 24px;
+}
+
+.suggestion-button {
+  min-width: 96px;
+  min-height: 44px;
+  padding: 0 20px;
+  border: 0;
+  border-radius: 10px;
+  background: var(--fill);
+  color: var(--ink);
+  font: var(--body);
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.suggestion-save {
+  background: var(--goal);
+  color: var(--on-goal);
+}
+
+.suggestion-button:disabled {
+  cursor: default;
+  opacity: 0.6;
+}
+
+.suggestion-button:focus-visible,
+.suggestion-details:focus-visible {
+  outline: 2px solid var(--ink);
+  outline-offset: 2px;
+}
+
+@media (max-width: 699px) {
+  .suggestion-list li {
+    padding: 4px 0;
+  }
+
+  /* A source link is a tap target, so its row is 44 px tall. */
+  .suggestion-sources li {
+    padding: 11px 0;
+  }
+
+  .suggestion-actions .suggestion-button {
+    flex: 1;
+  }
+}
