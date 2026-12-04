@@ -2,6 +2,18 @@
 
 Versions follow Python's PEP 440. Each release starts with "Breaking changes". Each breaking change says what to use instead. Changes to `coach_v1` views and the ask TFS tool come first.
 
+## Unreleased
+
+### Added
+
+- Polar connector. Connect your own Polar AccessLink client in setup to import workouts, sleep and stages, nightly HRV, steps, active energy, weight and VO2 max every hour.
+- Withings connector. Connect your own Withings app in setup to import weight, body fat, lean mass, height, sleep and stages, steps, active energy and workouts every hour.
+- Browser sign-in works with providers that grant one long-lived token without a refresh token, and with providers that wrap token replies in their own status.
+
+### Known gaps
+
+- Polar and Withings have not been tried with a real account. Polar shows only workouts uploaded after you connect, up to 30 days back.
+
 ## 0.1.1, 2026-12-03
 
 TFS now updates itself, connects to WHOOP, Oura, COROS and Ultrahuman Ring directly, and reads food and blood glucose totals. Report bugs on GitHub Issues.
