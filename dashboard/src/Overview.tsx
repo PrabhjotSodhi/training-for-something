@@ -3,6 +3,7 @@ import type { components } from "./api";
 import { catalogue } from "./catalogue";
 import { FirstRun } from "./cards/FirstRun";
 import { Plate } from "./cards/Plate";
+import { getJson } from "./http";
 
 type Overview = components["schemas"]["Overview"];
 
@@ -11,18 +12,13 @@ export function Overview() {
   const [reason, setReason] = useState<string>();
 
   useEffect(() => {
-    fetch("/api/overview")
-      .then((response) => {
-        if (!response.ok) throw new Error(`TFS answered ${response.status}`);
-        return response.json();
-      })
-      .then(
-        (overview: Overview) => {
-          if (overview.plate) document.documentElement.dataset.goal = overview.plate.colour;
-          setOverview(overview);
-        },
-        (error: Error) => setReason(error.message),
-      );
+    getJson<Overview>("/api/overview").then(
+      (overview) => {
+        if (overview.plate) document.documentElement.dataset.goal = overview.plate.colour;
+        setOverview(overview);
+      },
+      (error: Error) => setReason(error.message),
+    );
   }, []);
 
   if (reason) return <p className="error">The page cannot reach TFS: {reason}</p>;
