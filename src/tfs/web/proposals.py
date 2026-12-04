@@ -48,16 +48,20 @@ def _changes(conn: sqlite3.Connection, proposal: dict, preview: dict) -> list[st
     for action in proposal["actions"]:
         item = after[action["item"]]
         label, day = item["label"], _day(item["local_date"])
+        if action["action"] == "add_session":
+            lines.append(f"Add {label} on {day}")
+            continue
+        old_label, old_day = conn.execute(
+            "SELECT label, local_date FROM plan_items WHERE id=?", (action["item"],)
+        ).fetchone()
         if action["action"] == "move_session":
-            before = conn.execute(
-                "SELECT local_date FROM plan_items WHERE id=?", (action["item"],)
-            ).fetchone()
-            lines.append(f"Move {label} from {_day(before[0])} to {day}")
+            lines.append(f"Move {old_label} from {_day(old_day)} to {day}")
+        elif action["action"] == "remove_session":
+            lines.append(f"Remove {old_label} on {day}")
+        elif label != old_label:
+            lines.append(f"Change {old_label} to {label} on {day}")
         else:
-            verb = {"add_session": "Add", "remove_session": "Remove"}.get(
-                action["action"], "Change"
-            )
-            lines.append(f"{verb} {label} on {day}")
+            lines.append(f"Change {label} on {day}")
     return lines
 
 

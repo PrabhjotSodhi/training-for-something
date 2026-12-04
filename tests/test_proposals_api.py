@@ -89,8 +89,9 @@ class ProposalsApiTest(unittest.TestCase):
         return [tuple(row) for row in self.conn.execute("SELECT * FROM plan_items")]
 
     def test_save_moves_the_session_and_the_card_is_gone_on_reload(self):
-        # GIVEN one open suggestion to move a session
-        suggestion = self.suggest(MOVE)
+        # GIVEN one open suggestion to move and rename a session
+        rename = {"action": "change_session", "item": "practice", "label": "Easy run"}
+        suggestion = self.suggest(MOVE, rename)
         status, listed = self.request("GET", "/api/proposals")
         self.assertEqual(status, 200)
         self.assertEqual(
@@ -100,7 +101,10 @@ class ProposalsApiTest(unittest.TestCase):
                     "id": suggestion,
                     "created_at": listed[0]["created_at"],
                     "why": "Recover first",
-                    "changes": ["Move Tempo run from Mon 2 Mar to Wed 4 Mar"],
+                    "changes": [
+                        "Move Tempo run from Mon 2 Mar to Wed 4 Mar",
+                        "Change Tempo run to Easy run on Wed 4 Mar",
+                    ],
                     "apps": [],
                     "sources": [],
                 }
