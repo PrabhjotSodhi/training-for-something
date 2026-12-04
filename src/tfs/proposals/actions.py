@@ -8,10 +8,12 @@ from datetime import date
 from tfs.proposals import journal, matching, targets
 from tfs.proposals.models import Proposal
 
+PAST_DATE = "A planned date must be today or later, in YYYY-MM-DD form."
+
 
 def _day(value: str, today: date) -> str:
     if date.fromisoformat(value) < today:
-        raise ValueError("A planned date must be today or later, in YYYY-MM-DD form.")
+        raise ValueError(PAST_DATE)
     return value
 
 

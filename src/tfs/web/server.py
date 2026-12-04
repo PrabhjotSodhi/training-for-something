@@ -16,7 +16,7 @@ from pathlib import Path
 from typing import BinaryIO, TypedDict, Unpack
 
 import uvicorn
-from fastapi import Depends, FastAPI, HTTPException, Request, Response
+from fastapi import APIRouter, Depends, FastAPI, HTTPException, Request, Response
 from fastapi.responses import (
     FileResponse,
     HTMLResponse,
@@ -127,10 +127,11 @@ class HomeWifi:
 
 
 class DashboardReaders(TypedDict, total=False):
-    """The read-only routes available on this listener."""
+    """The dashboard routes available on this listener."""
 
     overview: Callable[[], Overview]
     settings: Callable[[bool], Settings]
+    routers: list[APIRouter]
     sign_in: BrowserSignIn
     serve_identity: ServeIdentity
 
@@ -184,12 +185,40 @@ def _too_large(max_body: int) -> HTTPException:
     return HTTPException(413, f"The body is larger than the {max_body} bytes this server accepts.")
 
 
+def _write_allowed(request: Request) -> bool:
+    """Allow reads, and API writes that carry the write header from TFS's own origin."""
+    if request.method in ("GET", "HEAD") or not request.url.path.startswith("/api/"):
+        return True
+    # A browser sends a custom header to another site only after a CORS preflight,
+    # which TFS never answers, so other sites cannot send this one.
+    origins = request.headers.getlist("origin")
+    hosts = request.headers.getlist("host")
+    if request.headers.getlist("x-tfs-write") != ["1"] or len(origins) != 1 or len(hosts) != 1:
+        return False
+    scheme, _, origin_host = origins[0].partition("://")
+    return scheme in ("http", "https") and origin_host.lower() == hosts[0].lower()
+
+
 def _add_dashboard(
     app: FastAPI,
     check_host: Callable[[Request], Awaitable[None]],
     overview: Callable[[], Overview] | None,
     settings: Callable[[bool], Settings] | None,
+    routers: list[APIRouter],
 ) -> None:
+    @app.middleware("http")
+    async def guard_writes(request: Request, call_next) -> Response:
+        if not _write_allowed(request):
+            return JSONResponse(
+                {"ok": False, "error": "TFS accepts changes only from its own dashboard."},
+                403,
+                CLOSE,
+            )
+        return await call_next(request)
+
+    for router in routers:
+        app.include_router(router)
+
     @app.get("/")
     async def dashboard() -> Response:
         if not (DASHBOARD_DIR / "index.html").is_file():
@@ -233,6 +262,7 @@ def _make_app(
     read_timeout_s: float,
     overview: Callable[[], Overview] | None = None,
     settings: Callable[[bool], Settings] | None = None,
+    routers: list[APIRouter] | None = None,
     sign_in: BrowserSignIn | None = None,
     serve_identity: ServeIdentity | None = None,
 ) -> FastAPI:
@@ -261,7 +291,7 @@ def _make_app(
         async def ping() -> Response:
             return PlainTextResponse("tfs")
 
-        _add_dashboard(app, check_host, overview, settings)
+        _add_dashboard(app, check_host, overview, settings, routers or [])
         if sign_in is not None:
 
             @app.get("/oauth/callback")
@@ -278,7 +308,7 @@ def _make_app(
     if push_handler is not None:
         _add_push(app, push_handler, max_body, read_timeout_s)
     if home_wifi is not None:
-        _add_paired_dashboard(app, home_wifi, check_host, overview, settings)
+        _add_paired_dashboard(app, home_wifi, check_host, overview, settings, routers or [])
     return app
 
 
@@ -308,6 +338,7 @@ def _add_paired_dashboard(
     check_host: Callable[[Request], Awaitable[None]],
     overview: Callable[[], Overview] | None,
     settings: Callable[[bool], Settings] | None,
+    routers: list[APIRouter],
 ) -> None:
     def scan() -> Response:
         return HTMLResponse(setup_page.scan_page(), 404, {"Cache-Control": "no-store"})
@@ -346,7 +377,9 @@ def _add_paired_dashboard(
     private = FastAPI(
         docs_url=None, redoc_url=None, openapi_url=None, dependencies=[Depends(check_host)]
     )
+    _add_dashboard(private, check_host, overview, settings, routers)
 
+    # Added last, so it runs first: unpaired visitors see only the scan page.
     @private.middleware("http")
     async def require_phone(request: Request, call_next) -> Response:
         token = request.cookies.get("tfs_phone")
@@ -356,7 +389,6 @@ def _add_paired_dashboard(
         response.headers["Cache-Control"] = "private, no-store"
         return response
 
-    _add_dashboard(private, check_host, overview, settings)
     app.mount("/", private)
 
 

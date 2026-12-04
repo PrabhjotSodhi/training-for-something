@@ -86,6 +86,21 @@ class MissedSessionTest(unittest.TestCase):
         )
         self.assertEqual(self.conn.execute("SELECT count(*) FROM jobs").fetchone()[0], 0)
 
+    def test_a_resolved_suggestion_leaves_the_briefing_and_is_not_reviewed_again(self) -> None:
+        # GIVEN one pending suggestion
+        self.assertTrue(self.check())
+        for resolution in ("saved", "dismissed", "stale"):
+            with self.subTest(resolution=resolution):
+                # WHEN the person resolves it
+                self.conn.execute(
+                    "UPDATE pending_proposals SET resolution=?, resolved_at='2026-03-03T00:00:00Z'",
+                    (resolution,),
+                )
+                # THEN the briefing omits it and the same item version is not reviewed again
+                pending = json.loads(briefing(self.path, self.now.date()))["pending_proposals"]
+                self.assertEqual(pending, [])
+                self.assertFalse(self.check())
+
     def test_waits_for_every_running_source_then_checks_again(self) -> None:
         # GIVEN a lifting source and two running sources, one last synced before local midnight
         self.conn.execute("INSERT INTO sources (connector) VALUES ('shoes')")
