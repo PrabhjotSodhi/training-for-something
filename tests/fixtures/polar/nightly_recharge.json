@@ -1,0 +1,17 @@
+{
+  "recharges": [
+    {
+      "polar_user": "https://www.polaraccesslink.com/v3/users/1",
+      "date": "2026-10-26",
+      "heart_rate_avg": 52,
+      "beat_to_beat_avg": 1150,
+      "heart_rate_variability_avg": 61,
+      "breathing_rate_avg": 13.8,
+      "nightly_recharge_status": 4,
+      "ans_charge": 1.5,
+      "ans_charge_status": 3,
+      "hrv_samples": {"23:15": 58, "23:20": 63},
+      "breathing_samples": {"23:15": 13.6, "23:20": 14.0}
+    }
+  ]
+}

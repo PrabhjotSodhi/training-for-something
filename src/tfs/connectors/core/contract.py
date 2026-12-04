@@ -429,6 +429,8 @@ def _check_sign_in(name: str, value: object) -> None:
         "token_url",
         "token_auth",
         "refresh_fields",
+        "token_fields",
+        "token_envelope",
         "registration_url",
         "client_id",
         "discovery_url",
@@ -439,6 +441,7 @@ def _check_sign_in(name: str, value: object) -> None:
         client_type=_check_text,
         scopes=_check_text_list,
         refresh_fields=_check_refresh_fields,
+        token_fields=_check_refresh_fields,
         state_length=_check_state_length,
     )
     _check_object(name, value, fields, optional)

@@ -1,0 +1,30 @@
+{
+  "label": "Withings",
+  "about": "Reads weight, body fat, lean mass, height, sleep and stages, steps, active energy and workouts from your Withings account.",
+  "routes": {"fetch": true, "push": false, "files": []},
+  "sign_in": {
+    "client_type": "own_app",
+    "token_auth": "client_secret_post",
+    "authorize_url": "https://account.withings.com/oauth2_user/authorize2",
+    "token_url": "https://wbsapi.withings.net/v2/oauth2",
+    "scopes": ["user.metrics,user.activity"],
+    "token_fields": {"action": "requesttoken"},
+    "token_envelope": "body"
+  },
+  "asks": [
+    {"key": "client_id", "label": "Withings client ID", "secret": true},
+    {"key": "client_secret", "label": "Withings secret", "secret": true}
+  ],
+  "stale_after_hours": 48,
+  "app_ids": [],
+  "notices_deletes": false,
+  "sends": [],
+  "setup": {
+    "opens": "https://developer.withings.com/dashboard/",
+    "steps": [
+      "Sign in to the Withings developer dashboard and create a Public API application.",
+      "Use http://localhost:47823/oauth/callback as its callback URL.",
+      "Paste the client ID and secret here. Sign in to Withings in the browser and allow access. The first sync reads the last 28 days."
+    ]
+  }
+}
