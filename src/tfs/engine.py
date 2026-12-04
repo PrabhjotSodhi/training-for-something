@@ -239,6 +239,11 @@ class Engine:
         with contextlib.closing(connect(db_path)) as conn:
             migrate(conn, on_backup=self._remember_backup)
             with transaction(conn):
+                conn.execute(
+                    "UPDATE coach_runs SET status='failed', finished_at=?,"
+                    " error_message='TFS restarted before the run finished.' WHERE status='running'",
+                    (to_utc_text(self._now_fn()),),
+                )
                 scores.rebuild_if_outdated(conn)
             scan_raw(conn, self._data_dir)
             jobs.recover(conn)

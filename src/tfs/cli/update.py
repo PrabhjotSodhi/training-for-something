@@ -359,7 +359,7 @@ def _helpers() -> list[tuple[int, str]]:
     helpers = []
     executable = sys.executable.lower()
     for process in processes.values():
-        line = (process["CommandLine"] or "").lower()
+        line = (process["CommandLine"] or "").lower().removesuffix(" --read-only")
         launcher = processes.get(process["ParentProcessId"], {})
         if line in (f'"{executable}" -m tfs mcp', f"{executable} -m tfs mcp"):
             tool = launcher.get("Name", "").lower().removesuffix(".exe")

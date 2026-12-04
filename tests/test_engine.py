@@ -136,6 +136,24 @@ class EngineTest(unittest.TestCase):
                 conn.execute("SELECT formula_version FROM scores").fetchone()[0], "old"
             )
 
+    def test_start_fails_interrupted_coach_runs_and_keeps_finished_answers(self) -> None:
+        # GIVEN a run interrupted after another one finished
+        with contextlib.closing(connect(self.data_dir / "tfs.db")) as conn:
+            migrate(conn)
+            conn.executemany(
+                "INSERT INTO coach_runs (question, tool, status, answer) VALUES ('Question?', 'fake', ?, ?)",
+                [("done", "Saved answer"), ("running", None)],
+            )
+            # WHEN the engine starts
+            self.new_engine(screen_port=47990).start()
+            # THEN the answer survives and the unfinished run has an end time
+            rows = conn.execute(
+                "SELECT status, answer, finished_at FROM coach_runs ORDER BY id"
+            ).fetchall()
+            self.assertEqual(tuple(rows[0][:2]), ("done", "Saved answer"))
+            self.assertEqual(rows[1]["status"], "failed")
+            self.assertTrue(rows[1]["finished_at"].endswith("Z"))
+
     def test_stop_ends_the_server_threads(self):
         before = set(threading.enumerate())
         running = self.new_engine(home_wifi=True, home_wifi_port=free_port())

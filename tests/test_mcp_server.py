@@ -51,17 +51,33 @@ def plan(**part: object) -> dict:
 
 
 @asynccontextmanager
-async def tfs_mcp(folder: str):
+async def tfs_mcp(folder: str, *flags: str):
     """Start `tfs mcp` as a subprocess and yield the SDK's streams to it."""
     packages = str(Path(folder, "site-packages"))
     env = {**os.environ, "TFS_HOME": folder, "PYTHONPATH": os.pathsep.join((packages, SRC))}
-    command = StdioServerParameters(command=sys.executable, args=["-m", "tfs", "mcp"], env=env)
+    command = StdioServerParameters(
+        command=sys.executable, args=["-m", "tfs", "mcp", *flags], env=env
+    )
     with Path(os.devnull).open("w") as server_log:
         async with stdio_client(command, errlog=server_log) as streams:
             yield streams
 
 
 class McpServerTest(unittest.IsolatedAsyncioTestCase):
+    async def test_read_only_client_can_query_but_cannot_save(self) -> None:
+        # GIVEN a background client and an empty plan
+        path = make_database(self.folder)
+        async with Client(tfs_mcp(self.folder, "--read-only")) as client:
+            # WHEN it lists tools and asks to save
+            names = [tool.name for tool in (await client.list_tools()).tools]
+            await self.refused(client, "save", {"proposal": plan(), "request_id": "unsaved"})
+            state = await self.data(client, "query", {"sql": "SELECT * FROM coach_v1_plan_state"})
+        # THEN only the two readers are visible and nothing changed
+        self.assertEqual(names, ["describe", "query"])
+        self.assertEqual(state["rows"], [[0]])
+        with closing(connect(path)) as conn:
+            self.assertEqual(conn.execute("SELECT count(*) FROM journal").fetchone()[0], 0)
+
     def setUp(self) -> None:
         folder = tempfile.TemporaryDirectory()
         self.addCleanup(folder.cleanup)
