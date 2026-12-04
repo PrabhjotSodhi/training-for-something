@@ -1,3 +1,4 @@
+import hashlib
 import http.client
 import json
 import os
@@ -9,6 +10,8 @@ import threading
 import unittest
 from pathlib import Path
 from unittest import mock
+
+from fastapi import APIRouter
 
 from tests.helpers import open_database
 from tfs import config, providers
@@ -277,6 +280,121 @@ class RoutesTest(ServerTestCase):
                 self.assertEqual(self.request("GET", path)[0], 404)
         # AND a push still works
         self.assertEqual(self.request("POST", "/push/x", b"hi")[0], 200)
+
+
+class WriteGuardTest(ServerTestCase):
+    def setUp(self) -> None:
+        super().setUp()
+        self.writes: list[str] = []
+        self.router = APIRouter()
+
+        @self.router.api_route("/api/invented", methods=["POST", "PUT", "PATCH", "DELETE"])
+        def invented() -> dict:
+            self.writes.append("ran")
+            return {"ok": True}
+
+    def send(self, method: str, headers: list[tuple[str, str]]) -> tuple[int, bytes]:
+        """Send headers as given, repeats included, with no Host unless listed."""
+        client = http.client.HTTPConnection(*self.server.sock.getsockname(), SAFETY_TIMEOUT_S)
+        self.addCleanup(client.close)
+        client.putrequest(method, "/api/invented", skip_host=True, skip_accept_encoding=True)
+        for name, value in headers:
+            client.putheader(name, value)
+        client.endheaders()
+        response = client.getresponse()
+        return response.status, response.read()
+
+    def own_host(self) -> str:
+        return "{}:{}".format(*self.server.sock.getsockname())
+
+    def test_a_write_with_the_header_from_its_own_origin_reaches_the_handler(self):
+        # GIVEN the screen listener with a write route
+        self.start(routers=[self.router])
+        host = self.own_host()
+        # WHEN the dashboard sends a change with the header from its own origin
+        status, body = self.send(
+            "POST", [("Host", host), ("Origin", f"http://{host}"), ("X-TFS-Write", "1")]
+        )
+        # THEN the handler runs
+        self.assertEqual((status, json.loads(body)), (200, {"ok": True}))
+        self.assertEqual(self.writes, ["ran"])
+
+    def test_a_write_without_the_header_or_from_another_origin_gets_403_and_runs_nothing(self):
+        # GIVEN the screen listener with a write route
+        self.start(routers=[self.router])
+        host = self.own_host()
+        same = ("Origin", f"http://{host}")
+        header = ("X-TFS-Write", "1")
+        port = int(host.rsplit(":", 1)[1])
+        refused = {
+            "no header": [same],
+            "header not 1": [same, ("X-TFS-Write", "true")],
+            "header twice": [same, header, header],
+            "no origin": [header],
+            "null origin": [("Origin", "null"), header],
+            "other site": [("Origin", "https://evil.example"), header],
+            "other port": [("Origin", f"http://127.0.0.1:{port + 1}"), header],
+            "origin with a user": [("Origin", f"http://evil@{host}"), header],
+            "origin with a path": [("Origin", f"http://{host}/x"), header],
+            "other scheme": [("Origin", f"file://{host}"), header],
+            "origin twice": [same, ("Origin", "https://evil.example"), header],
+        }
+        for case, headers in refused.items():
+            for method in ("POST", "DELETE"):
+                with self.subTest(case=case, method=method):
+                    # WHEN a write arrives without the header or from another origin
+                    status, body = self.send(method, [("Host", host), *headers])
+                    # THEN TFS answers 403 and the handler never runs
+                    self.assertEqual(status, 403)
+                    self.assertFalse(json.loads(body)["ok"])
+        self.assertEqual(self.writes, [])
+
+    def test_host_and_tailscale_login_checks_still_refuse_a_write_with_the_header(self):
+        # GIVEN the screen listener with a write route and a known Tailscale login
+        self.start(routers=[self.router], serve_identity=ServeIdentity("member@example.test"))
+        tailnet = "my-pc.tail1234.ts.net"
+        for headers, expected in (
+            # WHEN a write with the header comes from a foreign Host or another Tailscale login
+            ([("Host", "evil.test"), ("Origin", "http://evil.test")], 421),
+            (
+                [
+                    ("Host", tailnet),
+                    ("Origin", f"https://{tailnet}"),
+                    ("Tailscale-User-Login", "guest@example.test"),
+                ],
+                403,
+            ),
+        ):
+            with self.subTest(host=headers[0][1]):
+                # THEN the earlier checks refuse it
+                status, _ = self.send("POST", [*headers, ("X-TFS-Write", "1")])
+                self.assertEqual(status, expected)
+        self.assertEqual(self.writes, [])
+
+    def test_the_wifi_listener_needs_a_paired_phone_before_the_write_header_counts(self):
+        # GIVEN the Wi-Fi listener with a write route and one paired phone
+        conn = open_database(self)
+        db = Path(conn.execute("PRAGMA database_list").fetchone()[2])
+        token = "invented-phone-token"
+        conn.execute(
+            "INSERT INTO phone_pairings (secret_hash, code_expires_at) VALUES (?, NULL)",
+            (hashlib.sha256(token.encode()).digest(),),
+        )
+        self.start(home_wifi=HomeWifi(db), routers=[self.router])
+        host = self.own_host()
+        write = [("Host", host), ("Origin", f"http://{host}"), ("X-TFS-Write", "1")]
+        # WHEN an unpaired client sends a write with the header
+        status, body = self.send("POST", write)
+        # THEN the scan page answers and nothing runs
+        self.assertEqual(status, 404)
+        self.assertIn(b"Scan the QR code", body)
+        self.assertEqual(self.writes, [])
+        # AND the paired phone still needs the header
+        cookie = ("Cookie", f"tfs_phone={token}")
+        self.assertEqual(self.send("POST", [cookie, *write[:2]])[0], 403)
+        self.assertEqual(self.writes, [])
+        self.assertEqual(self.send("POST", [cookie, *write])[0], 200)
+        self.assertEqual(self.writes, ["ran"])
 
 
 class SizeLimitTest(ServerTestCase):
