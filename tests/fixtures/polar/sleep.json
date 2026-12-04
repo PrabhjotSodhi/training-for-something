@@ -1,0 +1,30 @@
+{
+  "nights": [
+    {
+      "polar_user": "https://www.polaraccesslink.com/v3/users/1",
+      "date": "2026-10-26",
+      "sleep_start_time": "2026-10-25T23:10:00+13:00",
+      "sleep_end_time": "2026-10-26T06:40:00+13:00",
+      "device_id": "1111AAAA",
+      "continuity": 3.4,
+      "continuity_class": 3,
+      "light_sleep": 14400,
+      "deep_sleep": 5400,
+      "rem_sleep": 5400,
+      "unrecognized_sleep_stage": 0,
+      "sleep_score": 78,
+      "total_interruption_duration": 1800,
+      "sleep_charge": 3,
+      "sleep_goal": 28800,
+      "sleep_rating": 0,
+      "short_interruption_duration": 1200,
+      "long_interruption_duration": 600,
+      "sleep_cycles": 5,
+      "group_duration_score": 80,
+      "group_solidity_score": 70,
+      "group_regeneration_score": 65.5,
+      "hypnogram": {"23:10": 2, "23:40": 4, "01:05": 1},
+      "heart_rate_samples": {"23:15": 58, "23:20": 56, "23:25": 55}
+    }
+  ]
+}

@@ -53,6 +53,7 @@ class BrowserSignInTest(unittest.TestCase):
         )
         self.refreshes = []
         self.revoke = False
+        self.issues_refresh = True
         self.answers = {"client_id": "invented-id", "client_secret": "invented-secret"}
         self.query = {}
 
@@ -118,17 +119,10 @@ class BrowserSignInTest(unittest.TestCase):
             if self.revoke:
                 return 400, {}, b'{"error":"invalid_grant"}'
             number = len(self.refreshes)
-        return (
-            200,
-            {},
-            json.dumps(
-                {
-                    "access_token": f"access-{number}",
-                    "refresh_token": f"refresh-{number}",
-                    "expires_in": 3600,
-                }
-            ).encode(),
-        )
+        reply = {"access_token": f"access-{number}", "expires_in": 3600}
+        if self.issues_refresh:
+            reply["refresh_token"] = f"refresh-{number}"
+        return 200, {}, json.dumps(reply).encode()
 
     def authorize(self):
         connect_source("sample", self.answers, sign_in=self.browser)
@@ -208,3 +202,23 @@ class BrowserSignInTest(unittest.TestCase):
                 ).fetchone()[:],
                 (1, None),
             )
+
+    def test_grant_without_refresh_token_asks_to_reconnect_once_it_expires(self):
+        # GIVEN a provider whose long-lived grant carries no refresh token
+        self.issues_refresh = False
+        self.authorize()
+        reply = {"files": [], "cursor": None, "auth_failed": False, "wait_until": None}
+
+        def sync_at(instant):
+            with closing(connect(config.db_path())) as conn:
+                return sync(conn, Path(config.data_dir()), "sample", now=to_utc_text(instant))
+
+        # WHEN TFS syncs before and after the grant expires
+        with patch.object(runner, "run", return_value=reply) as fetch:
+            before = sync_at(datetime.now(UTC) + timedelta(minutes=30))
+            after = sync_at(datetime.now(UTC) + timedelta(hours=2))
+        # THEN the token works until it expires, then the source asks for sign-in without a refresh
+        self.assertIsNone(before.needs_you)
+        self.assertEqual(fetch.call_count, 1)
+        self.assertIn("Reconnect", after.needs_you)
+        self.assertEqual(self.refreshes, [])

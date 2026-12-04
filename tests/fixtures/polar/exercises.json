@@ -1,0 +1,35 @@
+[
+  {
+    "id": "3XQ9K2B",
+    "upload_time": "2026-10-25T19:12:40.000Z",
+    "polar_user": "https://www.polaraccesslink.com/v3/users/1",
+    "device": "Polar Vantage V3",
+    "device_id": "1111AAAA",
+    "start_time": "2026-10-26T07:05:00",
+    "start_time_utc_offset": 780,
+    "duration": "PT45M30S",
+    "calories": 512,
+    "distance": 8250.5,
+    "heart_rate": {"average": 148, "maximum": 171},
+    "training_load": 96.4,
+    "sport": "RUNNING",
+    "has_route": true,
+    "detailed_sport_info": "RUNNING"
+  },
+  {
+    "id": "7KD20LA",
+    "upload_time": "2026-10-26T20:40:02.000Z",
+    "polar_user": "https://www.polaraccesslink.com/v3/users/1",
+    "device": "Polar Vantage V3",
+    "device_id": "1111AAAA",
+    "start_time": "2026-10-27T08:00:00",
+    "start_time_utc_offset": 780,
+    "duration": "PT1H2M",
+    "calories": 300,
+    "heart_rate": {"average": 110, "maximum": 150},
+    "training_load": 40.0,
+    "sport": "OTHER",
+    "has_route": false,
+    "detailed_sport_info": "STRENGTH_TRAINING"
+  }
+]

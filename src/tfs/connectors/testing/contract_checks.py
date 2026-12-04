@@ -69,7 +69,11 @@ class ConnectorContract:
                     cursor=cursor,
                     secrets=self.fetch_args["secrets"],
                     out_dir=out_dir,
-                    http=lambda url, headers, timeout_s=30, status=status: (status, {}, b""),
+                    http=lambda url, headers, timeout_s=30, status=status, **request: (
+                        status,
+                        {},
+                        b"",
+                    ),
                     now=_NOW,
                 )
                 self.assertTrue(result["auth_failed"])

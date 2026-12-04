@@ -80,10 +80,11 @@ def _exchange(spec: dict, url: str, client: dict, grant: dict, now: datetime) ->
         grant = grant | client
     reply = _request("POST", url, headers, urlencode(grant).encode())
     try:
-        access, refresh = reply["access_token"], reply["refresh_token"]
+        access = reply["access_token"]
+        refresh = reply.get("refresh_token", grant.get("refresh_token"))
         if not isinstance(access, str) or not re.fullmatch(r"[A-Za-z0-9._~+/\-]+=*", access):
             raise ValueError
-        if not isinstance(refresh, str) or not refresh:
+        if refresh is not None and (not isinstance(refresh, str) or not refresh):
             raise ValueError
         lifetime = int(reply["expires_in"])
         if lifetime <= 0:
@@ -93,13 +94,9 @@ def _exchange(spec: dict, url: str, client: dict, grant: dict, now: datetime) ->
         raise ValueError(
             "The provider did not return usable offline credentials. Reconnect in setup."
         ) from None
-    return {
-        **client,
-        "access_token": access,
-        "refresh_token": refresh,
-        "expires_at": to_utc_text(expiry),
-        "token_url": url,
-    }
+    credentials = {**client, "access_token": access, "expires_at": to_utc_text(expiry)}
+    # Some providers grant one long-lived token with nothing to refresh it.
+    return credentials | ({"refresh_token": refresh} if refresh else {}) | {"token_url": url}
 
 
 def connect(name: str, spec: dict, answers: dict, authorize: Callable[[str, str], str]) -> None:
@@ -153,6 +150,8 @@ def access_token(name: str, spec: dict, now: str, rejected: str | None = None) -
             credentials["expires_at"]
         ) > instant + timedelta(seconds=30):
             return stored
+        if "refresh_token" not in credentials:
+            raise ReconnectError("Your sign-in has expired. Reconnect in setup.")
         client = {
             key: credentials[key] for key in ("client_id", "client_secret") if key in credentials
         }

@@ -1,0 +1,29 @@
+{
+  "label": "Polar",
+  "about": "Reads workouts, sleep and stages, nightly HRV, steps, active energy, weight and VO2 max from your Polar Flow account.",
+  "routes": {"fetch": true, "push": false, "files": []},
+  "sign_in": {
+    "client_type": "own_app",
+    "token_auth": "client_secret_basic",
+    "authorize_url": "https://flow.polar.com/oauth2/authorization",
+    "token_url": "https://polarremote.com/v2/oauth2/token",
+    "scopes": ["accesslink.read_all"]
+  },
+  "asks": [
+    {"key": "client_id", "label": "Polar client ID", "secret": true},
+    {"key": "client_secret", "label": "Polar client secret", "secret": true}
+  ],
+  "stale_after_hours": 48,
+  "app_ids": [],
+  "notices_deletes": false,
+  "sends": [],
+  "setup": {
+    "opens": "https://admin.polaraccesslink.com/",
+    "steps": [
+      "Sign in to Polar AccessLink with your Polar Flow account and create an API client.",
+      "Set its redirect URL to http://localhost:47823/oauth/callback and save it.",
+      "Paste the client ID and secret here. Sign in to Polar in the browser and allow access. Polar shows workouts uploaded after this step, up to 30 days back.",
+      "If TFS later asks you to reconnect Polar, first accept any required consents at https://account.polar.com."
+    ]
+  }
+}

@@ -1,0 +1,14 @@
+[
+  {
+    "start_time": "2026-10-26T00:00:00",
+    "end_time": "2026-10-26T23:59:59",
+    "active_duration": "PT2H5M",
+    "inactive_duration": "PT9H10M",
+    "daily_activity": 71.3,
+    "calories": 2410,
+    "active_calories": 820,
+    "steps": 10234,
+    "inactivity_alert_count": 0,
+    "distance_from_steps": 7800.2
+  }
+]
