@@ -146,3 +146,7 @@ FROM main.jobs j LEFT JOIN main.remote_links r
 
 CREATE TEMP VIEW coach_v1_scores AS
 SELECT local_date, score, value, low, high, inputs_json, formula_version FROM main.scores;
+
+CREATE TEMP VIEW coach_v1_pending_proposals AS
+SELECT coach_run_id, item_id, item_version, proposal_json, preview_json, created_at
+FROM main.pending_proposals;

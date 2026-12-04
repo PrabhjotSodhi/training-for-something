@@ -5,13 +5,14 @@ import shutil
 import sqlite3
 import subprocess
 import sys
+from collections.abc import Callable
 from contextlib import closing, suppress
-from datetime import UTC, datetime
+from datetime import UTC, date, datetime
 from pathlib import Path
 from tempfile import TemporaryDirectory
 
 from tfs.connectors.core.contract import to_utc_text
-from tfs.persistence.sqlite import connect
+from tfs.persistence.sqlite import connect, transaction
 from tfs.providers.briefing import briefing
 
 LABEL = "Claude Code"
@@ -131,8 +132,21 @@ def run(db_path: Path, question: str) -> int:
             "INSERT INTO coach_runs(question, tool, status) VALUES (?, ?, 'running') RETURNING id",
             (question, COMMAND),
         ).fetchone()[0]
-        calls: list[str] = []
-        today = datetime.now(UTC).astimezone().date()
+    finish_run(db_path, run_id, question, datetime.now(UTC).astimezone().date())
+    return run_id
+
+
+def finish_run(
+    db_path: Path,
+    run_id: int,
+    question: str,
+    today: date,
+    *,
+    on_answer: Callable[[sqlite3.Connection, str], None] | None = None,
+) -> None:
+    """Finish a claimed run and store any checked proposal with its answer."""
+    calls: list[str] = []
+    with closing(connect(db_path)) as conn:
         try:
             context = briefing(db_path, today)
             prompt = (
@@ -143,17 +157,19 @@ def run(db_path: Path, question: str) -> int:
             answer, error = _ask(db_path, prompt, calls)
         except (OSError, sqlite3.Error):
             answer, error = None, "unreadable_output"
-        conn.execute(
-            "UPDATE coach_runs SET status=?, finished_at=?, answer=?, tool_calls_json=?,"
-            " error_kind=?, error_message=? WHERE id=? AND status='running'",
-            (
-                "failed" if error else "done",
-                to_utc_text(datetime.now(UTC)),
-                answer,
-                json.dumps(calls),
-                error,
-                _MESSAGES.get(error),
-                run_id,
-            ),
-        )
-    return run_id
+        with transaction(conn):
+            updated = conn.execute(
+                "UPDATE coach_runs SET status=?, finished_at=?, answer=?, tool_calls_json=?,"
+                " error_kind=?, error_message=? WHERE id=? AND status='running'",
+                (
+                    "failed" if error else "done",
+                    to_utc_text(datetime.now(UTC)),
+                    answer,
+                    json.dumps(calls),
+                    error,
+                    _MESSAGES.get(error),
+                    run_id,
+                ),
+            )
+            if updated.rowcount and answer and on_answer:
+                on_answer(conn, answer)

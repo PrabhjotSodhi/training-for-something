@@ -32,6 +32,7 @@ VIEWS = {
         " needs_you operation failed before writing and can be superseded by an approved edit."
         " Sending never means training done."
     ),
+    "coach_v1_pending_proposals": "Checked proposals waiting for approval, one per coach run.",
     "coach_v1_day_facts": (
         "One row per day and metric: the day's value, unit and source."
         " Coverage is full, partial or importing."
