@@ -108,7 +108,9 @@ class Engine:
                 result.update_command = terminal_command("update")
             return result
 
-        dashboard = DashboardReaders(overview=overview, settings=settings_reader(db_path))
+        dashboard = DashboardReaders(
+            overview=overview, settings=settings_reader(db_path), routers=[]
+        )
         servers: list[WebServer] = []
         try:
             screen = dashboard.copy()
