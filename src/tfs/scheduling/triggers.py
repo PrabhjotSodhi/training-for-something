@@ -19,6 +19,7 @@ _UNMATCHED = """
     SELECT p.id, p.version, p.local_date, p.family FROM plan_items p
     LEFT JOIN coach_runs c ON c.item_id = p.id AND c.item_version = p.version
     WHERE p.status IN ('saved', 'sent') AND p.local_date < :today
+      AND p.local_date >= date(:today, '-7 days')
       AND c.id IS :run_id
       AND NOT EXISTS (SELECT 1 FROM plan_matches WHERE item_id = p.id)
       AND NOT EXISTS (SELECT 1 FROM rebuild_dates WHERE local_date = p.local_date)

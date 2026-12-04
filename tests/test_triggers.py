@@ -137,6 +137,14 @@ class MissedSessionTest(unittest.TestCase):
         self.assertFalse(self.check())
         self.assertEqual(self.conn.execute("SELECT count(*) FROM coach_runs").fetchone()[0], 0)
 
+    def test_sessions_older_than_a_week_are_not_reviewed(self) -> None:
+        # GIVEN the missed session was eight days ago and every source has synced
+        self.now += timedelta(days=7)
+        self.conn.execute("UPDATE sources SET last_contact_at='2026-03-09T20:00:00Z'")
+        # WHEN the trigger checks
+        # THEN no review starts
+        self.assertFalse(self.check())
+
     def test_a_late_completion_during_review_leaves_only_the_coach_answer(self) -> None:
         # GIVEN one missed session under review and a second one due
         review = triggers.claim(self.path, self.now, tz=self.zone)

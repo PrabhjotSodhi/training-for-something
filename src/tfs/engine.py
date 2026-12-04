@@ -158,9 +158,9 @@ class Engine:
         scheduler_thread, self._scheduler = self._scheduler, None
         if scheduler_thread is not None:
             scheduler_thread.join()
-        if self._coach_worker is not None:
-            self._coach_worker.join()
-            self._coach_worker = None
+        # A coach run can take ten minutes, so stopping does not wait for it.
+        # The next start marks its row failed.
+        self._coach_worker = None
         for server in running:
             server.stop()
 
@@ -209,7 +209,7 @@ class Engine:
                 if self._coach_worker is None or not self._coach_worker.is_alive():
                     review = triggers.claim(db_path, now, tz=self._tz)
                     if review is not None:
-                        self._coach_worker = threading.Thread(target=review)
+                        self._coach_worker = threading.Thread(target=review, daemon=True)
                         self._coach_worker.start()
             except (OSError, ValueError, sqlite3.Error):
                 logger.error("Scheduler run failed. TFS tries again in a minute.")
