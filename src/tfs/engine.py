@@ -36,6 +36,7 @@ from tfs.web.server import (
 )
 from tfs.web.settings import settings_reader
 from tfs.web.weather import Weather
+from tfs.web.welcome import welcome_router
 
 HOME_WIFI_HOST = "0.0.0.0"
 PING_TIMEOUT_S = 1
@@ -121,6 +122,7 @@ class Engine:
             routers=[
                 proposals_router(db_path, lambda: self._now_fn().astimezone(self._tz)),
                 profile_router(db_path),
+                welcome_router(db_path, lambda: self._now_fn().astimezone(self._tz)),
             ],
         )
         servers: list[WebServer] = []
