@@ -2,7 +2,7 @@ import type { GreetingData } from "./types";
 import "./greeting.css";
 
 const clock = (iso: string) =>
-  new Date(iso).toLocaleTimeString(undefined, { hour: "2-digit", minute: "2-digit" });
+  new Date(iso).toLocaleTimeString(undefined, { hour: "numeric", minute: "2-digit" });
 
 function SunIcon({ rising }: { rising: boolean }) {
   return (
