@@ -127,6 +127,22 @@ export interface components {
             /** Source */
             source: string | null;
         };
+        /**
+         * Greeting
+         * @description The words above the plate. Sun times and temperature show only once the person chose them.
+         */
+        Greeting: {
+            /** Words */
+            words: string;
+            /** Place */
+            place: string | null;
+            /** Sunrise */
+            sunrise: string | null;
+            /** Sunset */
+            sunset: string | null;
+            /** Temperature */
+            temperature: number | null;
+        };
         /** HTTPValidationError */
         HTTPValidationError: {
             /** Detail */
@@ -207,6 +223,7 @@ export interface components {
             update_notice?: string | null;
             /** Update Command */
             update_command?: string | null;
+            greeting?: components["schemas"]["Greeting"] | null;
         };
         /** PairedPhone */
         PairedPhone: {
