@@ -7,6 +7,7 @@ import { Greeting } from "./greeting/Greeting";
 import type { GreetingData } from "./greeting/types";
 import { getJson } from "./http";
 import { Suggestions } from "./suggestions/Suggestions";
+import { needsWelcome } from "./welcome/seen";
 
 type Overview = components["schemas"]["Overview"] & { greeting?: GreetingData | null };
 
@@ -24,6 +25,11 @@ export function Overview() {
       (error: Error) => setReason(error.message),
     );
   }, [loads]);
+
+  const firstRun = !!overview?.first_run;
+  useEffect(() => {
+    if (firstRun) needsWelcome().then((needed) => needed && (location.hash = "#welcome"));
+  }, [firstRun]);
 
   if (reason) return <p className="error">The page cannot reach TFS: {reason}</p>;
 
