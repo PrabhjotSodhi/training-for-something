@@ -11,7 +11,7 @@ from fastapi import HTTPException
 from pydantic import BaseModel, Field
 
 from tfs import providers
-from tfs.connectors.core.contract import load_manifests
+from tfs.connectors.core.contract import load_manifests, to_utc_text
 from tfs.diagnostics import is_stale
 from tfs.mcp.tool_access import open_reader, query
 from tfs.proposals.models import LiftCard, Plate, SetsByMuscleCard, SleepCard, TrendCard, WeekCard
@@ -26,6 +26,9 @@ from tfs.web.catalogue import (
     SPORT_UNITS,
     TREND_TITLES,
 )
+from tfs.web.daylight import sun_times
+from tfs.web.profile import read_profile
+from tfs.web.weather import Weather
 
 WINDOW_DAYS = 28
 TREND_DAYS = 30
@@ -246,6 +249,16 @@ class FirstRun(BaseModel):
     message: str
 
 
+class Greeting(BaseModel):
+    """The words above the plate. Sun times and temperature show only once the person chose them."""
+
+    words: str
+    place: str | None
+    sunrise: str | None
+    sunset: str | None
+    temperature: int | None
+
+
 class Overview(BaseModel):
     """The plate and the cards to draw."""
 
@@ -264,6 +277,7 @@ class Overview(BaseModel):
     new_version: str | None = None
     update_notice: str | None = None
     update_command: str | None = None
+    greeting: Greeting | None = None
 
 
 def _rows(connection, sql: str) -> list[list]:
@@ -796,3 +810,22 @@ def read_overview(db_path: Path, now: datetime) -> Overview:
             plate["data"] = _plate_data(connection, plate, today)
         cards = _cards(connection, [card for card in DEFAULT_CARDS if _has_data(card, have)], now)
     return Overview.model_validate({"plate": plate, "first_run": first_run, "cards": cards})
+
+
+def read_greeting(db_path: Path, now: datetime, weather: Weather) -> Greeting:
+    """Greet by the local hour. Open-Meteo is asked only when weather is on and a town is saved."""
+    profile = read_profile(db_path)
+    part = "morning" if 5 <= now.hour < 12 else "afternoon" if 12 <= now.hour < 17 else "evening"
+    sun = temperature = None
+    if profile.latitude is not None and profile.longitude is not None:
+        sun = sun_times(profile.latitude, profile.longitude, now.date(), now.tzinfo)
+        if profile.weather:
+            value = weather.temperature(profile.latitude, profile.longitude, now)
+            temperature = None if value is None else round(value)
+    return Greeting(
+        words=f"Good {part}, {profile.first_name}" if profile.first_name else f"Good {part}",
+        place=profile.place,
+        sunrise=to_utc_text(sun[0]) if sun else None,
+        sunset=to_utc_text(sun[1]) if sun else None,
+        temperature=temperature,
+    )

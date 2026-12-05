@@ -3,10 +3,12 @@ import type { components } from "./api";
 import { catalogue } from "./catalogue";
 import { FirstRun } from "./cards/FirstRun";
 import { Plate } from "./cards/Plate";
+import { Greeting } from "./greeting/Greeting";
+import type { GreetingData } from "./greeting/types";
 import { getJson } from "./http";
 import { Suggestions } from "./suggestions/Suggestions";
 
-type Overview = components["schemas"]["Overview"];
+type Overview = components["schemas"]["Overview"] & { greeting?: GreetingData | null };
 
 export function Overview() {
   const [overview, setOverview] = useState<Overview>();
@@ -39,6 +41,7 @@ export function Overview() {
       {overview.update_notice && <p className="new-version" role="status">{overview.update_notice}</p>}
       {overview.new_version && overview.update_command &&
         <NewVersion version={overview.new_version} command={overview.update_command} />}
+      {overview.greeting && <Greeting greeting={overview.greeting} />}
       {overview.plate && <Plate plate={overview.plate} />}
       {overview.first_run && <FirstRun firstRun={overview.first_run} />}
       <Suggestions onSaved={() => setLoads((count) => count + 1)} />
