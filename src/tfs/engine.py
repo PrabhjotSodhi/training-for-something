@@ -23,6 +23,7 @@ from tfs.persistence.migrations import migrate
 from tfs.persistence.sqlite import connect, transaction
 from tfs.scheduling import jobs, scheduler, triggers
 from tfs.web.overview import Overview, read_overview
+from tfs.web.profile import profile_router
 from tfs.web.proposals import proposals_router
 from tfs.web.push import make_push_handler
 from tfs.web.server import (
@@ -112,7 +113,10 @@ class Engine:
         dashboard = DashboardReaders(
             overview=overview,
             settings=settings_reader(db_path),
-            routers=[proposals_router(db_path, lambda: self._now_fn().astimezone(self._tz))],
+            routers=[
+                proposals_router(db_path, lambda: self._now_fn().astimezone(self._tz)),
+                profile_router(db_path),
+            ],
         )
         servers: list[WebServer] = []
         try:
