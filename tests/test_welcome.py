@@ -1,15 +1,19 @@
 import http.client
 import json
+import sys
 import tempfile
 import unittest
 from contextlib import closing
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
+from unittest.mock import patch
 
 from tfs import config
 from tfs.persistence.migrations import migrate
 from tfs.persistence.sqlite import connect
+from tfs.providers import claude_code
 from tfs.web.overview import read_overview
+from tfs.web.proposals import list_open
 from tfs.web.server import make_server
 from tfs.web.welcome import welcome_router
 
@@ -24,11 +28,17 @@ class WelcomeApiTest(unittest.TestCase):
         self.path = folder / "tfs.db"
         self.conn = self.enterContext(closing(connect(self.path)))
         migrate(self.conn)
+        self.script = folder / "fake_ai_tool.py"
+        self.enterContext(patch.object(claude_code, "_PROGRAM", (sys.executable, str(self.script))))
+        self.connected = True
+        router = welcome_router(
+            self.path,
+            lambda: NOW,
+            planner_connected=lambda: self.connected,
+            start=lambda job: job(),
+        )
         server = make_server(
-            config.SCREEN_HOST,
-            0,
-            push_handler=lambda *_: (200, {}),
-            routers=[welcome_router(self.path, lambda: NOW)],
+            config.SCREEN_HOST, 0, push_handler=lambda *_: (200, {}), routers=[router]
         )
         server.start()
         self.addCleanup(server.stop)
@@ -82,3 +92,82 @@ class WelcomeApiTest(unittest.TestCase):
         )
         self.assertEqual(self.goals(), [])
         self.assertIsNone(self.conn.execute("SELECT 1 FROM journal").fetchone())
+
+    def answer(self, text: str) -> None:
+        """Make the fake AI tool reply with this text, as the real one streams its result."""
+        event = json.dumps({"type": "result", "subtype": "success", "result": text})
+        self.script.write_text(f"print({event!r})\n", encoding="utf-8")
+
+    def first_week(self, day: str = "2026-12-07") -> str:
+        easy = {
+            "action": "add_session",
+            "item": "easy-run",
+            "date": day,
+            "family": "run",
+            "label": "Easy run",
+            "parts": [{"part_kind": "run", "duration_s": 1800}],
+            "goal_ids": ["auckland-half"],
+        }
+        plan_version = self.conn.execute("SELECT max(version) FROM journal").fetchone()[0]
+        proposal = {
+            "plan_version": plan_version,
+            "why": "Start easy",
+            "sources": [],
+            "actions": [easy],
+        }
+        return f"Here is your first week.\n```json\n{json.dumps(proposal)}\n```"
+
+    def plan(self) -> tuple[int, object]:
+        status, started = self.request("POST", "/api/welcome/plan")
+        self.assertEqual(status, 200)
+        return self.request("GET", f"/api/welcome/plan/{started['run']}")
+
+    def test_no_ai_tool_offers_the_message_and_setup_command_instead(self) -> None:
+        # GIVEN no AI tool is connected
+        self.connected = False
+
+        # WHEN the last step loads and the person asks for a plan anyway
+        _, welcome = self.request("GET", "/api/welcome")
+        status, body = self.request("POST", "/api/welcome/plan")
+
+        # THEN the step has the message to copy and the setup command, and no run starts
+        self.assertIsNone(welcome["planner"])
+        self.assertIn("first training plan", welcome["plan_message"])
+        self.assertTrue(welcome["setup_command"].endswith("-m tfs setup"))
+        self.assertEqual(status, 409)
+        self.assertIsNone(self.conn.execute("SELECT 1 FROM coach_runs").fetchone())
+
+    def test_a_valid_first_week_waits_as_a_suggestion_and_saves_nothing(self) -> None:
+        # GIVEN a saved goal and an AI tool that returns a valid first week
+        self.request("POST", "/api/welcome/goal", HALF)
+        self.answer(self.first_week())
+
+        # WHEN the person taps Build your first plan
+        _, run = self.plan()
+
+        # THEN the plan waits as a suggestion and the plan itself is unchanged
+        self.assertEqual(run, {"status": "ready", "message": None})
+        (suggestion,) = list_open(self.path)
+        self.assertEqual(suggestion.changes, ["Add Easy run on Mon 7 Dec"])
+        self.assertIsNone(self.conn.execute("SELECT 1 FROM plan_items").fetchone())
+
+    def test_a_failed_or_unchecked_answer_stores_nothing(self) -> None:
+        self.request("POST", "/api/welcome/goal", HALF)
+        outside_the_week = self.first_week("2026-12-20")
+        failing_tool = "import sys; sys.exit(3)\n"
+        for case, answer in (
+            ("a plan outside the first week", outside_the_week),
+            ("prose with no JSON", "Rest well this week."),
+            ("the tool fails", None),
+        ):
+            with self.subTest(case):
+                if answer is None:
+                    self.script.write_text(failing_tool, encoding="utf-8")
+                else:
+                    self.answer(answer)
+
+                _, run = self.plan()
+
+                self.assertEqual(run["status"], "failed")
+                self.assertTrue(run["message"])
+                self.assertEqual(list_open(self.path), [])
