@@ -50,17 +50,50 @@ class MigrateTest(unittest.TestCase):
 
     def test_existing_phone_keeps_its_token_without_invented_device_details(self):
         # GIVEN a database with a phone paired before device labels
+        for shipped in resources.files("tfs.persistence.sql").iterdir():
+            if shipped.name.endswith(".sql") and shipped.name <= "0014_phone_pairings.sql":
+                self.write(shipped.name, shipped.read_text(encoding="utf-8"))
         conn = self.open()
-        sql = resources.files("tfs.persistence.sql").joinpath("0014_phone_pairings.sql")
-        conn.executescript(sql.read_text(encoding="utf-8"))
+        migrate(conn, migrations_dir=self.migrations)
         conn.execute("INSERT INTO phone_pairings VALUES (x'01', NULL)")
-        conn.execute("PRAGMA user_version = 14")
         # WHEN the database upgrades
         migrate(conn)
         # THEN the old phone stays paired with unknown details
         self.assertEqual(
             tuple(conn.execute("SELECT * FROM phone_pairings").fetchone()),
             (b"\x01", None, None, None),
+        )
+
+    def test_an_open_missed_session_suggestion_survives_the_first_week_upgrade(self):
+        # GIVEN a database from before first-week suggestions, holding one open suggestion
+        shipped = sorted(resources.files("tfs.persistence.sql").iterdir(), key=lambda f: f.name)
+        upgrade = next(f.name for f in shipped if f.name.endswith("_first_week_suggestions.sql"))
+        for file in shipped:
+            if file.name.endswith(".sql") and file.name < upgrade:
+                self.write(file.name, file.read_text(encoding="utf-8"))
+        conn = self.open()
+        migrate(conn, migrations_dir=self.migrations)
+        conn.execute(
+            "INSERT INTO journal VALUES (1, 'r', '{}', '{}', 'chat', '2026-02-01T00:00:00Z', 1)"
+        )
+        conn.execute(
+            "INSERT INTO plan_items (id, version, plan_version, local_date, family, label, why)"
+            " VALUES ('tempo', 1, 1, '2026-03-02', 'run', 'Tempo run', 'Training')"
+        )
+        conn.execute(
+            "INSERT INTO coach_runs (id, question, status, tool) VALUES (7, 'q', 'done', 'x')"
+        )
+        conn.execute(
+            "INSERT INTO pending_proposals VALUES (7, 'tempo', 1, '{}', '{}', '2026-03-03T00:00:00Z',"
+            " NULL, NULL)"
+        )
+        conn.commit()
+        # WHEN the database upgrades
+        migrate(conn)
+        # THEN the suggestion is still open for the same missed item
+        self.assertEqual(
+            tuple(conn.execute("SELECT * FROM pending_proposals").fetchone()),
+            (7, "tempo", 1, "{}", "{}", "2026-03-03T00:00:00Z", None, None),
         )
 
     def test_applies_a_file_to_a_new_database_and_a_second_run_changes_nothing(self):

@@ -288,6 +288,7 @@ class PlanMatchingTest(unittest.TestCase):
         self.conn.execute("DROP TABLE app_targets")
         self.conn.execute("DROP TABLE exercise_muscles")
         self.conn.execute("DROP TABLE phone_pairings")
+        self.conn.execute("DROP TABLE profile")
         self.conn.execute("DROP TABLE pending_proposals")
         self.conn.execute("DROP TABLE coach_runs")
         self.conn.execute("ALTER TABLE plan_items DROP COLUMN send_into_json")

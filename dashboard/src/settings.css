@@ -85,11 +85,12 @@
 .settings-groups {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
-  grid-template-areas: "appearance appearance" "apps ai" "phones ai" "about ai";
+  grid-template-areas: "you appearance" "apps ai" "phones ai" "about ai";
   gap: 20px;
   align-items: start;
 }
 
+.group-you { grid-area: you; }
 .group-appearance { grid-area: appearance; }
 .group-apps { grid-area: apps; }
 .group-ai { grid-area: ai; }

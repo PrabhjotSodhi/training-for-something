@@ -15,6 +15,7 @@ import grok from "./assets/logos/grok.svg";
 import healthAutoExport from "./assets/logos/healthautoexport.png";
 import kiro from "./assets/logos/kiro.svg";
 import pi from "./assets/logos/pi.svg";
+import { You } from "./greeting/You";
 import "./settings.css";
 
 type Connections = components["schemas"]["Settings"];
@@ -24,6 +25,7 @@ declare global {
 }
 
 const setupNote = "To change these, run python -m tfs setup on this computer.";
+const youNote = "Your name stays on this computer. With weather on, TFS sends your town's rounded position to Open-Meteo once an hour. Weather data by Open-Meteo.com, town names from GeoNames.";
 
 function Group({ title, children, note }: { title: string; children: ReactNode; note?: string }) {
   return (
@@ -124,6 +126,9 @@ export function Settings() {
         <h1>Settings</h1>
       </header>
       <div className="settings-groups">
+        <Group title="You" note={youNote}>
+          <You />
+        </Group>
         <Group title="Appearance">
           <Row label="Theme">
             <span className="appearance-control" role="group" aria-label="Theme">
