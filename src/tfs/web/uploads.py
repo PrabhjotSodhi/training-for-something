@@ -239,7 +239,7 @@ def uploads_router(
                 "X-Content-Type-Options": "nosniff",
                 # A sandboxed page turns off the browser's PDF viewer, so PDFs block objects instead.
                 "Content-Security-Policy": "default-src 'none'; object-src 'self'"
-                if row["content_type"] == "application/pdf"
+                if content_type == "application/pdf"
                 else "sandbox",
             },
         )

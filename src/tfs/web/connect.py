@@ -57,7 +57,9 @@ class PhoneLink(BaseModel):
 
 def pair_phone(name: str, wifi: HomeWifi, port: int) -> str:
     """Connect a phone app and publish its automation page. Return the link the phone scans."""
-    manifest = load_manifests()[name]
+    manifest = load_manifests().get(name)
+    if manifest is None:
+        raise runner.ConnectorUserError("TFS has no app by that name.")
     setup = manifest.get("setup", {})
     connect_source(name, {})
     home = f"http://{wifi_host()}:{port}/"
@@ -144,8 +146,6 @@ def connect_router(
     async def post_pair(name: str) -> PhoneLink:
         if pair is None:
             raise HTTPException(409, "Phone access is off, so your iPhone cannot reach TFS.")
-        if name not in load_manifests():
-            raise HTTPException(404, "TFS has no app by that name.")
         try:
             link = await run_in_threadpool(pair, name)
         except CONNECT_ERRORS as error:
