@@ -122,6 +122,22 @@ class ProposalsApiTest(unittest.TestCase):
         self.assertEqual(self.request("GET", "/api/proposals"), (200, []))
         self.assertEqual(self.request("POST", f"/api/proposals/{suggestion}/save")[0], 404)
 
+    def test_a_session_added_then_moved_shows_one_add_line(self):
+        # GIVEN a suggestion that adds a session and then moves it
+        add = {
+            "action": "add_session",
+            "item": "easy",
+            "date": "2026-03-04",
+            "family": "run",
+            "label": "Easy run",
+            "parts": [{"part_kind": "run", "duration_s": 1800}],
+        }
+        self.suggest(add, {"action": "move_session", "item": "easy", "to": "2026-03-05"})
+        # WHEN the dashboard lists suggestions
+        status, listed = self.request("GET", "/api/proposals")
+        # THEN the card shows the session where it ends up
+        self.assertEqual((status, listed[0]["changes"]), (200, ["Add Easy run on Thu 5 Mar"]))
+
     def test_a_plan_changed_since_the_suggestion_marks_it_stale_and_changes_nothing(self):
         # GIVEN a suggestion, then a plan change saved in chat
         suggestion = self.suggest(MOVE)

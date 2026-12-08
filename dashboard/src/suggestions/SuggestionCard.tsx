@@ -39,7 +39,10 @@ export function SuggestionCard({ suggestion, onSaved, onGone }: Props) {
     try {
       await postJson(`/api/proposals/${suggestion.id}/${action}`);
     } catch (reason) {
-      if (reason instanceof HttpError && reason.status === 409) return setState("stale");
+      if (reason instanceof HttpError && reason.status === 409) {
+        setError(reason.message);
+        return setState("stale");
+      }
       if (reason instanceof HttpError && reason.status === 404) return collapse();
       setError(reason instanceof Error ? reason.message : String(reason));
       return setState("open");
@@ -92,10 +95,10 @@ export function SuggestionCard({ suggestion, onSaved, onGone }: Props) {
       <Changes changes={suggestion.changes} />
       {state === "stale" && (
         <p className="suggestion-stale" role="alert">
-          Your plan changed since this suggestion. Ask your coach again.
+          {error}
         </p>
       )}
-      {error && (
+      {error && state !== "stale" && (
         <p className="suggestion-error" role="alert">
           {error}
         </p>

@@ -53,9 +53,12 @@ def _changes(conn: sqlite3.Connection, proposal: dict, preview: dict) -> list[st
         if action["action"] == "add_session":
             lines.append(f"Add {label} on {day}")
             continue
-        old_label, old_day = conn.execute(
+        before = conn.execute(
             "SELECT label, local_date FROM plan_items WHERE id=?", (action["item"],)
         ).fetchone()
+        if before is None:
+            continue  # Added earlier in this suggestion, so its Add line already shows the result.
+        old_label, old_day = before
         if action["action"] == "move_session":
             lines.append(f"Move {old_label} from {_day(old_day)} to {day}")
         elif action["action"] == "remove_session":

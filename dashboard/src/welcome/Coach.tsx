@@ -77,6 +77,7 @@ export function Coach({ info, onDone }: { info?: WelcomeInfo; onDone: () => void
   const [tools, setTools] = useState<Connections["tools"]>();
   const [run, setRun] = useState<number>();
   const [status, setStatus] = useState<PlanRun>();
+  const [misses, setMisses] = useState(0);
   const [suggestion, setSuggestion] = useState<Suggestion>();
   const [starting, setStarting] = useState(false);
 
@@ -87,10 +88,11 @@ export function Coach({ info, onDone }: { info?: WelcomeInfo; onDone: () => void
   useEffect(() => {
     if (run === undefined || status?.status === "ready" || status?.status === "failed") return;
     const timer = setTimeout(() => {
-      getJson<PlanRun>(`/api/welcome/plan/${run}`).then(setStatus, () => undefined);
-    }, status ? POLL_MS : 0);
+      // A failed check asks again on the next tick.
+      getJson<PlanRun>(`/api/welcome/plan/${run}`).then(setStatus, () => setMisses((n) => n + 1));
+    }, status || misses ? POLL_MS : 0);
     return () => clearTimeout(timer);
-  }, [run, status]);
+  }, [run, status, misses]);
 
   useEffect(() => {
     if (status?.status !== "ready") return;

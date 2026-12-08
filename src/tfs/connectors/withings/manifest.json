@@ -9,7 +9,8 @@
     "token_url": "https://wbsapi.withings.net/v2/oauth2",
     "scopes": ["user.metrics,user.activity"],
     "token_fields": {"action": "requesttoken"},
-    "token_envelope": "body"
+    "token_envelope": "body",
+    "reconnect_statuses": [100, 101, 102, 200, 214, 277, 401, 2553, 2555]
   },
   "asks": [
     {"key": "client_id", "label": "Withings client ID", "secret": true},

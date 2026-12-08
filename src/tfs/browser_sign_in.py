@@ -24,8 +24,16 @@ def _endpoint(url: str) -> str:
     return url
 
 
+REJECTED = "The provider rejected sign-in. Check your app details and reconnect."
+
+
 def _request(
-    method: str, url: str, headers: dict, body: bytes | None = None, envelope: str | None = None
+    method: str,
+    url: str,
+    headers: dict,
+    body: bytes | None = None,
+    envelope: str | None = None,
+    reconnect: tuple = (),
 ) -> dict:
     status, _, raw = runner.http_request(
         method, _endpoint(url), {"User-Agent": "TFS"} | headers, body
@@ -36,16 +44,16 @@ def _request(
         reply = None
     if envelope and status == 200 and isinstance(reply, dict):
         # Some providers answer HTTP 200 and report their own status beside the reply.
-        status, reply = (
-            200 if reply.get("status") == 0 else reply.get("status"),
-            reply.get(envelope),
-        )
+        code = reply.get("status")
+        if code in reconnect:
+            raise ReconnectError(REJECTED)
+        status, reply = (200 if code == 0 else code, reply.get(envelope))
     if status in (401, 403) or (
         status == 400
         and isinstance(reply, dict)
         and reply.get("error") in ("invalid_grant", "invalid_client")
     ):
-        raise ReconnectError("The provider rejected sign-in. Check your app details and reconnect.")
+        raise ReconnectError(REJECTED)
     if status not in (200, 201) or not isinstance(reply, dict):
         raise ValueError(
             f"The provider could not complete sign-in (HTTP {status}). Try again later."
@@ -87,11 +95,20 @@ def _exchange(spec: dict, url: str, client: dict, grant: dict, now: datetime) ->
         headers["Authorization"] = "Basic " + base64.b64encode(pair.encode()).decode()
     else:
         grant = grant | client
-    reply = _request("POST", url, headers, urlencode(grant).encode(), spec.get("token_envelope"))
+    reply = _request(
+        "POST",
+        url,
+        headers,
+        urlencode(grant).encode(),
+        spec.get("token_envelope"),
+        tuple(spec.get("reconnect_statuses", ())),
+    )
     try:
         access = reply["access_token"]
         refresh = reply.get("refresh_token", grant.get("refresh_token"))
         if not isinstance(access, str) or not re.fullmatch(r"[A-Za-z0-9._~+/\-]+=*", access):
+            raise ValueError
+        if refresh is None and not spec.get("long_lived_token"):
             raise ValueError
         if refresh is not None and (not isinstance(refresh, str) or not refresh):
             raise ValueError

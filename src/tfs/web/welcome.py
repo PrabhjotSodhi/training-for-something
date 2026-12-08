@@ -60,12 +60,16 @@ class PlanRun(BaseModel):
 def save_goal(db_path: Path, form: GoalForm, now: datetime) -> None:
     """Save the goal and a plate in its colour as one screen approval. A bad date raises ValueError."""
     name = form.name.strip()
-    goal_id = re.sub(r"[^a-z0-9]+", "-", name.lower()).strip("-") or "goal"
     target: dict = {"description": name}
     if form.value is not None and form.unit and form.unit.strip():
         target |= {"value": form.value, "unit": form.unit.strip()}
     with closing(connect(db_path, "read_only")) as conn:
         version = journal.version(conn)
+        # Going Back and saving again edits the goal already on the plate.
+        (on_plate,) = conn.execute(
+            "SELECT max(json_extract(layout_json, '$.plate.goal_id')) FROM overview_layout"
+        ).fetchone()
+    goal_id = on_plate or re.sub(r"[^a-z0-9]+", "-", name.lower()).strip("-") or "goal"
     plate = {"goal_id": goal_id, "colour": form.colour, "rows": list(PLATE_ROWS)}
     proposal = {
         "plan_version": version,
@@ -128,8 +132,11 @@ def _store_first_week(
     )
 
 
-def start_plan(db_path: Path, now: datetime) -> tuple[int, Callable[[], None] | None]:
+def start_plan(
+    db_path: Path, clock: Callable[[], datetime]
+) -> tuple[int, Callable[[], None] | None]:
     """Claim the first-week run and return its ID with the job to run, or no job when one runs already."""
+    now = clock()
     with closing(connect(db_path)) as conn, transaction(conn):
         goal = conn.execute(
             "SELECT id, type, local_date, target_json FROM goals ORDER BY local_date LIMIT 1"
@@ -164,7 +171,7 @@ def start_plan(db_path: Path, now: datetime) -> tuple[int, Callable[[], None] | 
                 question,
                 now.date(),
                 on_answer=lambda conn, answer: _store_first_week(
-                    conn, db_path, run_id, answer, now
+                    conn, db_path, run_id, answer, clock()
                 ),
             )
         except (OSError, sqlite3.Error):
@@ -215,7 +222,7 @@ def welcome_router(
         if not await run_in_threadpool(planner_connected):
             raise HTTPException(409, NO_TOOL)
         try:
-            run_id, plan = await run_in_threadpool(start_plan, db_path, now())
+            run_id, plan = await run_in_threadpool(start_plan, db_path, now)
         except LookupError as error:
             raise HTTPException(409, str(error)) from error
         if plan:

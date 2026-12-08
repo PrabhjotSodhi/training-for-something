@@ -74,6 +74,19 @@ class WelcomeApiTest(unittest.TestCase):
         self.assertEqual((overview.plate.goal_id, overview.plate.colour), ("auckland-half", "blue"))
         self.assertIsNone(overview.first_run)
 
+    def test_going_back_and_saving_again_edits_the_same_goal(self) -> None:
+        # GIVEN a saved goal
+        self.request("POST", "/api/welcome/goal", HALF)
+        # WHEN the person goes Back, renames it and picks a later date
+        self.request(
+            "POST", "/api/welcome/goal", HALF | {"name": "Auckland Full", "date": "2027-06-06"}
+        )
+        # THEN one goal holds the new name and date, and the plate still points at it
+        ((goal_id, _, day, target),) = self.goals()
+        self.assertEqual((goal_id, day), ("auckland-half", "2027-06-06"))
+        self.assertEqual(json.loads(target), {"description": "Auckland Full"})
+        self.assertEqual(read_overview(self.path, NOW).plate.goal_id, "auckland-half")
+
     def test_an_optional_target_is_saved_with_its_unit(self) -> None:
         self.request("POST", "/api/welcome/goal", HALF | {"value": 1.75, "unit": "h"})
 

@@ -120,7 +120,7 @@ class BrowserSignInTest(unittest.TestCase):
             if self.revoke:
                 wrapped = "token_envelope" in self.spec
                 return (
-                    (200, {}, b'{"status":401}')
+                    (200, {}, b'{"status":200}')
                     if wrapped
                     else (400, {}, b'{"error":"invalid_grant"}')
                 )
@@ -212,8 +212,13 @@ class BrowserSignInTest(unittest.TestCase):
             )
 
     def test_grant_without_refresh_token_asks_to_reconnect_once_it_expires(self):
-        # GIVEN a provider whose long-lived grant carries no refresh token
+        # GIVEN a grant with no refresh token
         self.issues_refresh = False
+        # THEN a provider that should refresh is refused at setup
+        with self.assertRaises(runner.ConnectorUserError):
+            self.authorize()
+        # AND a provider marked long-lived connects
+        self.spec["long_lived_token"] = True
         self.authorize()
         reply = {"files": [], "cursor": None, "auth_failed": False, "wait_until": None}
 
@@ -233,7 +238,11 @@ class BrowserSignInTest(unittest.TestCase):
 
     def test_wrapped_token_replies_refresh_then_reconnect_when_the_status_refuses(self):
         # GIVEN a provider that needs an extra token field and wraps replies in its own status
-        self.spec |= {"token_fields": {"action": "requesttoken"}, "token_envelope": "body"}
+        self.spec |= {
+            "token_fields": {"action": "requesttoken"},
+            "token_envelope": "body",
+            "reconnect_statuses": [200, 401],
+        }
         self.authorize()
         reply = {"files": [], "cursor": None, "auth_failed": False, "wait_until": None}
 
