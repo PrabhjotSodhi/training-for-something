@@ -108,6 +108,8 @@ def connect_router(
     async def post_pair(name: str) -> PhoneLink:
         if pair is None:
             raise HTTPException(409, "Phone access is off, so your iPhone cannot reach TFS.")
+        if name not in load_manifests():
+            raise HTTPException(404, "TFS has no app by that name.")
         try:
             link = await run_in_threadpool(pair, name)
         except CONNECT_ERRORS as error:

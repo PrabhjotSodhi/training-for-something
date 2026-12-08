@@ -17,6 +17,7 @@ from typing import BinaryIO, TypedDict, Unpack
 
 import uvicorn
 from fastapi import APIRouter, Depends, FastAPI, HTTPException, Request, Response
+from fastapi.exceptions import RequestValidationError
 from fastapi.responses import (
     FileResponse,
     HTMLResponse,
@@ -255,6 +256,14 @@ def own_addresses() -> set[str]:
     return found | {lan_address()}
 
 
+async def _refuse_input(request: Request, error: Exception) -> Response:
+    """Send a refused request body as one line the dashboard can show."""
+    first = error.errors()[0] if isinstance(error, RequestValidationError) else {"msg": str(error)}
+    field = ".".join(str(part) for part in first.get("loc", ())[1:])
+    text = f"{field}: {first['msg']}" if field else first["msg"]
+    return JSONResponse({"ok": False, "error": text}, 422, CLOSE)
+
+
 def _make_app(
     push_handler: PushHandler | None,
     home_wifi: HomeWifi | None,
@@ -284,6 +293,8 @@ def _make_app(
     @app.exception_handler(StarletteHTTPException)
     async def refuse(request: Request, error: StarletteHTTPException) -> Response:
         return JSONResponse({"ok": False, "error": error.detail}, error.status_code, CLOSE)
+
+    app.add_exception_handler(RequestValidationError, _refuse_input)
 
     if home_wifi is None:
 

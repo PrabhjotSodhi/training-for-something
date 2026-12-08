@@ -252,6 +252,27 @@ class FoodTest(FoodBase):
         self.assertEqual((past[0], early[0]), (400, 409))
         self.assertEqual(self.meal_items(), [])
 
+    def test_a_refused_body_comes_back_as_one_line_the_screen_can_show(self) -> None:
+        # GIVEN an estimate
+        upload = self.estimate(SALMON)
+        # WHEN a row asks for more than 20 times the estimate
+        row = {"row": 0, "name": "Salmon", "scale": 30}
+        status, body = self.request(
+            "POST",
+            "/api/food/meals",
+            {
+                "upload": upload,
+                "title": "Lunch",
+                "eaten_at": "2026-12-05T12:10:00+13:00",
+                "rows": [row],
+            },
+        )
+        # THEN the error is plain text naming the field, and nothing is saved
+        self.assertEqual(status, 422)
+        self.assertIsInstance(body["error"], str)
+        self.assertIn("scale", body["error"])
+        self.assertEqual(self.meal_items(), [])
+
     def test_a_saved_meal_can_be_edited_and_deleted(self) -> None:
         # GIVEN a confirmed meal
         upload = self.estimate(SALMON, TOAST)

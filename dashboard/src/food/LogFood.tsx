@@ -41,7 +41,10 @@ export function LogFood({ open, onClose, onSaved }: { open: boolean; onClose: ()
   const openUpload = useRef<number | undefined>(undefined);
   const box = useRef<HTMLTextAreaElement>(null);
 
+  const sends = useRef(0);
+
   const discard = () => {
+    sends.current += 1;
     if (openUpload.current !== undefined) postJson(`/api/uploads/${openUpload.current}/discard`).catch(() => undefined);
     openUpload.current = undefined;
   };
@@ -88,8 +91,11 @@ export function LogFood({ open, onClose, onSaved }: { open: boolean; onClose: ()
     setPhoto(typeof input === "string" ? undefined : URL.createObjectURL(input));
     setSentText(typeof input === "string" ? input : undefined);
     setStep("working");
+    const send = ++sends.current;
     sendUpload<Estimate>("food", input).then(
       (sent) => {
+        // Discarded while it was still sending.
+        if (send !== sends.current) return void postJson(`/api/uploads/${sent.id}/discard`).catch(() => undefined);
         openUpload.current = sent.id;
         setUpload(sent);
       },

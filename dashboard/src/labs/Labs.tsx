@@ -9,7 +9,8 @@ import "./labs.css";
 
 /** The automatic top card: how many results sit outside their printed range, the counts, then each one with how far out it is. */
 function OutsideRange({ data }: { data: Markers }) {
-  const { markers, history } = data;
+  const { history } = data;
+  const markers = data.markers.filter((row) => row.collected_on === data.collected_on);
   const flagged = markers.filter(outside).sort((a, b) => a.marker.localeCompare(b.marker));
   const below = flagged.filter((row) => row.status === "Below range").length;
   const lab = markers.find((row) => row.collected_on === data.collected_on)?.lab_name;

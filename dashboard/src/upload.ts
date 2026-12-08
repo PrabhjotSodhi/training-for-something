@@ -51,14 +51,21 @@ export function watchUpload<Result>(
 ): () => void {
   let timer: ReturnType<typeof setTimeout>;
   let stopped = false;
+  let misses = 0;
   const check = () =>
     getJson<Upload<Result>>(`/api/uploads/${id}`).then(
       (upload) => {
         if (stopped) return;
+        misses = 0;
         onChange(upload);
         if (upload.state === "working") timer = setTimeout(check, POLL_MS);
       },
-      (error: Error) => !stopped && onError(error),
+      (error: Error) => {
+        if (stopped) return;
+        // One dropped request should not end the read. Three in a row means TFS is gone.
+        if (++misses < 3) timer = setTimeout(check, POLL_MS);
+        else onError(error);
+      },
     );
   timer = setTimeout(check, POLL_MS);
   return () => {

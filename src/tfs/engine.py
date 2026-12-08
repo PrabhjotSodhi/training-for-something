@@ -204,6 +204,10 @@ class Engine:
         # A coach run or upload read can take ten minutes, so stopping does not wait for it.
         # The next start marks its row failed.
         self._coach_worker = None
+        # Reads still queued are dropped. The next start marks their uploads failed.
+        with contextlib.suppress(queue.Empty):
+            while True:
+                self._extractions.get_nowait()
         self._extractions.put(None)
         self._extractions, self._extractor = queue.Queue(), None
         for server in running:
@@ -238,7 +242,10 @@ class Engine:
 
     def _extract(self, jobs: queue.Queue[Callable[[], None] | None]) -> None:
         while (job := jobs.get()) is not None:
-            job()
+            try:
+                job()
+            except Exception:
+                logger.exception("Reading an upload failed. The worker carries on with the next.")
 
     def _process(self, retry_failed: bool) -> None:
         with contextlib.suppress(Exception):

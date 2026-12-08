@@ -15,11 +15,17 @@ export function MealSheet({ meal, onClose, onChanged }: Props) {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string>();
   const [shown, setShown] = useState(meal);
-  // Keep the last meal on screen while the sheet slides away.
-  if (meal && meal !== shown) {
-    setShown(meal);
-    setBusy(false);
-    setError(undefined);
+  const [last, setLast] = useState(meal);
+  const [opens, setOpens] = useState(0);
+  // Keep the last meal on screen while the sheet slides away, and start a fresh editor on each open.
+  if (meal !== last) {
+    setLast(meal);
+    if (meal) {
+      setShown(meal);
+      setOpens((count) => count + 1);
+      setBusy(false);
+      setError(undefined);
+    }
   }
 
   const send = (url: string, body: MealChange | undefined, message: string) => {
@@ -40,7 +46,7 @@ export function MealSheet({ meal, onClose, onChanged }: Props) {
     <Sheet open={!!meal} title={shown?.title ?? "Meal"} onClose={onClose}>
       {shown && (
         <MealEditor
-          key={shown.id}
+          key={`${shown.id}-${opens}`}
           base={shown.items}
           title={shown.title}
           time={shown.eaten_at.slice(0, 16)}

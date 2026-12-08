@@ -67,6 +67,7 @@ def _ask(
     tools: tuple[str, ...] = ("WebSearch",),
     schema: dict | None = None,
     file: Path | None = None,
+    readers: bool = True,
 ) -> tuple[dict | None, str | None]:
     program = shutil.which(_PROGRAM[0])
     if not program:
@@ -83,7 +84,8 @@ def _ask(
             "args": ["-m", "tfs", "mcp", "--read-only"],
             "env": {"TFS_HOME": str(db_path.resolve().parent)},
         }
-        config_path.write_text(json.dumps({"mcpServers": {"tfs": server}}), encoding="utf-8")
+        servers = {"tfs": server} if readers else {}
+        config_path.write_text(json.dumps({"mcpServers": servers}), encoding="utf-8")
         args = [
             program,
             *_PROGRAM[1:],
@@ -97,8 +99,7 @@ def _ask(
             str(config_path),
             # Read stays off this list: Manual mode lets it read the working folder only.
             "--allowedTools",
-            "mcp__tfs__describe",
-            "mcp__tfs__query",
+            *(("mcp__tfs__describe", "mcp__tfs__query") if readers else ()),
             *(tool for tool in tools if tool == "WebSearch"),
             "--disallowedTools",
             "mcp__tfs__save",
@@ -237,7 +238,8 @@ def extract[Result: BaseModel](
     checked = None
     tools = ("Read", "WebSearch") if web_search else ("Read",)
     try:
-        result, error = _ask(db_path, prompt, calls, tools, _schema(model), file)
+        # No TFS readers, so text inside a photo or PDF cannot pull health data into a search.
+        result, error = _ask(db_path, prompt, calls, tools, _schema(model), file, readers=False)
         if result is not None:
             checked = model.model_validate(result.get("structured_output"))
     except ValidationError:

@@ -145,7 +145,7 @@ class UploadsTest(unittest.TestCase):
         upload = self.upload(PDF, "application/pdf")
         # WHEN the job runs
         self.jobs.pop()()
-        # THEN the file sits in its working folder and only Read and WebSearch are allowed
+        # THEN the file sits in its working folder, only Read and WebSearch run, and no TFS readers
         args, files, prompt = json.loads(self.script.with_suffix(".json").read_text())
         self.assertEqual(files, {"upload.pdf": PDF.hex()})
         self.assertIn("upload.pdf", prompt)
@@ -154,7 +154,7 @@ class UploadsTest(unittest.TestCase):
         disallowed = args[args.index("--disallowedTools") + 1 : args.index("--output-format")]
         self.assertEqual(disallowed, ["mcp__tfs__save", "mcp__tfs__propose"])
         allowed = args[args.index("--allowedTools") + 1 : args.index("--disallowedTools")]
-        self.assertEqual(allowed, ["mcp__tfs__describe", "mcp__tfs__query", "WebSearch"])
+        self.assertEqual(allowed, ["WebSearch"])
         schema = json.loads(args[args.index("--json-schema") + 1])
         self.assertEqual(schema["required"], ["words"])
         self.assertIs(schema["additionalProperties"], False)

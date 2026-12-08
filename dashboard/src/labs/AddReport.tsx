@@ -30,7 +30,10 @@ export function AddReport({ open, onClose }: { open: boolean; onClose: () => voi
   const [error, setError] = useState<string>();
   const openUpload = useRef<number | undefined>(undefined);
 
+  const sends = useRef(0);
+
   const discard = () => {
+    sends.current += 1;
     if (openUpload.current !== undefined) postJson(`/api/uploads/${openUpload.current}/discard`).catch(() => undefined);
     openUpload.current = undefined;
   };
@@ -70,8 +73,11 @@ export function AddReport({ open, onClose }: { open: boolean; onClose: () => voi
     setUpload(undefined);
     setError(undefined);
     setStep("working");
+    const send = ++sends.current;
     sendUpload<Report>("lab", picked).then(
       (sent) => {
+        // Discarded while it was still sending.
+        if (send !== sends.current) return void postJson(`/api/uploads/${sent.id}/discard`).catch(() => undefined);
         openUpload.current = sent.id;
         setUpload(sent);
       },

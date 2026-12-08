@@ -256,7 +256,7 @@ function PickedFields({ item, food, name, scale, onName, onScale }: PickedProps)
             label="Weight"
             unit="g"
             value={food.grams!}
-            onChange={(weight) => onScale(Math.max(1, Number.isNaN(weight) ? item.grams! : weight) / item.grams!)}
+            onChange={(weight) => onScale(Math.min(20, Math.max(1, Number.isNaN(weight) ? item.grams! : weight) / item.grams!))}
           />
         ) : (
           <div className="field">

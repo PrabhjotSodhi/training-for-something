@@ -232,7 +232,10 @@ def uploads_router(
             headers={
                 "Cache-Control": "no-store",
                 "X-Content-Type-Options": "nosniff",
-                "Content-Security-Policy": "sandbox",
+                # A sandboxed page turns off the browser's PDF viewer, so PDFs block objects instead.
+                "Content-Security-Policy": "default-src 'none'; object-src 'self'"
+                if row["content_type"] == "application/pdf"
+                else "sandbox",
             },
         )
 
