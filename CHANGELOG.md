@@ -6,9 +6,18 @@ Versions follow Python's PEP 440. Each release starts with "Breaking changes". E
 
 ### Added
 
+- A welcome screen for new people. You give your first name and town, pick a goal, connect your apps, and TFS asks your AI tool for a first week in the background. The first week arrives as a suggestion you save or dismiss.
+- Coach suggestions show under the goal plate on the dashboard, with Save, Dismiss and the details of each change. A suggestion for a day that has passed says so.
+- The dashboard greets you by first name above the plate. It shows sunrise and sunset, worked out on your computer. When you switch weather on, it adds the current temperature from Open-Meteo, asked at most once an hour.
+- Settings has a You group for your first name, town and the weather switch. TFS looks up your town through Open-Meteo only when you ask, and keeps a coarse position rounded to a tenth of a degree.
 - Polar connector. Connect your own Polar AccessLink client in setup to import workouts, sleep and stages, nightly HRV, steps, active energy, weight and VO2 max every hour.
 - Withings connector. Connect your own Withings app in setup to import weight, body fat, lean mass, height, sleep and stages, steps, active energy and workouts every hour.
 - Browser sign-in works with providers that grant one long-lived token without a refresh token, and with providers that wrap token replies in their own status.
+
+### Changed
+
+- The ask TFS tool lists only open coach suggestions. Saved and dismissed ones drop out.
+- Dashboard changes need a write header sent from the dashboard's own address. Other pages get a refusal and nothing runs.
 
 ### Known gaps
 
