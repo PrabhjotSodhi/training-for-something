@@ -150,3 +150,43 @@ SELECT local_date, score, value, low, high, inputs_json, formula_version FROM ma
 CREATE TEMP VIEW coach_v1_pending_proposals AS
 SELECT coach_run_id, item_id, item_version, proposal_json, preview_json, created_at
 FROM main.pending_proposals WHERE resolution IS NULL;
+
+
+CREATE TEMP VIEW coach_v1_meals AS
+SELECT m.id AS meal_id, m.local_date, m.eaten_at, m.utc_offset_min, m.title, m.source,
+  m.upload_id, sum(i.kcal) AS kcal, round(sum(i.protein_g), 1) AS protein_g,
+  round(sum(i.carbs_g), 1) AS carbs_g, round(sum(i.fat_g), 1) AS fat_g
+FROM main.meals m JOIN main.meal_items i ON i.meal_id = m.id
+WHERE m.deleted_at IS NULL GROUP BY m.id;
+
+CREATE TEMP VIEW coach_v1_meal_items AS
+SELECT i.meal_id, i.seq, i.name, i.portion, i.grams, i.kcal, i.protein_g, i.carbs_g, i.fat_g,
+  i.confidence, i.basis
+FROM main.meal_items i JOIN main.meals m ON m.id = i.meal_id AND m.deleted_at IS NULL;
+
+CREATE TEMP VIEW coach_v1_food_days AS
+WITH logged AS (
+  SELECT local_date, sum(kcal) AS kcal, sum(protein_g) AS protein_g, sum(carbs_g) AS carbs_g,
+    sum(fat_g) AS fat_g
+  FROM coach_v1_meals GROUP BY local_date)
+SELECT local_date, kcal, round(protein_g, 1) AS protein_g, round(carbs_g, 1) AS carbs_g,
+  round(fat_g, 1) AS fat_g, 'tfs' AS source
+FROM logged
+UNION ALL
+SELECT local_date,
+  max(value) FILTER (WHERE metric = 'dietary_energy'),
+  max(value) FILTER (WHERE metric = 'protein'),
+  max(value) FILTER (WHERE metric = 'carbohydrates'),
+  max(value) FILTER (WHERE metric = 'fat'),
+  coalesce(max(source) FILTER (WHERE metric = 'dietary_energy'), max(source))
+FROM main.day_facts
+WHERE metric IN ('dietary_energy', 'protein', 'carbohydrates', 'fat')
+  AND local_date NOT IN (SELECT local_date FROM logged)
+GROUP BY local_date;
+
+CREATE TEMP VIEW coach_v1_lab_results AS
+  SELECT r.id AS report_id, r.upload_id, r.collected_on, r.lab_name, r.saved_at,
+         t.seq, t.marker, t.panel, t.value, t.value_text, t.unit,
+         t.range_low, t.range_high, t.range_text, t.page
+  FROM lab_reports r JOIN lab_results t ON t.report_id = r.id
+  WHERE r.deleted_at IS NULL;

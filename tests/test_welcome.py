@@ -13,13 +13,13 @@ from tfs.persistence.migrations import migrate
 from tfs.persistence.sqlite import connect
 from tfs.providers import claude_code
 from tfs.web.overview import read_overview
-from tfs.web.proposals import list_open
+from tfs.web.proposals import list_open, proposals_router
 from tfs.web.server import make_server
 from tfs.web.welcome import welcome_router
 
 ZONE = timezone(timedelta(hours=13))
 NOW = datetime(2026, 12, 5, 8, 30, tzinfo=ZONE)
-HALF = {"type": "Race", "name": "Auckland Half", "date": "2027-05-02", "colour": "blue"}
+MARATHON = {"type": "Race", "sentence": "Auckland Marathon in June", "colour": "blue"}
 
 
 class WelcomeApiTest(unittest.TestCase):
@@ -38,7 +38,10 @@ class WelcomeApiTest(unittest.TestCase):
             start=lambda job: job(),
         )
         server = make_server(
-            config.SCREEN_HOST, 0, push_handler=lambda *_: (200, {}), routers=[router]
+            config.SCREEN_HOST,
+            0,
+            push_handler=lambda *_: (200, {}),
+            routers=[router, proposals_router(self.path, lambda: NOW)],
         )
         server.start()
         self.addCleanup(server.stop)
@@ -55,63 +58,19 @@ class WelcomeApiTest(unittest.TestCase):
             response = c.getresponse()
             return response.status, json.loads(response.read())
 
-    def goals(self) -> list[tuple]:
-        return self.conn.execute("SELECT id, type, local_date, target_json FROM goals").fetchall()
-
-    def test_saving_a_race_tile_sets_the_goal_and_the_plate_colour(self) -> None:
-        # GIVEN a new data folder
-        # WHEN the person picks Race, names it Auckland Half for 2 May 2027 and taps Save
-        status, body = self.request("POST", "/api/welcome/goal", HALF)
-
-        # THEN the goal is saved as the person's own Save, and the Overview opens on a blue plate
-        self.assertEqual((status, body), (200, {"ok": True}))
-        ((goal_id, kind, day, target),) = self.goals()
-        self.assertEqual((goal_id, kind, day), ("auckland-half", "Race", "2027-05-02"))
-        self.assertEqual(json.loads(target), {"description": "Auckland Half"})
-        approved_by = self.conn.execute("SELECT approved_by FROM journal").fetchone()[0]
-        self.assertEqual(approved_by, "screen")
-        overview = read_overview(self.path, NOW)
-        self.assertEqual((overview.plate.goal_id, overview.plate.colour), ("auckland-half", "blue"))
-        self.assertIsNone(overview.first_run)
-
-    def test_going_back_and_saving_again_edits_the_same_goal(self) -> None:
-        # GIVEN a saved goal
-        self.request("POST", "/api/welcome/goal", HALF)
-        # WHEN the person goes Back, renames it and picks a later date
-        self.request(
-            "POST", "/api/welcome/goal", HALF | {"name": "Auckland Full", "date": "2027-06-06"}
-        )
-        # THEN one goal holds the new name and date, and the plate still points at it
-        ((goal_id, _, day, target),) = self.goals()
-        self.assertEqual((goal_id, day), ("auckland-half", "2027-06-06"))
-        self.assertEqual(json.loads(target), {"description": "Auckland Full"})
-        self.assertEqual(read_overview(self.path, NOW).plate.goal_id, "auckland-half")
-
-    def test_an_optional_target_is_saved_with_its_unit(self) -> None:
-        self.request("POST", "/api/welcome/goal", HALF | {"value": 1.75, "unit": "h"})
-
-        target = json.loads(self.goals()[0][3])
-        self.assertEqual(target, {"description": "Auckland Half", "value": 1.75, "unit": "h"})
-
-    def test_a_past_date_says_why_and_saves_nothing(self) -> None:
-        # GIVEN a date that has passed
-        # WHEN the person taps Save
-        status, body = self.request("POST", "/api/welcome/goal", HALF | {"date": "2026-11-01"})
-
-        # THEN the check's own words come back and nothing changes
-        self.assertEqual(status, 422)
-        self.assertEqual(
-            body["error"], "Use a future YYYY-MM-DD date for a goal, or today or later for a limit."
-        )
-        self.assertEqual(self.goals(), [])
-        self.assertIsNone(self.conn.execute("SELECT 1 FROM journal").fetchone())
-
     def answer(self, text: str) -> None:
         """Make the fake AI tool reply with this text, as the real one streams its result."""
         event = json.dumps({"type": "result", "subtype": "success", "result": text})
         self.script.write_text(f"print({event!r})\n", encoding="utf-8")
 
-    def first_week(self, day: str = "2026-12-07") -> str:
+    def first_plan(self, day: str = "2026-12-07") -> str:
+        goal = {
+            "action": "set_goal",
+            "item": "auckland-marathon",
+            "type": "Race",
+            "date": "2027-06-20",
+            "target": {"description": "Auckland Marathon"},
+        }
         easy = {
             "action": "add_session",
             "item": "easy-run",
@@ -119,68 +78,150 @@ class WelcomeApiTest(unittest.TestCase):
             "family": "run",
             "label": "Easy run",
             "parts": [{"part_kind": "run", "duration_s": 1800}],
-            "goal_ids": ["auckland-half"],
+            "goal_ids": ["auckland-marathon"],
         }
-        plan_version = self.conn.execute("SELECT max(version) FROM journal").fetchone()[0]
+        strength = easy | {
+            "item": "strength",
+            "date": "2026-12-09",
+            "family": "strength",
+            "label": "Full body strength",
+            "parts": [{"part_kind": "strength", "duration_s": 2700}],
+        }
         proposal = {
-            "plan_version": plan_version,
+            "plan_version": 0,
             "why": "Start easy",
             "sources": [],
-            "actions": [easy],
+            "actions": [goal, easy, strength],
         }
-        return f"Here is your first week.\n```json\n{json.dumps(proposal)}\n```"
+        return f"Here is your first plan.\n```json\n{json.dumps(proposal)}\n```"
 
-    def plan(self) -> tuple[int, object]:
-        status, started = self.request("POST", "/api/welcome/plan")
+    def plan(self, request: dict = MARATHON) -> tuple[int, dict]:
+        status, started = self.request("POST", "/api/welcome/plan", request)
         self.assertEqual(status, 200)
-        return self.request("GET", f"/api/welcome/plan/{started['run']}")
+        return started["run"], self.request("GET", f"/api/welcome/plan/{started['run']}")[1]
 
-    def test_no_ai_tool_offers_the_message_and_setup_command_instead(self) -> None:
+    def test_a_goal_in_words_comes_back_as_a_plan_and_save_stores_it(self) -> None:
+        # GIVEN an AI tool that looks up the race and returns a goal and a first week
+        self.answer(self.first_plan())
+
+        # WHEN the person picks Race, writes "Auckland Marathon in June" and the run ends
+        run, status = self.plan()
+
+        # THEN the plan shows as a goal with its week, and nothing is saved yet
+        question = self.conn.execute("SELECT question FROM coach_runs").fetchone()[0]
+        self.assertIn("Auckland Marathon in June", question)
+        self.assertEqual(status["status"], "ready")
+        self.assertEqual(
+            status["plan"],
+            {
+                "why": "Start easy",
+                "goal": "Auckland Marathon",
+                "goal_date": "2027-06-20",
+                "sessions": [
+                    {"date": "2026-12-07", "label": "Easy run", "family": "run", "minutes": 30},
+                    {
+                        "date": "2026-12-09",
+                        "label": "Full body strength",
+                        "family": "strength",
+                        "minutes": 45,
+                    },
+                ],
+            },
+        )
+        self.assertIsNone(self.conn.execute("SELECT 1 FROM goals").fetchone())
+        (suggestion,) = list_open(self.path)
+        self.assertEqual(
+            [(row.kind, row.label, row.day) for row in suggestion.changes],
+            [
+                ("goal", "Auckland Marathon", "Sun 20 Jun"),
+                ("add", "Easy run", "Mon 7 Dec"),
+                ("add", "Full body strength", "Wed 9 Dec"),
+            ],
+        )
+
+        # WHEN the person taps Save
+        saved, _ = self.request("POST", f"/api/proposals/{run}/save")
+
+        # THEN the goal and both sessions are saved, and the plate takes the tile's colour
+        self.assertEqual(saved, 200)
+        ((goal_id, goal_date),) = self.conn.execute("SELECT id, local_date FROM goals")
+        self.assertEqual((goal_id, goal_date), ("auckland-marathon", "2027-06-20"))
+        self.assertEqual(self.conn.execute("SELECT count(*) FROM plan_items").fetchone()[0], 2)
+        plate = read_overview(self.path, NOW).plate
+        self.assertEqual((plate.goal_id, plate.colour), ("auckland-marathon", "blue"))
+
+    def test_the_plan_waits_for_a_connected_app_until_asked_to_build_without_it(self) -> None:
+        # GIVEN Garmin is connected and has sent no data yet
+        self.conn.execute("INSERT INTO sources (connector, enabled) VALUES ('garmin', 1)")
+        self.conn.commit()
+        self.answer(self.first_plan())
+
+        # WHEN the goal step asks for the plan
+        status, started = self.request("POST", "/api/welcome/plan", MARATHON)
+
+        # THEN no run starts and the step names the app it waits for
+        self.assertEqual((status, started), (200, {"run": None, "waiting_for": ["Garmin"]}))
+        self.assertIsNone(self.conn.execute("SELECT 1 FROM coach_runs").fetchone())
+
+        # WHEN the person taps Build without my data
+        _, status = self.plan(MARATHON | {"wait_for_data": False})
+
+        # THEN the run starts at once
+        self.assertEqual(status["status"], "ready")
+
+    def test_the_plan_is_kept_until_the_goal_connections_or_data_change(self) -> None:
+        # GIVEN a first plan is ready
+        self.answer(self.first_plan())
+        first, _ = self.plan()
+
+        # WHEN the person goes back and forward with nothing changed
+        again, status = self.plan()
+
+        # THEN the same plan shows and the AI tool is not asked again
+        self.assertEqual((again, status["status"]), (first, "ready"))
+        self.assertEqual(self.conn.execute("SELECT count(*) FROM coach_runs").fetchone()[0], 1)
+
+        # WHEN the goal changes, then an app connects, then that app sends data
+        runs = {first, self.plan(MARATHON | {"sentence": "Auckland Half in June"})[0]}
+        self.conn.execute("INSERT INTO sources (connector, enabled) VALUES ('hevy', 1)")
+        self.conn.commit()
+        runs.add(self.plan(MARATHON | {"wait_for_data": False})[0])
+        self.conn.execute("UPDATE sources SET last_received_at = '2026-12-04T19:31:00Z'")
+        self.conn.commit()
+        runs.add(self.plan()[0])
+
+        # THEN each change starts a new run
+        self.assertEqual(len(runs), 4)
+
+    def test_no_ai_tool_starts_no_run(self) -> None:
         # GIVEN no AI tool is connected
         self.connected = False
 
-        # WHEN the last step loads and the person asks for a plan anyway
-        _, welcome = self.request("GET", "/api/welcome")
-        status, body = self.request("POST", "/api/welcome/plan")
+        # WHEN the goal step asks for the plan
+        status, _ = self.request("POST", "/api/welcome/plan", MARATHON)
 
-        # THEN the step has the message to copy and the setup command, and no run starts
-        self.assertIsNone(welcome["planner"])
-        self.assertIn("first training plan", welcome["plan_message"])
-        self.assertTrue(welcome["setup_command"].endswith("-m tfs setup"))
+        # THEN no run starts, so the screen offers the message to copy
         self.assertEqual(status, 409)
         self.assertIsNone(self.conn.execute("SELECT 1 FROM coach_runs").fetchone())
 
-    def test_a_valid_first_week_waits_as_a_suggestion_and_saves_nothing(self) -> None:
-        # GIVEN a saved goal and an AI tool that returns a valid first week
-        self.request("POST", "/api/welcome/goal", HALF)
-        self.answer(self.first_week())
-
-        # WHEN the person taps Build your first plan
-        _, run = self.plan()
-
-        # THEN the plan waits as a suggestion and the plan itself is unchanged
-        self.assertEqual(run, {"status": "ready", "message": None})
-        (suggestion,) = list_open(self.path)
-        self.assertEqual(suggestion.changes, ["Add Easy run on Mon 7 Dec"])
-        self.assertIsNone(self.conn.execute("SELECT 1 FROM plan_items").fetchone())
-
     def test_a_failed_or_unchecked_answer_stores_nothing(self) -> None:
-        self.request("POST", "/api/welcome/goal", HALF)
-        outside_the_week = self.first_week("2026-12-20")
         failing_tool = "import sys; sys.exit(3)\n"
         for case, answer in (
-            ("a plan outside the first week", outside_the_week),
+            ("a session outside the first week", self.first_plan("2026-12-20")),
             ("prose with no JSON", "Rest well this week."),
             ("the tool fails", None),
         ):
             with self.subTest(case):
+                # GIVEN an AI tool that fails or answers with a plan TFS cannot accept
                 if answer is None:
                     self.script.write_text(failing_tool, encoding="utf-8")
                 else:
                     self.answer(answer)
 
-                _, run = self.plan()
+                # WHEN the run ends
+                _, status = self.plan()
 
-                self.assertEqual(run["status"], "failed")
-                self.assertTrue(run["message"])
+                # THEN the step says it failed and no suggestion is stored
+                self.assertEqual(status["status"], "failed")
+                self.assertTrue(status["message"])
                 self.assertEqual(list_open(self.path), [])

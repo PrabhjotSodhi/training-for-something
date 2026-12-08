@@ -9,6 +9,7 @@ from html import escape
 from pathlib import Path
 from time import monotonic
 from typing import TYPE_CHECKING
+from urllib.parse import quote
 
 from fastapi.responses import HTMLResponse
 
@@ -17,6 +18,18 @@ if TYPE_CHECKING:
 
 SERVER_LIFETIME_S = 600
 WIFI_CHECK_PATH = "/setup/wifi-check"
+
+
+def fill_link(
+    template: str, push_url: str, token: str, route: str = "Wi-Fi", *, receipt: str = ""
+) -> str:
+    """Fill a manifest link with its encoded push address, token and route."""
+    return (
+        template.replace("{push_url}", quote(push_url, safe=""))
+        .replace("{token}", quote(token, safe=""))
+        .replace("{route}", quote(route, safe=""))
+        .replace("{receipt}", quote(receipt, safe=""))
+    )
 
 
 # The Wi-Fi page is available before pairing. Bundle only the two dashboard fonts in its HTML.
@@ -157,6 +170,17 @@ def show(
     wifi: "HomeWifi", code: str, page: str, on_reach: Callable[[], None]
 ) -> Iterator[threading.Event]:
     """Publish the page for this setup step and signal its first visit."""
+    reached = publish(wifi, code, page, on_reach)
+    try:
+        yield reached
+    finally:
+        wifi.setup = None
+
+
+def publish(
+    wifi: "HomeWifi", code: str, page: str, on_reach: Callable[[], None] = lambda: None
+) -> threading.Event:
+    """Serve the page at /setup/{code} for ten minutes. The event is set on its first visit."""
     reached = threading.Event()
     lock = threading.Lock()
     expires = monotonic() + SERVER_LIFETIME_S
@@ -173,7 +197,4 @@ def show(
         return HTMLResponse(page, headers={"Cache-Control": "no-store"})
 
     wifi.setup = (code, visit)
-    try:
-        yield reached
-    finally:
-        wifi.setup = None
+    return reached

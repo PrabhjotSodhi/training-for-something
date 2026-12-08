@@ -3,12 +3,14 @@ import json
 import tempfile
 import unittest
 from contextlib import closing
+from datetime import UTC, datetime
 from pathlib import Path
 from urllib.parse import parse_qs, urlsplit
 
 from tfs import config
 from tfs.persistence.migrations import migrate
 from tfs.persistence.sqlite import connect
+from tfs.web.overview import read_overview
 from tfs.web.profile import profile_router
 from tfs.web.server import make_server
 
@@ -116,4 +118,33 @@ class ProfileApiTest(unittest.TestCase):
         self.assertEqual(
             body["error"],
             "TFS could not reach Open-Meteo. Check your internet connection and try again.",
+        )
+
+    def test_a_picked_plate_colour_replaces_the_goal_colour_and_survives_goal_changes(self) -> None:
+        # GIVEN the goal plate is blue and nothing is picked yet
+        def save_layout(colour: str) -> None:
+            plate = {"goal_id": "g1", "colour": colour, "rows": []}
+            with closing(connect(self.path)) as conn, conn:
+                conn.execute(
+                    "INSERT OR REPLACE INTO overview_layout VALUES (1, ?)",
+                    (json.dumps({"plate": plate, "cards": []}),),
+                )
+
+        save_layout("blue")
+        self.assertEqual(
+            self.request("GET", "/api/profile/plate-colour"), (200, {"colour": "blue"})
+        )
+
+        # WHEN the person picks green, saves their name, and a new goal brings purple
+        self.request("POST", "/api/profile/plate-colour", {"colour": "green"})
+        self.request("POST", "/api/profile", {"first_name": "Sam"})
+        save_layout("purple")
+
+        # THEN green stays on the Settings picker and on the Overview plate
+        self.assertEqual(self.request("GET", "/api/profile/plate-colour")[1], {"colour": "green"})
+        plate = read_overview(self.path, datetime(2026, 12, 5, 9, tzinfo=UTC)).plate
+        self.assertEqual(plate.colour, "green")
+        # AND a colour outside the plate set is refused
+        self.assertEqual(
+            self.request("POST", "/api/profile/plate-colour", {"colour": "red"})[0], 422
         )

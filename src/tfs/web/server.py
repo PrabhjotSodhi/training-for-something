@@ -300,7 +300,7 @@ def _make_app(
                 code = "" if "error" in query else query.get("code", "")
                 accepted = sign_in.receive(query.get("state", ""), code)
                 return PlainTextResponse(
-                    "Return to the TFS terminal." if accepted else "This sign-in link is inactive.",
+                    "Return to TFS." if accepted else "This sign-in link is inactive.",
                     200 if accepted else 400,
                     headers={"Cache-Control": "no-store", "Referrer-Policy": "no-referrer"},
                 )

@@ -1,0 +1,110 @@
+import http.client
+import json
+import tempfile
+import unittest
+from contextlib import closing
+from pathlib import Path
+from unittest import mock
+from urllib.parse import quote
+
+from tfs import config
+from tfs.connectors.core import runner
+from tfs.web import connect
+from tfs.web.connect import connect_router
+from tfs.web.server import BrowserSignIn, HomeWifi, make_server
+
+
+class ConnectApiTest(unittest.TestCase):
+    def setUp(self) -> None:
+        self.calls: list[tuple] = []
+        self.problem: str | None = None
+        self.sign_in = BrowserSignIn()
+
+        def connect_app(name: str, answers: dict, *, sign_in: BrowserSignIn) -> None:
+            self.calls.append((name, answers, sign_in))
+            if answers.get("api_key") == "wrong":
+                raise runner.ConnectorUserError("Garmin rejected the key. Create a new one.")
+
+        router = connect_router(
+            self.sign_in,
+            connect_app=connect_app,
+            connect_tool=lambda label: self.problem,
+            pair=lambda name: f"http://192.0.2.5:48200/setup/{name}-code",
+        )
+        server = make_server(
+            config.SCREEN_HOST, 0, push_handler=lambda *_: (200, {}), routers=[router]
+        )
+        server.start()
+        self.addCleanup(server.stop)
+        self.port = server.sock.getsockname()[1]
+
+    def post(self, path: str, body: dict) -> tuple[int, dict]:
+        with closing(http.client.HTTPConnection(config.SCREEN_HOST, self.port, timeout=5)) as c:
+            headers = {
+                "Origin": f"http://{config.SCREEN_HOST}:{self.port}",
+                "X-TFS-Write": "1",
+                "Content-Type": "application/json",
+            }
+            c.request("POST", path, json.dumps(body), headers)
+            response = c.getresponse()
+            return response.status, json.loads(response.read())
+
+    def test_an_app_connects_with_its_answers_or_says_why_not(self) -> None:
+        # GIVEN the welcome's Garmin sheet
+        # WHEN the person pastes a key the connector accepts, then one it rejects
+        accepted = self.post("/api/apps/garmin/connect", {"answers": {"api_key": "good"}})
+        rejected = self.post("/api/apps/garmin/connect", {"answers": {"api_key": "wrong"}})
+
+        # THEN the first connects through the shared sign-in, and the second shows the reason
+        self.assertEqual(accepted, (200, {"ok": True}))
+        self.assertEqual(self.calls[0], ("garmin", {"api_key": "good"}, self.sign_in))
+        self.assertEqual(
+            rejected, (422, {"ok": False, "error": "Garmin rejected the key. Create a new one."})
+        )
+
+    def test_an_ai_tool_connects_or_says_why_not(self) -> None:
+        # GIVEN an installed AI tool
+        path = f"/api/tools/{quote('Claude Code')}/connect"
+
+        # WHEN the connection works, then when it fails
+        connected = self.post(path, {})
+        self.problem = "Could not install the TFS skill in Claude Code."
+        failed = self.post(path, {})
+
+        # THEN the screen gets OK, then the problem in plain words
+        self.assertEqual(connected, (200, {"ok": True}))
+        self.assertEqual(failed, (422, {"ok": False, "error": self.problem}))
+
+    def test_a_phone_app_gets_a_link_and_a_code_to_scan(self) -> None:
+        # GIVEN the welcome's Health Auto Export sheet
+        # WHEN the person taps Pair iPhone
+        status, body = self.post("/api/apps/health_auto_export/pair", {})
+
+        # THEN the screen gets the phone link and a QR code to show
+        self.assertEqual(status, 200)
+        self.assertEqual(body["link"], "http://192.0.2.5:48200/setup/health_auto_export-code")
+        self.assertTrue(body["qr"].startswith("<svg"))
+
+
+class PairPhoneTest(unittest.TestCase):
+    def test_the_phone_page_holds_both_automations_with_the_upload_token(self) -> None:
+        # GIVEN phone access on the home Wi-Fi
+        wifi = HomeWifi(Path(tempfile.mkdtemp()) / "tfs.db")
+        connected: list[str] = []
+        with (
+            mock.patch.object(connect, "connect_source", lambda name, _: connected.append(name)),
+            mock.patch.object(connect.password_store, "get", lambda _: "upload-token"),
+            mock.patch.object(connect, "wifi_host", lambda: "192.0.2.5"),
+        ):
+            # WHEN the welcome pairs Health Auto Export
+            link = connect.pair_phone("health_auto_export", wifi, 48200)
+
+        # THEN the app is connected and its page is served at the scanned link
+        assert wifi.setup is not None
+        code, visit = wifi.setup
+        self.assertEqual(connected, ["health_auto_export"])
+        self.assertEqual(link, f"http://192.0.2.5:48200/setup/{code}")
+        page = visit().body.decode()
+        self.assertEqual(page.count("com.HealthExport://automation"), 2)
+        self.assertIn("upload-token", page)
+        self.assertNotIn("press Enter", page)

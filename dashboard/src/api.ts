@@ -95,12 +95,34 @@ export interface components {
     schemas: {
         /** AppStatus */
         AppStatus: {
+            /** Name */
+            name: string;
             /** Label */
             label: string;
             /** Connected */
             connected: boolean;
             /** Last Received At */
             last_received_at: string | null;
+            /**
+             * Way
+             * @enum {string}
+             */
+            way: "key" | "sign_in" | "phone" | "file";
+            /** Asks */
+            asks: components["schemas"]["Ask"][];
+            /** Opens */
+            opens: string | null;
+            /** Steps */
+            steps: string[];
+        };
+        /** Ask */
+        Ask: {
+            /** Key */
+            key: string;
+            /** Label */
+            label: string;
+            /** Secret */
+            secret: boolean;
         };
         /**
          * FirstRun
@@ -128,6 +150,18 @@ export interface components {
             source: string | null;
         };
         /**
+         * FoodOverviewCard
+         * @description The food card with today's totals.
+         */
+        FoodOverviewCard: {
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            type: "food";
+            data?: components["schemas"]["Totals"] | null;
+        };
+        /**
          * Greeting
          * @description The words above the plate. Sun times and temperature show only once the person chose them.
          */
@@ -147,6 +181,18 @@ export interface components {
         HTTPValidationError: {
             /** Detail */
             detail?: components["schemas"]["ValidationError"][];
+        };
+        /**
+         * LabsOverviewCard
+         * @description The latest confirmed lab report on Overview.
+         */
+        LabsOverviewCard: {
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            type: "labs";
+            data: components["schemas"]["Summary"];
         };
         /**
          * LiftData
@@ -216,7 +262,7 @@ export interface components {
             plate: components["schemas"]["PlateOverview"] | null;
             first_run: components["schemas"]["FirstRun"] | null;
             /** Cards */
-            cards: (components["schemas"]["WeekOverviewCard"] | components["schemas"]["SleepOverviewCard"] | components["schemas"]["TrendOverviewCard"] | components["schemas"]["SetsByMuscleOverviewCard"] | components["schemas"]["LiftOverviewCard"])[];
+            cards: (components["schemas"]["WeekOverviewCard"] | components["schemas"]["SleepOverviewCard"] | components["schemas"]["TrendOverviewCard"] | components["schemas"]["SetsByMuscleOverviewCard"] | components["schemas"]["LiftOverviewCard"] | components["schemas"]["FoodOverviewCard"] | components["schemas"]["LabsOverviewCard"])[];
             /** New Version */
             new_version?: string | null;
             /** Update Notice */
@@ -300,6 +346,47 @@ export interface components {
             value: string;
         };
         /**
+         * Result
+         * @description A saved reading with its source page and its own reference range.
+         */
+        Result: {
+            /** Report Id */
+            report_id: string;
+            /** Collected On */
+            collected_on: string;
+            /** Lab Name */
+            lab_name: string | null;
+            /** Upload Id */
+            upload_id: number;
+            /** Seq */
+            seq: number;
+            /** Marker */
+            marker: string;
+            /** Panel */
+            panel: string | null;
+            /** Value */
+            value: number | null;
+            /** Value Text */
+            value_text: string;
+            /** Unit */
+            unit: string | null;
+            /** Range Low */
+            range_low: number | null;
+            /** Range High */
+            range_high: number | null;
+            /** Range Text */
+            range_text: string | null;
+            /** Page */
+            page: number;
+            /** Status */
+            status: ("Below range" | "In range" | "Above range") | null;
+            /**
+             * Different Unit
+             * @default false
+             */
+            different_unit: boolean;
+        };
+        /**
          * SetsByMuscleData
          * @description This week's muscles, most sets first. Empty when the week has no sets.
          */
@@ -376,12 +463,42 @@ export interface components {
             target_h?: number;
             data?: components["schemas"]["SleepData"] | null;
         };
+        /**
+         * Summary
+         * @description Out-of-range readings from the latest saved report.
+         */
+        Summary: {
+            /** Collected On */
+            collected_on: string;
+            /** Outside */
+            outside: components["schemas"]["Result"][];
+            /** All In Range */
+            all_in_range: boolean;
+        };
         /** ToolStatus */
         ToolStatus: {
             /** Label */
             label: string;
             /** Status */
             status: ("Connected" | "Found, not connected" | "Not installed") | null;
+        };
+        /**
+         * Totals
+         * @description A day's food totals and where they came from. All null means no food data.
+         */
+        Totals: {
+            /** Date */
+            date: string;
+            /** Kcal */
+            kcal: number | null;
+            /** Protein G */
+            protein_g: number | null;
+            /** Carbs G */
+            carbs_g: number | null;
+            /** Fat G */
+            fat_g: number | null;
+            /** Source */
+            source: string | null;
         };
         /**
          * TrendData
@@ -479,6 +596,8 @@ export interface components {
         /**
          * WeekData
          * @description Monday to Sunday with the totals per sport and the number of plan items.
+         *
+         *     next_week is true when this week has no planned session left and next week has one.
          */
         WeekData: {
             /** Today */
@@ -489,6 +608,8 @@ export interface components {
             totals: components["schemas"]["WeekTotal"][];
             /** Planned Sessions */
             planned_sessions: number;
+            /** Next Week */
+            next_week: boolean;
         };
         /**
          * WeekDay

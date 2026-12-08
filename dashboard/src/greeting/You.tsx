@@ -12,16 +12,23 @@ export function You() {
   const [name, setName] = useState("");
   const [finding, setFinding] = useState(false);
   const [toast, setToast] = useState<string>();
+  const [failed, setFailed] = useState(false);
   const hideToast = useCallback(() => setToast(undefined), []);
 
   useEffect(() => {
     getJson<Profile>("/api/profile").then((saved) => {
       setProfile(saved);
       setName(saved.first_name ?? "");
-    }, () => undefined);
+    }, () => setFailed(true));
   }, []);
 
-  if (!profile) return <div className="settings-row" />;
+  if (!profile) {
+    return (
+      <div className="settings-row">
+        <span className="row-label">{failed ? "Your details did not load. Reopen Settings to try again." : "Loading…"}</span>
+      </div>
+    );
+  }
 
   function save(change: Partial<Profile>, message = "Saved") {
     postJson<Profile>("/api/profile", { ...profile, ...change }).then(
@@ -76,7 +83,8 @@ export function You() {
       </div>
       <Sheet open={finding} title="Your town" onClose={() => setFinding(false)}>
         <p className="you-sheet-copy">
-          Your town shows sunrise and sunset on the Overview. TFS works them out on this computer.
+          Your town shows sunrise and sunset on the Overview. TFS works them out on this computer. With weather on, TFS
+          sends your town's rounded position to Open-Meteo once an hour.
         </p>
         <TownFinder
           onPick={(town) => {

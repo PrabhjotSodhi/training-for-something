@@ -13,7 +13,6 @@ from collections.abc import Callable, Iterator
 from datetime import UTC, date, datetime
 from functools import cache
 from pathlib import Path
-from urllib.parse import quote
 
 import questionary
 from questionary import Separator, Style
@@ -31,6 +30,7 @@ from tfs.providers import mcp_tools
 from tfs.web import setup_page
 from tfs.web.pairing import make_pairing_link, wifi_host
 from tfs.web.server import BrowserSignIn, HomeWifi
+from tfs.web.setup_page import fill_link
 
 # prompt_toolkit raises this on Windows when the terminal is not a real console, such as Git Bash.
 # Its module refuses to import on other systems, so the tuple stays empty there.
@@ -113,18 +113,6 @@ def run(args: argparse.Namespace) -> int:
     except (DatabaseTooNewError, BackupFailedError, update.UpdateLockError) as error:
         print(f"  {error}", file=sys.stderr)
         return 1
-
-
-def fill_link(
-    template: str, push_url: str, token: str, route: str = "Wi-Fi", *, receipt: str = ""
-) -> str:
-    """Fill a manifest link with its encoded push address, token and route."""
-    return (
-        template.replace("{push_url}", quote(push_url, safe=""))
-        .replace("{token}", quote(token, safe=""))
-        .replace("{route}", quote(route, safe=""))
-        .replace("{receipt}", quote(receipt, safe=""))
-    )
 
 
 def _checklist(message: str, choices: list, **options) -> questionary.Question:

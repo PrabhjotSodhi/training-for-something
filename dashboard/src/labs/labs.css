@@ -1,0 +1,697 @@
+/* Labs: numbers lead, rows sit on the card with no lines between, out-of-range and Check rows use the goal colour. */
+
+.labs.lab-review {
+  max-width: 640px;
+  margin: 0 auto;
+}
+
+/* New: the page header. Overview has none, so the back button, the title in the number style and Add report sit in one row. */
+.lab-title {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin: 0 0 24px;
+}
+
+.lab-title h1 {
+  margin: 0;
+  font: var(--number);
+  letter-spacing: -0.04em;
+}
+
+.lab-title .food-button {
+  margin-left: auto;
+}
+
+.labs .card {
+  min-height: 0;
+}
+
+.lab-status {
+  margin: 16px 0 0;
+  font-weight: 700;
+}
+
+/* New: the summary count. The number uses the number style and the rest reads as body text. */
+.lab-outside > .card-note {
+  margin: 0;
+}
+
+.lab-count {
+  margin: 8px 0 14px;
+  font: var(--number);
+  letter-spacing: -0.04em;
+}
+
+.lab-count span {
+  margin-left: 8px;
+  color: var(--muted);
+  font: var(--body);
+  letter-spacing: -0.005em;
+}
+
+/* New: one bar segment per marker, goal for outside and the range tint for the rest. */
+.lab-split {
+  display: flex;
+  gap: 3px;
+}
+
+.lab-split i {
+  flex: 1;
+  height: 8px;
+  border-radius: 3px;
+  background: var(--goal-band);
+}
+
+.lab-split i.out {
+  background: var(--goal);
+}
+
+/* New: the counts row under the bar. */
+.lab-counts {
+  display: flex;
+  gap: 20px;
+  margin: 12px 0 0;
+}
+
+.lab-counts div {
+  display: flex;
+  flex-direction: column-reverse;
+}
+
+.lab-counts dt {
+  color: var(--muted);
+  font: var(--caption);
+}
+
+.lab-counts dd {
+  margin: 0;
+  font: var(--title);
+}
+
+.lab-outside-rows {
+  margin-top: 16px;
+}
+
+/* New: the A to Z list sits on the page. A title and search, letter headers, then one small card per marker. */
+.lab-all {
+  grid-column: 1 / -1;
+}
+
+.lab-all-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.lab-all-head .card-title {
+  margin: 0 4px;
+}
+
+.lab-search {
+  box-sizing: border-box;
+  display: flex;
+  flex: 1 1 260px;
+  align-items: center;
+  gap: 8px;
+  max-width: 360px;
+  min-height: 44px;
+  padding: 0 16px;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  background: var(--card);
+  color: var(--muted);
+}
+
+.lab-search input {
+  flex: 1;
+  min-width: 0;
+  min-height: 42px;
+  border: 0;
+  background: none;
+  color: var(--ink);
+  font: var(--body);
+  outline: none;
+}
+
+.lab-search:focus-within {
+  outline: 2px solid var(--ink);
+  outline-offset: 2px;
+}
+
+.lab-all > .card-note {
+  margin: 16px 4px 0;
+}
+
+.lab-letter {
+  padding-top: 16px;
+  break-inside: avoid;
+}
+
+.lab-letter h3 {
+  margin: 0 4px 8px;
+}
+
+.lab-tiles {
+  display: grid;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.lab-tile {
+  position: relative;
+  box-sizing: border-box;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  min-height: 78px;
+  padding: 14px 16px;
+  overflow: hidden;
+  border: 1px solid var(--line);
+  border-radius: 20px;
+  background: var(--card);
+  color: var(--ink);
+  font: var(--body);
+  text-align: left;
+  text-decoration: none;
+  cursor: pointer;
+}
+
+.lab-tile > :not(.lab-tile-fill) {
+  position: relative;
+}
+
+.lab-tile:focus-visible {
+  outline: 2px solid var(--ink);
+  outline-offset: 2px;
+}
+
+/* New: the hover fill that slides in from the edge the cursor enters. Mouse only; touch never sees it. */
+.lab-tile-fill {
+  position: absolute;
+  inset: 0;
+  background: var(--fill);
+  translate: 0 100%;
+  transition: translate 500ms cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+@media (hover: none), (pointer: coarse) {
+  .lab-tile-fill {
+    display: none;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .lab-tile-fill {
+    transition: none !important;
+  }
+}
+
+.lab-marker-line {
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  color: var(--muted);
+}
+
+.lab-marker-line b {
+  font-weight: 400;
+}
+
+.lab-marker.outside .lab-marker-line b {
+  color: var(--goal-ink);
+  font-weight: 700;
+}
+
+/* In the summary only the status word carries the colour; the range line stays muted. */
+.lab-row.lab-marker.outside .lab-row-note {
+  color: var(--muted);
+  font-weight: 400;
+}
+
+/* New: the shared range chart. A fixed thumbnail in rows, full width on the marker page. */
+.lab-thumb {
+  flex: none;
+  width: 96px;
+  height: 48px;
+}
+
+.lab-range {
+  display: block;
+  overflow: visible;
+}
+
+.lab-range-area {
+  position: relative;
+  border-radius: 6px;
+}
+
+.lab-range-area:focus-visible {
+  outline: 2px solid var(--ink);
+  outline-offset: 4px;
+}
+
+.lab-range-guide {
+  stroke: var(--muted);
+  stroke-width: 1;
+}
+
+.lab-range-hover {
+  position: absolute;
+  z-index: 1;
+  pointer-events: none;
+  translate: 14px -50%;
+}
+
+.lab-range-hover.left {
+  translate: calc(-100% - 14px) -50%;
+}
+
+/* Marker page */
+
+.lab-trend .trend-head .card-note {
+  text-align: right;
+}
+
+.lab-trend.outside .trend-state {
+  color: var(--goal-ink);
+}
+
+.lab-trend > .card-note {
+  margin: 2px 0 0;
+}
+
+.lab-past .card-title {
+  margin: 0 4px 12px;
+}
+
+@media (min-width: 700px) {
+  .lab-letters {
+    columns: 2;
+    column-gap: 20px;
+  }
+}
+
+@media (min-width: 900px) {
+  .lab-outside-rows {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 2px 48px;
+  }
+
+  .lab-outside-rows li + li {
+    margin-top: 0;
+  }
+}
+
+@media (min-width: 1100px) {
+  .lab-letters {
+    columns: 3;
+  }
+}
+
+.lab-empty .card-note {
+  margin: 8px 0 0;
+}
+
+/* Rows */
+
+.lab-rows {
+  margin: 8px 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.lab-rows li + li {
+  margin-top: 2px;
+}
+
+.lab-row {
+  box-sizing: border-box;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: calc(100% + 24px);
+  min-height: 64px;
+  margin: 0 -12px;
+  padding: 8px 12px;
+  border: 0;
+  border-radius: 20px;
+  background: none;
+  color: var(--ink);
+  font: var(--body);
+  text-align: left;
+  text-decoration: none;
+  cursor: pointer;
+  transition: background-color 200ms ease-out;
+}
+
+.lab-row:hover {
+  background: var(--fill);
+}
+
+.lab-row:focus-visible,
+.lab-card-head:focus-visible,
+.lab-link:focus-visible {
+  outline: 2px solid var(--ink);
+  outline-offset: -2px;
+}
+
+.lab-row.check {
+  background: var(--goal-tint);
+}
+
+.lab-row-text {
+  flex: 1;
+  display: grid;
+  min-width: 0;
+}
+
+.lab-row-name,
+.lab-row-note {
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.lab-row-name {
+  font-weight: 700;
+}
+
+.lab-row-note {
+  color: var(--muted);
+  font: var(--caption);
+}
+
+.lab-row.outside .lab-row-note {
+  color: var(--goal-ink);
+  font-weight: 700;
+}
+
+.lab-check {
+  margin-right: 6px;
+  padding: 1px 7px;
+  border-radius: 999px;
+  background: var(--goal);
+  color: var(--on-goal);
+  font: var(--caption);
+  font-weight: 700;
+  vertical-align: 1px;
+}
+
+.lab-reading {
+  flex: none;
+  display: grid;
+  justify-items: end;
+  width: 96px;
+}
+
+.lab-value {
+  flex: none;
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+.lab-value small {
+  margin-left: 4px;
+  color: var(--muted);
+  font: var(--caption);
+}
+
+.lab-reading .range-band {
+  box-sizing: border-box;
+  width: 100%;
+  padding: 6px 0 2px;
+}
+
+.lab-chevron {
+  flex: none;
+  color: var(--muted);
+}
+
+.lab-row.outside .range-dot {
+  background: var(--goal);
+}
+
+.lab-link {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  color: var(--goal-ink);
+  font-weight: 700;
+  border-radius: 6px;
+}
+
+/* Marker detail */
+
+.lab-sheet-value {
+  font: var(--number);
+  letter-spacing: -0.04em;
+}
+
+.lab-sheet-value span {
+  margin-left: 6px;
+  color: var(--muted);
+  font: var(--body);
+  font-weight: 700;
+  letter-spacing: 0;
+}
+
+.lab-sheet-value + .card-note {
+  margin: 8px 0 4px;
+}
+
+/* Add report sheet */
+
+.lab-pick {
+  display: grid;
+  justify-items: center;
+  gap: 6px;
+  padding: 28px 16px 20px;
+  border-radius: 20px;
+  background: var(--fill);
+  text-align: center;
+}
+
+.lab-pick-icon,
+.lab-file-icon {
+  display: grid;
+  place-items: center;
+  border-radius: 20px;
+  background: var(--card);
+  color: var(--goal-ink);
+}
+
+.lab-pick-icon {
+  width: 56px;
+  height: 56px;
+  margin-bottom: 8px;
+}
+
+.lab-pick-title {
+  margin: 0;
+  font: var(--title);
+}
+
+.lab-pick .card-note {
+  max-width: 300px;
+  margin: 0;
+}
+
+.lab-pick-actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 8px;
+  margin-top: 16px;
+}
+
+.lab-pick-actions .food-button:not(.food-primary) {
+  background: var(--card);
+}
+
+@media (pointer: fine) {
+  .lab-camera {
+    display: none;
+  }
+}
+
+.lab-file {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 10px 12px;
+  border-radius: 20px;
+  background: var(--fill);
+}
+
+.lab-file img,
+.lab-file-icon {
+  flex: none;
+  width: 40px;
+  height: 40px;
+  border-radius: 6px;
+  object-fit: cover;
+}
+
+.lab-file-name {
+  min-width: 0;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  font-weight: 700;
+}
+
+/* Review */
+
+.lab-report {
+  display: grid;
+  padding-block: 12px;
+  margin-bottom: 16px;
+}
+
+.lab-field {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  min-height: 52px;
+  margin: 0 -12px;
+  padding: 0 12px;
+  border-radius: 20px;
+}
+
+.lab-field span {
+  color: var(--muted);
+}
+
+.lab-field input {
+  box-sizing: border-box;
+  min-width: 0;
+  width: 60%;
+  max-width: 220px;
+  min-height: 40px;
+  padding: 0 12px;
+  border: 0;
+  border-radius: 6px;
+  background: none;
+  color: var(--ink);
+  font: var(--body);
+  font-weight: 700;
+  text-align: right;
+}
+
+.lab-field input:focus {
+  outline: 2px solid var(--goal);
+  outline-offset: -2px;
+  background: var(--page);
+}
+
+.lab-field.missing {
+  background: var(--goal-tint);
+}
+
+.lab-field.missing span {
+  color: var(--goal-ink);
+  font-weight: 700;
+}
+
+.lab-field.missing input {
+  background: var(--card);
+}
+
+.lab-report .lab-link {
+  justify-self: start;
+}
+
+.lab-results-card .card-note {
+  margin: 4px 0 0;
+}
+
+.lab-edit {
+  display: grid;
+  gap: 12px;
+}
+
+.lab-edit-links {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 4px 12px;
+}
+
+.lab-actions {
+  position: sticky;
+  bottom: 0;
+  display: grid;
+  gap: 8px;
+  margin-top: 16px;
+  padding: 12px 0 calc(16px + env(safe-area-inset-bottom));
+  background: var(--page);
+}
+
+.lab-actions > div {
+  display: flex;
+  gap: 8px;
+}
+
+.lab-actions .food-button {
+  flex: 1;
+}
+
+.lab-actions .card-note {
+  margin: 0;
+  text-align: center;
+}
+
+.lab-waiting {
+  display: grid;
+  justify-items: start;
+  gap: 16px;
+}
+
+.lab-waiting .lab-status {
+  margin: 0;
+}
+
+/* Overview card and link */
+
+.lab-card-head {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  min-height: 44px;
+  margin-top: -10px;
+  color: var(--ink);
+  text-decoration: none;
+}
+
+.lab-card .card-note {
+  margin: 0;
+}
+
+.lab-card-all {
+  margin: 16px 0 0;
+  font: var(--title);
+}
+
+.lab-back {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  color: var(--ink);
+  font-weight: 700;
+  text-decoration: none;
+}
+
+@media (max-width: 699px) {
+  .lab-reading {
+    width: 88px;
+  }
+}

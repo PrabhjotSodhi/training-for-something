@@ -105,6 +105,27 @@ VIEWS = {
         " Hevy routine, as of the last sync. folder is the app's folder ID. Name one in"
         " send_into on add_session or change_session."
     ),
+    "coach_v1_meals": (
+        "One row per meal the person confirmed in TFS, with its total kcal and macros in grams."
+        " eaten_at is UTC and utc_offset_min gives local time. source says whether it came from"
+        " a photo, typed text or manual entry. Estimates the person has not confirmed are"
+        " never here."
+    ),
+    "coach_v1_meal_items": (
+        "The foods in each confirmed meal, in order by seq. grams is null when only a portion"
+        " was given. confidence is the AI estimate's high, medium or low, and null for foods"
+        " the person typed in by hand. basis says how the estimate was judged."
+    ),
+    "coach_v1_lab_results": (
+        "One row per confirmed lab result. Values, units and ranges belong to that report."
+        " Missing printed values and bounds stay null. page counts from one."
+    ),
+    "coach_v1_food_days": (
+        "One row per day with food data: kcal and macros in grams. On a day with any confirmed"
+        " TFS meal the totals are those meals only and source is tfs; other days use the"
+        " imported day facts and source names the app. The two are never added. A day with"
+        " no food data has no row, which means unknown, not zero."
+    ),
 }
 MAX_ROWS = 500
 MAX_BYTES = 200_000

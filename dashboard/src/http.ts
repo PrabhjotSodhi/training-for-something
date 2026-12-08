@@ -26,3 +26,14 @@ export async function postJson<T>(url: string, body?: unknown): Promise<T> {
     }),
   );
 }
+
+/** Send a file or typed text as the raw body, with its own content type. */
+export async function postBody<T>(url: string, body: Blob): Promise<T> {
+  return read(
+    await fetch(url, {
+      method: "POST",
+      headers: { "Content-Type": body.type, "X-TFS-Write": "1" },
+      body,
+    }),
+  );
+}

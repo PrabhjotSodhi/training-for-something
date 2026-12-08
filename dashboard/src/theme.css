@@ -26,6 +26,9 @@
   --goal-night: oklch(from var(--goal) calc(l * 0.3) calc(c * 0.6) h);
   --goal-light: oklch(from var(--goal) calc(l + (1 - l) * 0.55) calc(c * 0.6) h);
   --goal-tint: color-mix(in srgb, var(--goal) 14%, transparent);
+  /* Labs range charts: the box and the printed range block, mixed into the card so they stay solid in both themes. */
+  --goal-soft: color-mix(in srgb, var(--goal) 9%, var(--card));
+  --goal-band: color-mix(in srgb, var(--goal) 22%, var(--card));
   --stripes: repeating-linear-gradient(-45deg, var(--goal) 0 2.5px, var(--goal-light) 2.5px 5.5px);
   --stripes-soft: repeating-linear-gradient(
     -45deg,
@@ -68,6 +71,8 @@
   --goal: #ff9f0a;
   --goal-ink: var(--goal);
   --goal-light: oklch(from var(--goal) calc(l * 0.55) calc(c * 0.7) h);
+  --goal-soft: color-mix(in srgb, var(--goal) 12%, var(--card));
+  --goal-band: color-mix(in srgb, var(--goal) 30%, var(--card));
 }
 
 :root[data-theme="dark"][data-goal="blue"] {

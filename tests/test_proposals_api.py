@@ -102,8 +102,20 @@ class ProposalsApiTest(unittest.TestCase):
                     "created_at": listed[0]["created_at"],
                     "why": "Recover first",
                     "changes": [
-                        "Move Tempo run from Mon 2 Mar to Wed 4 Mar",
-                        "Change Tempo run to Easy run on Wed 4 Mar",
+                        {
+                            "kind": "move",
+                            "label": "Tempo run",
+                            "day": "Wed 4 Mar",
+                            "was_label": None,
+                            "was_day": "Mon 2 Mar",
+                        },
+                        {
+                            "kind": "change",
+                            "label": "Easy run",
+                            "day": "Wed 4 Mar",
+                            "was_label": "Tempo run",
+                            "was_day": None,
+                        },
                     ],
                     "apps": [],
                     "sources": [],
@@ -136,7 +148,21 @@ class ProposalsApiTest(unittest.TestCase):
         # WHEN the dashboard lists suggestions
         status, listed = self.request("GET", "/api/proposals")
         # THEN the card shows the session where it ends up
-        self.assertEqual((status, listed[0]["changes"]), (200, ["Add Easy run on Thu 5 Mar"]))
+        self.assertEqual(
+            (status, listed[0]["changes"]),
+            (
+                200,
+                [
+                    {
+                        "kind": "add",
+                        "label": "Easy run",
+                        "day": "Thu 5 Mar",
+                        "was_label": None,
+                        "was_day": None,
+                    }
+                ],
+            ),
+        )
 
     def test_a_plan_changed_since_the_suggestion_marks_it_stale_and_changes_nothing(self):
         # GIVEN a suggestion, then a plan change saved in chat
