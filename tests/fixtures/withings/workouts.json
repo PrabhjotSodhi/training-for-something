@@ -1,0 +1,35 @@
+{
+  "status": 0,
+  "body": {
+    "series": [
+      {
+        "id": 7001,
+        "category": 2,
+        "timezone": "Pacific/Auckland",
+        "model": 93,
+        "attrib": 7,
+        "startdate": 1792990800,
+        "enddate": 1792993200,
+        "date": "2026-10-26",
+        "modified": 1792993500,
+        "deviceid": "invented-watch",
+        "data": {"calories": 410, "distance": 7500, "hr_average": 152, "hr_max": 174}
+      },
+      {
+        "id": 7002,
+        "category": 16,
+        "timezone": "Pacific/Auckland",
+        "model": 93,
+        "attrib": 7,
+        "startdate": 1793044800,
+        "enddate": 1793048400,
+        "date": "2026-10-27",
+        "modified": 1793048500,
+        "deviceid": "invented-watch",
+        "data": {"calories": 250, "hr_average": 115, "hr_max": 160}
+      }
+    ],
+    "more": false,
+    "offset": 0
+  }
+}

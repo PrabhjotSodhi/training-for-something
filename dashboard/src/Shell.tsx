@@ -1,6 +1,5 @@
 import { useEffect, useState } from "react";
-import { Overview } from "./Overview";
-import { Settings } from "./Settings";
+import { routes } from "./routes";
 
 function SettingsLink() {
   return (
@@ -15,14 +14,14 @@ function SettingsLink() {
 
 export function Shell() {
   const [hash, setHash] = useState(location.hash);
-  const settings = hash === "#settings";
+  const route = routes[hash] ?? routes[""];
   useEffect(() => {
     const navigate = () => {
       setHash(location.hash);
       window.scrollTo(0, 0);
     };
     const escape = (event: KeyboardEvent) => {
-      if (event.key === "Escape" && location.hash === "#settings") location.hash = "";
+      if (event.key === "Escape" && routes[location.hash]?.pushed) location.hash = "";
     };
     window.addEventListener("hashchange", navigate);
     window.addEventListener("keydown", escape);
@@ -33,8 +32,8 @@ export function Shell() {
   }, []);
   return (
     <main className="page">
-      {!settings && <SettingsLink />}
-      {settings ? <Settings /> : <Overview />}
+      {!route.pushed && <SettingsLink />}
+      <route.page />
     </main>
   );
 }

@@ -24,7 +24,17 @@ def _endpoint(url: str) -> str:
     return url
 
 
-def _request(method: str, url: str, headers: dict, body: bytes | None = None) -> dict:
+REJECTED = "The provider rejected sign-in. Check your app details and reconnect."
+
+
+def _request(
+    method: str,
+    url: str,
+    headers: dict,
+    body: bytes | None = None,
+    envelope: str | None = None,
+    reconnect: tuple = (),
+) -> dict:
     status, _, raw = runner.http_request(
         method, _endpoint(url), {"User-Agent": "TFS"} | headers, body
     )
@@ -32,12 +42,18 @@ def _request(method: str, url: str, headers: dict, body: bytes | None = None) ->
         reply = json.loads(raw)
     except ValueError:
         reply = None
+    if envelope and status == 200 and isinstance(reply, dict):
+        # Some providers answer HTTP 200 and report their own status beside the reply.
+        code = reply.get("status")
+        if code in reconnect:
+            raise ReconnectError(REJECTED)
+        status, reply = (200 if code == 0 else code, reply.get(envelope))
     if status in (401, 403) or (
         status == 400
         and isinstance(reply, dict)
         and reply.get("error") in ("invalid_grant", "invalid_client")
     ):
-        raise ReconnectError("The provider rejected sign-in. Check your app details and reconnect.")
+        raise ReconnectError(REJECTED)
     if status not in (200, 201) or not isinstance(reply, dict):
         raise ValueError(
             f"The provider could not complete sign-in (HTTP {status}). Try again later."
@@ -73,17 +89,28 @@ def _client(spec: dict, answers: dict, registration: str | None, redirect: str) 
 
 def _exchange(spec: dict, url: str, client: dict, grant: dict, now: datetime) -> dict:
     headers = {"Content-Type": "application/x-www-form-urlencoded"}
+    grant = spec.get("token_fields", {}) | grant
     if spec.get("token_auth") == "client_secret_basic":
         pair = ":".join(quote_plus(client[key]) for key in ("client_id", "client_secret"))
         headers["Authorization"] = "Basic " + base64.b64encode(pair.encode()).decode()
     else:
         grant = grant | client
-    reply = _request("POST", url, headers, urlencode(grant).encode())
+    reply = _request(
+        "POST",
+        url,
+        headers,
+        urlencode(grant).encode(),
+        spec.get("token_envelope"),
+        tuple(spec.get("reconnect_statuses", ())),
+    )
     try:
-        access, refresh = reply["access_token"], reply["refresh_token"]
+        access = reply["access_token"]
+        refresh = reply.get("refresh_token", grant.get("refresh_token"))
         if not isinstance(access, str) or not re.fullmatch(r"[A-Za-z0-9._~+/\-]+=*", access):
             raise ValueError
-        if not isinstance(refresh, str) or not refresh:
+        if refresh is None and not spec.get("long_lived_token"):
+            raise ValueError
+        if refresh is not None and (not isinstance(refresh, str) or not refresh):
             raise ValueError
         lifetime = int(reply["expires_in"])
         if lifetime <= 0:
@@ -93,13 +120,9 @@ def _exchange(spec: dict, url: str, client: dict, grant: dict, now: datetime) ->
         raise ValueError(
             "The provider did not return usable offline credentials. Reconnect in setup."
         ) from None
-    return {
-        **client,
-        "access_token": access,
-        "refresh_token": refresh,
-        "expires_at": to_utc_text(expiry),
-        "token_url": url,
-    }
+    credentials = {**client, "access_token": access, "expires_at": to_utc_text(expiry)}
+    # Some providers grant one long-lived token with nothing to refresh it.
+    return credentials | ({"refresh_token": refresh} if refresh else {}) | {"token_url": url}
 
 
 def connect(name: str, spec: dict, answers: dict, authorize: Callable[[str, str], str]) -> None:
@@ -153,6 +176,8 @@ def access_token(name: str, spec: dict, now: str, rejected: str | None = None) -
             credentials["expires_at"]
         ) > instant + timedelta(seconds=30):
             return stored
+        if "refresh_token" not in credentials:
+            raise ReconnectError("Your sign-in has expired. Reconnect in setup.")
         client = {
             key: credentials[key] for key in ("client_id", "client_secret") if key in credentials
         }

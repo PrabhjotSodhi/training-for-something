@@ -1,0 +1,119 @@
+import http.client
+import json
+import tempfile
+import unittest
+from contextlib import closing
+from pathlib import Path
+from urllib.parse import parse_qs, urlsplit
+
+from tfs import config
+from tfs.persistence.migrations import migrate
+from tfs.persistence.sqlite import connect
+from tfs.web.profile import profile_router
+from tfs.web.server import make_server
+
+AUCKLAND = {"name": "Auckland", "admin1": "Auckland", "country": "New Zealand"}
+
+
+class ProfileApiTest(unittest.TestCase):
+    def setUp(self) -> None:
+        folder = Path(self.enterContext(tempfile.TemporaryDirectory()))
+        self.path = folder / "tfs.db"
+        with closing(connect(self.path)) as conn:
+            migrate(conn)
+        self.sent: list[str] = []
+        self.answer: dict | Exception = {"results": []}
+        server = make_server(
+            config.SCREEN_HOST,
+            0,
+            push_handler=lambda *_: (200, {}),
+            routers=[profile_router(self.path, self.fetch)],
+        )
+        server.start()
+        self.addCleanup(server.stop)
+        self.port = server.sock.getsockname()[1]
+
+    def fetch(self, url: str) -> dict:
+        self.sent.append(url)
+        if isinstance(self.answer, Exception):
+            raise self.answer
+        return self.answer
+
+    def request(self, method: str, path: str, body: dict | None = None) -> tuple[int, object]:
+        with closing(http.client.HTTPConnection(config.SCREEN_HOST, self.port, timeout=5)) as c:
+            headers = {
+                "Origin": f"http://{config.SCREEN_HOST}:{self.port}",
+                "X-TFS-Write": "1",
+                "Content-Type": "application/json",
+            }
+            c.request(method, path, json.dumps(body) if body else None, headers)
+            response = c.getresponse()
+            return response.status, json.loads(response.read())
+
+    def test_a_new_data_folder_has_an_empty_profile_with_weather_off(self) -> None:
+        status, profile = self.request("GET", "/api/profile")
+
+        self.assertEqual(status, 200)
+        self.assertEqual(
+            profile,
+            {
+                "first_name": None,
+                "place": None,
+                "latitude": None,
+                "longitude": None,
+                "weather": False,
+            },
+        )
+
+    def test_saved_coordinates_are_rounded_to_a_tenth_of_a_degree(self) -> None:
+        # GIVEN the screen sends precise coordinates
+        town = {"place": "Auckland", "latitude": -36.84846, "longitude": 174.76334}
+
+        # WHEN it saves the name and town
+        self.request("POST", "/api/profile", {"first_name": " Sam ", **town, "weather": True})
+
+        # THEN only the coarse position is kept
+        _, profile = self.request("GET", "/api/profile")
+        self.assertEqual(
+            profile,
+            {
+                "first_name": "Sam",
+                "place": "Auckland",
+                "latitude": -36.8,
+                "longitude": 174.8,
+                "weather": True,
+            },
+        )
+
+    def test_find_town_sends_only_the_typed_town_and_returns_coarse_places(self) -> None:
+        # GIVEN a name is saved and Open-Meteo knows one Auckland
+        self.request("POST", "/api/profile", {"first_name": "Sam"})
+        self.answer = {"results": [{**AUCKLAND, "latitude": -36.84853, "longitude": 174.76349}]}
+
+        # WHEN the person taps Find my town
+        status, towns = self.request("POST", "/api/profile/find-town", {"town": "Auckland"})
+
+        # THEN one request goes out, carrying the town and nothing about the person
+        self.assertEqual(status, 200)
+        self.assertEqual(
+            towns, [{"place": "Auckland, New Zealand", "latitude": -36.8, "longitude": 174.8}]
+        )
+        (url,) = self.sent
+        parts = urlsplit(url)
+        self.assertEqual(parts.netloc, "geocoding-api.open-meteo.com")
+        self.assertEqual(
+            parse_qs(parts.query),
+            {"name": ["Auckland"], "count": ["5"], "language": ["en"], "format": ["json"]},
+        )
+        self.assertNotIn("Sam", url)
+
+    def test_find_town_offline_says_what_to_check(self) -> None:
+        self.answer = OSError("offline")
+
+        status, body = self.request("POST", "/api/profile/find-town", {"town": "Auckland"})
+
+        self.assertEqual(status, 502)
+        self.assertEqual(
+            body["error"],
+            "TFS could not reach Open-Meteo. Check your internet connection and try again.",
+        )

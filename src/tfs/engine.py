@@ -22,7 +22,9 @@ from tfs.importer.session import process_pending, sync
 from tfs.persistence.migrations import migrate
 from tfs.persistence.sqlite import connect, transaction
 from tfs.scheduling import jobs, scheduler, triggers
-from tfs.web.overview import Overview, read_overview
+from tfs.web.overview import Overview, read_greeting, read_overview
+from tfs.web.profile import profile_router
+from tfs.web.proposals import proposals_router
 from tfs.web.push import make_push_handler
 from tfs.web.server import (
     DashboardReaders,
@@ -33,6 +35,8 @@ from tfs.web.server import (
     make_server,
 )
 from tfs.web.settings import settings_reader
+from tfs.web.weather import Weather
+from tfs.web.welcome import welcome_router
 
 HOME_WIFI_HOST = "0.0.0.0"
 PING_TIMEOUT_S = 1
@@ -100,15 +104,27 @@ class Engine:
             upload_receipts=self.home_wifi.upload_receipts if self.home_wifi else None,
         )
 
+        weather = Weather()
+
         def overview() -> Overview:
-            result = read_overview(db_path, self._now_fn().astimezone(self._tz))
+            now = self._now_fn().astimezone(self._tz)
+            result = read_overview(db_path, now)
+            result.greeting = read_greeting(db_path, now, weather)
             result.new_version = self._new_version()
             result.update_notice = self._update_notice()
             if result.new_version:
                 result.update_command = terminal_command("update")
             return result
 
-        dashboard = DashboardReaders(overview=overview, settings=settings_reader(db_path))
+        dashboard = DashboardReaders(
+            overview=overview,
+            settings=settings_reader(db_path),
+            routers=[
+                proposals_router(db_path, lambda: self._now_fn().astimezone(self._tz)),
+                profile_router(db_path),
+                welcome_router(db_path, lambda: self._now_fn().astimezone(self._tz)),
+            ],
+        )
         servers: list[WebServer] = []
         try:
             screen = dashboard.copy()

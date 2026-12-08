@@ -13,7 +13,7 @@ from tfs.importer.raw_store import save_raw
 from tfs.importer.records import store
 from tfs.importer.session import process_pending, rebuild_all, rebuild_pending
 from tfs.mcp.tool_access import open_reader, query
-from tfs.persistence.migrations import migrate
+from tfs.persistence.migrations import migrate, newest_schema
 from tfs.persistence.sqlite import transaction
 from tfs.proposals import matching
 from tfs.proposals.apply import preview, save
@@ -288,12 +288,13 @@ class PlanMatchingTest(unittest.TestCase):
         self.conn.execute("DROP TABLE app_targets")
         self.conn.execute("DROP TABLE exercise_muscles")
         self.conn.execute("DROP TABLE phone_pairings")
+        self.conn.execute("DROP TABLE profile")
         self.conn.execute("DROP TABLE pending_proposals")
         self.conn.execute("DROP TABLE coach_runs")
         self.conn.execute("ALTER TABLE plan_items DROP COLUMN send_into_json")
         self.conn.execute("PRAGMA user_version=4")
         self.assertEqual(self.conn.execute("SELECT count(*) FROM rebuild_dates").fetchone()[0], 0)
-        self.assertEqual(migrate(self.conn), 17)
+        self.assertEqual(migrate(self.conn), newest_schema())
         self.assertEqual(process_pending(self.conn, self.path.parent, tz=UTC), [])
         self.assertEqual(self.matches(), expected)
         self.save({"action": "mark_done", "item": "p1"})

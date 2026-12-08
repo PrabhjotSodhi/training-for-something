@@ -1,0 +1,103 @@
+import { useCallback, useEffect, useState } from "react";
+import { getJson, postJson } from "../http";
+import { Sheet } from "../ui/Sheet";
+import { Toast } from "../ui/Toast";
+import { TownFinder } from "./TownFinder";
+import type { Profile } from "./types";
+import "./profile.css";
+
+/** The rows of the Settings "You" group: first name, town and the weather switch. */
+export function You() {
+  const [profile, setProfile] = useState<Profile>();
+  const [name, setName] = useState("");
+  const [finding, setFinding] = useState(false);
+  const [toast, setToast] = useState<string>();
+  const hideToast = useCallback(() => setToast(undefined), []);
+
+  useEffect(() => {
+    getJson<Profile>("/api/profile").then((saved) => {
+      setProfile(saved);
+      setName(saved.first_name ?? "");
+    }, () => undefined);
+  }, []);
+
+  if (!profile) return <div className="settings-row" />;
+
+  function save(change: Partial<Profile>, message = "Saved") {
+    postJson<Profile>("/api/profile", { ...profile, ...change }).then(
+      (saved) => {
+        setProfile(saved);
+        setName(saved.first_name ?? "");
+        setToast(message);
+      },
+      (reason: Error) => setToast(`Not saved: ${reason.message}`),
+    );
+  }
+
+  const hasTown = profile.latitude !== null;
+  return (
+    <>
+      <label className="settings-row">
+        <span className="row-label">First name</span>
+        <input
+          className="profile-field you-name"
+          value={name}
+          placeholder="Add your name"
+          autoComplete="given-name"
+          maxLength={40}
+          onChange={(event) => setName(event.target.value)}
+          onBlur={() => name.trim() !== (profile.first_name ?? "") && save({ first_name: name })}
+          onKeyDown={(event) => event.key === "Enter" && event.currentTarget.blur()}
+        />
+      </label>
+      <div className="settings-row">
+        <span className="row-label">Town</span>
+        <button type="button" className="you-town" onClick={() => setFinding(true)}>
+          {profile.place?.split(",")[0] ?? "Add your town"}
+          <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+            <path d="m9 5 7 7-7 7" />
+          </svg>
+        </button>
+      </div>
+      <div className="settings-row">
+        <span className="row-label" id="you-weather">Weather</span>
+        <span className="you-weather">
+          {!hasTown && <span>Add your town first</span>}
+          <button
+            type="button"
+            role="switch"
+            className="you-switch"
+            aria-checked={profile.weather}
+            aria-labelledby="you-weather"
+            disabled={!hasTown}
+            onClick={() => save({ weather: !profile.weather }, profile.weather ? "Weather off" : "Weather on")}
+          />
+        </span>
+      </div>
+      <Sheet open={finding} title="Your town" onClose={() => setFinding(false)}>
+        <p className="you-sheet-copy">
+          Your town shows sunrise and sunset on the Overview. TFS works them out on this computer.
+        </p>
+        <TownFinder
+          onPick={(town) => {
+            setFinding(false);
+            save(town);
+          }}
+        />
+        {hasTown && (
+          <button
+            type="button"
+            className="profile-button you-remove"
+            onClick={() => {
+              setFinding(false);
+              save({ place: null, latitude: null, longitude: null, weather: false }, "Town removed");
+            }}
+          >
+            Remove {profile.place?.split(",")[0]}
+          </button>
+        )}
+      </Sheet>
+      <Toast message={toast} onDone={hideToast} />
+    </>
+  );
+}

@@ -149,4 +149,4 @@ SELECT local_date, score, value, low, high, inputs_json, formula_version FROM ma
 
 CREATE TEMP VIEW coach_v1_pending_proposals AS
 SELECT coach_run_id, item_id, item_version, proposal_json, preview_json, created_at
-FROM main.pending_proposals;
+FROM main.pending_proposals WHERE resolution IS NULL;

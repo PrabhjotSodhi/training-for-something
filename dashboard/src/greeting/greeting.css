@@ -1,0 +1,57 @@
+.greeting {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 8px 24px;
+  margin: 4px 0 20px;
+  animation: greeting-in 300ms cubic-bezier(0.2, 0, 0, 1) both;
+}
+
+.greeting-words {
+  margin: 0;
+  font: var(--number);
+  letter-spacing: -0.04em;
+}
+
+.greeting-facts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 20px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  color: var(--muted);
+}
+
+.greeting-facts li {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.greeting-facts b {
+  color: var(--ink);
+  font-weight: 700;
+}
+
+@keyframes greeting-in {
+  from {
+    opacity: 0;
+    transform: translateY(12px);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .greeting {
+    animation: none;
+  }
+}
+
+@media (max-width: 699px) {
+  .greeting {
+    flex-direction: column;
+    gap: 10px;
+    margin-bottom: 16px;
+  }
+}

@@ -423,23 +423,41 @@ def _check_links(name: str, value: object) -> None:
         _check_object(f"{name}[{index}]", link, _LINK_FIELDS)
 
 
+def _check_true(name: str, value: object) -> None:
+    if value is not True:
+        raise ManifestError(f"{name} must be true when present")
+
+
+def _check_codes(name: str, value: object) -> None:
+    for item in _check_list(name, value):
+        if not isinstance(item, int) or isinstance(item, bool):
+            raise ManifestError(f"{name} must list whole numbers")
+
+
 def _check_sign_in(name: str, value: object) -> None:
     optional = (
         "authorize_url",
         "token_url",
         "token_auth",
         "refresh_fields",
+        "token_fields",
+        "token_envelope",
         "registration_url",
         "client_id",
         "discovery_url",
         "state_length",
+        "long_lived_token",
+        "reconnect_statuses",
     )
     fields = dict.fromkeys(optional, _check_text)
     fields.update(
         client_type=_check_text,
         scopes=_check_text_list,
         refresh_fields=_check_refresh_fields,
+        token_fields=_check_refresh_fields,
         state_length=_check_state_length,
+        long_lived_token=_check_true,
+        reconnect_statuses=_check_codes,
     )
     _check_object(name, value, fields, optional)
     static = {"authorize_url", "token_url"} & value.keys()

@@ -84,7 +84,7 @@ To migrate from 0.1.0a3 or earlier, stop TFS, close your AI tools and rerun the 
 <tr>
 <td><b>Apps</b></td>
 <td valign="top">Apple Health<br><img src="docs/images/logos/healthautoexport.png" width="16" height="16"> Health Auto Export (Premium)<br><picture><source media="(prefers-color-scheme: dark)" srcset="docs/images/logos/hevy-dark.svg"><img src="docs/images/logos/hevy.svg" width="16" height="16"></picture> Hevy (Pro)<br><picture><source media="(prefers-color-scheme: dark)" srcset="docs/images/logos/garmin-delta-dark.svg"><img src="docs/images/logos/garmin-delta.svg" width="16" height="16"></picture> Garmin</td>
-<td valign="top">Ultrahuman Ring, with a personal API token<br>WHOOP, with your own WHOOP app<br>Oura, with your own Oura app<br>COROS, with browser sign-in<br><br>Anything that writes to Apple Health, through Health Auto Export: Fitbit, Oura, WHOOP, Polar, Withings, COROS, Strava, Eight Sleep and more</td>
+<td valign="top">Ultrahuman Ring, with a personal API token<br>WHOOP, with your own WHOOP app<br>Oura, with your own Oura app<br>COROS, with browser sign-in<br>Polar, with your own Polar app<br>Withings, with your own Withings app<br><br>Anything that writes to Apple Health, through Health Auto Export: Fitbit, Oura, WHOOP, Polar, Withings, COROS, Strava, Eight Sleep and more</td>
 </tr>
 <tr>
 <td><b>Computers</b></td>

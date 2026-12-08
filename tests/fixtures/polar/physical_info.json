@@ -1,0 +1,17 @@
+{
+  "weight": 72.4,
+  "height": 178,
+  "created": "2026-10-01T09:00:00Z",
+  "modified": "2026-10-20T08:30:00Z",
+  "birthday": "1990-01-01",
+  "gender": "MALE",
+  "maximum_heart_rate": 188,
+  "resting_heart_rate": 52,
+  "aerobic_threshold": 140,
+  "anaerobic_threshold": 168,
+  "vo2_max": 54,
+  "weight_source": "SOURCE_USER",
+  "training_background": "REGULAR",
+  "typical_day": "MOSTLY_MOVING",
+  "sleep_goal": "PT8H"
+}

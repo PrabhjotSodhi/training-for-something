@@ -53,6 +53,7 @@ class BrowserSignInTest(unittest.TestCase):
         )
         self.refreshes = []
         self.revoke = False
+        self.issues_refresh = True
         self.answers = {"client_id": "invented-id", "client_secret": "invented-secret"}
         self.query = {}
 
@@ -88,6 +89,7 @@ class BrowserSignInTest(unittest.TestCase):
             (self.registered_redirect,) = fields["redirect_uris"]
             return 201, {}, b'{"client_id":"registered"}'
         form = {k: v[0] for k, v in parse_qs(body.decode()).items()}
+        self.assertLessEqual(self.spec.get("token_fields", {}).items(), form.items())
         if self.spec["client_type"] == "public":
             self.assertEqual(url, "https://region.test/token")
             self.assertEqual(form["client_id"], "registered")
@@ -116,19 +118,19 @@ class BrowserSignInTest(unittest.TestCase):
             self.refreshes.append(form["refresh_token"])
             self.assertEqual(form.get("scope"), self.spec.get("refresh_fields", {}).get("scope"))
             if self.revoke:
-                return 400, {}, b'{"error":"invalid_grant"}'
+                wrapped = "token_envelope" in self.spec
+                return (
+                    (200, {}, b'{"status":200}')
+                    if wrapped
+                    else (400, {}, b'{"error":"invalid_grant"}')
+                )
             number = len(self.refreshes)
-        return (
-            200,
-            {},
-            json.dumps(
-                {
-                    "access_token": f"access-{number}",
-                    "refresh_token": f"refresh-{number}",
-                    "expires_in": 3600,
-                }
-            ).encode(),
-        )
+        reply = {"access_token": f"access-{number}", "expires_in": 3600}
+        if self.issues_refresh:
+            reply["refresh_token"] = f"refresh-{number}"
+        if "token_envelope" in self.spec:
+            reply = {"status": 0, self.spec["token_envelope"]: reply}
+        return 200, {}, json.dumps(reply).encode()
 
     def authorize(self):
         connect_source("sample", self.answers, sign_in=self.browser)
@@ -208,3 +210,54 @@ class BrowserSignInTest(unittest.TestCase):
                 ).fetchone()[:],
                 (1, None),
             )
+
+    def test_grant_without_refresh_token_asks_to_reconnect_once_it_expires(self):
+        # GIVEN a grant with no refresh token
+        self.issues_refresh = False
+        # THEN a provider that should refresh is refused at setup
+        with self.assertRaises(runner.ConnectorUserError):
+            self.authorize()
+        # AND a provider marked long-lived connects
+        self.spec["long_lived_token"] = True
+        self.authorize()
+        reply = {"files": [], "cursor": None, "auth_failed": False, "wait_until": None}
+
+        def sync_at(instant):
+            with closing(connect(config.db_path())) as conn:
+                return sync(conn, Path(config.data_dir()), "sample", now=to_utc_text(instant))
+
+        # WHEN TFS syncs before and after the grant expires
+        with patch.object(runner, "run", return_value=reply) as fetch:
+            before = sync_at(datetime.now(UTC) + timedelta(minutes=30))
+            after = sync_at(datetime.now(UTC) + timedelta(hours=2))
+        # THEN the token works until it expires, then the source asks for sign-in without a refresh
+        self.assertIsNone(before.needs_you)
+        self.assertEqual(fetch.call_count, 1)
+        self.assertIn("Reconnect", after.needs_you)
+        self.assertEqual(self.refreshes, [])
+
+    def test_wrapped_token_replies_refresh_then_reconnect_when_the_status_refuses(self):
+        # GIVEN a provider that needs an extra token field and wraps replies in its own status
+        self.spec |= {
+            "token_fields": {"action": "requesttoken"},
+            "token_envelope": "body",
+            "reconnect_statuses": [200, 401],
+        }
+        self.authorize()
+        reply = {"files": [], "cursor": None, "auth_failed": False, "wait_until": None}
+
+        def sync_at(hours):
+            instant = to_utc_text(datetime.now(UTC) + timedelta(hours=hours))
+            with closing(connect(config.db_path())) as conn:
+                return sync(conn, Path(config.data_dir()), "sample", now=instant)
+
+        # WHEN the token expires twice and the provider refuses the second refresh
+        with patch.object(runner, "run", return_value=reply) as fetch:
+            refreshed = sync_at(2)
+            self.revoke = True
+            refused = sync_at(4)
+        # THEN the first refresh is read from inside the wrapper and the refusal asks for sign-in
+        self.assertIsNone(refreshed.needs_you)
+        self.assertEqual(fetch.call_args.args[2]["secrets"], {"access_token": "access-1"})
+        self.assertIn("Reconnect", refused.needs_you)
+        self.assertEqual(self.refreshes, ["refresh-0", "refresh-1"])

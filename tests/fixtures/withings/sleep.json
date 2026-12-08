@@ -1,0 +1,29 @@
+{
+  "status": 0,
+  "body": {
+    "series": [
+      {
+        "id": 9001,
+        "timezone": "Pacific/Auckland",
+        "model": 16,
+        "model_id": 93,
+        "startdate": 1792926000,
+        "enddate": 1792953000,
+        "date": "2026-10-26",
+        "created": 1792953600,
+        "modified": 1792953600,
+        "hash_deviceid": "invented-watch",
+        "completed": true,
+        "data": {
+          "total_sleep_time": 25200,
+          "lightsleepduration": 14400,
+          "deepsleepduration": 5400,
+          "remsleepduration": 5400,
+          "wakeupduration": 1800
+        }
+      }
+    ],
+    "more": false,
+    "offset": 0
+  }
+}
