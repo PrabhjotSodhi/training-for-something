@@ -1,0 +1,127 @@
+"""Connect apps and AI tools from the dashboard, the same way setup connects them."""
+
+import secrets
+from collections.abc import Callable
+from functools import partial
+from pathlib import Path
+
+import qrcode
+import qrcode.image.svg
+from fastapi import APIRouter, HTTPException
+from fastapi.concurrency import run_in_threadpool
+from pydantic import BaseModel
+
+from tfs import password_store, providers
+from tfs.cli.connect import connect_source
+from tfs.connectors.core import runner
+from tfs.connectors.core.contract import load_manifests
+from tfs.persistence.migrations import BackupFailedError, DatabaseTooNewError
+from tfs.providers import mcp_tools
+from tfs.web import setup_page
+from tfs.web.pairing import wifi_host
+from tfs.web.server import BrowserSignIn, HomeWifi
+from tfs.web.setup_page import fill_link
+
+CONNECT_ERRORS = (
+    runner.ConnectorUserError,
+    runner.RunnerTimeoutError,
+    runner.RunnerFailedError,
+    password_store.PasswordStoreError,
+    DatabaseTooNewError,
+    BackupFailedError,
+)
+
+
+class Answers(BaseModel):
+    answers: dict[str, str] = {}
+
+
+class Done(BaseModel):
+    ok: bool
+
+
+class PhoneLink(BaseModel):
+    link: str
+    qr: str
+
+
+def pair_phone(name: str, wifi: HomeWifi, port: int) -> str:
+    """Connect a phone app and publish its automation page. Return the link the phone scans."""
+    manifest = load_manifests()[name]
+    setup = manifest.get("setup", {})
+    connect_source(name, {})
+    home = f"http://{wifi_host()}:{port}/"
+    token = password_store.get("push_token") or ""
+    buttons = [
+        (f"Add {link['label']}", fill_link(link["url"], f"{home}push/{name}", token))
+        for link in setup.get("links", [])
+    ]
+    # The last setup step tells a terminal user to press Enter. The screen confirms by itself.
+    finish = (
+        f"Finish this export.\n- Keep your iPhone unlocked until {manifest['label']} shows success."
+    )
+    steps = [*setup.get("steps", [])[:-1], finish]
+    page = setup_page.render_page(
+        f"Connect {manifest['label']}", buttons, steps=steps, introduction=manifest.get("about", "")
+    )
+    code = secrets.token_urlsafe(6)
+    setup_page.publish(wifi, code, page)
+    return f"{home}setup/{code}"
+
+
+def connect_tool(label: str) -> str | None:
+    """Connect one AI tool to TFS. Return the problem, or None when it reaches TFS."""
+    tool = next((tool for tool in providers.ALL_TOOLS if tool.label == label), None)
+    if tool is None:
+        return f"TFS does not know an AI tool called {label}."
+    home = Path.home()
+    if isinstance(tool, providers.Provider):
+        program = providers.find(tool)
+        if program:
+            return providers.connect(program, tool, lambda _: None)
+    else:
+        program = mcp_tools.find(tool, home)
+        if program:
+            return mcp_tools.add(tool, program, home, providers.run_command)
+    return f"{label} is not installed on this computer."
+
+
+def connect_router(
+    sign_in: BrowserSignIn,
+    *,
+    connect_app: Callable[..., None] = connect_source,
+    connect_tool: Callable[[str], str | None] = connect_tool,
+    pair: Callable[[str], str] | None = None,
+) -> APIRouter:
+    """Routes that connect apps and AI tools. Only the computer's own screen gets them."""
+    router = APIRouter()
+
+    @router.post("/api/apps/{name}/connect")
+    async def post_app(name: str, body: Answers) -> Done:
+        try:
+            await run_in_threadpool(partial(connect_app, name, body.answers, sign_in=sign_in))
+        except CONNECT_ERRORS as error:
+            raise HTTPException(422, str(error)) from error
+        return Done(ok=True)
+
+    @router.post("/api/apps/{name}/pair")
+    async def post_pair(name: str) -> PhoneLink:
+        if pair is None:
+            raise HTTPException(409, "Phone access is off, so your iPhone cannot reach TFS.")
+        if name not in load_manifests():
+            raise HTTPException(404, "TFS has no app by that name.")
+        try:
+            link = await run_in_threadpool(pair, name)
+        except CONNECT_ERRORS as error:
+            raise HTTPException(422, str(error)) from error
+        svg = qrcode.make(link, image_factory=qrcode.image.svg.SvgPathImage, border=2)
+        return PhoneLink(link=link, qr=svg.to_string(encoding="unicode"))
+
+    @router.post("/api/tools/{label}/connect")
+    async def post_tool(label: str) -> Done:
+        problem = await run_in_threadpool(connect_tool, label)
+        if problem:
+            raise HTTPException(422, problem)
+        return Done(ok=True)
+
+    return router

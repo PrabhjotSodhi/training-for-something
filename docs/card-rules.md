@@ -22,11 +22,11 @@ Plus Jakarta Sans for everything, with tabular figures on numbers. The font file
 
 ## Settings
 
-1. Settings starts with a round back button with a left chevron. The title sits beside it, vertically centred. Groups appear in this order: Appearance, Apps, AI tools, Phones and About.
-2. Each group has a title above one card. Rows are 44 px tall, with a label on the left and a muted value on the right. A 1 px line separates adjacent rows inside the card.
-3. Appearance has a segmented System, Light and Dark control. Apps, AI tools and Phones give setup instructions in caption text below their cards. Phones also gives the command to forget all pairings.
-4. Apps and AI tools show an 8 px decorative dot before the muted status text. “Connected” and “Last data” use `var(--goal)`. All other states use `var(--faint)`. Hide the dot from screen readers.
-5. Apps and AI tools show a decorative 28 px logo tile with a 7 px radius, 12 px before the label. Each paired phone has a row with a phone tile, device kind and any known system version and pairing date. With no pairs, Home Wi-Fi reads “None”.
+1. Settings starts with a round back button with a left chevron. The title sits beside it, vertically centred. Groups appear in this order: You, Appearance, Apps, AI tools, Phones and About.
+2. Each group has a title above one card. Rows are 44 px tall, with a label on the left and a muted value on the right. No lines separate rows; spacing alone groups them.
+3. Appearance has a segmented System, Light and Dark control and a row of plate colour swatches. The goal sets the default colour, and a pick stays across goal changes. Apps and AI tool rows open the same connect sheets as the welcome. Phones gives the command to forget all pairings.
+4. Apps and AI tools show a 6 px decorative dot before the muted status text, under the name. “Connected” and “Last data” use `var(--goal)`. All other states use `var(--faint)`. Hide the dot from screen readers.
+5. Apps and AI tools rows are 64 px tall with a 36 px logo, the name over the state, and a chevron. Each paired phone has a row with a phone tile, device kind and any known system version and pairing date. With no pairs, Home Wi-Fi reads “None”.
 
 ## Phone
 

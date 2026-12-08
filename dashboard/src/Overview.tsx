@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import type { components } from "./api";
-import { catalogue } from "./catalogue";
+import { catalogue, type Card } from "./catalogue";
 import { FirstRun } from "./cards/FirstRun";
 import { Plate } from "./cards/Plate";
 import { Greeting } from "./greeting/Greeting";
@@ -9,7 +9,7 @@ import { getJson } from "./http";
 import { Suggestions } from "./suggestions/Suggestions";
 import { needsWelcome } from "./welcome/seen";
 
-type Overview = components["schemas"]["Overview"] & { greeting?: GreetingData | null };
+type Overview = Omit<components["schemas"]["Overview"], "cards"> & { cards: Card[]; greeting?: GreetingData | null };
 
 export function Overview() {
   const [overview, setOverview] = useState<Overview>();
@@ -50,6 +50,7 @@ export function Overview() {
       {overview.greeting && <Greeting greeting={overview.greeting} />}
       {overview.plate && <Plate plate={overview.plate} />}
       {overview.first_run && <FirstRun firstRun={overview.first_run} />}
+      {!overview.cards.some((card) => card.type === "labs") && <a className="lab-back" href="#labs">Upload a lab report ›</a>}
       <Suggestions onSaved={() => setLoads((count) => count + 1)} />
       <div className="cards">
         {overview.cards.map((card, index) => {

@@ -6,6 +6,7 @@ from collections.abc import Callable
 from contextlib import closing
 from datetime import date, datetime
 from pathlib import Path
+from typing import Literal
 
 from fastapi import APIRouter, HTTPException
 from fastapi.concurrency import run_in_threadpool
@@ -26,11 +27,21 @@ class Source(BaseModel):
     type: str
 
 
+class Change(BaseModel):
+    """One row of a suggestion: what it adds, removes, moves or changes, and on which day."""
+
+    kind: Literal["goal", "add", "remove", "move", "change"]
+    label: str
+    day: str
+    was_label: str | None = None
+    was_day: str | None = None
+
+
 class Suggestion(BaseModel):
     id: int
     created_at: str
     why: str
-    changes: list[str]
+    changes: list[Change]
     apps: list[str]
     sources: list[Source]
 
@@ -44,14 +55,21 @@ def _day(value: str) -> str:
     return f"{day:%a} {day.day} {day:%b}"
 
 
-def _changes(conn: sqlite3.Connection, proposal: dict, preview: dict) -> list[str]:
+def _changes(conn: sqlite3.Connection, proposal: dict, preview: dict) -> list[Change]:
     after = {item["id"]: item for item in preview["items"]}
-    lines = []
+    rows = []
     for action in proposal["actions"]:
+        if action["action"] == "set_goal":
+            rows.append(
+                Change(kind="goal", label=action["target"]["description"], day=_day(action["date"]))
+            )
+            continue
+        if action["action"] == "set_overview":
+            continue
         item = after[action["item"]]
         label, day = item["label"], _day(item["local_date"])
         if action["action"] == "add_session":
-            lines.append(f"Add {label} on {day}")
+            rows.append(Change(kind="add", label=label, day=day))
             continue
         before = conn.execute(
             "SELECT label, local_date FROM plan_items WHERE id=?", (action["item"],)
@@ -60,14 +78,13 @@ def _changes(conn: sqlite3.Connection, proposal: dict, preview: dict) -> list[st
             continue  # Added earlier in this suggestion, so its Add line already shows the result.
         old_label, old_day = before
         if action["action"] == "move_session":
-            lines.append(f"Move {old_label} from {_day(old_day)} to {day}")
+            rows.append(Change(kind="move", label=old_label, day=day, was_day=_day(old_day)))
         elif action["action"] == "remove_session":
-            lines.append(f"Remove {old_label} on {day}")
-        elif label != old_label:
-            lines.append(f"Change {old_label} to {label} on {day}")
+            rows.append(Change(kind="remove", label=old_label, day=day))
         else:
-            lines.append(f"Change {label} on {day}")
-    return lines
+            was = old_label if label != old_label else None
+            rows.append(Change(kind="change", label=label, day=day, was_label=was))
+    return rows
 
 
 def list_open(db_path: Path) -> list[Suggestion]:

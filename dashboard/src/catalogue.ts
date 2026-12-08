@@ -5,8 +5,12 @@ import { Muscles } from "./cards/Muscles";
 import { Sleep } from "./cards/Sleep";
 import { Trend } from "./cards/Trend";
 import { Week } from "./cards/Week";
+import { FoodCard } from "./food/FoodCard";
 
-export type Card = components["schemas"]["Overview"]["cards"][number];
+import { LabCard } from "./labs/LabCard";
+import type { Summary } from "./labs/types";
+
+export type Card = components["schemas"]["Overview"]["cards"][number] | { type: "labs"; data: Summary };
 
 function placeholder(card: Card): ReactNode {
   return createElement(
@@ -42,6 +46,12 @@ export const catalogue: Record<string, { full: boolean; draw: (card: Card) => Re
       "data" in card && card.data && "parts" in card.data
         ? createElement(Trend, { trend: card.data })
         : placeholder(card),
+  },
+  labs: { full: false, draw: (card) => card.type === "labs" && createElement(LabCard, { data: card.data }) },
+  food: {
+    full: false,
+    draw: (card) =>
+      card.type === "food" && card.data ? createElement(FoodCard, { totals: card.data }) : placeholder(card),
   },
   sets_by_muscle: {
     full: false,

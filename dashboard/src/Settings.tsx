@@ -1,22 +1,11 @@
 import { useEffect, useState, type ReactNode } from "react";
 import type { components } from "./api";
-// Simple Icons, CC0
-import claude from "./assets/logos/claude.svg";
-import cursor from "./assets/logos/cursor.svg";
-import hevy from "./assets/logos/hevy.svg";
-import meta from "./assets/logos/meta.svg";
-import openai from "./assets/logos/openai.svg";
-import opencode from "./assets/logos/opencode.svg";
-
-// Each project's own icon
-import antigravity from "./assets/logos/antigravity.svg";
-import garmin from "./assets/logos/garmin-delta.svg";
-import grok from "./assets/logos/grok.svg";
-import healthAutoExport from "./assets/logos/healthautoexport.png";
-import kiro from "./assets/logos/kiro.svg";
-import pi from "./assets/logos/pi.svg";
 import { You } from "./greeting/You";
+import { getJson, postJson } from "./http";
+import { AppLogo, connectedFirst } from "./ui/AppLogo";
+import { ConnectSheet } from "./welcome/Apps";
 import "./settings.css";
+import "./welcome/welcome.css";
 
 type Connections = components["schemas"]["Settings"];
 type Appearance = "system" | "light" | "dark";
@@ -24,8 +13,7 @@ declare global {
   interface Window { setAppearance(choice: Appearance): void }
 }
 
-const setupNote = "To change these, run python -m tfs setup on this computer.";
-const youNote = "Your name stays on this computer. With weather on, TFS sends your town's rounded position to Open-Meteo once an hour. Weather data by Open-Meteo.com, town names from GeoNames.";
+const youNote = "Weather by Open-Meteo.com, town names by GeoNames.";
 
 function Group({ title, children, note }: { title: string; children: ReactNode; note?: string }) {
   return (
@@ -35,34 +23,6 @@ function Group({ title, children, note }: { title: string; children: ReactNode; 
       {note && <p className="card-note">{note}</p>}
     </section>
   );
-}
-
-const logos: Record<string, [string, string]> = {
-  "Claude Code": [claude, "claude"],
-  Codex: [openai, "black"],
-  Cursor: [cursor, "black"],
-  OpenCode: [opencode, "black"],
-  "Meta Muse Code": [meta, "meta"],
-  Garmin: [garmin, "black"],
-  Hevy: [hevy, "black"],
-  "Google Antigravity CLI": [antigravity, "white"],
-  "Grok Build": [grok, "black grok"],
-  "Health Auto Export": [healthAutoExport, "white health-export"],
-  "Kiro CLI": [kiro, "kiro"],
-  Pi: [pi, "pi"],
-};
-
-function Logo({ label }: { label: string }) {
-  if (label === "Apple Health export") {
-    return <span className="logo-tile heart" aria-hidden="true">
-      <svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 21C9 18 2 13 2 8a5.5 5.5 0 0 1 10-3 5.5 5.5 0 0 1 10 3c0 5-7 10-10 13Z" /></svg>
-    </span>;
-  }
-  const logo = logos[label];
-  if (!logo) return null;
-  return <span className={`logo-tile ${logo[1]}`} aria-hidden="true">
-    <img src={logo[0]} alt="" aria-hidden="true" />
-  </span>;
 }
 
 function Row({ label, tile, children }: { label: string; tile?: ReactNode; children: ReactNode }) {
@@ -85,6 +45,49 @@ function PhoneRow({ phone }: { phone: components["schemas"]["PairedPhone"] }) {
 
 function StatusDot({ active }: { active: boolean }) {
   return <span className={active ? "status-dot active" : "status-dot"} aria-hidden="true" />;
+}
+
+/** An app or AI tool with its state under its name. A tap opens its connect sheet. */
+function ConnectRow({ label, state, active, onOpen }: { label: string; state: string; active: boolean; onOpen: () => void }) {
+  return (
+    <button type="button" className="settings-connect" onClick={onOpen}>
+      <AppLogo label={label} />
+      <span className="settings-connect-text">
+        <span className="settings-connect-name">{label}</span>
+        <span className="settings-connect-state"><StatusDot active={active} />{state}</span>
+      </span>
+      <svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+        <path d="m9 5 7 7-7 7" />
+      </svg>
+    </button>
+  );
+}
+
+const plateColours = ["orange", "blue", "green", "purple"] as const;
+type PlateColour = (typeof plateColours)[number];
+
+/** Plate colour swatches. The goal's colour shows until one is picked, and a pick stays across goals. */
+function PlateColours() {
+  const [colour, setColour] = useState<PlateColour>();
+  useEffect(() => {
+    getJson<{ colour: PlateColour }>("/api/profile/plate-colour").then((saved) => {
+      setColour(saved.colour);
+      document.documentElement.dataset.goal = saved.colour;
+    }, () => undefined);
+  }, []);
+  const pick = (choice: PlateColour) => {
+    setColour(choice);
+    document.documentElement.dataset.goal = choice;
+    postJson("/api/profile/plate-colour", { colour: choice }).catch(() => undefined);
+  };
+  return (
+    <span className="plate-colours" role="radiogroup" aria-label="Plate colour">
+      {plateColours.map((choice) => (
+        <button key={choice} type="button" role="radio" aria-checked={choice === colour}
+          aria-label={choice[0].toUpperCase() + choice.slice(1)} data-colour={choice} onClick={() => pick(choice)} />
+      ))}
+    </span>
+  );
 }
 
 function arrival(timestamp: string) {
@@ -114,6 +117,14 @@ export function Settings() {
     });
     return () => controller.abort();
   }, []);
+  const [open, setOpen] = useState<string>();
+  const closeSheet = () => {
+    setOpen(undefined);
+    getJson<Connections>("/api/settings?check_tools=false").then(
+      (fresh) => setData((current) => current && { ...current, apps: fresh.apps }),
+      () => undefined,
+    );
+  };
 
   return (
     <div className="settings">
@@ -140,22 +151,27 @@ export function Settings() {
               )}
             </span>
           </Row>
+          <Row label="Plate colour">
+            <PlateColours />
+          </Row>
         </Group>
         {error && <p className="error" role="alert">The page cannot reach TFS: {error}</p>}
         {data && <>
-          <Group title="Apps" note={setupNote}>
-            {data.apps.map(app => <Row key={app.label} label={app.label} tile={<Logo label={app.label} />}>
-              <StatusDot active={app.connected && !!app.last_received_at} />
-              {app.connected ? app.last_received_at ? arrival(app.last_received_at) : "Waiting for first data" : "Not connected"}
-            </Row>)}
+          <Group title="Apps">
+            {connectedFirst(data.apps, app => app.connected).map(app => <ConnectRow key={app.name} label={app.label}
+              active={app.connected && !!app.last_received_at} onOpen={() => setOpen(app.name)}
+              state={app.connected ? app.last_received_at ? arrival(app.last_received_at) : "Waiting for first data" : "Not connected"} />)}
           </Group>
-          <Group title="AI tools" note={setupNote}>
-            {data.tools.map(tool => <Row key={tool.label} label={tool.label} tile={<Logo label={tool.label} />}>
-              <StatusDot active={tool.status === "Connected"} />
-              {tool.status ?? (error ? "Check failed" : "Checking…")}
-            </Row>)}
+          <Group title="AI tools">
+            {connectedFirst(data.tools, tool => tool.status === "Connected").map(tool => <ConnectRow key={tool.label} label={tool.label}
+              active={tool.status === "Connected"} onOpen={() => setOpen(tool.label)}
+              state={tool.status ?? (error ? "Check failed" : "Checking…")} />)}
           </Group>
-          <Group title="Phones" note={setupNote + " To remove all phones, run python -m tfs phones forget."}>
+          <ConnectSheet app={data.apps.find(app => app.name === open)} tool={data.tools.find(tool => tool.label === open)}
+            onClose={closeSheet} onToolConnected={connected => setData({
+              ...data, tools: data.tools.map(tool => tool.label === connected.label ? { ...tool, status: "Connected" } : tool),
+            })} />
+          <Group title="Phones" note="To remove all phones, run python -m tfs phones forget.">
             {data.phones.length
               ? data.phones.map((phone, index) => <PhoneRow key={index} phone={phone} />)
               : <Row label="Home Wi-Fi">None</Row>}

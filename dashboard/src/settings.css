@@ -1,32 +1,3 @@
-.round-link {
-  flex: none;
-  width: 44px;
-  height: 44px;
-  display: grid;
-  place-items: center;
-  position: relative;
-  color: var(--ink);
-}
-
-.round-link::before {
-  content: "";
-  width: 36px;
-  height: 36px;
-  border-radius: 50%;
-  background: var(--fill);
-  grid-area: 1 / 1;
-}
-
-.round-link svg {
-  grid-area: 1 / 1;
-  position: relative;
-}
-
-.round-link:focus-visible {
-  outline: 2px solid var(--ink);
-  border-radius: 50%;
-}
-
 /* The gear stays in the bottom right corner while you scroll. It is a small card: card fill, line edge, no shadow. */
 .settings-link {
   position: fixed;
@@ -114,41 +85,66 @@
   min-height: 44px;
 }
 
-.settings-row + .settings-row { border-top: 1px solid var(--line); }
 .settings-row > :last-child { color: var(--muted); text-align: right; }
+
+/* App and AI tool rows match the welcome's: one 64 px height, logo, name over state, no lines between. */
+.card.settings-rows:has(.settings-connect) { padding-block: 8px; }
+
+.settings-connect {
+  --logo-size: 36px;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: calc(100% + 24px);
+  height: 64px;
+  margin: 0 -12px;
+  padding: 0 12px;
+  border: 0;
+  border-radius: 14px;
+  background: none;
+  color: var(--ink);
+  font: var(--body);
+  text-align: left;
+  cursor: pointer;
+  transition: background-color 200ms ease-out;
+}
+
+.settings-connect:hover { background: var(--fill); }
+.settings-connect:focus-visible { outline: 2px solid var(--ink); outline-offset: -2px; }
+.settings-connect > svg { flex: none; color: var(--muted); }
+
+.settings-connect-text {
+  flex: 1;
+  display: grid;
+  min-width: 0;
+}
+
+.settings-connect-name,
+.settings-connect-state {
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.settings-connect-name { font-weight: 700; }
+
+.settings-connect-state {
+  color: var(--muted);
+  font: var(--caption);
+}
+
+.settings-connect-state .status-dot {
+  width: 6px;
+  height: 6px;
+  margin-right: 6px;
+  vertical-align: 1px;
+}
 
 .row-label {
   display: inline-flex;
   align-items: center;
   gap: 12px;
 }
-
-.logo-tile {
-  box-sizing: border-box;
-  display: inline-grid;
-  flex: 0 0 28px;
-  width: 28px;
-  height: 28px;
-  place-items: center;
-  border-radius: 7px;
-  background: #636366;
-  color: white;
-}
-
-.logo-tile:is(.black, .pi) { border: 1px solid var(--line); }
-.logo-tile.black { background: black; }
-.logo-tile.claude { background: #d97757; }
-.logo-tile.meta { background: #0467df; }
-.logo-tile.heart { background: white; color: #ff2d55; }
-.logo-tile.white { background: white; }
-.logo-tile.pi { background: #1c1c1e; }
-.logo-tile.kiro { background: transparent; overflow: hidden; }
-.logo-tile img, .logo-tile svg { width: 18px; height: 18px; }
-.logo-tile:is(.black, .claude, .meta) img { filter: brightness(0) invert(1); }
-.logo-tile.grok img { width: 24px; height: 24px; filter: contrast(1.1); }
-.logo-tile.kiro img { width: 28px; height: 28px; }
-.logo-tile.pi img { width: 22px; height: 22px; }
-.logo-tile.health-export img { width: 22px; height: 22px; }
 
 .status-dot {
   display: inline-block;
@@ -200,3 +196,45 @@
   .settings-groups { display: flex; flex-direction: column; align-items: stretch; }
   .card.settings-rows { padding-inline: 16px; }
 }
+
+/* Plate colour: four swatches, the picked one ringed. Each keeps a 44 px tap target. */
+.plate-colours {
+  display: inline-flex;
+  gap: 4px;
+}
+
+.plate-colours button {
+  width: 44px;
+  height: 44px;
+  padding: 0;
+  border: 0;
+  background: none;
+  cursor: pointer;
+}
+
+.plate-colours button::before {
+  content: "";
+  display: block;
+  width: 26px;
+  height: 26px;
+  margin: auto;
+  border-radius: 50%;
+  background: var(--swatch);
+  box-shadow: 0 0 0 2px var(--card), 0 0 0 2px transparent;
+  transition: box-shadow 200ms ease-out;
+}
+
+.plate-colours button[aria-checked="true"]::before {
+  box-shadow: 0 0 0 2px var(--card), 0 0 0 4px var(--swatch);
+}
+
+.plate-colours button:focus-visible {
+  outline: 2px solid var(--ink);
+  outline-offset: -2px;
+  border-radius: 50%;
+}
+
+.plate-colours [data-colour="orange"] { --swatch: #ff9500; }
+.plate-colours [data-colour="blue"] { --swatch: #007aff; }
+.plate-colours [data-colour="green"] { --swatch: #34c759; }
+.plate-colours [data-colour="purple"] { --swatch: #af52de; }

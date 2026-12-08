@@ -6,21 +6,31 @@ Versions follow Python's PEP 440. Each release starts with "Breaking changes". E
 
 ### Added
 
-- A welcome screen for new people. You give your first name and town, pick a goal, connect your apps, and TFS asks your AI tool for a first week in the background. The first week arrives as a suggestion you save or dismiss.
-- Coach suggestions show under the goal plate on the dashboard, with Save, Dismiss and the details of each change. A suggestion for a day that has passed says so.
+- A welcome screen for new people, in calm optional steps. You give your first name and town, say what you are training for in your own words, and connect your apps and AI tool. TFS waits for app data, then asks your AI tool for a first week, which may also set your goal. You check the week and Save it.
+- Coach suggestions open from a button on the dashboard, with Save, Dismiss and each change shown as a diff: added, removed, moved or changed. A suggestion for a day that has passed says so.
 - The dashboard greets you by first name above the plate. It shows sunrise and sunset, worked out on your computer. When you switch weather on, it adds the current temperature from Open-Meteo, asked at most once an hour.
 - Settings has a You group for your first name, town and the weather switch. TFS looks up your town through Open-Meteo only when you ask, and keeps a coarse position rounded to a tenth of a degree.
 - Polar connector. Connect your own Polar AccessLink client in setup to import workouts, sleep and stages, nightly HRV, steps, active energy, weight and VO2 max every hour.
 - Withings connector. Connect your own Withings app in setup to import weight, body fat, lean mass, height, sleep and stages, steps, active energy and workouts every hour.
+- Connect apps and AI tools from the dashboard on your computer. Settings lists connected ones first, with each company's own logo.
+- Pair a phone app from the dashboard. TFS publishes its automation page and shows a code to scan.
+- Log food from a photo or a sentence. Your AI tool estimates each food. Fix portions, then Confirm. On days with confirmed meals, TFS meals replace imported food totals.
+- A Food page with today's calories and macros, each meal, glucose when present, a 7 day grid and a 30 day line. The Overview gets a Food card when there is recent food data.
+- Upload a lab report as a PDF or photo. Your AI tool reads every marker as printed. Check each row, fix what is wrong, and Save.
+- A Labs page that leads with the markers outside their printed range and how far out each one is. Every marker is listed A to Z with search, and opens its results over time against the printed range.
+- Settings has plate colour swatches under Appearance.
 - Browser sign-in works with providers that grant one long-lived token without a refresh token, and with providers that wrap token replies in their own status.
 
 ### Changed
 
 - The ask TFS tool lists only open coach suggestions. Saved and dismissed ones drop out.
+- The Overview week moves to next week once this week has no sessions left.
 - Dashboard changes need a write header sent from the dashboard's own address. Other pages get a refusal and nothing runs.
 
 ### Known gaps
 
+- Reading photos and PDFs needs an AI tool that can read files. Screens say so when the connected one cannot.
+- Older lab results are drawn against the latest printed range.
 - Polar and Withings have not been tried with a real account. Polar shows only workouts uploaded after you connect, up to 30 days back.
 
 ## 0.1.1, 2026-12-03

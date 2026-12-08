@@ -1,6 +1,6 @@
 """The cards, trend metrics and plate rows the Overview can show."""
 
-CARD_TYPES = ("week", "sleep", "trend", "sets_by_muscle", "lift")
+CARD_TYPES = ("week", "sleep", "trend", "sets_by_muscle", "lift", "food", "labs")
 TREND_METRICS = ("resting_hr", "hrv_sdnn", "weight", "vo2_max", "training_load")
 TREND_TITLES = {
     "resting_hr": "Resting heart rate",
@@ -30,6 +30,8 @@ LOAD_BAND = (0.88, 1.1)
 DEFAULT_CARDS = (
     {"type": "week"},
     {"type": "trend", "metric": "training_load"},
+    {"type": "food"},
+    {"type": "labs"},
     {"type": "sleep"},
     {"type": "sets_by_muscle"},
     {"type": "lift"},

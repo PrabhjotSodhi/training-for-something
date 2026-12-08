@@ -114,3 +114,103 @@
   color: var(--ink);
   font: var(--body);
 }
+
+/* Shared page parts: the round back button, and the buttons and action row used in sheets. */
+
+.round-link {
+  flex: none;
+  width: 44px;
+  height: 44px;
+  display: grid;
+  place-items: center;
+  position: relative;
+  color: var(--ink);
+}
+
+.round-link::before {
+  content: "";
+  width: 36px;
+  height: 36px;
+  border-radius: 50%;
+  background: var(--fill);
+  grid-area: 1 / 1;
+}
+
+.round-link svg {
+  grid-area: 1 / 1;
+  position: relative;
+}
+
+.round-link:focus-visible {
+  outline: 2px solid var(--ink);
+  border-radius: 50%;
+}
+
+.food-button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-width: 96px;
+  min-height: 44px;
+  padding: 0 20px;
+  border: 0;
+  border-radius: 12px;
+  background: var(--fill);
+  color: var(--ink);
+  font: var(--body);
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.food-primary {
+  background: var(--goal);
+  color: var(--on-goal);
+}
+
+.food-button:disabled {
+  cursor: default;
+  opacity: 0.5;
+}
+
+.food-button:focus-visible,
+.food-text-button:focus-visible {
+  outline: 2px solid var(--ink);
+  outline-offset: 2px;
+}
+
+.food-text-button {
+  min-height: 44px;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--muted);
+  font: var(--body);
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.food-actions {
+  position: sticky;
+  bottom: 0;
+  display: flex;
+  gap: 8px;
+  margin: 20px -24px -24px;
+  padding: 12px 24px 24px;
+  background: var(--card);
+}
+
+.food-actions > * { flex: 1; }
+
+.food-error {
+  margin: 12px 0 0;
+  color: var(--goal-ink);
+  font-weight: 700;
+}
+
+@media (max-width: 599px) {
+  .food-actions {
+    margin: 20px -16px calc(-24px - env(safe-area-inset-bottom));
+    padding: 12px 16px calc(16px + env(safe-area-inset-bottom));
+  }
+}

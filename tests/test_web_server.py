@@ -113,8 +113,22 @@ class RoutesTest(ServerTestCase):
             {"Connected", "Found, not connected", "Not installed"},
         )
         self.assertIn(
-            {"label": "Hevy", "connected": True, "last_received_at": "2026-11-01T00:00:00Z"},
+            {
+                "name": "hevy",
+                "label": "Hevy",
+                "connected": True,
+                "last_received_at": "2026-11-01T00:00:00Z",
+                "way": "key",
+                "asks": [{"key": "api_key", "label": "API key", "secret": True}],
+                "opens": "https://developers.hevy.com/api-key",
+                "steps": ["Needs Hevy Pro."],
+            },
             fast["apps"],
+        )
+        ways = {app["name"]: app["way"] for app in fast["apps"]}
+        self.assertEqual(
+            (ways["oura"], ways["health_auto_export"], ways["apple_health"]),
+            ("sign_in", "phone", "file"),
         )
         self.assertTrue(any(not app["connected"] for app in fast["apps"]))
         self.assertEqual(

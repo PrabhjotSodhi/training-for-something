@@ -15,10 +15,21 @@ from tfs.connectors.core.contract import load_manifests
 from tfs.persistence.sqlite import connect
 
 
+class Ask(BaseModel):
+    key: str
+    label: str
+    secret: bool
+
+
 class AppStatus(BaseModel):
+    name: str
     label: str
     connected: bool
     last_received_at: str | None
+    way: Literal["key", "sign_in", "phone", "file"]
+    asks: list[Ask]
+    opens: str | None
+    steps: list[str]
 
 
 class ToolStatus(BaseModel):
@@ -37,6 +48,14 @@ class Settings(BaseModel):
     phones: list[PairedPhone]
     version: str
     auto_update: bool = True
+
+
+def _way(manifest: dict) -> str:
+    if "sign_in" in manifest:
+        return "sign_in"
+    if manifest["routes"]["push"]:
+        return "phone"
+    return "file" if manifest["routes"]["files"] else "key"
 
 
 def settings_reader(db: Path) -> Callable[[bool], Settings]:
@@ -79,9 +98,14 @@ def settings_reader(db: Path) -> Callable[[bool], Settings]:
             ]
         apps = [
             AppStatus(
+                name=name,
                 label=manifest["label"],
                 connected=name in enabled,
                 last_received_at=enabled.get(name),
+                way=_way(manifest),
+                asks=manifest["asks"],
+                opens=manifest.get("setup", {}).get("opens"),
+                steps=manifest.get("setup", {}).get("steps", []),
             )
             for name, manifest in load_manifests().items()
         ]

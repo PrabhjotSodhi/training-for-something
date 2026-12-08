@@ -74,10 +74,6 @@
   list-style: none;
 }
 
-.town-results li + li {
-  border-top: 1px solid var(--line);
-}
-
 .town-results button {
   display: flex;
   align-items: center;

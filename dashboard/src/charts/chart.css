@@ -62,3 +62,13 @@
   color: var(--muted);
   font: var(--caption);
 }
+
+.range-band { padding: 6px 4px; }
+.range-track { position: relative; height: 5px; background: var(--fill); border-radius: 4px; }
+.range-track i { position: absolute; }
+.range-interval { top: 0; height: 100%; background: var(--faint); }
+.range-dot, .range-tick { top: 50%; transform: translate(-50%, -50%); }
+.range-dot { width: 9px; height: 9px; border-radius: 50%; background: var(--ink); outline: 2px solid var(--card); }
+.range-tick { width: 1px; height: 10px; background: var(--muted); }
+.range-labels { display: flex; justify-content: space-between; margin-top: 9px; color: var(--muted); font: var(--caption); }
+.range-band.labelled { margin-top: 24px; }

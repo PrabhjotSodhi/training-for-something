@@ -416,6 +416,25 @@ class OverviewApiTest(unittest.TestCase):
         self.assertEqual(week["days"][1]["sessions"][0]["state"], "done")
         self.assertEqual(week["totals"], [{"sport": "run", "unit": "km", "done": 12, "planned": 0}])
         self.assertEqual(week["planned_sessions"], 0)
+        self.assertFalse(week["next_week"])
+
+    def test_the_week_shows_next_week_once_this_week_has_no_sessions_left(self):
+        # GIVEN Monday's run done, nothing else planned this week, and a run next Wednesday
+        self.workout("w1", "2026-11-23", "run", "Morning run", 50, km=8)
+        self.plan("p1", "2026-11-23", "run", "Easy run", 8, matched="w1")
+        self.plan("p2", "2026-12-02", "run", "Tempo run", 7)
+        # WHEN the overview is requested on Tuesday
+        week = self.week()
+        # THEN it shows next week, Monday 30 November to Sunday, with the planned run
+        self.assertTrue(week["next_week"])
+        self.assertEqual(week["days"][0]["date"], "2026-11-30")
+        self.assertEqual([s["name"] for s in week["days"][2]["sessions"]], ["Tempo run"])
+        # WHEN a run is planned this Saturday
+        self.plan("p3", "2026-11-28", "run", "Long run", 14)
+        week = self.week()
+        # THEN this week shows again
+        self.assertFalse(week["next_week"])
+        self.assertEqual(week["days"][0]["date"], "2026-11-23")
 
     def test_the_sleep_card_holds_seven_nights_with_a_gap_and_the_saved_target(self):
         # GIVEN six nights averaging 7 h 35 min, a gap on the 21st, and older sleep outside the week

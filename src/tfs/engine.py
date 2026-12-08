@@ -9,6 +9,7 @@ import sqlite3
 import threading
 from collections.abc import Callable
 from datetime import UTC, datetime, timedelta, tzinfo
+from functools import partial
 from pathlib import Path
 from time import sleep
 from typing import Unpack
@@ -22,11 +23,14 @@ from tfs.importer.session import process_pending, sync
 from tfs.persistence.migrations import migrate
 from tfs.persistence.sqlite import connect, transaction
 from tfs.scheduling import jobs, scheduler, triggers
+from tfs.web import food, labs
+from tfs.web.connect import connect_router, pair_phone
 from tfs.web.overview import Overview, read_greeting, read_overview
 from tfs.web.profile import profile_router
 from tfs.web.proposals import proposals_router
 from tfs.web.push import make_push_handler
 from tfs.web.server import (
+    BrowserSignIn,
     DashboardReaders,
     HomeWifi,
     PushHandler,
@@ -35,6 +39,7 @@ from tfs.web.server import (
     make_server,
 )
 from tfs.web.settings import settings_reader
+from tfs.web.uploads import uploads_router
 from tfs.web.weather import Weather
 from tfs.web.welcome import welcome_router
 
@@ -91,6 +96,9 @@ class Engine:
         self._delivery_worker: threading.Thread | None = None
         self._scheduler: threading.Thread | None = None
         self._coach_worker: threading.Thread | None = None
+        # Each job reads one upload with the AI tool. None ends the worker.
+        self._extractions: queue.Queue[Callable[[], None] | None] = queue.Queue()
+        self._extractor: threading.Thread | None = None
 
     def start(self) -> None:
         """Claim the ports, prepare the data and start serving. On any failure, release the ports."""
@@ -104,10 +112,13 @@ class Engine:
             upload_receipts=self.home_wifi.upload_receipts if self.home_wifi else None,
         )
 
+        def local_now() -> datetime:
+            return self._now_fn().astimezone(self._tz)
+
         weather = Weather()
 
         def overview() -> Overview:
-            now = self._now_fn().astimezone(self._tz)
+            now = local_now()
             result = read_overview(db_path, now)
             result.greeting = read_greeting(db_path, now, weather)
             result.new_version = self._new_version()
@@ -120,17 +131,33 @@ class Engine:
             overview=overview,
             settings=settings_reader(db_path),
             routers=[
-                proposals_router(db_path, lambda: self._now_fn().astimezone(self._tz)),
+                proposals_router(db_path, local_now),
                 profile_router(db_path),
-                welcome_router(db_path, lambda: self._now_fn().astimezone(self._tz)),
+                welcome_router(db_path, local_now),
+                uploads_router(
+                    db_path,
+                    {"food": food.ESTIMATE, "lab": labs.EXTRACTION},
+                    self._queue_extraction,
+                    local_now,
+                ),
+                food.food_router(db_path, local_now),
+                labs.labs_router(db_path, local_now),
             ],
         )
         servers: list[WebServer] = []
         try:
             screen = dashboard.copy()
             screen["serve_identity"] = self.serve_identity
-            if self.home_wifi:
-                screen["sign_in"] = self.home_wifi.sign_in
+            screen["sign_in"] = self.home_wifi.sign_in if self.home_wifi else BrowserSignIn()
+            pair = (
+                partial(pair_phone, wifi=self.home_wifi, port=self._home_wifi_port)
+                if self.home_wifi
+                else None
+            )
+            screen["routers"] = [
+                *dashboard["routers"],
+                connect_router(screen["sign_in"], pair=pair),
+            ]
             servers.append(_bind(SCREEN_HOST, self._screen_port, handler, **screen))
             if self.home_wifi:
                 servers.append(
@@ -174,9 +201,15 @@ class Engine:
         scheduler_thread, self._scheduler = self._scheduler, None
         if scheduler_thread is not None:
             scheduler_thread.join()
-        # A coach run can take ten minutes, so stopping does not wait for it.
+        # A coach run or upload read can take ten minutes, so stopping does not wait for it.
         # The next start marks its row failed.
         self._coach_worker = None
+        # Reads still queued are dropped. The next start marks their uploads failed.
+        with contextlib.suppress(queue.Empty):
+            while True:
+                self._extractions.get_nowait()
+        self._extractions.put(None)
+        self._extractions, self._extractor = queue.Queue(), None
         for server in running:
             server.stop()
 
@@ -197,6 +230,22 @@ class Engine:
                 self._process(retry_failed)
             self._jobs.task_done()
         self._jobs.task_done()
+
+    def _queue_extraction(self, job: Callable[[], None]) -> None:
+        """Queue one upload read. The worker starts with the first job, and reads one at a time."""
+        self._extractions.put(job)
+        if self._extractor is None:
+            self._extractor = threading.Thread(
+                target=self._extract, args=(self._extractions,), daemon=True
+            )
+            self._extractor.start()
+
+    def _extract(self, jobs: queue.Queue[Callable[[], None] | None]) -> None:
+        while (job := jobs.get()) is not None:
+            try:
+                job()
+            except Exception:
+                logger.exception("Reading an upload failed. The worker carries on with the next.")
 
     def _process(self, retry_failed: bool) -> None:
         with contextlib.suppress(Exception):

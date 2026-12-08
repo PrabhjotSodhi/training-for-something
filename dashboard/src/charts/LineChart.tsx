@@ -45,14 +45,14 @@ export function LineChart({ points, start, end, joinDays, name, format, unit }: 
       (other) => other && segments[other.index] === own,
     );
     const outside = near.some(
-      (other) => other.low != null && (other.value! < other.low || other.value! > other.high!),
+      (other) => (other.low != null && other.value! < other.low) || (other.high != null && other.value! > other.high),
     );
     return { ...row, [`in${own}`]: row.value, [`out${own}`]: outside ? row.value : null };
   });
 
   const last = readings.at(-1);
-  const banded = readings.filter((row) => row.low != null).at(-1);
-  const values = readings.flatMap((row) => [row.value!, ...(row.low == null ? [] : [row.low, row.high!])]);
+  const banded = readings.filter((row) => row.low != null && row.high != null).at(-1);
+  const values = readings.flatMap((row) => [row.value!, ...[row.low, row.high].filter((n): n is number => n != null)]);
   const span = Math.max(...values) - Math.min(...values) || 1;
   const bottom = Math.min(...values) - span * 0.35;
   const top = Math.max(...values) + span * 0.35;
@@ -92,16 +92,8 @@ export function LineChart({ points, start, end, joinDays, name, format, unit }: 
                   {name}
                   <i>{row.value === null ? "No data" : withUnit(row.value)}</i>
                 </span>
-                {row.low != null && (
-                  <>
-                    <span>
-                      Low<i>{format(row.low)}</i>
-                    </span>
-                    <span>
-                      High<i>{format(row.high!)}</i>
-                    </span>
-                  </>
-                )}
+                {row.low != null && <span>Low<i>{format(row.low)}</i></span>}
+                {row.high != null && <span>High<i>{format(row.high)}</i></span>}
               </div>
             );
           }}

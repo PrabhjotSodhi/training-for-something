@@ -14,8 +14,19 @@ from tfs import providers
 from tfs.connectors.core.contract import load_manifests, to_utc_text
 from tfs.diagnostics import is_stale
 from tfs.mcp.tool_access import open_reader, query
-from tfs.proposals.models import LiftCard, Plate, SetsByMuscleCard, SleepCard, TrendCard, WeekCard
+from tfs.persistence.sqlite import connect
+from tfs.proposals.models import (
+    FoodCard,
+    LabsCard,
+    LiftCard,
+    Plate,
+    SetsByMuscleCard,
+    SleepCard,
+    TrendCard,
+    WeekCard,
+)
 from tfs.scores.readiness import normal_band
+from tfs.web import food, labs
 from tfs.web.catalogue import (
     DEFAULT_CARDS,
     JOIN_DAYS,
@@ -27,7 +38,7 @@ from tfs.web.catalogue import (
     TREND_TITLES,
 )
 from tfs.web.daylight import sun_times
-from tfs.web.profile import read_profile
+from tfs.web.profile import picked_plate_colour, read_profile
 from tfs.web.weather import Weather
 
 WINDOW_DAYS = 28
@@ -101,12 +112,16 @@ class WeekTotal(BaseModel):
 
 
 class WeekData(BaseModel):
-    """Monday to Sunday with the totals per sport and the number of plan items."""
+    """Monday to Sunday with the totals per sport and the number of plan items.
+
+    next_week is true when this week has no planned session left and next week has one.
+    """
 
     today: str
     days: list[WeekDay]
     totals: list[WeekTotal]
     planned_sessions: int
+    next_week: bool
 
 
 class WeekOverviewCard(WeekCard):
@@ -225,6 +240,18 @@ class LiftOverviewCard(LiftCard):
     data: LiftData
 
 
+class FoodOverviewCard(FoodCard):
+    """The food card with today's totals."""
+
+    data: food.Totals | None = None
+
+
+class LabsOverviewCard(LabsCard):
+    """The latest confirmed lab report on Overview."""
+
+    data: labs.Summary
+
+
 class FirstRunWorkout(BaseModel):
     """The latest workout, with the app it came from when known."""
 
@@ -270,7 +297,9 @@ class Overview(BaseModel):
             | SleepOverviewCard
             | TrendOverviewCard
             | SetsByMuscleOverviewCard
-            | LiftOverviewCard,
+            | LiftOverviewCard
+            | FoodOverviewCard
+            | LabsOverviewCard,
             Field(discriminator="type"),
         ]
     ]
@@ -288,12 +317,12 @@ def _rows(connection, sql: str) -> list[list]:
 
 
 def _has_data(card: dict, have: set[str]) -> bool:
-    if card["type"] in ("week", "lift"):
+    if card["type"] in ("week", "lift", "labs"):
         return True
     if card["type"] == "sleep":
         return "sleep_asleep" in have
-    if card["type"] == "sets_by_muscle":
-        return "sets_by_muscle" in have
+    if card["type"] in ("sets_by_muscle", "food"):
+        return card["type"] in have
     if card["metric"] == "training_load":
         return bool(have & set(LOAD_SCORES))
     return card["metric"] in have
@@ -397,6 +426,21 @@ def _amount(sport: str, km: float | None, sets: int, minutes: float | None) -> t
 def _week_data(connection, now: datetime) -> WeekData:
     today = now.date()
     monday = today - timedelta(days=today.weekday())
+    week = _week_from(connection, now, monday)
+    if not any(
+        session.state == "planned"
+        for day in week.days
+        if day.date >= week.today
+        for session in day.sessions
+    ):
+        following = _week_from(connection, now, monday + timedelta(days=7))
+        if following.planned_sessions:
+            return following
+    return week
+
+
+def _week_from(connection, now: datetime, monday: date) -> WeekData:
+    today = now.date()
     days = [(monday + timedelta(days=offset)).isoformat() for offset in range(7)]
     plan_sums = {
         row[0]: row[1:]
@@ -490,6 +534,7 @@ def _week_data(connection, now: datetime) -> WeekData:
             for (sport, unit), (done, planned) in sorted(totals.items())
         ],
         planned_sessions=planned_sessions,
+        next_week=monday > today,
     )
 
 
@@ -745,17 +790,32 @@ def _lift_data(connection, selected: str | None, today: date) -> LiftData | None
 
 def _card_data(
     connection, card: dict, now: datetime
-) -> WeekData | SleepData | TrendData | SetsByMuscleData | LiftData | None:
+) -> (
+    WeekData
+    | SleepData
+    | TrendData
+    | SetsByMuscleData
+    | LiftData
+    | food.Totals
+    | labs.Summary
+    | None
+):
     today = now.date()
+    if card["type"] == "labs":
+        return labs.summary(connection)
+    if card["type"] == "food":
+        return food.totals(connection, today, today)[0]
     if card["type"] == "week":
         return _week_data(connection, now)
     if card["type"] == "sets_by_muscle":
         return _sets_by_muscle_data(connection, today)
     if card["type"] == "lift":
         return _lift_data(connection, card.get("exercise"), today)
-    if card["type"] == "sleep":
-        return _sleep_data(connection, card.get("target_h"), today)
-    return _trend_data(connection, card, today)
+    return (
+        _sleep_data(connection, card.get("target_h"), today)
+        if card["type"] == "sleep"
+        else _trend_data(connection, card, today)
+    )
 
 
 def _cards(connection, cards: list[dict], now: datetime) -> list[dict]:
@@ -767,7 +827,16 @@ def read_overview(db_path: Path, now: datetime) -> Overview:
     """Return the saved layout, or the default one built from recent data.
 
     now is the local time, so today and the end of each day follow the person's clock.
+    A plate colour picked in Settings replaces the goal's colour.
     """
+    overview = _read_layout(db_path, now)
+    if overview.plate:
+        with closing(connect(db_path, "read_only")) as conn:
+            overview.plate.colour = picked_plate_colour(conn) or overview.plate.colour
+    return overview
+
+
+def _read_layout(db_path: Path, now: datetime) -> Overview:
     today = now.date()
     since = (today - timedelta(days=WINDOW_DAYS - 1)).isoformat()
     with closing(open_reader(db_path)) as connection:
@@ -776,6 +845,8 @@ def read_overview(db_path: Path, now: datetime) -> Overview:
         first_run = None if has_goal else _first_run(connection)
         if saved:
             layout = json.loads(saved[0][0])
+            if not any(card["type"] == "labs" for card in layout["cards"]):
+                layout["cards"].append({"type": "labs"})
             plate = {**layout["plate"], "data": _plate_data(connection, layout["plate"], today)}
             return Overview.model_validate(
                 {
@@ -799,6 +870,10 @@ def read_overview(db_path: Path, now: datetime) -> Overview:
             for (week,) in _rows(connection, "SELECT week_start FROM coach_v1_sets_by_muscle")
         ):
             have.add("sets_by_muscle")
+        if (
+            _rows(connection, "SELECT MAX(local_date) FROM coach_v1_food_days")[0][0] or ""
+        ) >= since:
+            have.add("food")
         goal = next((goal_id for goal_id, day in goals if day >= today.isoformat()), None)
         plate = None
         if goal:

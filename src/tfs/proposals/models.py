@@ -205,13 +205,25 @@ class LiftCard(_Model):
     exercise: Text = None
 
 
+class FoodCard(_Model):
+    """Today's food totals."""
+
+    type: Literal["food"]
+
+
+class LabsCard(_Model):
+    """Results from the latest lab report."""
+
+    type: Literal["labs"]
+
+
 class Layout(_Model):
     """The plate and the cards below it."""
 
     plate: Plate
     cards: list[
         Annotated[
-            WeekCard | SleepCard | TrendCard | SetsByMuscleCard | LiftCard,
+            WeekCard | SleepCard | TrendCard | SetsByMuscleCard | LiftCard | FoodCard | LabsCard,
             Field(discriminator="type"),
         ]
     ]

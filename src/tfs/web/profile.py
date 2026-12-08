@@ -1,9 +1,11 @@
-"""The person's first name and town, kept on this computer, and the one town search."""
+"""The person's first name, town and plate colour, kept on this computer, and the one town search."""
 
 import json
+import sqlite3
 from collections.abc import Callable
 from contextlib import closing
 from pathlib import Path
+from typing import Literal
 from urllib.parse import urlencode
 
 from fastapi import APIRouter, HTTPException
@@ -33,6 +35,15 @@ class Profile(BaseModel):
         if self.latitude is not None and self.longitude is not None:
             self.latitude, self.longitude = round(self.latitude, 1), round(self.longitude, 1)
         return self
+
+
+PlateColourName = Literal["orange", "blue", "green", "purple"]
+
+
+class PlateColour(BaseModel):
+    """The plate colour the person picked. The goal's colour shows until they pick one."""
+
+    colour: PlateColourName
 
 
 class TownSearch(BaseModel):
@@ -78,6 +89,31 @@ def save_profile(db_path: Path, profile: Profile) -> None:
         )
 
 
+def picked_plate_colour(conn: sqlite3.Connection) -> PlateColourName | None:
+    """Return the plate colour the person picked, or None while the goal's colour applies."""
+    row = conn.execute("SELECT plate_colour FROM profile").fetchone()
+    return row[0] if row else None
+
+
+def read_plate_colour(db_path: Path) -> PlateColour:
+    """Return the picked colour, else the saved goal plate's colour, else orange."""
+    with closing(connect(db_path, "read_only")) as conn:
+        picked = picked_plate_colour(conn)
+        layout = conn.execute("SELECT layout_json FROM overview_layout").fetchone()
+    goal = json.loads(layout[0])["plate"]["colour"] if layout else "orange"
+    return PlateColour(colour=picked or goal)
+
+
+def save_plate_colour(db_path: Path, picked: PlateColour) -> None:
+    """Keep the picked plate colour, so it stays when the goal changes."""
+    with closing(connect(db_path, "save")) as conn, transaction(conn):
+        conn.execute(
+            "INSERT INTO profile (id, plate_colour) VALUES (1, ?)"
+            " ON CONFLICT (id) DO UPDATE SET plate_colour=excluded.plate_colour",
+            (picked.colour,),
+        )
+
+
 def find_town(town: str, fetch: Callable[[str], dict]) -> list[Town]:
     """Ask Open-Meteo for up to five places with this name. Only the typed text is sent."""
     query = urlencode({"name": town.strip(), "count": 5, "language": "en", "format": "json"})
@@ -107,6 +143,15 @@ def profile_router(db_path: Path, fetch: Callable[[str], dict] = fetch_json) -> 
     async def post_profile(profile: Profile) -> Profile:
         await run_in_threadpool(save_profile, db_path, profile)
         return profile
+
+    @router.get("/api/profile/plate-colour")
+    async def get_plate_colour() -> PlateColour:
+        return await run_in_threadpool(read_plate_colour, db_path)
+
+    @router.post("/api/profile/plate-colour")
+    async def post_plate_colour(picked: PlateColour) -> PlateColour:
+        await run_in_threadpool(save_plate_colour, db_path, picked)
+        return picked
 
     @router.post("/api/profile/find-town")
     async def post_find_town(search: TownSearch) -> list[Town]:

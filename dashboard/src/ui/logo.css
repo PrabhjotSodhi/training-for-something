@@ -1,0 +1,35 @@
+/* Set --logo-size on a parent to scale the tile and its mark together. */
+.logo-tile {
+  --size: var(--logo-size, 28px);
+  box-sizing: border-box;
+  display: inline-grid;
+  flex: 0 0 var(--size);
+  width: var(--size);
+  height: var(--size);
+  place-items: center;
+  border-radius: calc(var(--size) / 4);
+  background: #636366;
+  color: #fff;
+  font: 700 calc(var(--size) * 0.5) / 1 "Plus Jakarta Sans", sans-serif;
+}
+
+.logo-tile img,
+.logo-tile svg {
+  width: 64%;
+  height: 64%;
+}
+
+.logo-tile.letter { background: #48484a; }
+.logo-tile.heart { background: #fff; color: #ff2d55; }
+.logo-tile.white { background: #fff; }
+.logo-tile.ivory { background: #faf9f5; }
+.logo-tile.night { background: #14120b; }
+.logo-tile:is(.white, .ivory, .heart) { box-shadow: inset 0 0 0 1px rgb(0 0 0 / 0.08); }
+.logo-tile.black { background: #000; }
+.logo-tile.meta { background: #0467df; }
+.logo-tile:is(.black, .meta) img { filter: brightness(0) invert(1); }
+.logo-tile.grok img { filter: none; }
+.logo-tile.large img { width: 80%; height: 80%; }
+.logo-tile.full img { width: 100%; height: 100%; }
+.logo-tile.bleed { background: transparent; overflow: hidden; }
+.logo-tile.bleed img { width: 100%; height: 100%; }
