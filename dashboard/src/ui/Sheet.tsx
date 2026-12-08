@@ -1,14 +1,29 @@
-import { useEffect, useId, useRef, type ReactNode } from "react";
+import { createContext, useEffect, useId, useRef, useState, type ReactNode } from "react";
 import { ease, play } from "./motion";
+import "./glass.css";
 import "./ui.css";
 
-type Props = { open: boolean; title: string; onClose: () => void; children: ReactNode };
+type Props = {
+  open: boolean;
+  title: string;
+  onClose: () => void;
+  /** A sheet that saves something: a child can put a confirm button in the toolbar and swap the title for a field. */
+  saves?: boolean;
+  /** Full height, with the last child pinned to the bottom. */
+  tall?: boolean;
+  children: ReactNode;
+};
+
+/** The toolbar of a sheet that saves, for a child to portal its confirm button into. */
+export const SheetHeader = createContext<HTMLElement | null>(null);
 
 const phone = () => matchMedia("(max-width: 599px)").matches;
 
-/** A modal panel: a bottom sheet on a phone, a centred panel on wider screens. */
-export function Sheet({ open, title, onClose, children }: Props) {
+/** A modal panel: a bottom sheet on a phone, a centred panel on wider screens.
+    A toolbar of glass buttons (close left, confirm right), then a large title at the top of the content. */
+export function Sheet({ open, title, onClose, saves, tall, children }: Props) {
   const dialog = useRef<HTMLDialogElement>(null);
+  const [header, setHeader] = useState<HTMLElement | null>(null);
   const titleId = useId();
 
   useEffect(() => {
@@ -37,7 +52,7 @@ export function Sheet({ open, title, onClose, children }: Props) {
   return (
     <dialog
       ref={dialog}
-      className="sheet"
+      className={["sheet", saves && "saves", tall && "tall"].filter(Boolean).join(" ")}
       aria-labelledby={titleId}
       onCancel={(event) => {
         event.preventDefault();
@@ -51,15 +66,17 @@ export function Sheet({ open, title, onClose, children }: Props) {
         if (event.target === event.currentTarget) onClose();
       }}
     >
-      <header className="sheet-header">
-        <h2 id={titleId}>{title}</h2>
-        <button type="button" className="sheet-close" aria-label="Close" onClick={onClose}>
+      <header ref={setHeader} className="sheet-header">
+        <button type="button" className="sheet-close glass" aria-label="Close" onClick={onClose}>
           <svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round">
             <path d="m6 6 12 12M18 6 6 18" />
           </svg>
         </button>
       </header>
-      <div className="sheet-body">{children}</div>
+      <div className="sheet-body">
+        <h2 id={titleId} className="sheet-title">{title}</h2>
+        <SheetHeader.Provider value={saves ? header : null}>{children}</SheetHeader.Provider>
+      </div>
     </dialog>
   );
 }

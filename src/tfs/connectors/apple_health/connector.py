@@ -34,7 +34,13 @@ _METRIC_BY_TYPE = {
     "HKQuantityTypeIdentifierVO2Max": "vo2_max",
     "HKQuantityTypeIdentifierHeartRate": "heart_rate",
     "HKQuantityTypeIdentifierHeartRateVariabilitySDNN": "hrv_sdnn",
+    "HKQuantityTypeIdentifierRespiratoryRate": "respiratory_rate",
+    "HKQuantityTypeIdentifierOxygenSaturation": "blood_oxygen",
+    "HKQuantityTypeIdentifierAppleSleepingWristTemperature": "wrist_temperature",
+    "HKQuantityTypeIdentifierAppleSleepingBreathingDisturbances": "breathing_disturbances",
 }
+# Measured while asleep, so they date to the morning like sleep does.
+_NIGHT_METRICS = ("respiratory_rate", "wrist_temperature", "breathing_disturbances")
 _WORKOUT_STREAM = "workouts"
 _ACTIVITY_PREFIX = "HKWorkoutActivityType"
 _ACTIVITIES_BY_FAMILY = {
@@ -165,14 +171,19 @@ def _measurements(element: ElementTree.Element) -> Iterator[dict]:
             return
         metrics = (metric,)
         value, unit = _quantity(raw_value, element.get("unit"), METRICS[metric].unit)
-        if metric == "body_fat":
-            # Apple stores body fat as a fraction, 0.21 for 21 percent.
+        if metric in ("body_fat", "blood_oxygen"):
+            # Apple stores percentages as a fraction, 0.21 for 21 percent.
             value = round(value * 100, 7)
+        if metric == "respiratory_rate" and unit == "bpm":
+            unit = "breaths/min"
+        if metric == "breathing_disturbances" and unit == "count":
+            # Apple writes the night's rate per hour with the unit "count".
+            unit = "count/h"
         start, end = _times(element)
     if unit != METRICS[metrics[0]].unit:
         raise _SkipError(_UNREADABLE_FIELD)
     start_utc, offset_min, local_date = utc_fields(start)
-    if type_ == _SLEEP_TYPE:
+    if type_ == _SLEEP_TYPE or metrics[0] in _NIGHT_METRICS:
         # Sleep that ends at 18:00 or later belongs to the next day (HLD 5.6).
         local_date = (end + timedelta(hours=6)).date().isoformat()
     source = element.get("sourceName", "")

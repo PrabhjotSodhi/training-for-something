@@ -1,0 +1,178 @@
+/* Phone Today tiles. Card fill and a 1 px line like every card, smaller padding. Desktop keeps the full cards. */
+
+.today-tiles {
+  display: none;
+}
+
+@media (max-width: 599px) {
+  .today-tiles {
+    display: grid;
+    gap: 12px;
+    margin: 12px 0;
+  }
+
+  /* The tiles carry these, so the phone does not show them twice. */
+  .cards[data-page="today"] > :is(.card-week, .card-food),
+  .plate-today {
+    display: none;
+  }
+}
+
+.tiles-2 {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+}
+
+.tile {
+  box-sizing: border-box;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 14px 16px 16px;
+  background: var(--card);
+  border: 1px solid var(--line);
+  border-radius: 20px;
+  color: var(--ink);
+  text-decoration: none;
+  -webkit-tap-highlight-color: transparent;
+}
+
+a.tile:active {
+  background: var(--fill);
+}
+
+a.tile:focus-visible {
+  outline: 2px solid var(--ink);
+  outline-offset: 2px;
+}
+
+.tile-label {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  min-width: 0;
+  color: var(--goal-ink);
+  font: var(--caption);
+  font-weight: 700;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.tile-label svg {
+  flex: none;
+}
+
+.tile-name {
+  font: var(--title);
+  letter-spacing: -0.01em;
+}
+
+.tile-value {
+  font: var(--number);
+  letter-spacing: -0.03em;
+  white-space: nowrap;
+}
+
+.tile-value span {
+  color: var(--muted);
+  font: var(--body);
+  letter-spacing: 0;
+}
+
+.tile-numbers {
+  display: flex;
+  gap: 24px;
+}
+
+.tile-stages {
+  display: flex;
+  gap: 2px;
+  height: 14px;
+  margin-top: auto;
+}
+
+.tile-stages i {
+  min-width: 3px;
+  border-radius: 4px;
+}
+
+.tile-macros {
+  display: grid;
+  gap: 4px;
+  margin-top: auto;
+  color: var(--muted);
+  font: var(--caption);
+}
+
+.tile-macros div {
+  display: grid;
+  grid-template-columns: 10px minmax(0, 1fr) 34px;
+  align-items: center;
+  gap: 6px;
+}
+
+.tile-macros div span:last-child {
+  text-align: right;
+}
+
+.tile-macros b {
+  height: 5px;
+  border-radius: 3px;
+  background: var(--fill);
+  overflow: hidden;
+}
+
+.tile-macros i {
+  display: block;
+  height: 100%;
+  border-radius: 3px;
+}
+
+.tile-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+}
+
+.tile-count {
+  color: var(--muted);
+  font: var(--caption);
+}
+
+.tile-week {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  gap: 6px;
+  margin-top: 4px;
+  color: var(--muted);
+  font: var(--caption);
+  text-align: center;
+}
+
+.tile-week .now {
+  color: var(--goal-ink);
+  font-weight: 700;
+}
+
+.tile-week-bars {
+  display: grid;
+  gap: 3px;
+  margin-top: 6px;
+}
+
+.tile-week-bars .week-tile {
+  display: block;
+  height: 6px;
+  padding: 0;
+  border-radius: 3px;
+}
+
+.tile-spark {
+  width: 100%;
+  height: 28px;
+  margin-top: auto;
+  color: var(--goal);
+}

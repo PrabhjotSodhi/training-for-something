@@ -88,13 +88,3 @@ export function Chevron() {
     </svg>
   );
 }
-
-export function BackLink({ href, label }: { href: string; label: string }) {
-  return (
-    <a className="round-link" href={href} aria-label={label}>
-      <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-        <path d="m15 5-7 7 7 7" />
-      </svg>
-    </a>
-  );
-}

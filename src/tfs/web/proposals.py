@@ -20,6 +20,8 @@ from tfs.proposals.actions import PAST_DATE
 STALE = "Your plan changed since this suggestion. Ask your coach again."
 PASSED = "This suggestion uses a day that has passed. Ask your coach again."
 GONE = "This suggestion is no longer open."
+EMPTY = "Keep at least one change to save."
+UNKNOWN = "This suggestion has no such change."
 
 
 class Source(BaseModel):
@@ -35,6 +37,12 @@ class Change(BaseModel):
     day: str
     was_label: str | None = None
     was_day: str | None = None
+    family: str | None = None
+    distance_m: float | None = None
+    was_distance_m: float | None = None
+    duration_s: float | None = None
+    was_duration_s: float | None = None
+    apps: list[str] = []
 
 
 class Suggestion(BaseModel):
@@ -50,40 +58,85 @@ class Done(BaseModel):
     ok: bool
 
 
+class SaveBody(BaseModel):
+    """The changes the person dropped, as indexes into the suggestion's changes."""
+
+    drop: list[int] = []
+
+
 def _day(value: str) -> str:
     day = date.fromisoformat(value)
     return f"{day:%a} {day.day} {day:%b}"
 
 
+def _totals(parts) -> dict:
+    """Total distance and time over a session's parts, or None where no part has one."""
+    return {
+        key: sum(values) if (values := [part[key] for part in parts if part.get(key)]) else None
+        for key in ("distance_m", "duration_s")
+    }
+
+
+def _details(conn: sqlite3.Connection, action: dict, item: dict, preview: dict) -> dict:
+    query = "SELECT distance_m, duration_s FROM session_parts WHERE plan_item_id=?"
+    old = [dict(row) for row in conn.execute(query, (action["item"],))]
+    was = {f"was_{key}": value for key, value in _totals(old).items()}
+    if action["action"] == "add_session":
+        was = {}
+    names = preview["delivery_targets"].get(action["item"], [])
+    return {
+        "family": item["family"],
+        **_totals(item["parts"]),
+        **was,
+        "apps": [preview["delivery_apps"][name] for name in names],
+    }
+
+
+def _listed(actions: list[dict]) -> list[int]:
+    """The index of each action the screen lists as a change, in order.
+
+    A later action on a session added in the same suggestion folds into that session's Add line.
+    """
+    added: set[str] = set()
+    listed = []
+    for index, action in enumerate(actions):
+        if action["action"] == "set_overview" or action.get("item") in added:
+            continue
+        if action["action"] == "add_session":
+            added.add(action["item"])
+        listed.append(index)
+    return listed
+
+
 def _changes(conn: sqlite3.Connection, proposal: dict, preview: dict) -> list[Change]:
     after = {item["id"]: item for item in preview["items"]}
     rows = []
-    for action in proposal["actions"]:
+    for index in _listed(proposal["actions"]):
+        action = proposal["actions"][index]
         if action["action"] == "set_goal":
             rows.append(
                 Change(kind="goal", label=action["target"]["description"], day=_day(action["date"]))
             )
             continue
-        if action["action"] == "set_overview":
-            continue
         item = after[action["item"]]
         label, day = item["label"], _day(item["local_date"])
+        more = _details(conn, action, item, preview)
         if action["action"] == "add_session":
-            rows.append(Change(kind="add", label=label, day=day))
+            rows.append(Change(kind="add", label=label, day=day, **more))
             continue
         before = conn.execute(
             "SELECT label, local_date FROM plan_items WHERE id=?", (action["item"],)
         ).fetchone()
-        if before is None:
-            continue  # Added earlier in this suggestion, so its Add line already shows the result.
         old_label, old_day = before
         if action["action"] == "move_session":
-            rows.append(Change(kind="move", label=old_label, day=day, was_day=_day(old_day)))
+            rows.append(
+                Change(kind="move", label=old_label, day=day, was_day=_day(old_day), **more)
+            )
         elif action["action"] == "remove_session":
-            rows.append(Change(kind="remove", label=old_label, day=day))
+            rows.append(Change(kind="remove", label=old_label, day=day, **more))
         else:
             was = old_label if label != old_label else None
-            rows.append(Change(kind="change", label=label, day=day, was_label=was))
+            rows.append(Change(kind="change", label=label, day=day, was_label=was, **more))
     return rows
 
 
@@ -122,8 +175,39 @@ def _resolve(
     return changed == 1
 
 
-def save(db_path: Path, suggestion: int, now: datetime) -> None:
-    """Apply one open suggestion as a screen approval. A plan that moved on marks it stale."""
+def _keep(proposal: dict, drop: frozenset[int]) -> dict:
+    """The proposal without the dropped changes. Change n is the nth action the screen lists."""
+    listed = _listed(proposal["actions"])
+    if not drop <= set(range(len(listed))):
+        raise ValueError(UNKNOWN)
+    if len(drop) == len(listed):
+        raise ValueError(EMPTY)
+    dropped = {listed[n] for n in drop}
+    # Dropping an Add also drops the later actions folded into its line.
+    gone = {
+        proposal["actions"][i]["item"]
+        for i in dropped
+        if proposal["actions"][i]["action"] == "add_session"
+    }
+    actions = [
+        action
+        for i, action in enumerate(proposal["actions"])
+        if i not in dropped and action.get("item") not in gone
+    ]
+    items = {action.get("item") for action in actions}
+    targets = proposal.get("delivery_targets", {})
+    return {
+        **proposal,
+        "actions": actions,
+        "delivery_targets": {item: names for item, names in targets.items() if item in items},
+    }
+
+
+def save(db_path: Path, suggestion: int, now: datetime, drop: frozenset[int] = frozenset()) -> None:
+    """Apply one open suggestion, less any dropped changes, as a screen approval.
+
+    A plan that moved on marks it stale.
+    """
     with closing(connect(db_path, "read_only")) as conn:
         row = conn.execute(
             "SELECT proposal_json FROM pending_proposals WHERE coach_run_id=? AND resolution IS NULL",
@@ -131,11 +215,10 @@ def save(db_path: Path, suggestion: int, now: datetime) -> None:
         ).fetchone()
     if row is None:
         raise LookupError(GONE)
+    proposal = _keep(json.loads(row[0]), drop)
     request_id = f"suggestion-{suggestion}"
     try:
-        apply.save(
-            db_path, json.loads(row[0]), request_id=request_id, approved_by="screen", now=now
-        )
+        apply.save(db_path, proposal, request_id=request_id, approved_by="screen", now=now)
     except ValueError as error:
         _resolve(db_path, suggestion, "stale", now, force=False)
         raise ValueError(PASSED if str(error) == PAST_DATE else STALE) from error
@@ -167,8 +250,9 @@ def proposals_router(db_path: Path, now: Callable[[], datetime]) -> APIRouter:
         return Done(ok=True)
 
     @router.post("/api/proposals/{suggestion}/save")
-    async def save_route(suggestion: int) -> Done:
-        return await act(save, suggestion)
+    async def save_route(suggestion: int, body: SaveBody | None = None) -> Done:
+        drop = frozenset(body.drop) if body else frozenset()
+        return await act(lambda path, run, at: save(path, run, at, drop), suggestion)
 
     @router.post("/api/proposals/{suggestion}/dismiss")
     async def dismiss_route(suggestion: int) -> Done:

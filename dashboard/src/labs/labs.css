@@ -681,14 +681,6 @@
   font: var(--title);
 }
 
-.lab-back {
-  display: inline-flex;
-  align-items: center;
-  min-height: 44px;
-  color: var(--ink);
-  font-weight: 700;
-  text-decoration: none;
-}
 
 @media (max-width: 699px) {
   .lab-reading {

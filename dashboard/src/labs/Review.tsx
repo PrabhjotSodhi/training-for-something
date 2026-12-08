@@ -2,7 +2,7 @@ import { useEffect, useState } from "react";
 import { getJson, postJson } from "../http";
 import { Sheet } from "../ui/Sheet";
 import { watchUpload, type Upload } from "../upload";
-import { BackLink, Chevron, Reading } from "./Reading";
+import { Chevron, Reading } from "./Reading";
 import { reportFile, type Marker, type Report } from "./types";
 import "../ui/ui.css";
 import "./labs.css";
@@ -184,7 +184,6 @@ export function Review() {
   return (
     <section className="labs lab-review">
       <header className="lab-title">
-        <BackLink href="#labs" label="Back to Labs" />
         <h1>Check results</h1>
       </header>
       {error && <p className="error" role="alert">{error}</p>}

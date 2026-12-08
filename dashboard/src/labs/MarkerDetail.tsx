@@ -2,7 +2,7 @@ import { useEffect, useState } from "react";
 import { getJson, postJson } from "../http";
 import { Sheet } from "../ui/Sheet";
 import { RangeChart } from "./RangeChart";
-import { BackLink, MarkerRow } from "./Reading";
+import { MarkerRow } from "./Reading";
 import { outside, rangeLine, reportDate, reportFile, type History, type Result } from "./types";
 import "../cards/trend.css";
 
@@ -39,7 +39,6 @@ export function MarkerDetail({ name }: { name: string }) {
   return (
     <section className="labs">
       <header className="lab-title">
-        <BackLink href="#labs" label="Back to Labs" />
         <h1>{name}</h1>
       </header>
       {error && <p className="error" role="alert">{error}</p>}

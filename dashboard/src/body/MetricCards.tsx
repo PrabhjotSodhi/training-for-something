@@ -1,0 +1,172 @@
+import { STAGES } from "../cards/Sleep";
+import { day } from "../charts/ChartFrame";
+import { RangeBand } from "../charts/RangeBand";
+import { hm, METRICS, number, shiftDate, spanDays, type BodyChart } from "./groups";
+
+const STAGE_NAMES: Record<string, string> = { deep: "Deep", core: "Core", rem: "REM", awake: "Awake" };
+const VITALS = [
+  ["hrv_sdnn", "HRV", "ms"],
+  ["hrv_rmssd", "HRV", "ms"],
+  ["resting_hr", "Resting HR", "bpm"],
+  ["respiratory_rate", "Respiratory", "br/min"],
+  ["wrist_temperature", "Wrist temp", "°C"],
+  ["blood_oxygen", "Blood oxygen", "%"],
+  ["breathing_disturbances", "Breathing", "/h"],
+] as const;
+const DAYS = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"];
+
+const signed = (value: number, format: (value: number) => string) =>
+  `${value > 0 ? "+" : value < 0 ? "−" : ""}${format(Math.abs(value))}`;
+const minutes = (hours: number) => `${Math.round(hours * 60)} min`;
+
+function Head({ title, note }: { title: string; note?: string }) {
+  return (
+    <div className="metric-card-head">
+      <h2 className="card-title">{title}</h2>
+      {note && <span className="card-note">{note}</span>}
+    </div>
+  );
+}
+
+/** The latest night of the range: how long each stage lasted. */
+export function LastNight({ chart, title }: { chart: BodyChart; title: string }) {
+  const stages = chart.latest.stages ?? {};
+  const shown = STAGES.filter((name) => stages[name]);
+  const date = day(chart.latest.date);
+  return (
+    <div className="card metric-card sleep">
+      <Head title={title} note={title === date ? undefined : date} />
+      <div className="tile-stages" aria-hidden="true">
+        {shown.map((name) => <i key={name} className={`part-${name}`} style={{ flexGrow: stages[name] }} />)}
+      </div>
+      <dl className="metric-stats metric-stages">
+        {shown.map((name) => (
+          <div key={name}>
+            <dt><i className={`part-${name}`} />{STAGE_NAMES[name]}</dt>
+            <dd>{name === "awake" ? <>{Math.round(stages[name] * 60)}<span> min</span></> : hm(stages[name])}</dd>
+          </div>
+        ))}
+      </dl>
+    </div>
+  );
+}
+
+/** What the watch read during the latest night, each on a strip with your normal and the 7 nights before.
+ * The state shows only outside normal. */
+export function NightVitals({ chart }: { chart: BodyChart }) {
+  const vitals = VITALS.filter(([key]) => chart.night?.[key] != null);
+  if (!vitals.length) return null;
+  return (
+    <div className="card metric-card">
+      <Head title="While you slept" note={day(chart.latest.date)} />
+      <dl className="metric-vitals">
+        {vitals.map(([key, label, unit]) => {
+          const { value, normal, past } = chart.night![key];
+          const out = normal && normal.state !== "Normal" ? normal.state : null;
+          return (
+            <div key={key}>
+              <dt>
+                {label}
+                {out && <span><span aria-hidden="true">{out.startsWith("Below") ? "↓" : "↑"} </span>{out}</span>}
+              </dt>
+              <dd>{key === "wrist_temperature" ? signed(value, number) : number(value)}<span> {unit}</span></dd>
+              <RangeBand value={value} low={normal?.low ?? null} high={normal?.high ?? null} past={past} />
+            </div>
+          );
+        })}
+      </dl>
+      <ul className="metric-key">
+        <li><i className="key-normal" />Your normal</li>
+        <li><i className="key-past" />Past 7 nights</li>
+        <li><i className="key-now" />Last night</li>
+      </ul>
+    </div>
+  );
+}
+
+/** This range against the one before it: both averages and the change, each its own stat. */
+export function Compare({ chart, before, format, unit }: { chart: BodyChart; before: string; format: (value: number) => string; unit?: string }) {
+  const sleep = chart.key === "sleep_asleep";
+  const rows: [string, number | null | undefined, number | null | undefined][] = sleep
+    ? [
+        ["Time asleep", chart.average.value, chart.previous.value],
+        ["Deep", chart.average.stages?.deep, chart.previous.stages?.deep],
+        ["REM", chart.average.stages?.rem, chart.previous.stages?.rem],
+      ]
+    : [[METRICS[chart.key].label, chart.average.value, chart.previous.value]];
+  const length = spanDays(chart.start, chart.end);
+  const dates = [
+    `${day(chart.start)} – ${day(chart.end)}`,
+    `${day(shiftDate(chart.start, -length))} – ${day(shiftDate(chart.start, -1))}`,
+  ];
+  const value = (amount: number) => (sleep ? hm(amount) : <>{format(amount)}{unit && <span> {unit}</span>}</>);
+  const change = (amount: number) => (sleep ? signed(amount, minutes) : <>{signed(amount, format)}{unit && <span> {unit}</span>}</>);
+  return (
+    <div className="card metric-card">
+      <Head title={`Against the ${before} before`} />
+      {rows.flatMap(([label, now, then]) =>
+        now == null || then == null
+          ? []
+          : [
+              <div key={label} className="metric-compare">
+                {sleep && <h3>{label}</h3>}
+                <dl className="metric-stats">
+                  <div><dt>{dates[0]}</dt><dd>{value(now)}</dd></div>
+                  <div><dt>{dates[1]}</dt><dd>{value(then)}</dd></div>
+                  <div><dt>Change</dt><dd>{change(now - then)}</dd></div>
+                </dl>
+              </div>,
+            ],
+      )}
+    </div>
+  );
+}
+
+/** Each weekday against the range's average, one row a day. The best day is in goal colour. */
+export function Weekday({ chart, unit }: { chart: BodyChart; unit?: string }) {
+  const average = chart.average.value!;
+  const sleep = chart.key === "sleep_asleep";
+  const rows = DAYS.map((name, index) => {
+    const mean = chart.weekdays![index];
+    return { name, change: mean == null ? null : Math.round((mean - average) * (sleep ? 60 : 1)) };
+  });
+  const changes = rows.flatMap((row) => (row.change == null ? [] : [row.change]));
+  const best = Math.max(...changes);
+  const widest = Math.max(...changes.map(Math.abs), 1);
+  const label = (change: number) => `${signed(change, number)}${sleep ? " min" : ""}`;
+  return (
+    <div className="card metric-card">
+      <Head title="By weekday" note={`Average ${sleep ? hm(average) : number(average)}${!sleep && unit ? ` ${unit}` : ""}`} />
+      <ul className="metric-weekdays">
+        {rows.map(({ name, change }) => (
+          <li key={name}>
+            <span>{name}</span>
+            <div className="metric-track">
+              {change != null && (
+                <i
+                  className={change === best ? "is-best" : change >= 0 ? "is-above" : "is-below"}
+                  style={{ [change >= 0 ? "left" : "right"]: "50%", width: `${(Math.abs(change) / widest) * 50}%` }}
+                />
+              )}
+            </div>
+            <b>{change == null ? "No data" : label(change)}</b>
+          </li>
+        ))}
+      </ul>
+    </div>
+  );
+}
+
+/** What the metric is. Open on a computer, closed on a phone. */
+export function About({ chart }: { chart: BodyChart }) {
+  const info = METRICS[chart.key];
+  // "Time asleep" reads "About time asleep". "HRV" and "VO2 max" keep their capitals.
+  const name = /^[A-Z][a-z]/.test(info.label) ? info.label[0].toLowerCase() + info.label.slice(1) : info.label;
+  return (
+    <details className="card metric-card metric-about" open={matchMedia("(min-width: 900px)").matches}>
+      <summary className="card-title">About {name}</summary>
+      {info.about && <p>{info.about}</p>}
+      {chart.normal && <p>The shaded band is your normal range, worked out from your own recent days.</p>}
+    </details>
+  );
+}

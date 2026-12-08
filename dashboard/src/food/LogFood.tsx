@@ -1,10 +1,12 @@
 import { useEffect, useRef, useState } from "react";
-import { postJson } from "../http";
+import { getJson, postJson } from "../http";
 import { Sheet } from "../ui/Sheet";
 import { UploadButton } from "../ui/UploadButton";
 import { sendUpload, watchUpload, type Upload } from "../upload";
-import { localInput, MealEditor } from "./MealEditor";
-import type { Estimate, MealChange, Saved } from "./types";
+import { kcal, localInput, MealEditor, TimeChip, withOffset } from "./MealEditor";
+import { takenAt } from "./takenAt";
+import type { Estimate, Meal, MealChange, Saved } from "./types";
+import "../greeting/profile.css";
 import "./food.css";
 
 type Step = "write" | "working" | "ready" | "failed";
@@ -29,7 +31,20 @@ function SendIcon() {
   );
 }
 
-/** Log a meal: type it or add a photo, wait for the person's AI, check each row, then Confirm. Nothing saves before Confirm. */
+const FORK = (
+  <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+    <path d="M7 3v18M4.5 3v5a2.5 2.5 0 0 0 5 0V3M17 21V3c-2.2 1.2-3.5 4-3.5 8H17" />
+  </svg>
+);
+
+const PLUS = (
+  <svg className="log-plus" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden="true">
+    <path d="M12 5v14M5 12h14" />
+  </svg>
+);
+
+/** Log a meal: log a recent one again with one tap, or type it or add a photo, wait for the person's AI,
+ * check each row, then confirm. Nothing saves before the confirm check. */
 export function LogFood({ open, onClose, onSaved }: { open: boolean; onClose: () => void; onSaved: (saved: Saved) => void }) {
   const [step, setStep] = useState<Step>("write");
   const [upload, setUpload] = useState<Upload<Estimate>>();
@@ -38,6 +53,11 @@ export function LogFood({ open, onClose, onSaved }: { open: boolean; onClose: ()
   const [sentText, setSentText] = useState<string>();
   const [error, setError] = useState<string>();
   const [busy, setBusy] = useState(false);
+  const [recent, setRecent] = useState<Meal[]>([]);
+  /** The time picked before sending, as a datetime-local value. Empty means now. */
+  const [time, setTime] = useState("");
+  /** The time the estimate opens with: the photo's own time, else the time picked. */
+  const [mealTime, setMealTime] = useState("");
   const openUpload = useRef<number | undefined>(undefined);
   const box = useRef<HTMLTextAreaElement>(null);
 
@@ -57,11 +77,16 @@ export function LogFood({ open, onClose, onSaved }: { open: boolean; onClose: ()
     setSentText(undefined);
     setError(undefined);
     setBusy(false);
+    setTime("");
+    const abort = new AbortController();
+    getJson<Meal[]>("/api/food/recent", { signal: abort.signal }).then(setRecent, () => setRecent([]));
+    return () => abort.abort();
   }, [open]);
 
   // Runs after the sheet opens, which would otherwise put focus on Close.
+  // A phone skips it, so its keyboard does not cover the Recent list.
   useEffect(() => {
-    if (open && step === "write") box.current?.focus();
+    if (open && step === "write" && matchMedia("(hover: hover)").matches) box.current?.focus();
   }, [open, step]);
 
   useEffect(() => () => {
@@ -84,7 +109,9 @@ export function LogFood({ open, onClose, onSaved }: { open: boolean; onClose: ()
     );
   }, [step, upload?.id]);
 
-  const start = (input: File | string) => {
+  const start = async (input: File | string) => {
+    const taken = typeof input === "string" ? null : await takenAt(input);
+    setMealTime(taken ?? (time || localInput(new Date())));
     discard();
     setError(undefined);
     setUpload(undefined);
@@ -111,6 +138,20 @@ export function LogFood({ open, onClose, onSaved }: { open: boolean; onClose: ()
     onClose();
   };
 
+  const again = (meal: Meal) => {
+    setBusy(true);
+    postJson<Saved>(`/api/food/meals/${meal.id}/again`, { eaten_at: withOffset(time || localInput(new Date())) }).then(
+      (saved) => {
+        onSaved(saved);
+        onClose();
+      },
+      (reason: Error) => {
+        setError(reason.message);
+        setBusy(false);
+      },
+    );
+  };
+
   const confirm = (change: MealChange) => {
     setBusy(true);
     postJson<Saved>("/api/food/meals", { upload: upload!.id, ...change }).then(
@@ -134,40 +175,70 @@ export function LogFood({ open, onClose, onSaved }: { open: boolean; onClose: ()
   );
 
   return (
-    <Sheet open={open} title="Log food" onClose={close}>
+    <Sheet open={open} title="Log a meal" onClose={close} saves tall>
       {step === "write" && (
-        <form
-          className="log-composer"
-          onSubmit={(event) => {
-            event.preventDefault();
-            if (typed.trim()) start(typed.trim());
-          }}
-        >
-          <textarea
-            rows={3}
-            maxLength={2000}
-            ref={box}
-            aria-label="What did you eat?"
-            value={typed}
-            placeholder="What did you eat? For example, two eggs on toast and a flat white"
-            onChange={(event) => setTyped(event.target.value)}
-            onKeyDown={(event) => {
-              // Enter sends, like a message. Shift and Enter starts a new line.
-              if (event.key === "Enter" && !event.shiftKey) {
-                event.preventDefault();
-                event.currentTarget.form?.requestSubmit();
-              }
+        <>
+          {recent.length > 0 && (
+            <section className="log-recent">
+              <h3 className="log-caption">Recent</h3>
+              <ul>
+                {recent.map((meal) => (
+                  <li key={meal.id}>
+                    <button type="button" className="log-recent-row" disabled={busy} aria-label={`Log ${meal.title} again`} onClick={() => again(meal)}>
+                      {meal.photo === null ? (
+                        <span className="log-thumb">{FORK}</span>
+                      ) : (
+                        <img className="log-thumb" src={`/api/uploads/${meal.photo}/file`} alt="" />
+                      )}
+                      <span className="log-recent-name">{meal.title}</span>
+                      <span className="log-recent-kcal">
+                        {kcal(meal.kcal)}
+                        <span>kcal</span>
+                      </span>
+                      {PLUS}
+                    </button>
+                  </li>
+                ))}
+              </ul>
+            </section>
+          )}
+          {error && <p className="food-error" role="alert">{error}</p>}
+          <form
+            className="log-bar"
+            onSubmit={(event) => {
+              event.preventDefault();
+              if (typed.trim()) start(typed.trim());
             }}
-          />
-          <div className="log-composer-bar">
-            <UploadButton accept={PHOTO} capture className="log-round" label="Add a photo" onFile={start}>
-              <CameraIcon />
-            </UploadButton>
-            <button type="submit" className="log-round log-send" aria-label="Estimate" disabled={!typed.trim()}>
-              <SendIcon />
-            </button>
-          </div>
-        </form>
+          >
+            <TimeChip value={time} onChange={setTime} />
+            <div className="log-bar-row">
+              <UploadButton accept={PHOTO} capture className="log-round glass" label="Add a photo" onFile={start}>
+                <CameraIcon />
+              </UploadButton>
+              <div className="log-field profile-field">
+                <textarea
+                  rows={1}
+                  maxLength={2000}
+                  ref={box}
+                  aria-label="What did you eat?"
+                  value={typed}
+                  placeholder="Meal"
+                  onChange={(event) => setTyped(event.target.value)}
+                  onKeyDown={(event) => {
+                    // Enter sends, like a message. Shift and Enter starts a new line.
+                    if (event.key === "Enter" && !event.shiftKey) {
+                      event.preventDefault();
+                      event.currentTarget.form?.requestSubmit();
+                    }
+                  }}
+                />
+                <button type="submit" className="log-round log-send" aria-label="Estimate" disabled={!typed.trim()}>
+                  <SendIcon />
+                </button>
+              </div>
+            </div>
+          </form>
+        </>
       )}
 
       {step === "working" && (
@@ -212,16 +283,13 @@ export function LogFood({ open, onClose, onSaved }: { open: boolean; onClose: ()
         <MealEditor
           base={upload.result.items}
           title={upload.result.title}
-          time={localInput(new Date())}
+          time={mealTime}
           photo={photo}
           quote={sentText}
-          note="Estimate from your AI. Check the portions."
-          primary="Confirm"
-          secondary="Discard"
+          confirm="Confirm"
           busy={busy}
           error={error}
-          onPrimary={confirm}
-          onSecondary={close}
+          onConfirm={confirm}
         />
       )}
     </Sheet>

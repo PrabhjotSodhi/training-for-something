@@ -327,6 +327,39 @@ class FoodTest(FoodBase):
         self.assertEqual(self.meal_items(), [])
         self.assertEqual(self.request("POST", f"/api/food/meals/{saved['id']}/delete")[0], 404)
 
+    def test_recent_lists_each_title_once_and_logs_a_meal_again(self) -> None:
+        def save(title: str, eaten_at: str) -> str:
+            row = {**SALMON, "name": title}
+            del row["confidence"], row["basis"]
+            body = {"upload": None, "title": title, "eaten_at": eaten_at, "rows": [row]}
+            return self.request("POST", "/api/food/meals", body)[1]["id"]
+
+        # GIVEN Lunch eaten twice, then Toast, then a deleted Snack
+        save("Lunch", "2026-12-03T12:00:00+13:00")
+        lunch = save("lunch", "2026-12-04T12:00:00+13:00")
+        save("Toast", "2026-12-05T08:00:00+13:00")
+        snack = save("Snack", "2026-12-05T10:00:00+13:00")
+        self.request("POST", f"/api/food/meals/{snack}/delete")
+
+        # THEN Recent holds the latest of each title, newest first
+        status, recent = self.request("GET", "/api/food/recent")
+        self.assertEqual(
+            (status, [(meal["title"], meal["eaten_at"]) for meal in recent]),
+            (200, [("Toast", "2026-12-05T08:00:00+13:00"), ("lunch", "2026-12-04T12:00:00+13:00")]),
+        )
+
+        # WHEN the person logs lunch again now
+        later = {"eaten_at": "2026-12-05T12:30:00+13:00"}
+        status, saved = self.request("POST", f"/api/food/meals/{lunch}/again", later)
+
+        # THEN a new meal on today holds the same food, and a missing meal is refused
+        self.assertEqual((status, saved["date"]), (200, "2026-12-05"))
+        self.assertIn(
+            ("lunch", "2026-12-05", "manual", "lunch", "1 fillet", 150, 300, 30.0, 0.0, 19.5, None),
+            self.meal_items(),
+        )
+        self.assertEqual(self.request("POST", "/api/food/meals/nope/again", later)[0], 404)
+
 
 class EstimateSchemaTest(unittest.TestCase):
     def test_the_estimate_refuses_extra_fields_and_an_empty_meal(self) -> None:

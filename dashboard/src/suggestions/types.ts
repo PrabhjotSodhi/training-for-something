@@ -5,6 +5,12 @@ export type Change = {
   day: string;
   was_label: string | null;
   was_day: string | null;
+  family?: string | null;
+  distance_m?: number | null;
+  was_distance_m?: number | null;
+  duration_s?: number | null;
+  was_duration_s?: number | null;
+  apps?: string[];
 };
 
 /** One open coach suggestion, as GET /api/proposals returns it. */

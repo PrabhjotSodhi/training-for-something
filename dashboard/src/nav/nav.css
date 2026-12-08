@@ -1,0 +1,578 @@
+/* Sidebar from 900 px (the approved s1 look), tab bar and page head below it. */
+
+.shell {
+  max-width: 1440px;
+  margin: 0 auto;
+}
+
+.sidebar,
+.tab-bar a,
+.sidebar-nav a,
+.head-capsule > * {
+  -webkit-tap-highlight-color: transparent;
+}
+
+.sidebar-mark {
+  margin: 0;
+  padding: 0 8px 20px;
+  font-size: 15px;
+  line-height: 20px;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+  white-space: nowrap;
+}
+
+.sidebar-nav {
+  display: grid;
+  gap: 2px;
+}
+
+.sidebar-foot {
+  margin-top: auto;
+}
+
+.sidebar-nav a {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  height: 38px;
+  padding: 0 10px;
+  border-radius: 10px;
+  color: var(--ink);
+  text-decoration: none;
+}
+
+.sidebar-nav a svg {
+  flex: none;
+  color: var(--muted);
+}
+
+.sidebar-nav a[aria-current="page"] {
+  background: var(--goal-tint);
+}
+
+.sidebar-nav a[aria-current="page"] svg {
+  color: var(--goal-ink);
+}
+
+.sidebar-nav a:focus-visible,
+.tab-bar a:focus-visible {
+  outline: 2px solid var(--ink);
+  outline-offset: -2px;
+}
+
+.page-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin: 0 0 12px;
+}
+
+.page-head h1 {
+  margin: 0;
+  font: 700 34px/41px "Plus Jakarta Sans", sans-serif;
+  letter-spacing: -0.02em;
+}
+
+/* Phone: a floating glass bar of the four pages, with "+" beside it. */
+.tab-dock {
+  position: fixed;
+  z-index: 2;
+  left: max(16px, env(safe-area-inset-left));
+  right: max(16px, env(safe-area-inset-right));
+  bottom: max(16px, env(safe-area-inset-bottom));
+  display: flex;
+  gap: 8px;
+}
+
+.tab-bar {
+  flex: 1;
+  display: flex;
+  height: 64px;
+  box-sizing: border-box;
+  padding: 5px;
+  border-radius: 999px;
+}
+
+.tab-bar a {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 2px;
+  border-radius: 999px;
+  color: var(--ink);
+  font: 700 11px/14px "Plus Jakarta Sans", sans-serif;
+  text-decoration: none;
+  transition: background-color 300ms var(--ease-standard), color 300ms var(--ease-standard);
+}
+
+.tab-bar a[aria-current="page"] {
+  background: var(--fill);
+  color: var(--goal-ink);
+}
+
+.add-button {
+  flex: none;
+  width: 64px;
+  height: 64px;
+  display: grid;
+  place-items: center;
+  padding: 0;
+  border-radius: 999px;
+  color: var(--ink);
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.add-button svg {
+  transition: rotate 300ms var(--ease-standard);
+}
+
+/* While the menu is open, "+" turns into a close mark. */
+:root:has(#add-menu:popover-open) .add-button svg {
+  rotate: 45deg;
+}
+
+.add-button:active,
+.back-button:active {
+  scale: 0.96;
+}
+
+/* A pushed page's top row: back on the left, the capsule on the right. */
+.pushed-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  min-height: 52px;
+  margin: 0 0 8px;
+}
+
+.back-button {
+  width: 44px;
+  height: 44px;
+  display: grid;
+  place-items: center;
+  border-radius: 999px;
+  color: var(--ink);
+}
+
+/* The coach and Settings share one capsule at the top right of each page. */
+.head-capsule {
+  display: flex;
+  padding: 0 2px;
+  border-radius: 999px;
+}
+
+.head-button,
+.coach-button {
+  position: relative;
+  width: 44px;
+  height: 44px;
+  display: grid;
+  place-items: center;
+  padding: 0;
+  border: 0;
+  border-radius: 999px;
+  background: none;
+  color: var(--ink);
+  cursor: pointer;
+}
+
+.coach-button svg,
+.sidebar-coach svg {
+  color: var(--goal-ink);
+}
+
+.coach-dot {
+  position: absolute;
+  top: 9px;
+  right: 9px;
+  width: 9px;
+  height: 9px;
+  border-radius: 9px;
+  background: var(--goal);
+  box-shadow: 0 0 0 2px var(--card);
+}
+
+.sidebar-add,
+.sidebar-coach {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  height: 38px;
+  padding: 0 10px;
+  border: 0;
+  border-radius: 10px;
+  background: none;
+  color: var(--ink);
+  font: var(--body);
+  text-align: left;
+  cursor: pointer;
+}
+
+.sidebar-add {
+  margin-bottom: 12px;
+  font-weight: 700;
+}
+
+.sidebar-add svg {
+  color: var(--goal-ink);
+}
+
+.sidebar-coach {
+  position: relative;
+  white-space: nowrap;
+}
+
+.sidebar-coach .coach-dot {
+  top: 6px;
+  left: 24px;
+  width: 7px;
+  height: 7px;
+}
+
+.sidebar-add:hover,
+.sidebar-coach:hover,
+.sidebar-nav a:hover {
+  background: var(--fill);
+}
+
+/* Popovers sit in the top layer. The browser's default centring is reset so each sits by its button. */
+.add-menu,
+.coach-popover {
+  position: fixed;
+  inset: auto;
+  margin: 0;
+  box-sizing: border-box;
+  color: var(--ink);
+}
+
+.add-menu::backdrop,
+.coach-popover::backdrop {
+  background: rgb(0 0 0 / 0.12);
+}
+
+.add-menu {
+  right: max(16px, env(safe-area-inset-right));
+  bottom: calc(max(16px, env(safe-area-inset-bottom)) + 74px);
+  width: 236px;
+  padding: 6px;
+  border-radius: 28px;
+}
+
+.add-menu button {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  width: 100%;
+  height: 52px;
+  padding: 0 14px;
+  border: 0;
+  border-radius: 22px;
+  background: none;
+  color: var(--ink);
+  font: var(--body);
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.add-menu button + button {
+  border-top: 1px solid var(--line);
+  border-radius: 0 0 22px 22px;
+}
+
+.add-menu svg {
+  color: var(--goal-ink);
+}
+
+.coach-popover {
+  top: calc(env(safe-area-inset-top) + 72px);
+  right: 12px;
+  left: 12px;
+  width: auto;
+  padding: 16px;
+  border-radius: 28px;
+}
+
+/* Changes sit in one grouped list, like an iOS inset list. */
+.coach-rows {
+  margin: 10px 0 0;
+  padding: 0;
+  border-radius: 18px;
+  overflow: hidden;
+  background: var(--card);
+  list-style: none;
+}
+
+.coach-row + .coach-row .swipe-slide {
+  border-top: 1px solid var(--line);
+}
+
+.coach-row.moved .swipe-slide {
+  border-top-color: transparent;
+}
+
+.coach-main {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  width: 100%;
+  min-height: 60px;
+  padding: 10px 12px;
+  border: 0;
+  background: none;
+  color: var(--ink);
+  font: var(--body);
+  text-align: left;
+  cursor: pointer;
+}
+
+.coach-icon {
+  display: grid;
+  flex: none;
+  width: 40px;
+  height: 40px;
+  place-items: center;
+  border-radius: 999px;
+  background: var(--goal-tint);
+  color: var(--goal-ink);
+}
+
+.coach-text {
+  flex: 1;
+  min-width: 0;
+}
+
+.coach-name {
+  display: block;
+  font-weight: 700;
+}
+
+.coach-line {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0 8px;
+  margin-top: 2px;
+  color: var(--muted);
+  font-variant-numeric: tabular-nums;
+}
+
+.coach-line b {
+  color: var(--goal-ink);
+}
+
+.coach-row del,
+.coach-details del {
+  text-decoration-thickness: 1.5px;
+}
+
+.coach-chevron {
+  flex: none;
+  align-self: center;
+  color: var(--muted);
+}
+
+.coach-main[aria-expanded="true"] .coach-chevron {
+  rotate: 180deg;
+}
+
+.coach-details {
+  display: grid;
+  gap: 6px;
+  margin: 0;
+  padding: 0 12px 12px 64px;
+}
+
+.coach-details div {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.coach-details dt,
+.coach-details del {
+  color: var(--muted);
+}
+
+.coach-details dd {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 4px 10px;
+  margin: 0;
+  font-variant-numeric: tabular-nums;
+}
+
+.coach-app {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  --logo-size: 20px;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .coach-row:is(:hover, :focus-within):not(.moved) .coach-chevron {
+    visibility: hidden;
+  }
+}
+
+.coach-popover h2 {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0 0 4px;
+  font: var(--title);
+  font-weight: 700;
+}
+
+.coach-popover h2 svg {
+  color: var(--goal-ink);
+}
+
+.coach-actions {
+  display: flex;
+  gap: 8px;
+  margin-top: 14px;
+}
+
+.coach-actions button {
+  flex: 1;
+  height: 44px;
+  border: 0;
+  border-radius: 999px;
+  background: var(--fill);
+  color: var(--ink);
+  font: var(--body);
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.coach-actions .coach-save {
+  background: var(--goal);
+  color: var(--on-goal);
+}
+
+.coach-actions button:disabled {
+  cursor: default;
+  opacity: 0.6;
+}
+
+/* Popovers rise from their button. Opacity and position only, the blur never animates. */
+@media (prefers-reduced-motion: no-preference) {
+  .add-menu,
+  .coach-popover {
+    transition: opacity 200ms var(--ease-standard), translate 300ms var(--ease-punch), display 300ms allow-discrete, overlay 300ms allow-discrete;
+  }
+
+  .add-menu:not(:popover-open) {
+    opacity: 0;
+    translate: 0 12px;
+  }
+
+  .coach-popover:not(:popover-open) {
+    opacity: 0;
+    translate: 0 -8px;
+  }
+
+  @starting-style {
+    .add-menu:popover-open {
+      opacity: 0;
+      translate: 0 12px;
+    }
+
+    .coach-popover:popover-open {
+      opacity: 0;
+      translate: 0 -8px;
+    }
+  }
+}
+
+:is(.add-button, .back-button, .head-button, .coach-button, .sidebar-add, .sidebar-coach, .add-menu button, .coach-actions button):focus-visible {
+  outline: 2px solid var(--ink);
+  outline-offset: 2px;
+}
+
+.coach-main:focus-visible {
+  outline: 2px solid var(--ink);
+  outline-offset: -2px;
+}
+
+@media (min-width: 900px) {
+  .shell:not(.bare) {
+    display: grid;
+    grid-template-columns: 220px minmax(0, 1fr);
+  }
+
+  .sidebar {
+    position: sticky;
+    top: 0;
+    height: 100dvh;
+    box-sizing: border-box;
+    display: flex;
+    flex-direction: column;
+    padding: 20px 12px 16px;
+  }
+
+  .tab-dock,
+  .page-head,
+  .pushed-head .head-capsule {
+    display: none;
+  }
+
+  /* Desktop menus open beside the sidebar rows they belong to. */
+  .add-menu {
+    top: 64px;
+    right: auto;
+    bottom: auto;
+    left: 16px;
+  }
+
+  .coach-popover {
+    top: auto;
+    right: auto;
+    bottom: 64px;
+    left: 16px;
+    width: 380px;
+  }
+}
+
+@media (max-width: 899px) {
+  .sidebar {
+    display: none;
+  }
+
+  /* Room at the end so the tab bar never covers the last card. */
+  .shell:not(.bare) .page {
+    padding-bottom: calc(max(16px, env(safe-area-inset-bottom)) + 88px);
+  }
+
+  /* The page starts below the status bar when the app runs full screen. */
+  .shell:not(.bare) .page {
+    padding-top: max(24px, calc(env(safe-area-inset-top) + 8px));
+  }
+
+  @media (max-width: 699px) {
+    .shell:not(.bare) .page {
+      padding-top: max(16px, calc(env(safe-area-inset-top) + 8px));
+    }
+  }
+
+  /* Phone browsers zoom into any field under 16 px, so fields are at least 16 px. */
+  :is(input:not([type="checkbox"], [type="radio"], [type="range"], [type="file"]), select, textarea) {
+    font-size: max(16px, 1em);
+  }
+
+  .toast-region {
+    bottom: calc(max(16px, env(safe-area-inset-bottom)) + 76px);
+  }
+}
+
+/* The shell centres the layout. A grid item with auto margins would shrink to its content. */
+.shell > .page {
+  margin: 0;
+}

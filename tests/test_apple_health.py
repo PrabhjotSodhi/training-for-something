@@ -124,6 +124,43 @@ class AppleHealthReadTest(unittest.TestCase):
         )
         self.assertEqual({r["origin_app"] for r in found.values()}, {"Ana's iPhone"})
 
+    def test_night_vitals_are_read_in_stored_units_and_dated_to_the_morning(self) -> None:
+        # GIVEN overnight vitals from a watch and a daytime oxygen reading
+        night = (
+            'sourceName="Ana\'s Apple Watch" creationDate="2026-03-02 07:00:00 +1300" '
+            'startDate="2026-03-01 22:40:00 +1300" endDate="2026-03-02 06:50:00 +1300"'
+        )
+        types = (
+            ("RespiratoryRate", "count/min", "14.5"),
+            ("AppleSleepingWristTemperature", "degF", "95.9"),
+            ("AppleSleepingBreathingDisturbances", "count", "2.1"),
+        )
+        path = self._export_with(
+            "".join(
+                f'<Record type="HKQuantityTypeIdentifier{name}" unit="{unit}" value="{value}" {night}/>\n'
+                for name, unit, value in types
+            )
+            + _record("HKQuantityTypeIdentifierOxygenSaturation", "%", "0.97")
+        )
+        # WHEN the export is read
+        _, records = self._read(path)
+        # THEN each reading is in the unit TFS stores, and the night ones belong to the morning
+        found = {
+            r["metric"]: (round(r["values"]["value"], 2), r["values"]["unit"], r["local_date"])
+            for r in records
+            if r.get("metric")
+            in ("respiratory_rate", "wrist_temperature", "breathing_disturbances", "blood_oxygen")
+        }
+        self.assertEqual(
+            found,
+            {
+                "respiratory_rate": (14.5, "breaths/min", "2026-03-02"),
+                "wrist_temperature": (35.5, "°C", "2026-03-02"),
+                "breathing_disturbances": (2.1, "count/h", "2026-03-02"),
+                "blood_oxygen": (97.0, "%", "2026-03-01"),
+            },
+        )
+
     def test_glucose_with_molar_mass_keeps_its_value(self) -> None:
         # GIVEN an XML unit with the glucose molar mass
         path = self._export_with(

@@ -1,0 +1,309 @@
+"""The Body tab: every body metric TFS stores, and the full chart behind each tile."""
+
+from collections import defaultdict
+from collections.abc import Callable
+from contextlib import closing
+from datetime import date, datetime, timedelta
+from pathlib import Path
+from statistics import mean
+from typing import Annotated, Literal
+
+from fastapi import APIRouter, HTTPException, Query
+from pydantic import BaseModel
+
+from tfs.connectors.core.contract import METRICS, SLEEP_STAGES
+from tfs.mcp.tool_access import open_reader
+from tfs.persistence.sqlite import connect
+from tfs.scores.readiness import normal_band
+from tfs.web.overview import _state
+
+# Food has its own tab. Sleep stages ride inside the Time asleep tile.
+SHOWN = [
+    metric
+    for metric in METRICS
+    if metric not in ("dietary_energy", "protein", "carbohydrates", "fat", *SLEEP_STAGES)
+]
+BANDED = {
+    "respiratory_rate",
+    "blood_oxygen",
+    "wrist_temperature",
+    "resting_hr",
+    "hrv_sdnn",
+    "hrv_rmssd",
+    "vo2_max",
+    "weight",
+    "body_fat",
+    "lean_body_mass",
+    "bmi",
+    "waist",
+    "blood_glucose",
+}
+# 6M and Y show one point a week, so 26 and 52 points.
+RANGES = {"W": 7, "M": 30, "6M": 182, "Y": 364}
+# Metrics with a By weekday card, and how many days back each day's value belongs.
+# A night is dated by the morning, so it counts toward the evening before.
+WEEKDAY_SHIFT = {"sleep_asleep": 1, "steps": 0, "active_energy": 0}
+NIGHT_VITALS = (
+    "hrv_sdnn",
+    "hrv_rmssd",
+    "resting_hr",
+    "respiratory_rate",
+    "wrist_temperature",
+    "blood_oxygen",
+    "breathing_disturbances",
+)
+
+# heart_rate has no daily rollup, so each day's low, high and mean come from the readings.
+_HEART_DAYS = """
+SELECT local_date, min(value), max(value), avg(value) FROM (
+  SELECT local_date, json_extract(values_json, '$.value') AS value FROM source_records
+  WHERE kind = 'measurement' AND metric = 'heart_rate' AND deleted_at IS NULL AND local_date >= ?
+) WHERE value > 0 GROUP BY local_date
+"""
+_HEART_LATEST = """
+SELECT local_date, json_extract(values_json, '$.value') FROM source_records
+WHERE kind = 'measurement' AND metric = 'heart_rate' AND deleted_at IS NULL
+  AND json_extract(values_json, '$.value') > 0
+ORDER BY local_date DESC, start_utc DESC LIMIT 1
+"""
+
+
+class BodyPoint(BaseModel):
+    date: str
+    value: float | None
+    low: float | None = None
+    high: float | None = None
+    stages: dict[str, float] | None = None
+
+
+class Normal(BaseModel):
+    low: float
+    high: float
+    state: str
+
+
+class NightVital(BaseModel):
+    value: float
+    normal: Normal | None
+    past: list[float]
+
+
+class BodyMetric(BaseModel):
+    key: str
+    unit: str
+    latest: BodyPoint
+    normal: Normal | None
+    points: list[BodyPoint]
+
+
+class Body(BaseModel):
+    today: str
+    metrics: list[BodyMetric]
+
+
+class BodyChart(BodyMetric):
+    today: str
+    start: str
+    end: str
+    first: str
+    average: BodyPoint
+    previous: BodyPoint
+    weekdays: list[float | None] | None = None
+    night: dict[str, NightVital] | None = None
+
+
+def _days(db_path: Path, since: date) -> dict[str, dict[date, dict]]:
+    """Each metric's days. heart_rate days start at `since`, other metrics hold every day."""
+    days: dict[str, dict[date, dict]] = defaultdict(dict)
+    with closing(open_reader(db_path)) as reader:
+        for day, metric, value, _, source in reader.execute(
+            "SELECT local_date, metric, value, unit, source FROM coach_v1_day_facts"
+        ):
+            days[metric][date.fromisoformat(day)] = {"value": value, "source": source}
+    for day, entry in days["sleep_asleep"].items():
+        entry["stages"] = {
+            stage.removeprefix("sleep_"): days[stage][day]["value"]
+            for stage in SLEEP_STAGES
+            if day in days[stage]
+        }
+    with closing(connect(db_path, "read_only")) as conn:
+        for day, low, high, value in conn.execute(_HEART_DAYS, (since.isoformat(),)):
+            days["heart_rate"][date.fromisoformat(day)] = {"value": value, "low": low, "high": high}
+        latest = conn.execute(_HEART_LATEST).fetchone()
+    if latest:
+        day = date.fromisoformat(latest[0])
+        # The latest reading stands for its day, which may be older than `since`.
+        days["heart_rate"][day] = {
+            **days["heart_rate"].get(day, dict.fromkeys(("value", "low", "high"), latest[1])),
+            "latest": latest[1],
+        }
+    return days
+
+
+def _merge(first: date, found: list[dict]) -> BodyPoint:
+    """One chart point from the days it covers: the mean, the lowest low, the highest high."""
+    if not found:
+        return BodyPoint(date=first.isoformat(), value=None)
+    point = BodyPoint(date=first.isoformat(), value=round(mean(f["value"] for f in found), 2))
+    if "low" in found[0]:
+        point.low = round(min(f["low"] for f in found))
+        point.high = round(max(f["high"] for f in found))
+    nights = [f["stages"] for f in found if f.get("stages")]
+    if nights:
+        names = {name for night in nights for name in night}
+        point.stages = {name: round(mean(n.get(name, 0) for n in nights), 2) for name in names}
+    return point
+
+
+def _points(days: dict[date, dict], end: date, length: int) -> list[BodyPoint]:
+    step = 1 if length <= 30 else 7
+    start = end - timedelta(days=length - 1)
+    return [
+        _merge(
+            first,
+            [
+                days[d]
+                for d in (first + timedelta(days=k) for k in range(step))
+                if d in days and d <= end
+            ],
+        )
+        for first in (start + timedelta(days=offset) for offset in range(0, length, step))
+    ]
+
+
+def _metric(metric: str, days: dict[date, dict], end: date, length: int) -> BodyMetric:
+    day = max(d for d in days if d <= end)
+    latest = _merge(day, [days[day]])
+    if "latest" in days[day]:
+        latest.value = days[day]["latest"]
+    return BodyMetric(
+        key=metric,
+        unit=METRICS[metric].unit,
+        latest=latest,
+        normal=_normal(metric, days, day),
+        points=_points(days, end, length),
+    )
+
+
+def _normal(metric: str, days: dict[date, dict], day: date) -> Normal | None:
+    if metric not in BANDED:
+        return None
+    history = {d: (entry["value"], entry["source"]) for d, entry in days.items()}
+    band = normal_band(history[day][1], history, day)
+    if isinstance(band, str):
+        return None
+    low, high = round(band[0] - band[1], 1), round(band[0] + band[1], 1)
+    return Normal(low=low, high=high, state=_state(days[day]["value"], low, high))
+
+
+def _weekdays(days: dict[date, dict], shift: int) -> list[float | None]:
+    """The mean of each weekday, Monday first."""
+    groups: list[list[float]] = [[] for _ in range(7)]
+    for day, entry in days.items():
+        groups[(day - timedelta(days=shift)).weekday()].append(entry["value"])
+    return [round(mean(group), 2) if group else None for group in groups]
+
+
+def _night(days: dict[str, dict[date, dict]], day: date) -> dict[str, NightVital]:
+    """The vitals of one night, their normal and the 7 nights before it, oldest first.
+    Wrist temp is the change from the 30 nights before it."""
+    night = {
+        m: NightVital(
+            value=days[m][day]["value"],
+            normal=_normal(m, days[m], day),
+            past=[
+                days[m][d]["value"] for d in sorted(days[m]) if day - timedelta(days=7) <= d < day
+            ],
+        )
+        for m in NIGHT_VITALS
+        if day in days.get(m, {})
+    }
+    if "hrv_sdnn" in night:
+        night.pop("hrv_rmssd", None)
+    if "wrist_temperature" in night:
+        before = [
+            entry["value"]
+            for d, entry in days["wrist_temperature"].items()
+            if day - timedelta(days=30) <= d < day
+        ]
+        # Like the watch, wait five nights before calling anything normal.
+        if len(before) >= 5:
+            shift = mean(before)
+            wrist = night["wrist_temperature"]
+            wrist.value = round(wrist.value - shift, 2)
+            wrist.past = [round(value - shift, 2) for value in wrist.past]
+            if wrist.normal:
+                wrist.normal.low = round(wrist.normal.low - shift, 2)
+                wrist.normal.high = round(wrist.normal.high - shift, 2)
+        else:
+            del night["wrist_temperature"]
+    return night
+
+
+def read_body(db_path: Path, today: date) -> Body:
+    """Every shown metric that has data. HRV RMSSD shows only when HRV SDNN has none."""
+    days = _days(db_path, today - timedelta(days=RANGES["W"] - 1))
+    shown = [m for m in SHOWN if days.get(m) and not (m == "hrv_rmssd" and days.get("hrv_sdnn"))]
+    return Body(
+        today=today.isoformat(),
+        metrics=[_metric(m, days[m], today, RANGES["W"]) for m in shown],
+    )
+
+
+def read_chart(
+    db_path: Path,
+    metric: str,
+    span: str,
+    today: date,
+    end: date | None = None,
+    start: date | None = None,
+) -> BodyChart:
+    """A range that ends at `end`, or the dates from `start` to `end`, and the range before it."""
+    end = min(end or today, today)
+    length = (end - start).days + 1 if start else RANGES[span]
+    if length < 1:
+        raise HTTPException(422, "The start date is after the end date.")
+    start = end - timedelta(days=length - 1)
+    before = start - timedelta(days=length)
+    days = _days(db_path, before)
+    if metric not in SHOWN or not days.get(metric):
+        raise HTTPException(404, "TFS has no data for this metric.")
+    own = days[metric]
+    if min(own) > end:
+        raise HTTPException(404, "TFS has no data before this date.")
+    period = {d: entry for d, entry in own.items() if start <= d <= end}
+    chart = _metric(metric, own, end, length)
+    shift = WEEKDAY_SHIFT.get(metric)
+    return BodyChart(
+        **chart.model_dump(),
+        today=today.isoformat(),
+        start=start.isoformat(),
+        end=end.isoformat(),
+        first=min(own).isoformat(),
+        average=_merge(start, list(period.values())),
+        previous=_merge(before, [e for d, e in own.items() if before <= d < start]),
+        weekdays=None if shift is None else _weekdays(period, shift),
+        night=_night(days, date.fromisoformat(chart.latest.date))
+        if metric == "sleep_asleep"
+        else None,
+    )
+
+
+def body_router(db_path: Path, now: Callable[[], datetime]) -> APIRouter:
+    """Body routes. `now` gives the person's local time."""
+    router = APIRouter(prefix="/api/body")
+
+    @router.get("")
+    def tiles() -> Body:
+        return read_body(db_path, now().date())
+
+    @router.get("/{metric}")
+    def chart(
+        metric: str,
+        span: Annotated[Literal["W", "M", "6M", "Y"], Query(alias="range")] = "W",
+        end: date | None = None,
+        start: date | None = None,
+    ) -> BodyChart:
+        return read_chart(db_path, metric, span, now().date(), end, start)
+
+    return router

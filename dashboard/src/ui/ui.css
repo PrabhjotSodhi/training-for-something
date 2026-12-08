@@ -1,13 +1,13 @@
-/* Overlays use card fill and a 1 px line, with no shadow. */
+/* Sheets use the page colour with white cards, like Home. Glass stays on the toolbar buttons, since glass is for floating controls. */
 
 .sheet {
   box-sizing: border-box;
   width: min(480px, 100% - 48px);
   max-height: min(720px, 100% - 48px);
   padding: 0;
-  border: 1px solid var(--line);
+  border: 0;
   border-radius: 20px;
-  background: var(--card);
+  background: var(--page);
   color: var(--ink);
   overflow: auto;
   overscroll-behavior: contain;
@@ -24,14 +24,60 @@
   align-items: center;
   justify-content: space-between;
   gap: 12px;
-  padding: 12px 12px 0 24px;
-  background: var(--card);
+  padding: 12px 24px 0;
 }
 
-.sheet-header h2 {
-  margin: 0;
-  font: var(--title);
-  letter-spacing: -0.01em;
+/* Apple's soft scroll edge: while content sits under a bar, a fade of the sheet colour shows behind
+   the buttons. A backdrop blur here paints a hard strip. */
+@keyframes sheet-edge-top { from { opacity: 0; } to { opacity: 1; } }
+@keyframes sheet-edge-bottom { from { opacity: 1; } to { opacity: 0; } }
+
+.sheet-header,
+.food-actions { isolation: isolate; }
+
+.sheet-header::before,
+.food-actions::before {
+  content: "";
+  position: absolute;
+  z-index: -1;
+  inset: 0;
+  pointer-events: none;
+  /* Hidden when the sheet does not scroll, since the scroll timeline is then inactive. */
+  opacity: 0;
+  animation-timing-function: linear;
+  animation-fill-mode: both;
+  animation-timeline: scroll();
+}
+
+.sheet-header::before {
+  bottom: -16px;
+  background: linear-gradient(var(--page) calc(100% - 32px), transparent);
+  animation-name: sheet-edge-top;
+  animation-range: 0 8px;
+}
+
+.food-actions::before {
+  top: -16px;
+  background: linear-gradient(transparent, var(--page) 32px);
+  animation-name: sheet-edge-bottom;
+  animation-range: calc(100% - 8px) 100%;
+}
+
+@supports not (animation-timeline: scroll()) {
+  .sheet-header, .food-actions { background: var(--page); }
+}
+
+@media (prefers-reduced-transparency: reduce) {
+  .sheet-header, .food-actions { background: var(--page); }
+  .sheet-header::before, .food-actions::before { animation: none; }
+}
+
+/* The page large title (.page-head h1), so a sheet reads like an Apple sheet with a large title. */
+.sheet-title,
+.sheet .sheet-title-input {
+  margin: 0 0 12px;
+  font: 700 34px/41px "Plus Jakarta Sans", sans-serif;
+  letter-spacing: -0.02em;
 }
 
 .sheet-close {
@@ -41,33 +87,58 @@
   display: grid;
   place-items: center;
   padding: 0;
-  border: 0;
-  background: none;
+  border-radius: 999px;
   color: var(--ink);
   cursor: pointer;
 }
 
-.sheet-close::before {
-  content: "";
-  grid-area: 1 / 1;
-  width: 32px;
-  height: 32px;
-  border-radius: 50%;
-  background: var(--fill);
-}
-
-.sheet-close svg {
-  grid-area: 1 / 1;
-  position: relative;
-}
-
-.sheet-close:focus-visible {
-  outline: 2px solid var(--ink);
-  border-radius: 50%;
-}
+.sheet-close:focus-visible { outline: 2px solid var(--ink); }
 
 .sheet-body {
   padding: 12px 24px 24px;
+}
+
+/* A child of a saving sheet may swap the title for a field that edits it. */
+.sheet:has(.sheet-title-input) .sheet-title { display: none; }
+
+.sheet .sheet-title-input {
+  display: block;
+  box-sizing: content-box;
+  width: 100%;
+  margin-inline: -8px;
+  padding: 0 8px;
+  border: 0;
+  border-radius: 10px;
+  background: none;
+  color: var(--ink);
+  field-sizing: content;
+  resize: none;
+}
+
+.sheet-title-input:focus {
+  outline: none;
+  background: var(--fill);
+}
+
+/* Confirm is the one prominent action: glass tinted with the goal colour. */
+.sheet-close.sheet-confirm:enabled {
+  background: var(--goal);
+  color: var(--on-goal);
+}
+
+.sheet-confirm:disabled { color: var(--muted); cursor: default; }
+
+.sheet.tall { height: min(720px, 100% - 48px); }
+
+.sheet.tall[open] {
+  display: flex;
+  flex-direction: column;
+}
+
+.sheet.tall .sheet-body {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
 }
 
 @media (max-width: 599px) {
@@ -81,8 +152,10 @@
   }
 
   .sheet-header {
-    padding: 8px 8px 0 16px;
+    padding: 8px 16px 0;
   }
+
+  .sheet.tall { height: calc(100% - 48px); }
 
   .sheet-body {
     padding: 12px 16px calc(24px + env(safe-area-inset-bottom));
@@ -117,35 +190,6 @@
 
 /* Shared page parts: the round back button, and the buttons and action row used in sheets. */
 
-.round-link {
-  flex: none;
-  width: 44px;
-  height: 44px;
-  display: grid;
-  place-items: center;
-  position: relative;
-  color: var(--ink);
-}
-
-.round-link::before {
-  content: "";
-  width: 36px;
-  height: 36px;
-  border-radius: 50%;
-  background: var(--fill);
-  grid-area: 1 / 1;
-}
-
-.round-link svg {
-  grid-area: 1 / 1;
-  position: relative;
-}
-
-.round-link:focus-visible {
-  outline: 2px solid var(--ink);
-  border-radius: 50%;
-}
-
 .food-button {
   display: inline-flex;
   align-items: center;
@@ -179,6 +223,54 @@
   outline-offset: 2px;
 }
 
+/* Swipe rows (SwipeRow.tsx): the red button waits under the row and shows as the row slides left. */
+.swipe-row {
+  position: relative;
+  overflow: hidden;
+}
+
+.swipe-drop {
+  position: absolute;
+  inset: 0 0 0 auto;
+  display: none;
+  width: max(76px, calc(var(--shift) * -1));
+  place-items: center;
+  border: 0;
+  background: var(--red);
+  color: #fff;
+  cursor: pointer;
+}
+
+.swipe-row.moved .swipe-drop { display: grid; }
+
+.swipe-slide {
+  position: relative;
+  background: var(--card);
+  touch-action: pan-y;
+  translate: var(--shift) 0;
+}
+
+.swipe-drop:focus-visible {
+  outline: 2px solid var(--ink);
+  outline-offset: -2px;
+}
+
+/* A mouse has no swipe, so the trash button shows on hover and keyboard focus. */
+@media (hover: hover) and (pointer: fine) {
+  .swipe-row:is(:hover, :focus-within):not(.moved) .swipe-drop {
+    display: grid;
+    width: 44px;
+    inset: 8px 8px auto auto;
+    height: 44px;
+    border-radius: 999px;
+    z-index: 1;
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .swipe-row:not(.dragging) .swipe-slide { transition: translate 250ms var(--ease-standard); }
+}
+
 .food-text-button {
   min-height: 44px;
   padding: 0;
@@ -197,7 +289,6 @@
   gap: 8px;
   margin: 20px -24px -24px;
   padding: 12px 24px 24px;
-  background: var(--card);
 }
 
 .food-actions > * { flex: 1; }

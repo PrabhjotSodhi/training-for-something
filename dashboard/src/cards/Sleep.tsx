@@ -5,7 +5,7 @@ import "./sleep.css";
 export type SleepProps = NonNullable<components["schemas"]["SleepOverviewCard"]["data"]>;
 type Night = SleepProps["nights"][number];
 
-const STAGES = ["deep", "core", "rem", "awake"];
+export const STAGES = ["deep", "core", "rem", "awake"];
 const HOVER_STAGES = [
   ["deep", "Deep"],
   ["rem", "REM"],

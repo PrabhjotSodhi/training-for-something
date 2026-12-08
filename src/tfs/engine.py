@@ -23,7 +23,7 @@ from tfs.importer.session import process_pending, sync
 from tfs.persistence.migrations import migrate
 from tfs.persistence.sqlite import connect, transaction
 from tfs.scheduling import jobs, scheduler, triggers
-from tfs.web import food, labs
+from tfs.web import body, food, labs
 from tfs.web.connect import connect_router, pair_phone
 from tfs.web.overview import Overview, read_greeting, read_overview
 from tfs.web.profile import profile_router
@@ -142,6 +142,7 @@ class Engine:
                 ),
                 food.food_router(db_path, local_now),
                 labs.labs_router(db_path, local_now),
+                body.body_router(db_path, local_now),
             ],
         )
         servers: list[WebServer] = []

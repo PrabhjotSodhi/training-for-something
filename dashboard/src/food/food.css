@@ -19,8 +19,8 @@
 
 .food-date:focus-visible,
 .log-round:focus-visible,
-.meal-add:focus-visible,
 .meal-row:focus-visible,
+.log-recent-row:focus-visible,
 .meal-item-head:focus-visible,
 .food-week-day:focus-visible,
 .date-row:focus-visible,
@@ -28,6 +28,9 @@
   outline: 2px solid var(--ink);
   outline-offset: 2px;
 }
+
+.meal-item-head:focus-visible,
+.log-recent-row:focus-visible { outline-offset: -2px; }
 
 /* Page */
 
@@ -288,39 +291,169 @@
 
 /* Log food sheet */
 
-/* Log food opens on a message box: type the meal, or add a photo with the camera button. */
-.log-composer {
-  display: grid;
-  gap: 8px;
-  padding: 12px;
-  border-radius: 20px;
-  background: var(--fill);
-  transition: box-shadow 200ms ease-out;
+/* Log a meal opens on Recent, with a message bar pinned to the bottom: camera, the meal in words, send. */
+.log-caption {
+  margin: 0;
+  color: var(--muted);
+  font: var(--caption);
 }
 
-.log-composer:focus-within {
-  box-shadow: inset 0 0 0 1.5px var(--goal);
+.log-recent ul,
+.meal-items {
+  margin: 8px -12px 0;
+  padding: 0;
+  list-style: none;
 }
 
-.log-composer textarea {
+.log-recent li + li,
+.meal-item + .meal-item { margin-top: 2px; }
+
+.log-recent-row,
+.meal-item-head {
   box-sizing: border-box;
+  display: flex;
+  align-items: center;
+  gap: 12px;
   width: 100%;
-  min-height: 72px;
-  padding: 4px;
+  min-height: 64px;
+  padding: 8px 12px;
+  border: 0;
+  border-radius: 14px;
+  background: none;
+  color: var(--ink);
+  font: var(--body);
+  text-align: left;
+  cursor: pointer;
+}
+
+.log-recent-row:disabled { cursor: default; }
+
+@media (hover: hover) {
+  .log-recent-row:not(:disabled):hover { background: var(--fill); }
+}
+
+.log-thumb {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  border-radius: 10px;
+  background: var(--goal-soft);
+  color: var(--goal-ink);
+  object-fit: cover;
+}
+
+.log-recent-name {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-weight: 700;
+}
+
+.log-recent-kcal { flex: none; font-weight: 700; }
+
+.log-recent-kcal span {
+  margin-left: 4px;
+  color: var(--muted);
+  font: var(--caption);
+}
+
+.log-plus,
+.meal-item-chevron {
+  flex: none;
+  color: var(--muted);
+}
+
+.log-bar {
+  position: sticky;
+  bottom: 0;
+  display: grid;
+  justify-items: start;
+  gap: 8px;
+  margin-top: auto;
+  padding-top: 12px;
+  isolation: isolate;
+}
+
+/* Same scroll edge as .food-actions in ui.css. */
+.log-bar::before {
+  content: "";
+  position: absolute;
+  z-index: -1;
+  inset: -16px -24px -24px;
+  pointer-events: none;
+  opacity: 0;
+  background: linear-gradient(transparent, var(--page) 32px);
+  animation: sheet-edge-bottom linear both;
+  animation-timeline: scroll();
+  animation-range: calc(100% - 8px) 100%;
+}
+
+@supports not (animation-timeline: scroll()) {
+  .log-bar { background: var(--page); }
+}
+
+@media (prefers-reduced-transparency: reduce) {
+  .log-bar { background: var(--page); }
+  .log-bar::before { animation: none; }
+}
+
+.log-bar-row {
+  display: flex;
+  align-items: flex-end;
+  gap: 8px;
+  width: 100%;
+}
+
+/* The meal field is the Settings field (.profile-field) holding a textarea and send. */
+.log-bar .log-field {
+  flex: 1;
+  display: flex;
+  align-items: flex-end;
+  padding-right: 3px;
+}
+
+.log-bar .log-field:focus-within { border-color: var(--goal); }
+
+.log-field textarea {
+  flex: 1;
+  min-width: 0;
+  max-height: 120px;
+  padding: 10px 0;
   border: 0;
   background: none;
   color: var(--ink);
   font: var(--body);
+  field-sizing: content;
   resize: none;
 }
 
-.log-composer textarea:focus {
-  outline: none;
+.log-field textarea:focus { outline: none; }
+
+.log-field .log-send {
+  flex: none;
+  width: 36px;
+  height: 36px;
+  margin-bottom: 3px;
 }
 
-.log-composer-bar {
-  display: flex;
-  justify-content: space-between;
+/* The meal time: a small food button that opens the device's picker under it. */
+.time-chip { position: relative; }
+
+.time-chip input {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  opacity: 0;
+  cursor: pointer;
+}
+
+.time-chip:has(input:focus-visible) {
+  outline: 2px solid var(--ink);
+  outline-offset: 2px;
 }
 
 .log-round {
@@ -329,20 +462,19 @@
   width: 44px;
   height: 44px;
   padding: 0;
-  border: 0;
   border-radius: 50%;
-  background: var(--card);
   color: var(--ink);
   cursor: pointer;
 }
 
 .log-send {
+  border: 0;
   background: var(--goal);
   color: var(--on-goal);
 }
 
 .log-send:disabled {
-  background: var(--card);
+  background: var(--line);
   color: var(--muted);
   cursor: default;
 }
@@ -434,31 +566,56 @@
   background: var(--fill);
 }
 
-.meal-editor .meal-quote {
-  flex: none;
-  width: 104px;
-  box-sizing: border-box;
-  max-height: 104px;
-  overflow: hidden;
-  font: var(--caption);
+.meal-editor .meal-photo {
+  display: block;
+  width: 100%;
+  height: 170px;
 }
 
-.meal-fields {
-  flex: 1;
-  display: grid;
+.meal-editor .meal-photo + .meal-quote { margin-top: 12px; }
+
+.meal-editor .sheet-title-input { margin-bottom: 0; }
+
+/* The time as a caption under the meal name, like "Today at 1:27 PM" under a food in Apple-style sheets. */
+.meal-when {
+  display: inline-flex;
+  align-items: center;
   gap: 8px;
-  min-width: 0;
+  min-height: 44px;
+  color: var(--muted);
+  font: var(--body);
+  cursor: pointer;
 }
 
-.meal-fields .field input { min-height: 36px; padding: 6px 10px; }
-
-.meal-total {
-  display: flex;
-  align-items: flex-end;
-  justify-content: space-between;
-  gap: 16px;
-  margin-top: 20px;
+/* White cards with the line border on the page colour, like Home's cards. */
+.meal-card,
+.meal-editor .meal-items,
+.meal-editor .meal-quote {
+  border: 1px solid var(--line);
+  border-radius: 20px;
+  background: var(--card);
 }
+
+.meal-card,
+.meal-editor .meal-items { margin: 12px 0 0; }
+
+.meal-card { padding: 12px; }
+
+.meal-editor .meal-items { overflow: hidden; }
+
+.meal-editor .meal-item,
+.meal-editor .meal-item-head { border-radius: 0; }
+
+.meal-editor .meal-item + .meal-item { margin-top: 0; }
+
+/* The hover trash button sits where the chevron was, so the calories move left of it. */
+@media (hover: hover) and (pointer: fine) {
+  .meal-item:is(:hover, :focus-within):not(.moved) .meal-item-chevron { display: none; }
+  .meal-item:is(:hover, :focus-within):not(.moved) .meal-item-head { padding-right: 60px; }
+}
+
+.meal-editor .meal-item-head,
+.meal-editor .meal-item-edit { padding-inline: 12px; }
 
 .meal-kcal {
   font: var(--number);
@@ -466,9 +623,10 @@
 }
 
 .meal-macros {
-  display: flex;
-  gap: 16px;
-  margin: 0;
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 12px;
+  margin: 12px 0 0;
 }
 
 .meal-macros dt {
@@ -481,44 +639,13 @@
   font-weight: 700;
 }
 
-.meal-note {
-  margin: 12px 0 0;
-  color: var(--muted);
-  font: var(--caption);
-}
+.meal-item { border-radius: 14px; }
 
-.meal-items {
-  margin: 12px 0 0;
-  padding: 0;
-  list-style: none;
-}
+.meal-item.low .swipe-slide { background-image: linear-gradient(var(--goal-tint), var(--goal-tint)); }
 
-.meal-item {
-  margin: 0 -12px;
-  border-radius: 12px;
-}
+.meal-item.low .meal-item-portion { color: var(--goal-ink); font-weight: 700; }
 
-.meal-item + .meal-item { margin-top: 2px; }
-
-.meal-item.low { background: var(--goal-tint); }
-
-.meal-item.open:not(.low) { background: var(--fill); }
-
-.meal-item-head {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  width: 100%;
-  min-height: 56px;
-  padding: 8px 12px;
-  border: 0;
-  border-radius: 12px;
-  background: none;
-  color: var(--ink);
-  font: var(--body);
-  text-align: left;
-  cursor: pointer;
-}
+.meal-item.open:not(.low) .swipe-slide { background-image: linear-gradient(var(--fill), var(--fill)); }
 
 .meal-item-text {
   flex: 1;
@@ -543,10 +670,16 @@
   font-weight: 700;
 }
 
+.meal-item-chevron { transition: transform 200ms ease-out; }
+
+[aria-expanded="true"] > .meal-item-chevron { transform: rotate(90deg); }
+
+.meal-delete { margin-top: 12px; }
+
 .meal-item-edit {
   display: grid;
   gap: 8px;
-  padding: 0 12px 8px;
+  padding: 0 12px 12px;
 }
 
 .meal-item-edit .food-text-button { justify-self: start; }
@@ -582,14 +715,7 @@
 .meal-add {
   width: 100%;
   min-height: 44px;
-  margin-top: 8px;
-  border: 1px dashed var(--faint);
-  border-radius: 12px;
-  background: none;
-  color: var(--ink);
-  font: var(--body);
-  font-weight: 700;
-  cursor: pointer;
+  margin-top: 12px;
 }
 
 .mark {
@@ -644,14 +770,17 @@
 }
 
 @media (max-width: 599px) {
-  .meal-total {
-    flex-direction: column;
-    align-items: flex-start;
-    gap: 8px;
-  }
+  /* The sheet has 16 px sides on a phone, so rows bleed 8 px instead of 12. */
+  .log-recent ul,
+  .meal-items { margin-inline: -8px; }
 
-  .meal-photo,
-  .meal-editor .meal-quote {
+  .log-bar::before { inset-inline: -16px; }
+
+  .log-recent-row,
+  .meal-item-head,
+  .meal-item-edit { padding-inline: 8px; }
+
+  .meal-head .meal-photo {
     width: 88px;
     height: 88px;
   }

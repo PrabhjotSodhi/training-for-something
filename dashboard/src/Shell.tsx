@@ -1,28 +1,41 @@
-import { useEffect, useState } from "react";
-import { resolveRoute } from "./routes";
+import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
+import { AddMenu } from "./nav/Add";
+import { CoachPopover, useSuggestions } from "./nav/Coach";
+import { PageHead, PushedHead, Sidebar, TabBar } from "./nav/Nav";
+import { backOf, resolveRoute } from "./routes";
+import { ease, play } from "./ui/motion";
+import { Toast } from "./ui/Toast";
 import "./ui/ui.css";
-
-function SettingsLink() {
-  return (
-    <a className="round-link settings-link" href="#settings" aria-label="Settings">
-      <svg viewBox="0 -1.2 24 24" width="22" height="22" fill="none" stroke="currentColor" strokeWidth="1.6" aria-hidden="true">
-        <path strokeLinejoin="round" d="m9.5 3 .6-1h3.8l.6 2.3 2 .9 2.1-.7 1.9 3.3-1.6 1.7.2 2.2 1.6 1.6-1.9 3.4-2.2-.6-1.9 1-.6 2.3h-3.8l-.7-2.3-1.9-1-2.2.6-1.9-3.4 1.6-1.6.1-2.2L3.8 7.8l1.9-3.3 2.1.7 1.6-.8Z" />
-        <circle cx="12" cy="10.8" r="3.1" />
-      </svg>
-    </a>
-  );
-}
 
 export function Shell() {
   const [hash, setHash] = useState(location.hash);
   const route = resolveRoute(hash);
+  // Each tab's scroll spot, so coming back from a pushed page lands where the person left.
+  const scrolls = useRef(new Map<string, number>());
+  // A save from "+" or the coach redraws the open page with fresh numbers.
+  const [saves, setSaves] = useState(0);
+  const [toast, setToast] = useState<string>();
+  const coach = useSuggestions();
+  const back = backOf(hash);
+  const main = useRef<HTMLElement>(null);
+  const first = useRef(true);
+
+  const saved = (message: string) => {
+    setToast(message);
+    setSaves((count) => count + 1);
+  };
+  const hideToast = useCallback(() => setToast(undefined), []);
+
   useEffect(() => {
+    let current = location.hash;
     const navigate = () => {
-      setHash(location.hash);
-      window.scrollTo(0, 0);
+      scrolls.current.set(current, window.scrollY);
+      current = location.hash;
+      setHash(current);
     };
     const escape = (event: KeyboardEvent) => {
-      if (event.key === "Escape" && resolveRoute(location.hash).pushed) location.hash = "";
+      const to = backOf(location.hash);
+      if (event.key === "Escape" && to) location.hash = to.hash;
     };
     window.addEventListener("hashchange", navigate);
     window.addEventListener("keydown", escape);
@@ -31,10 +44,32 @@ export function Shell() {
       window.removeEventListener("keydown", escape);
     };
   }, []);
+
+  useLayoutEffect(() => {
+    window.scrollTo(0, route.pushed ? 0 : (scrolls.current.get(hash) ?? 0));
+    // The page moves only after the person changes page, never on first load.
+    if (first.current) {
+      first.current = false;
+      return;
+    }
+    const enter = route.pushed
+      ? [{ opacity: 0, transform: "translateX(24px)" }, { opacity: 1, transform: "none" }]
+      : [{ opacity: 0, transform: "translateY(12px)" }, { opacity: 1, transform: "none" }];
+    play(main.current!, enter, route.pushed ? { duration: 400, easing: ease.punch } : { duration: 250, easing: ease.standard, fill: "none" });
+  }, [hash, route.pushed]);
+
   return (
-    <main className="page">
-      {!route.pushed && <SettingsLink />}
-      <route.page key={hash} />
-    </main>
+    <div className={route.bare ? "shell bare" : "shell"}>
+      {!route.bare && <Sidebar active={route.tab} coach={!!coach.first} />}
+      <main ref={main} className="page">
+        {!route.pushed && route.tab && <PageHead title={route.tab} coach={!!coach.first} />}
+        {route.pushed && back && <PushedHead back={back} coach={!!coach.first} settings={route.tab !== "Settings"} />}
+        <route.page key={`${hash} ${saves}`} />
+      </main>
+      {!route.bare && <TabBar active={route.tab} />}
+      <AddMenu onSaved={saved} />
+      {coach.first && <CoachPopover key={coach.first.id} suggestion={coach.first} onSaved={() => saved("Saved")} onGone={coach.gone} />}
+      <Toast message={toast} onDone={hideToast} />
+    </div>
   );
 }

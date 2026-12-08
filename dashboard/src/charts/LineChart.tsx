@@ -1,5 +1,5 @@
 import { Area, ComposedChart, Line, ReferenceDot, Tooltip, XAxis, YAxis } from "recharts";
-import { ChartFrame, day, gutter, MARGIN } from "./ChartFrame";
+import { ChartFrame, day, gutter, HEIGHT, MARGIN } from "./ChartFrame";
 
 const DAY = 86_400_000;
 
@@ -16,12 +16,14 @@ type LineChartProps = {
   name: string;
   format: (value: number) => string;
   unit?: string;
+  height?: number;
+  endLabel?: string;
 };
 
 const time = (date: string) => Date.parse(`${date}T00:00`);
 
 /** The line every card uses: an optional normal band, goal colour outside it and a halo on the latest reading. */
-export function LineChart({ points, start, end, joinDays, name, format, unit }: LineChartProps) {
+export function LineChart({ points, start, end, joinDays, name, format, unit, height = HEIGHT, endLabel }: LineChartProps) {
   // Same-day readings get a 1 ms nudge so each keeps its own point on the time axis.
   const rows = points.map((point, index) => ({
     ...point,
@@ -59,14 +61,14 @@ export function LineChart({ points, start, end, joinDays, name, format, unit }: 
   const labels = !last
     ? []
     : banded
-      ? gutter(banded.high!, banded.low!, bottom, top, format)
-      : gutter(Math.max(...values), Math.min(...values), bottom, top, format);
+      ? gutter(banded.high!, banded.low!, bottom, top, format, height)
+      : gutter(Math.max(...values), Math.min(...values), bottom, top, format, height);
   const hasDot = (index: number) =>
     joinDays > 1 || (segments[index - 1] !== segments[index] && segments[index + 1] !== segments[index]);
   const withUnit = (value: number) => (unit ? `${format(value)} ${unit}` : format(value));
 
   return (
-    <ChartFrame start={start} labels={labels}>
+    <ChartFrame start={start} labels={labels} height={height} endLabel={endLabel}>
       <ComposedChart data={withSegments} margin={{ top: MARGIN, right: 0, bottom: MARGIN, left: 0 }}>
         <XAxis dataKey="x" type="number" domain={[time(start), time(end) + rows.length]} hide />
         <YAxis domain={[bottom, top]} hide />

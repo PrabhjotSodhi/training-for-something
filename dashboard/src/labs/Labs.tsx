@@ -2,7 +2,7 @@ import { useEffect, useState } from "react";
 import { getJson } from "../http";
 import { AddReport } from "./AddReport";
 import { MarkerDetail } from "./MarkerDetail";
-import { BackLink, MarkerRow } from "./Reading";
+import { MarkerRow } from "./Reading";
 import { markerLink, outside, rangeLine, reportDate, type Markers, type Result } from "./types";
 import "../ui/ui.css";
 import "./labs.css";
@@ -107,7 +107,6 @@ function MarkerList() {
   return (
     <section className="labs">
       <header className="lab-title">
-        <BackLink href="#" label="Back to Overview" />
         <h1>Labs</h1>
         <button type="button" className="food-button food-primary" onClick={() => setAdding(true)}>Add report</button>
       </header>
