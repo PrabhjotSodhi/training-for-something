@@ -56,7 +56,7 @@ export function LogFood({ open, onClose, onSaved }: { open: boolean; onClose: ()
   const [recent, setRecent] = useState<Meal[]>([]);
   /** The time picked before sending, as a datetime-local value. Empty means now. */
   const [time, setTime] = useState("");
-  /** The time the estimate opens with: the photo's own time, else the time picked. */
+  /** The time the estimate opens with: the time picked, else the photo's own time, else now. */
   const [mealTime, setMealTime] = useState("");
   const openUpload = useRef<number | undefined>(undefined);
   const box = useRef<HTMLTextAreaElement>(null);
@@ -111,7 +111,7 @@ export function LogFood({ open, onClose, onSaved }: { open: boolean; onClose: ()
 
   const start = async (input: File | string) => {
     const taken = typeof input === "string" ? null : await takenAt(input);
-    setMealTime(taken ?? (time || localInput(new Date())));
+    setMealTime(time || taken || localInput(new Date()));
     discard();
     setError(undefined);
     setUpload(undefined);

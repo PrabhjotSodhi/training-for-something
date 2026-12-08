@@ -71,6 +71,15 @@ class BodyTest(unittest.TestCase):
         self.assertEqual((heart.latest.value, heart.latest.low, heart.latest.high), (72, 72, 90))
         self.assertEqual((heart.points[-2].low, heart.points[-2].high), (48, 150))
 
+    def test_heart_rate_reaches_back_to_its_oldest_reading(self) -> None:
+        # GIVEN heart rate 60 days ago and today, with nothing between
+        self.beat("old", 60, 6, 55)
+        self.beat("new", 0, 6, 60)
+        # WHEN the week before the gap is read
+        chart = read_chart(self.path, "heart_rate", "W", TODAY, end=TODAY - timedelta(days=30))
+        # THEN the first day is the oldest reading, so Earlier and the calendar reach it
+        self.assertEqual(chart.first, (TODAY - timedelta(days=60)).isoformat())
+
     def test_chart_band_and_weekly_points(self) -> None:
         for days_ago in range(1, 43):
             self.fact(days_ago, "resting_hr", 50 + days_ago % 3)

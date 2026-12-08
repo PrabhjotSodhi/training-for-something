@@ -1,4 +1,4 @@
-import { useRef, useState, type CSSProperties, type MouseEvent, type PointerEvent, type ReactNode } from "react";
+import { useEffect, useRef, useState, type CSSProperties, type MouseEvent, type PointerEvent, type ReactNode } from "react";
 import "./ui.css";
 
 // The red button's width when a row rests half swiped, as in Apple's lists.
@@ -18,10 +18,12 @@ export function SwipeRow({ label, onDrop, className, children }: { label: string
   const [dragging, setDragging] = useState(false);
   const drag = useRef<{ x: number; y: number; from: number; width: number; moved: boolean } | null>(null);
   const swiped = useRef(false);
+  const dropping = useRef<ReturnType<typeof setTimeout>>(undefined);
+  useEffect(() => () => clearTimeout(dropping.current), []);
 
   function drop() {
     setShift(-(drag.current?.width ?? 400));
-    setTimeout(onDrop, 200);
+    dropping.current = setTimeout(onDrop, 200);
   }
 
   function down(event: PointerEvent<HTMLDivElement>) {

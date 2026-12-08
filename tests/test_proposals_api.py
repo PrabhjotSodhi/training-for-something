@@ -188,6 +188,48 @@ class ProposalsApiTest(unittest.TestCase):
         self.assertEqual((status, plan["easy"]), (200, "2026-03-05"))
         self.assertNotEqual(plan["practice"], MOVE["to"])
 
+    def test_dropping_the_goal_keeps_its_sessions_and_saves(self):
+        # GIVEN a first plan: a goal, a session for it and a plate showing it
+        goal = {
+            "action": "set_goal",
+            "item": "half",
+            "type": "Race",
+            "date": "2026-06-01",
+            "target": {"description": "Half"},
+        }
+        add = {
+            "action": "add_session",
+            "item": "easy",
+            "date": "2026-03-04",
+            "family": "run",
+            "label": "Easy run",
+            "parts": [{"part_kind": "run", "duration_s": 1800}],
+            "goal_ids": ["half"],
+        }
+        plate = {"goal_id": "half", "colour": "blue", "rows": ["sleep_asleep"]}
+        layout = {"plate": plate, "cards": []}
+        overview = {"action": "set_overview", "item": "overview", "layout": layout}
+        # The welcome stores first plans. This puts one in place of a stored review.
+        suggestion = self.suggest(MOVE)
+        first = {
+            "plan_version": 1,
+            "why": "First week",
+            "sources": [],
+            "actions": [goal, add, overview],
+        }
+        preview = apply.preview(self.path, first, now=NOW)
+        first["delivery_targets"] = preview["delivery_targets"]
+        self.conn.execute(
+            "UPDATE pending_proposals SET proposal_json=?, preview_json=?",
+            (json.dumps(first), json.dumps(preview)),
+        )
+        # WHEN the person drops the goal row and taps Save
+        status, _ = self.request("POST", f"/api/proposals/{suggestion}/save", {"drop": [0]})
+        # THEN the session is saved and no goal is
+        self.assertEqual(status, 200)
+        self.assertIn("easy", dict(self.conn.execute("SELECT id, 1 FROM plan_items")))
+        self.assertIsNone(self.conn.execute("SELECT 1 FROM goals").fetchone())
+
     def test_a_plan_changed_since_the_suggestion_marks_it_stale_and_changes_nothing(self):
         # GIVEN a suggestion, then a plan change saved in chat
         suggestion = self.suggest(MOVE)

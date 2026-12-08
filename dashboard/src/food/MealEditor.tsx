@@ -83,11 +83,16 @@ const CLOCK = (
   </svg>
 );
 
-/** The meal time: Now, 12:40, or Thu 12:40 for another day, or as a caption under a title, "Today at 12:40".
+/** The meal time: Now, 12:40, Thu 12:40 within the last week, or 5 Nov 12:40 for an older day, or as a caption under a title, "Today at 12:40".
     Tapping it opens the device's picker. */
 export function TimeChip({ value, onChange, caption }: { value: string; onChange: (value: string) => void; caption?: boolean }) {
   const now = localInput(new Date());
-  const day = value.slice(0, 10) === now.slice(0, 10) ? "" : new Date(value).toLocaleDateString([], { weekday: "short" });
+  const age = (Date.parse(now.slice(0, 10)) - Date.parse(value.slice(0, 10))) / 86_400_000;
+  const sameYear = value.slice(0, 4) === now.slice(0, 4);
+  const day =
+    value === "" || age === 0
+      ? ""
+      : new Date(value).toLocaleDateString([], age > 0 && age < 7 ? { weekday: "short" } : { day: "numeric", month: "short", year: sameYear ? undefined : "numeric" });
   const text = value === "" ? "Now" : caption ? `${day || "Today"} at ${value.slice(11)}` : `${day} ${value.slice(11)}`.trim();
   return (
     <label className={caption ? "meal-when time-chip" : "food-button food-small time-chip"}>

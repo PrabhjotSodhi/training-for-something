@@ -34,8 +34,9 @@ export function Shell() {
       setHash(current);
     };
     const escape = (event: KeyboardEvent) => {
+      if (event.key !== "Escape" || event.defaultPrevented || document.querySelector(":popover-open")) return;
       const to = backOf(location.hash);
-      if (event.key === "Escape" && to) location.hash = to.hash;
+      if (to) location.hash = to.hash;
     };
     window.addEventListener("hashchange", navigate);
     window.addEventListener("keydown", escape);

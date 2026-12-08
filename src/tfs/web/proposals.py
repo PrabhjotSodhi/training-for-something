@@ -175,6 +175,17 @@ def _resolve(
     return changed == 1
 
 
+def _plate_goal(action: dict) -> str | None:
+    return ((action.get("layout") or {}).get("plate") or {}).get("goal_id")
+
+
+def _unlink(action: dict, goals: set[str]) -> dict:
+    """The action without links to dropped goals."""
+    if not goals or "goal_ids" not in action:
+        return action
+    return {**action, "goal_ids": [g for g in action["goal_ids"] if g not in goals]}
+
+
 def _keep(proposal: dict, drop: frozenset[int]) -> dict:
     """The proposal without the dropped changes. Change n is the nth action the screen lists."""
     listed = _listed(proposal["actions"])
@@ -189,10 +200,17 @@ def _keep(proposal: dict, drop: frozenset[int]) -> dict:
         for i in dropped
         if proposal["actions"][i]["action"] == "add_session"
     }
+    goals = {
+        proposal["actions"][i]["item"]
+        for i in dropped
+        if proposal["actions"][i]["action"] == "set_goal"
+    }
     actions = [
-        action
+        _unlink(action, goals)
         for i, action in enumerate(proposal["actions"])
-        if i not in dropped and action.get("item") not in gone
+        if i not in dropped
+        and action.get("item") not in gone
+        and not (action["action"] == "set_overview" and _plate_goal(action) in goals)
     ]
     items = {action.get("item") for action in actions}
     targets = proposal.get("delivery_targets", {})

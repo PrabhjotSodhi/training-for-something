@@ -232,7 +232,7 @@
 .swipe-drop {
   position: absolute;
   inset: 0 0 0 auto;
-  display: none;
+  display: grid;
   width: max(76px, calc(var(--shift) * -1));
   place-items: center;
   border: 0;
@@ -240,8 +240,6 @@
   color: #fff;
   cursor: pointer;
 }
-
-.swipe-row.moved .swipe-drop { display: grid; }
 
 .swipe-slide {
   position: relative;
@@ -253,6 +251,15 @@
 .swipe-drop:focus-visible {
   outline: 2px solid var(--ink);
   outline-offset: -2px;
+}
+
+/* Screen readers and keyboards reach the button under a resting row. It comes forward when focused. */
+.swipe-row:not(.moved) .swipe-drop:focus-visible {
+  width: 44px;
+  inset: 8px 8px auto auto;
+  height: 44px;
+  border-radius: 999px;
+  z-index: 1;
 }
 
 /* A mouse has no swipe, so the trash button shows on hover and keyboard focus. */

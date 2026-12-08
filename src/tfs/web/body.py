@@ -66,6 +66,12 @@ WHERE kind = 'measurement' AND metric = 'heart_rate' AND deleted_at IS NULL
   AND json_extract(values_json, '$.value') > 0
 ORDER BY local_date DESC, start_utc DESC LIMIT 1
 """
+# The oldest heart rate day, and the newest one on or before a date.
+_HEART_SPAN = """
+SELECT min(local_date), max(CASE WHEN local_date <= ? THEN local_date END) FROM source_records
+WHERE kind = 'measurement' AND metric = 'heart_rate' AND deleted_at IS NULL
+  AND json_extract(values_json, '$.value') > 0
+"""
 
 
 class BodyPoint(BaseModel):
@@ -265,11 +271,17 @@ def read_chart(
         raise HTTPException(422, "The start date is after the end date.")
     start = end - timedelta(days=length - 1)
     before = start - timedelta(days=length)
-    days = _days(db_path, before)
+    oldest = shown = None
+    if metric == "heart_rate":
+        # Heart rate days load from a date, so reach back to the last reading in or before the range.
+        with closing(connect(db_path, "read_only")) as conn:
+            oldest, shown = conn.execute(_HEART_SPAN, (end.isoformat(),)).fetchone()
+    days = _days(db_path, min(before, date.fromisoformat(shown)) if shown else before)
     if metric not in SHOWN or not days.get(metric):
         raise HTTPException(404, "TFS has no data for this metric.")
     own = days[metric]
-    if min(own) > end:
+    first = date.fromisoformat(oldest) if oldest else min(own)
+    if first > end:
         raise HTTPException(404, "TFS has no data before this date.")
     period = {d: entry for d, entry in own.items() if start <= d <= end}
     chart = _metric(metric, own, end, length)
@@ -279,7 +291,7 @@ def read_chart(
         today=today.isoformat(),
         start=start.isoformat(),
         end=end.isoformat(),
-        first=min(own).isoformat(),
+        first=first.isoformat(),
         average=_merge(start, list(period.values())),
         previous=_merge(before, [e for d, e in own.items() if before <= d < start]),
         weekdays=None if shift is None else _weekdays(period, shift),
