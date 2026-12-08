@@ -188,6 +188,22 @@ class ProposalsApiTest(unittest.TestCase):
         self.assertEqual((status, plan["easy"]), (200, "2026-03-05"))
         self.assertNotEqual(plan["practice"], MOVE["to"])
 
+    def test_each_change_to_one_session_shows_its_own_numbers(self):
+        # GIVEN a 14 km run, then a suggestion that moves it and then shortens it to 10 km
+        self.conn.execute(
+            "INSERT INTO session_parts (plan_item_id, seq, part_kind, duration_s, distance_m)"
+            " VALUES ('practice', 1, 'main', 4800, 14000)"
+        )
+        part = {"part_kind": "main", "duration_s": 3600, "distance_m": 10000}
+        shorter = {"action": "change_session", "item": "practice", "parts": [part]}
+        self.suggest(MOVE, shorter)
+        # WHEN the screen lists it
+        move, change = self.request("GET", "/api/proposals")[1][0]["changes"]
+        # THEN the move keeps 14 km and only the change goes from 14 to 10 km
+        numbers = ("distance_m", "was_distance_m", "duration_s", "was_duration_s")
+        self.assertEqual([move[key] for key in numbers], [14000, 14000, 4800, 4800])
+        self.assertEqual([change[key] for key in numbers], [10000, 14000, 3600, 4800])
+
     def test_dropping_the_goal_keeps_its_sessions_and_saves(self):
         # GIVEN a first plan: a goal, a session for it and a plate showing it
         goal = {

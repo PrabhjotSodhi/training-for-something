@@ -1,16 +1,16 @@
 .card-headline {
-  margin-top: 10px;
+  margin-top: var(--space-2);
   font: var(--number);
   letter-spacing: -0.04em;
 }
 
 .bars {
   position: relative;
-  margin-top: 16px;
+  margin-top: var(--space-2);
 }
 
 .bars.with-target {
-  padding-top: 18px;
+  padding-top: var(--space-3);
 }
 
 .bars-target {
@@ -56,27 +56,27 @@
 .bars-bar {
   display: block;
   height: 100%;
-  border-radius: 6px;
+  border-radius: var(--radius-chip);
   background: var(--goal);
 }
 
 .bars-stack {
   display: flex;
-  gap: 1.5px;
+  gap: var(--seam);
   height: 100%;
 }
 
 .bars-part {
   min-width: 2px;
-  border-radius: 3px;
+  border-radius: var(--radius-chip);
 }
 
 .bars-part:first-child {
-  border-radius: 6px 3px 3px 6px;
+  border-radius: var(--radius-chip) var(--radius-chip) var(--radius-chip) var(--radius-chip);
 }
 
 .bars-part:last-child {
-  border-radius: 3px 6px 6px 3px;
+  border-radius: var(--radius-chip) var(--radius-chip) var(--radius-chip) var(--radius-chip);
 }
 
 .bars.hovering .bars-row:not(.open) .bars-track {
@@ -86,7 +86,7 @@
 .bars-row:focus-visible {
   outline: 2px solid var(--goal);
   outline-offset: 2px;
-  border-radius: 6px;
+  border-radius: var(--radius-chip);
 }
 
 .bars-hover {

@@ -2,7 +2,9 @@ import { useEffect, useState, type FormEvent } from "react";
 import type { components } from "../api";
 import { getJson, HttpError, postJson } from "../http";
 import { AppLogo, connectedFirst } from "../ui/AppLogo";
+import { Notice } from "../ui/Notice";
 import { Sheet } from "../ui/Sheet";
+import { Spinner } from "../ui/Spinner";
 
 type Connections = components["schemas"]["Settings"];
 type App = components["schemas"]["AppStatus"];
@@ -130,8 +132,9 @@ function PhoneSheet({ app, onClose }: { app: App; onClose: () => void }) {
       ) : (
         <>
           <p className="welcome-sheet-state">{app.label} sends your Apple Health data from your iPhone to TFS. You need {app.label} Premium on your iPhone.</p>
-          {error && <p className="welcome-sheet-error" role="alert">{error}</p>}
-          <button type="button" className="suggestion-button suggestion-save welcome-connect-button" disabled={busy} onClick={pair}>
+          {error && <Notice>{error}</Notice>}
+          <button type="button" className="button primary welcome-connect-button" disabled={busy} aria-busy={busy} onClick={pair}>
+            {busy && <Spinner />}
             {busy ? "Making your code…" : "Pair iPhone"}
           </button>
         </>
@@ -144,6 +147,22 @@ function AppSheet({ app, onClose }: { app: App; onClose: () => void }) {
   const [answers, setAnswers] = useState<Record<string, string>>({});
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
+  const [leaving, setLeaving] = useState(false);
+  const [notice, setNotice] = useState("");
+
+  async function disconnect() {
+    setBusy(true);
+    setError("");
+    try {
+      const done = await postJson<{ notice?: string | null }>(`/api/apps/${app.name}/disconnect`);
+      if (done.notice) setNotice(done.notice);
+      else onClose();
+    } catch (reason) {
+      setError(problem(reason));
+    } finally {
+      setBusy(false);
+    }
+  }
 
   async function connect(event: FormEvent) {
     event.preventDefault();
@@ -162,8 +181,37 @@ function AppSheet({ app, onClose }: { app: App; onClose: () => void }) {
   const canConnect = app.way === "key" || app.way === "sign_in";
   return (
     <Sheet open title={app.label} onClose={onClose}>
-      {app.connected ? (
-        <p className="welcome-sheet-state">{appState(app)}</p>
+      {notice ? (
+        <>
+          <Notice>{notice}</Notice>
+          <div className="food-actions">
+            <button type="button" className="button primary" onClick={onClose}>Done</button>
+          </div>
+        </>
+      ) : app.connected ? (
+        <>
+          <p className="welcome-sheet-state">
+            {leaving
+              ? `TFS stops syncing with ${app.label} and forgets your ${app.way === "key" ? "key" : "sign-in"}. Your ${app.label} data stays in TFS.`
+              : appState(app)}
+          </p>
+          {error && <Notice>{error}</Notice>}
+          {canConnect && (
+            <div className="food-actions">
+              {leaving ? (
+                <>
+                  <button type="button" className="button" disabled={busy} onClick={() => setLeaving(false)}>Keep {app.label}</button>
+                  <button type="button" className="button primary" disabled={busy} aria-busy={busy} onClick={disconnect}>
+                    {busy && <Spinner />}
+                    {busy ? "Disconnecting…" : "Disconnect"}
+                  </button>
+                </>
+              ) : (
+                <button type="button" className="button" onClick={() => setLeaving(true)}>Disconnect</button>
+              )}
+            </div>
+          )}
+        </>
       ) : (
         <form className="welcome-connect" onSubmit={connect}>
           <ol className="welcome-steps-list">
@@ -175,7 +223,7 @@ function AppSheet({ app, onClose }: { app: App; onClose: () => void }) {
             </a>
           )}
           {app.asks.map((ask) => (
-            <label key={ask.key} className="welcome-ask">
+            <label key={ask.key} className="field welcome-ask">
               <span>{ask.label}</span>
               <input type={ask.secret ? "password" : "text"} autoComplete="off" required value={answers[ask.key] ?? ""}
                 onChange={(event) => setAnswers({ ...answers, [ask.key]: event.target.value })} />
@@ -183,9 +231,10 @@ function AppSheet({ app, onClose }: { app: App; onClose: () => void }) {
           ))}
           {app.way === "sign_in" && <p className="card-note">Connect opens {app.label} in your browser to sign in.</p>}
           {app.way === "file" && <p className="card-note">Then drop the export file on your Overview.</p>}
-          {error && <p className="welcome-sheet-error" role="alert">{error}</p>}
+          {error && <Notice>{error}</Notice>}
           {canConnect && (
-            <button className="suggestion-button suggestion-save welcome-connect-button" disabled={busy}>
+            <button className="button primary welcome-connect-button" disabled={busy} aria-busy={busy}>
+              {busy && <Spinner />}
               {busy ? (app.way === "sign_in" ? "Waiting for sign-in…" : "Connecting…") : "Connect"}
             </button>
           )}
@@ -222,8 +271,9 @@ function ToolSheet({ tool, onClose, onConnected }: { tool: Tool; onClose: () => 
       ) : (
         <>
           <p className="welcome-sheet-state">TFS adds itself to {tool.label}, so it can read your data and suggest changes. Nothing changes until you tap Save.</p>
-          {error && <p className="welcome-sheet-error" role="alert">{error}</p>}
-          <button type="button" className="suggestion-button suggestion-save welcome-connect-button" disabled={busy} onClick={connect}>
+          {error && <Notice>{error}</Notice>}
+          <button type="button" className="button primary welcome-connect-button" disabled={busy} aria-busy={busy} onClick={connect}>
+            {busy && <Spinner />}
             {busy ? "Connecting…" : "Connect"}
           </button>
         </>

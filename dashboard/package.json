@@ -8,6 +8,7 @@
   },
   "dependencies": {
     "@paper-design/shaders-react": "0.0.82",
+    "lucide-react": "1.88.0",
     "react": "^19.3.1",
     "react-dom": "^19.3.1",
     "recharts": "3.10.1"

@@ -4,20 +4,20 @@
 }
 
 .first-run-workout {
-  margin-top: 16px;
+  margin-top: var(--space-2);
   color: var(--ink-2);
 }
 
 .first-run-step {
-  padding: 10px 0;
+  padding: var(--space-2) 0;
 }
 
 .first-run-copy {
   width: 100%;
-  margin-top: 12px;
-  padding: 10px 18px;
+  margin-top: var(--space-2);
+  padding: var(--space-2) var(--space-3);
   border: 0;
-  border-radius: 999px;
+  border-radius: var(--radius-pill);
   background: var(--ink);
   color: var(--deep);
   font: var(--body);
@@ -31,6 +31,6 @@
 }
 
 .first-run-message {
-  margin-top: 12px;
+  margin-top: var(--space-2);
   user-select: text;
 }

@@ -2,6 +2,8 @@ import { createContext, useEffect, useId, useRef, useState, type ReactNode } fro
 import { ease, play } from "./motion";
 import "./glass.css";
 import "./ui.css";
+import { X } from "lucide-react";
+import { Icon } from "./Icon";
 
 type Props = {
   open: boolean;
@@ -68,9 +70,7 @@ export function Sheet({ open, title, onClose, saves, tall, children }: Props) {
     >
       <header ref={setHeader} className="sheet-header">
         <button type="button" className="sheet-close glass" aria-label="Close" onClick={onClose}>
-          <svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round">
-            <path d="m6 6 12 12M18 6 6 18" />
-          </svg>
+          <Icon of={X} />
         </button>
       </header>
       <div className="sheet-body">

@@ -5,6 +5,8 @@ import { DayTotals } from "./Food";
 import { LogFood } from "./LogFood";
 import type { FoodDay, Totals } from "./types";
 import "./food.css";
+import { ChevronRight } from "lucide-react";
+import { Icon } from "../ui/Icon";
 
 /** The Overview card: today's calories and macro bars, and Log food. */
 export function FoodCard({ totals }: { totals: Totals }) {
@@ -18,11 +20,9 @@ export function FoodCard({ totals }: { totals: Totals }) {
       <div className="food-card-head">
         <a className="card-title food-card-link" href="#food">
           Food
-          <svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">
-            <path d="m9 6 6 6-6 6" />
-          </svg>
+          <Icon of={ChevronRight} />
         </a>
-        <button type="button" className="food-button food-small" onClick={() => setLogging(true)}>
+        <button type="button" className="button small" onClick={() => setLogging(true)}>
           Log food
         </button>
       </div>

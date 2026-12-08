@@ -1,4 +1,4 @@
-import { useEffect, useState, type ReactNode } from "react";
+import { useEffect, useState, type CSSProperties } from "react";
 import { STAGES } from "../cards/Sleep";
 import { getJson } from "../http";
 import { outside, type Markers } from "../labs/types";
@@ -8,14 +8,9 @@ import "../cards/sleep.css";
 import "../labs/labs.css";
 import "../today/tiles.css";
 import "./body.css";
+import { Droplet, Flame, Thermometer, Wind, type LucideIcon } from "lucide-react";
 
-export const ICONS: Record<Icon, ReactNode> = {
-  ...icons,
-  flame: <path d="M12 21a6 6 0 0 0 6-6c0-4-3-6-4-10-2 2-3 4-3 6-1-1-1.5-2-1.5-3C7.5 10 6 12.5 6 15a6 6 0 0 0 6 6Z" />,
-  drop: <path d="M12 3.5s6 6.5 6 11a6 6 0 0 1-12 0c0-4.5 6-11 6-11Z" />,
-  lungs: <path d="M12 4v8m0 0c-1 1.5-3 2-4 2M12 12c1 1.5 3 2 4 2M8.5 7C6 7 4 11 4 16c0 2 1 3 2.5 3S9 18 9 16V8.5M15.5 7C18 7 20 11 20 16c0 2-1 3-2.5 3S15 18 15 16V8.5" />,
-  thermo: <path d="M10 14.5V5a2 2 0 0 1 4 0v9.5a4 4 0 1 1-4 0ZM12 9v7" />,
-};
+export const ICONS: Record<Icon, LucideIcon> = { ...icons, flame: Flame, drop: Droplet, lungs: Wind, thermo: Thermometer };
 
 /** Every body metric TFS has, grouped, as small tiles. Each tile opens its full chart. */
 export function BodyTiles() {
@@ -43,7 +38,7 @@ export function BodyTiles() {
         return (
           <section key={name} className="body-group">
             <h2 className="body-group-name">{name}</h2>
-            <div className="body-grid">
+            <div className="body-grid" style={{ "--desktop-columns": columns(tiles, blood) } as CSSProperties}>
               {tiles.map((metric) => <MetricTile key={metric.key} metric={metric} />)}
               {blood && <LabsTile labs={labs} />}
             </div>
@@ -52,6 +47,12 @@ export function BodyTiles() {
       })}
     </div>
   );
+}
+
+/** Desktop columns that split a group into rows of near equal size: 5 tiles sit 3 and 2, never 4 and 1. The sleep tile counts as 2. */
+function columns(tiles: BodyMetric[], blood: boolean) {
+  const units = tiles.length + Number(blood) + tiles.filter((metric) => METRICS[metric.key].kind === "stack").length;
+  return Math.ceil(units / Math.ceil(units / 4));
 }
 
 function MetricTile({ metric }: { metric: BodyMetric }) {

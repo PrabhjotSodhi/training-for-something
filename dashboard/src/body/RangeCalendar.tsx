@@ -1,12 +1,11 @@
 import { useState } from "react";
+import { ChevronLeft, ChevronRight } from "lucide-react";
+import { Icon } from "../ui/Icon";
 
 const LETTERS = ["M", "T", "W", "T", "F", "S", "S"];
 
 export const Chevron = ({ next }: { next?: boolean }) => (
-  <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="2.2"
-    strokeLinecap="round" strokeLinejoin="round">
-    <path d={next ? "M9 5l7 7-7 7" : "M15 5l-7 7 7 7"} />
-  </svg>
+  <Icon of={next ? ChevronRight : ChevronLeft} size={20} />
 );
 
 const iso = (year: number, month: number, date: number) => new Date(Date.UTC(year, month, date)).toISOString().slice(0, 10);
@@ -57,7 +56,7 @@ export function RangeCalendar({ first, today, start, end, onPick }: Props) {
         })}
       </div>
       <div className="food-actions">
-        <button type="button" className="food-button food-primary" disabled={!to} onClick={() => to && onPick(from, to)}>
+        <button type="button" className="button primary" disabled={!to} onClick={() => to && onPick(from, to)}>
           {to ? `Show ${from === to ? label(to) : `${label(from)} – ${label(to)}`}` : "Pick the last day"}
         </button>
       </div>

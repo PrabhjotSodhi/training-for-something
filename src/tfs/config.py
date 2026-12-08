@@ -17,6 +17,16 @@ def auto_enabled(folder: Path) -> bool:
     )
 
 
+def set_auto(folder: Path, on: bool) -> None:
+    """Turn automatic updates on or off for this install."""
+    folder.mkdir(parents=True, exist_ok=True)
+    disabled = folder / "auto-update-off"
+    if on:
+        disabled.unlink(missing_ok=True)
+    else:
+        disabled.touch()
+
+
 def data_dir(
     env: Mapping[str, str] | None = None,
     platform: str | None = None,

@@ -361,6 +361,48 @@ class OverviewApiTest(unittest.TestCase):
             week["totals"], [{"sport": "run", "unit": "km", "done": 10.4, "planned": 10}]
         )
 
+    def test_a_planned_lift_lists_its_exercises_in_order(self):
+        # GIVEN tomorrow's lift: 3 squat sets of 6 at 60 kg, then lunges of 10, 10 and 8 reps
+        self.plan("p1", "2026-11-25", "strength", "Lower body", 0)
+        sets = [("Squat", 6, 60), ("Squat", 6, 60), ("Squat", 6, 60)]
+        sets += [("Lunge", 10, None), ("Lunge", 10, None), ("Lunge", 8, None)]
+        for seq, (name, reps, kg) in enumerate(sets, start=1):
+            self.conn.execute(
+                "INSERT INTO session_parts (plan_item_id, seq, part_kind, label, reps, weight_kg)"
+                " VALUES ('p1', ?, 'set', ?, ?, ?)",
+                (seq, name, reps, kg),
+            )
+        # WHEN the overview is requested
+        session = self.week()["days"][2]["sessions"][0]
+        # THEN each exercise shows its set count, and reps or weight only where every set shares them
+        self.assertEqual(
+            session["exercises"],
+            [
+                {"name": "Squat", "sets": 3, "reps": 6, "weight_kg": 60},
+                {"name": "Lunge", "sets": 3, "reps": None, "weight_kg": None},
+            ],
+        )
+
+    def test_a_long_history_of_lifts_still_shows_this_weeks_exercises(self):
+        # GIVEN an old lift with more sets than one read returns, and tomorrow's lift
+        self.plan("p0", "2026-10-01", "strength", "Old lift", 0)
+        self.conn.executemany(
+            "INSERT INTO session_parts (plan_item_id, seq, part_kind, label, reps)"
+            " VALUES ('p0', ?, 'set', 'Row', 5)",
+            [(seq,) for seq in range(1, 602)],
+        )
+        self.plan("p1", "2026-11-25", "strength", "Lower body", 0)
+        self.conn.execute(
+            "INSERT INTO session_parts (plan_item_id, seq, part_kind, label, reps)"
+            " VALUES ('p1', 1, 'set', 'Squat', 6)"
+        )
+        # WHEN the overview is requested
+        session = self.week()["days"][2]["sessions"][0]
+        # THEN tomorrow's lift still lists its exercise
+        self.assertEqual(
+            session["exercises"], [{"name": "Squat", "sets": 1, "reps": 6, "weight_kg": None}]
+        )
+
     def test_a_planned_run_is_missed_12_hours_after_its_day_while_the_source_is_fresh(self):
         # GIVEN runs planned yesterday, today and tomorrow with no workouts, and Hevy in contact
         for key, day in (("p1", "2026-11-23"), ("p2", "2026-11-24"), ("p3", "2026-11-25")):

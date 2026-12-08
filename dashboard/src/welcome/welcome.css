@@ -8,15 +8,15 @@
 .welcome .plate-body {
   display: flex;
   flex-direction: column;
-  gap: 24px;
-  padding: 24px 28px 32px;
+  gap: var(--space-3);
+  padding: var(--space-3) var(--space-3) var(--space-3);
 }
 
 .welcome-top {
   display: grid;
   grid-template-columns: 1fr auto 1fr;
   align-items: center;
-  gap: 12px;
+  gap: var(--space-2);
 }
 
 .welcome-back,
@@ -30,7 +30,7 @@
   place-items: center;
   border: 0;
   border-radius: 50%;
-  background: rgb(255 255 255 / 0.16);
+  background: var(--paper-glass);
   color: var(--ink);
   cursor: pointer;
 }
@@ -38,7 +38,7 @@
 .welcome-skip {
   justify-self: end;
   min-height: 44px;
-  padding: 0 4px;
+  padding: 0 var(--space-1);
   border: 0;
   background: none;
   color: var(--ink-2);
@@ -50,14 +50,14 @@
   width: 88px;
   height: 4px;
   overflow: hidden;
-  border-radius: 2px;
+  border-radius: var(--radius-chip);
   background: var(--hair);
 }
 
 .welcome-steps span {
   display: block;
   height: 100%;
-  border-radius: 2px;
+  border-radius: var(--radius-chip);
   background: var(--ink);
   transition: width 700ms cubic-bezier(0.625, 0.05, 0, 1);
 }
@@ -81,7 +81,7 @@
   display: flex;
   flex-direction: column;
   align-items: center;
-  margin: 0 0 24px;
+  margin: 0 0 var(--space-3);
   font: 700 96px/1.05 "Plus Jakarta Sans", sans-serif;
   letter-spacing: -0.045em;
 }
@@ -139,7 +139,7 @@
 }
 
 .welcome-title {
-  margin: 0 auto 12px;
+  margin: 0 auto var(--space-2);
   max-width: 18ch;
   font: var(--number);
   letter-spacing: -0.03em;
@@ -148,14 +148,14 @@
 
 .welcome-text {
   max-width: 44ch;
-  margin: 0 auto 32px;
+  margin: 0 auto var(--space-3);
   color: var(--ink-2);
   text-wrap: pretty;
 }
 
 .welcome-caption {
   max-width: 44ch;
-  margin: 12px auto 0;
+  margin: var(--space-2) auto 0;
   color: var(--ink-2);
   font: var(--caption);
   text-wrap: pretty;
@@ -167,12 +167,6 @@
   color: var(--ink-2);
   font: var(--caption);
   text-align: center;
-}
-
-.welcome-error {
-  margin: 16px auto 0;
-  max-width: 44ch;
-  font-weight: 700;
 }
 
 .welcome-visually-hidden {
@@ -187,16 +181,16 @@
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: 8px;
-  margin-top: 32px;
+  gap: var(--space-1);
+  margin-top: var(--space-3);
 }
 
 .welcome-primary,
 .welcome-secondary {
   min-width: 240px;
   min-height: 52px;
-  padding: 0 32px;
-  border-radius: 26px;
+  padding: 0 var(--space-3);
+  border-radius: var(--radius-card);
   font: var(--body);
   font-weight: 700;
   cursor: pointer;
@@ -205,19 +199,19 @@
 
 .welcome-primary {
   border: 0;
-  background: #fff;
+  background: var(--paper);
   color: var(--deep);
 }
 
 .welcome-secondary {
   border: 0;
-  background: rgb(255 255 255 / 0.16);
+  background: var(--paper-glass);
   color: var(--ink);
 }
 
 .welcome-quiet {
   min-height: 44px;
-  padding: 0 16px;
+  padding: 0 var(--space-2);
   border: 0;
   background: none;
   color: var(--ink);
@@ -241,11 +235,22 @@
   outline-offset: 2px;
 }
 
+/* A notice on the plate matches the fields: glass, plate ink, no red on the goal colour. */
+.welcome .sheet-notice:not(.sheet *) {
+  max-width: 440px;
+  margin: var(--space-2) auto 0;
+  border: 0;
+  background: var(--paper-glass);
+  text-align: left;
+}
+
+.welcome .sheet-notice:not(.sheet *) svg { color: inherit; }
+
 /* You: two plain fields. Only the one being edited lights up. */
 
 .welcome-fields {
   display: grid;
-  gap: 16px;
+  gap: var(--space-2);
   max-width: 440px;
   margin: 0 auto;
   text-align: left;
@@ -253,12 +258,12 @@
 
 .welcome-field {
   display: grid;
-  gap: 6px;
+  gap: var(--space-1);
   cursor: text;
 }
 
 .welcome-field span {
-  padding-left: 4px;
+  padding-left: var(--space-1);
   color: var(--ink-2);
   font: var(--caption);
 }
@@ -266,17 +271,17 @@
 .welcome-field input {
   min-width: 0;
   height: 48px;
-  padding: 0 16px;
+  padding: 0 var(--space-2);
   border: 0;
-  border-radius: 12px;
-  background: rgb(255 255 255 / 0.1);
+  border-radius: var(--radius-inner);
+  background: var(--paper-glass);
   color: var(--ink);
   font: var(--body);
   transition: background-color 200ms ease-out, box-shadow 200ms ease-out;
 }
 
 .welcome-field input::placeholder {
-  color: rgb(255 255 255 / 0.5);
+  color: var(--paper-muted);
 }
 
 .welcome-body h1:focus {
@@ -285,8 +290,8 @@
 
 .welcome-field input:focus {
   outline: none;
-  background: rgb(255 255 255 / 0.16);
-  box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.45);
+  background: var(--paper-glass);
+  box-shadow: inset 0 0 0 1px var(--paper-edge);
 }
 
 /* Goal: big tiles that lean towards the pointer and give a little on press. */
@@ -294,8 +299,8 @@
 .welcome-tiles {
   display: grid;
   grid-template-columns: repeat(4, 1fr);
-  gap: 12px;
-  margin-top: 28px;
+  gap: var(--space-2);
+  margin-top: var(--space-3);
   perspective: 900px;
 }
 
@@ -306,12 +311,12 @@
   flex-direction: column;
   align-items: flex-start;
   justify-content: space-between;
-  gap: 24px;
+  gap: var(--space-3);
   aspect-ratio: 1.15;
-  padding: 16px;
+  padding: var(--space-2);
   border: 0;
-  border-radius: 20px;
-  background: rgb(255 255 255 / 0.14);
+  border-radius: var(--radius-card);
+  background: var(--paper-glass);
   color: var(--ink);
   font: var(--title);
   text-align: left;
@@ -324,7 +329,7 @@
 }
 
 .welcome-tile:hover {
-  background: rgb(255 255 255 / 0.22);
+  background: var(--paper-glass-strong);
 }
 
 .welcome-tile:active {
@@ -332,18 +337,18 @@
 }
 
 .welcome-tile[aria-checked="true"] {
-  background: #fff;
+  background: var(--paper);
   color: var(--deep);
 }
 
 .welcome-picked {
   display: inline-flex;
   align-items: center;
-  gap: 8px;
-  margin-bottom: 16px;
-  padding: 6px 14px 6px 10px;
-  border-radius: 18px;
-  background: rgb(255 255 255 / 0.16);
+  gap: var(--space-1);
+  margin-bottom: var(--space-2);
+  padding: var(--space-1) var(--space-2) var(--space-1) var(--space-2);
+  border-radius: var(--radius-card);
+  background: var(--paper-glass);
   font-weight: 700;
 }
 
@@ -352,10 +357,10 @@
   width: 100%;
   max-width: 520px;
   min-height: 96px;
-  padding: 16px 20px;
+  padding: var(--space-2) var(--space-3);
   border: 0;
-  border-radius: 16px;
-  background: rgb(255 255 255 / 0.14);
+  border-radius: var(--radius-inner);
+  background: var(--paper-glass);
   color: var(--ink);
   font: var(--title);
   text-align: center;
@@ -363,7 +368,7 @@
 }
 
 .welcome-words::placeholder {
-  color: rgb(255 255 255 / 0.5);
+  color: var(--paper-muted);
 }
 
 /* Apps: logo tiles in two groups, each with its live state. */
@@ -374,7 +379,7 @@
 }
 
 .welcome-group {
-  margin: 24px 0 10px;
+  margin: var(--space-3) 0 var(--space-2);
   color: var(--ink-2);
   font: var(--caption);
 }
@@ -387,7 +392,7 @@
   --logo-size: 40px;
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(248px, 1fr));
-  gap: 8px;
+  gap: var(--space-1);
   margin: 0;
   padding: 0;
   list-style: none;
@@ -398,14 +403,14 @@
   grid-template-columns: auto 1fr;
   grid-template-rows: auto auto;
   align-content: center;
-  column-gap: 12px;
+  column-gap: var(--space-2);
   align-items: center;
   width: 100%;
   height: 64px;
-  padding: 0 12px;
+  padding: 0 var(--space-2);
   border: 0;
-  border-radius: 16px;
-  background: rgb(255 255 255 / 0.12);
+  border-radius: var(--radius-inner);
+  background: var(--paper-glass);
   color: var(--ink);
   font: var(--body);
   text-align: left;
@@ -414,7 +419,7 @@
 }
 
 .welcome-app:hover {
-  background: rgb(255 255 255 / 0.2);
+  background: var(--paper-glass-strong);
 }
 
 .welcome-app:active {
@@ -454,9 +459,9 @@
   display: inline-block;
   width: 6px;
   height: 6px;
-  margin-right: 6px;
+  margin-right: var(--space-1);
   border-radius: 50%;
-  background: #fff;
+  background: var(--paper);
   vertical-align: 1px;
 }
 
@@ -464,15 +469,15 @@
 
 .welcome .sheet {
   text-align: left;
-  --ink: #1c1c1e;
-  --ink-2: #6b6b70;
-  --hair: #e5e5ea;
+  --ink: var(--page-ink);
+  --ink-2: var(--page-muted);
+  --hair: var(--page-line);
 }
 
 :root[data-theme="dark"] .welcome .sheet {
-  --ink: #f5f5f7;
-  --ink-2: #98989f;
-  --hair: #2c2c2e;
+  --ink: var(--page-ink);
+  --ink-2: var(--page-muted);
+  --hair: var(--page-line);
 }
 
 .welcome-connect,
@@ -481,26 +486,26 @@
 }
 
 .welcome-steps-list {
-  margin: 0 0 16px;
-  padding-left: 20px;
+  margin: 0 0 var(--space-2);
+  padding-left: var(--space-3);
 }
 
 .welcome-steps-list li + li {
-  margin-top: 8px;
+  margin-top: var(--space-1);
 }
 
 .welcome-pair {
   display: grid;
   justify-items: center;
-  gap: 16px;
+  gap: var(--space-2);
 }
 
 .welcome-qr {
   width: 200px;
   height: 200px;
-  padding: 12px;
-  border-radius: 16px;
-  background: #fff;
+  padding: var(--space-2);
+  border-radius: var(--radius-inner);
+  background: var(--paper);
 }
 
 .welcome-pair .welcome-steps-list {
@@ -516,33 +521,11 @@
   font-weight: 700;
 }
 
-.welcome-ask {
-  display: flex;
-  flex-direction: column;
-  gap: 6px;
-  margin-top: 12px;
-  color: var(--muted);
-  font: var(--caption);
-}
-
-.welcome-ask input {
-  min-height: 48px;
-  padding: 0 14px;
-  border: 1px solid var(--line);
-  border-radius: 12px;
-  background: var(--page);
-  color: var(--ink);
-  font: var(--body);
-}
-
-.welcome-sheet-error {
-  margin: 12px 0 0;
-  font-weight: 700;
-}
+.welcome-ask { margin-top: var(--space-2); }
 
 .welcome-connect-button {
   width: 100%;
-  margin-top: 20px;
+  margin-top: var(--space-3);
 }
 
 /* Plan: progress while it builds, then the week as a list. */
@@ -553,7 +536,7 @@
   height: 4px;
   margin: 0 auto;
   overflow: hidden;
-  border-radius: 2px;
+  border-radius: var(--radius-chip);
   background: var(--hair);
 }
 
@@ -561,7 +544,7 @@
   position: absolute;
   inset: 0 auto 0 0;
   width: 40%;
-  border-radius: 2px;
+  border-radius: var(--radius-chip);
   background: var(--ink);
   animation: welcome-sweep 1.6s cubic-bezier(0.65, 0, 0.35, 1) infinite;
 }
@@ -575,7 +558,7 @@
 
 .plan-rows {
   display: grid;
-  gap: 8px;
+  gap: var(--space-1);
   max-width: 440px;
   margin: 0 auto;
   padding: 0;
@@ -587,17 +570,17 @@
   display: grid;
   grid-template-columns: 40px 1fr auto;
   align-items: center;
-  gap: 14px;
+  gap: var(--space-2);
   box-sizing: border-box;
   min-height: 64px;
-  padding: 12px 16px 12px 12px;
-  border-radius: 16px;
-  background: rgb(255 255 255 / 0.12);
+  padding: var(--space-2) var(--space-2) var(--space-2) var(--space-2);
+  border-radius: var(--radius-inner);
+  background: var(--paper-glass);
 }
 
 .plan-row.race {
-  margin-bottom: 8px;
-  background: rgb(255 255 255 / 0.2);
+  margin-bottom: var(--space-1);
+  background: var(--paper-glass-strong);
 }
 
 .plan-icon {
@@ -605,12 +588,12 @@
   place-items: center;
   width: 40px;
   height: 40px;
-  border-radius: 12px;
-  background: rgb(255 255 255 / 0.16);
+  border-radius: var(--radius-inner);
+  background: var(--paper-glass);
 }
 
 .plan-row.race .plan-icon {
-  background: #fff;
+  background: var(--paper);
   color: var(--goal-deep);
 }
 
@@ -645,15 +628,15 @@
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: 16px;
+  gap: var(--space-2);
 }
 
 .welcome-copy-text {
   max-width: 440px;
   margin: 0;
-  padding: 16px 20px;
-  border-radius: 16px;
-  background: rgb(255 255 255 / 0.14);
+  padding: var(--space-2) var(--space-3);
+  border-radius: var(--radius-inner);
+  background: var(--paper-glass);
   text-align: left;
   user-select: all;
 }
@@ -683,22 +666,22 @@
   }
 
   .welcome .plate-body {
-    padding: 12px 20px calc(24px + env(safe-area-inset-bottom));
+    padding: var(--space-2) var(--space-3) calc(var(--space-3) + env(safe-area-inset-bottom));
   }
 
   .welcome-hello {
-    font-size: clamp(36px, 11vw, 64px);
+    font-size: var(--lead-size);
   }
 
   .welcome-tiles {
     grid-template-columns: repeat(2, 1fr);
-    gap: 10px;
+    gap: var(--space-2);
   }
 
   .welcome-tile {
     aspect-ratio: auto;
     min-height: 104px;
-    gap: 16px;
+    gap: var(--space-2);
   }
 
   .welcome-grid {

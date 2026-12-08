@@ -67,13 +67,7 @@ def add_parser(subparsers: argparse._SubParsersAction) -> None:
 def run(args: argparse.Namespace) -> int:
     """Update this install and return the exit code."""
     if args.auto:
-        folder = config.data_dir()
-        folder.mkdir(parents=True, exist_ok=True)
-        disabled = folder / "auto-update-off"
-        if args.auto == "off":
-            disabled.touch()
-        else:
-            disabled.unlink(missing_ok=True)
+        config.set_auto(config.data_dir(), args.auto == "on")
         print(f"Automatic updates are {args.auto}.")
         return 0
     windows = sys.platform == "win32"

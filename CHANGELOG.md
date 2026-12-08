@@ -18,7 +18,11 @@ Versions follow Python's PEP 440. Each release starts with "Breaking changes". E
 - A Food page with today's calories and macros, each meal, glucose when present, a 7 day grid and a 30 day line. The Overview gets a Food card when there is recent food data.
 - Upload a lab report as a PDF or photo. Your AI tool reads every marker as printed. Check each row, fix what is wrong, and Save.
 - A Labs page that leads with the markers outside their printed range and how far out each one is. Every marker is listed A to Z with search, and opens its results over time against the printed range.
-- Settings has plate colour swatches under Appearance.
+- Appearance in Settings shows your own goal plate at the top, live. Theme is a System, Light and Dark switch, and Plate colour is a row of four swatches.
+- A planned strength session opens a sheet with its day, its size, the synced Hevy routines and its last send. Send queues the same approved delivery a coach suggestion would.
+- Disconnect an app from Settings. TFS forgets its secrets, turns the source off and drops sends that have not started. Imported records and sessions already in the app stay, and the plan can still change. Polar also removes TFS from your account.
+- Settings has an Automatic updates switch and a Forget all phones button, on the computer's own screen only. A phone on Tailscale cannot reach them, or connect and disconnect apps. `POST /api/settings/auto-update` and `POST /api/phones/forget` back them.
+- Weather and town name credits are link rows in About.
 - The dashboard has four pages: Today, Training, Body and Food. A sidebar holds them on a computer and a tab bar on a phone. On a phone, Today shows compact tiles for today's session, sleep, food, the week and trends.
 - A "+" button opens Log a meal and Lab report. Pushed pages such as Labs and Settings have a round back button, and Escape goes to the same place.
 - The Body page shows every stored body metric as a tile. Each opens a chart with W, M, 6M and Y ranges, past ranges, custom dates and a compare with the range before. Night vitals show your normal as a band.
@@ -30,6 +34,11 @@ Versions follow Python's PEP 440. Each release starts with "Breaking changes". E
 ### Changed
 
 - The ask TFS tool lists only open coach suggestions. Saved and dismissed ones drop out.
+- Every button that waits on the server shows a spinner and says what it is doing.
+- Settings sits in two columns that stack on their own. On a phone the groups keep their order.
+- When your details do not load, You keeps its rows, says Not loaded and offers Load again.
+- Training shows the week card too. On a phone, any planned session an app takes opens its Send sheet from there.
+- Welcome, meal and lab errors use the notice card.
 - Floating controls use a glass look. Cards and the plate stay solid. Without blur support, or with Reduce Transparency on, controls are solid.
 - Every sheet has a toolbar with close on the left and confirm on the right, and a large title. Sheets use the page colour with white cards.
 - The Overview week moves to next week once this week has no sessions left.

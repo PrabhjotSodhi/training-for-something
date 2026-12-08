@@ -2,28 +2,34 @@
 
 .body-groups {
   display: grid;
-  gap: 24px;
+  gap: var(--space-3);
 }
 
 .body-group-name {
-  margin: 0 0 10px;
+  margin: 0 0 var(--space-2);
   font: var(--title);
 }
 
+/* Tiles wrap two to a row. Desktop takes its column count from the group size. Tiles on a short last row grow to fill it. */
 .body-grid {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 12px;
+  --columns: 2;
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+}
+
+.body-grid > * {
+  flex: 1 1 calc((100% - (var(--columns) - 1) * var(--space-2)) / var(--columns));
+}
+
+.body-grid > .body-wide {
+  flex-basis: calc((100% - (var(--columns) - 1) * var(--space-2)) / var(--columns) * 2 + var(--space-2));
 }
 
 @media (min-width: 900px) {
   .body-grid {
-    grid-template-columns: repeat(4, minmax(0, 1fr));
+    --columns: var(--desktop-columns, 4);
   }
-}
-
-.body-wide {
-  grid-column: span 2;
 }
 
 .body-wait {
@@ -33,7 +39,7 @@
 .body-bars {
   display: flex;
   align-items: flex-end;
-  gap: 4px;
+  gap: var(--space-1);
   height: 28px;
   margin-top: auto;
 }
@@ -41,7 +47,7 @@
 .body-bars i {
   flex: 1;
   min-height: 3px;
-  border-radius: 3px;
+  border-radius: var(--radius-chip);
   background: var(--goal-band);
 }
 
@@ -52,8 +58,8 @@
 .body-key {
   display: flex;
   flex-wrap: wrap;
-  gap: 4px 12px;
-  margin: 2px 0 0;
+  gap: var(--space-1) var(--space-2);
+  margin: var(--seam) 0 0;
   padding: 0;
   list-style: none;
   color: var(--muted);
@@ -63,13 +69,13 @@
 .body-key li {
   display: flex;
   align-items: center;
-  gap: 5px;
+  gap: var(--space-1);
 }
 
 .body-key i {
   width: 8px;
   height: 8px;
-  border-radius: 2px;
+  border-radius: var(--radius-chip);
 }
 
 .body-lab-split {
@@ -77,13 +83,6 @@
 }
 
 /* The normal band behind a tile's line. Charts keep their own. */
-.tile-spark {
-  --band: rgb(120 120 128 / 0.14);
-}
-
-[data-theme="dark"] .tile-spark {
-  --band: rgb(120 120 128 / 0.24);
-}
 
 /* The full chart page. */
 
@@ -96,8 +95,8 @@
   flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
-  gap: 12px;
-  margin: 0 0 20px;
+  gap: var(--space-2);
+  margin: 0 0 var(--space-3);
 }
 
 .metric-head h1 {
@@ -110,8 +109,8 @@
   display: grid;
   grid-template-columns: repeat(4, minmax(0, 1fr));
   width: 320px;
-  padding: 2px;
-  border-radius: 10px;
+  padding: var(--seam);
+  border-radius: var(--radius-control);
   background: var(--fill);
 }
 
@@ -119,7 +118,7 @@
   position: relative;
   min-height: 32px;
   border: 0;
-  border-radius: 8px;
+  border-radius: var(--radius-control);
   background: transparent;
   color: var(--ink);
   font: var(--caption);
@@ -138,7 +137,7 @@
 
 .metric-ranges button[aria-pressed="true"] {
   background: var(--card);
-  box-shadow: 0 1px 3px rgb(0 0 0 / 0.12);
+  box-shadow: 0 0 0 1px var(--line);
 }
 
 .metric-ranges button:focus-visible {
@@ -150,17 +149,17 @@
   display: flex;
   justify-content: space-between;
   align-items: flex-end;
-  gap: 16px;
+  gap: var(--space-2);
 }
 
 .metric-key {
-  margin: 0 0 4px;
+  margin: 0 0 var(--space-1);
   color: var(--muted);
   font: var(--caption);
 }
 
 .metric-state {
-  margin: 4px 0 0;
+  margin: var(--space-1) 0 0;
   color: var(--goal-ink);
   font-weight: 700;
 }
@@ -179,13 +178,13 @@
 }
 
 .metric-key-row {
-  margin-top: 12px;
+  margin-top: var(--space-2);
 }
 
 .metric-stats {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 12px;
+  gap: var(--space-2);
   max-width: 480px;
   margin: 0;
 }
@@ -196,7 +195,7 @@
 }
 
 .metric-stats dd {
-  margin: 2px 0 0;
+  margin: var(--seam) 0 0;
   font: var(--title);
 }
 
@@ -209,13 +208,13 @@
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 12px;
+  gap: var(--space-2);
 }
 
 .metric-step {
   display: flex;
   align-items: center;
-  gap: 4px;
+  gap: var(--space-1);
 }
 
 /* A 32 px fill circle inside a 44 px tap target, like the sheet's close button. */
@@ -252,7 +251,7 @@
 
 .metric-dates {
   min-height: 44px;
-  padding: 0 8px;
+  padding: 0 var(--space-1);
   border: 0;
   background: none;
   color: var(--goal-ink);
@@ -265,21 +264,21 @@
 .metric-layout,
 .metric-column {
   display: grid;
-  gap: 12px;
+  gap: var(--space-2);
   align-content: start;
 }
 
 .card.metric-card {
   min-height: 0;
-  padding: 20px;
+  padding: var(--space-3);
 }
 
 .metric-card-head {
   display: flex;
   justify-content: space-between;
   align-items: baseline;
-  gap: 12px;
-  margin-bottom: 12px;
+  gap: var(--space-2);
+  margin-bottom: var(--space-2);
 }
 
 .metric-card-head h2 {
@@ -292,12 +291,12 @@
 
 .metric-stats.metric-stages {
   max-width: none;
-  row-gap: 24px;
+  row-gap: var(--space-3);
 }
 
 .metric-vitals {
   display: grid;
-  row-gap: 12px;
+  row-gap: var(--space-2);
   margin: 0;
 }
 
@@ -306,7 +305,7 @@
   grid-template-columns: 120px minmax(0, 1fr) 96px;
   grid-template-areas: "name strip value";
   align-items: center;
-  gap: 12px;
+  gap: var(--space-2);
   min-height: 32px;
 }
 
@@ -342,8 +341,8 @@
 .metric-key {
   display: flex;
   flex-wrap: wrap;
-  gap: 8px 16px;
-  margin: 16px 0 0;
+  gap: var(--space-1) var(--space-2);
+  margin: var(--space-2) 0 0;
   padding: 0;
   list-style: none;
   color: var(--muted);
@@ -353,7 +352,7 @@
 .metric-key li {
   display: flex;
   align-items: center;
-  gap: 6px;
+  gap: var(--space-1);
 }
 
 .metric-key i {
@@ -363,7 +362,7 @@
 .metric-key .key-normal {
   width: 16px;
   height: 10px;
-  border-radius: 5px;
+  border-radius: var(--radius-chip);
   background: var(--goal-soft);
 }
 
@@ -380,28 +379,28 @@
 }
 
 .metric-stages {
-  margin-top: 12px;
+  margin-top: var(--space-2);
   grid-template-columns: repeat(4, minmax(0, 1fr));
 }
 
 .metric-stages dt {
   display: flex;
   align-items: center;
-  gap: 6px;
+  gap: var(--space-1);
 }
 
 .metric-stages dt i {
   width: 8px;
   height: 8px;
-  border-radius: 2px;
+  border-radius: var(--radius-chip);
 }
 
 .metric-compare + .metric-compare {
-  margin-top: 24px;
+  margin-top: var(--space-3);
 }
 
 .metric-compare h3 {
-  margin: 0 0 8px;
+  margin: 0 0 var(--space-1);
   font: var(--body);
   font-weight: 700;
 }
@@ -412,7 +411,7 @@
 
 .metric-weekdays {
   display: grid;
-  gap: 12px;
+  gap: var(--space-2);
   margin: 0;
   padding: 0;
   list-style: none;
@@ -422,7 +421,7 @@
   display: grid;
   grid-template-columns: 36px minmax(0, 1fr) 72px;
   align-items: center;
-  gap: 12px;
+  gap: var(--space-2);
   color: var(--muted);
   font: var(--caption);
 }
@@ -448,7 +447,7 @@
 .metric-track i {
   position: absolute;
   inset-block: 0;
-  border-radius: 4px;
+  border-radius: var(--radius-chip);
 }
 
 .metric-track .is-best {
@@ -467,7 +466,7 @@
   display: flex;
   justify-content: space-between;
   align-items: center;
-  margin: 0 -6px 8px;
+  margin: 0 calc(var(--space-1) * -1) var(--space-1);
 }
 
 .calendar-head b {
@@ -478,11 +477,11 @@
 .calendar-grid {
   display: grid;
   grid-template-columns: repeat(7, minmax(0, 1fr));
-  row-gap: 4px;
+  row-gap: var(--space-1);
 }
 
 .calendar-letter {
-  padding: 0 0 8px;
+  padding: 0 0 var(--space-1);
   color: var(--muted);
   font: var(--caption);
   text-align: center;
@@ -559,11 +558,6 @@
   outline: 2px solid var(--ink);
 }
 
-.calendar .food-primary:disabled {
-  opacity: 0.5;
-  cursor: default;
-}
-
 .metric-about summary {
   display: flex;
   justify-content: space-between;
@@ -593,12 +587,12 @@
 }
 
 .metric-about p {
-  margin: 12px 0 0;
+  margin: var(--space-2) 0 0;
 }
 
 @media (max-width: 599px) {
   .metric-head {
-    margin-bottom: 16px;
+    margin-bottom: var(--space-2);
   }
 
   .metric-controls,
@@ -618,7 +612,7 @@
   .metric-vitals > div {
     grid-template-columns: minmax(0, 1fr) auto;
     grid-template-areas: "name value" "strip strip";
-    row-gap: 8px;
+    row-gap: var(--space-1);
     min-height: 44px;
   }
 }
@@ -626,11 +620,11 @@
 @media (min-width: 900px) {
   .metric-layout {
     grid-template-columns: minmax(0, 2fr) minmax(0, 1fr);
-    gap: 20px;
+    gap: var(--space-3);
     align-items: start;
   }
 
   .metric-column {
-    gap: 20px;
+    gap: var(--space-3);
   }
 }

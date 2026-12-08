@@ -1,13 +1,13 @@
 import { useState } from "react";
 import { LogFood } from "../food/LogFood";
 import { AddReport } from "../labs/AddReport";
+import { FileText, Plus, Utensils } from "lucide-react";
+import { Icon } from "../ui/Icon";
 
 const MENU = "add-menu";
 
 const plus = (
-  <svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden="true">
-    <path d="M12 5v14M5 12h14" />
-  </svg>
+  <Icon of={Plus} size={24} />
 );
 
 /** Phone: the round "+" beside the tab bar. */
@@ -41,15 +41,11 @@ export function AddMenu({ onSaved }: { onSaved: (message: string) => void }) {
       <div id={MENU} popover="auto" className="add-menu glass glass-text">
         <button type="button" onClick={() => start("meal")}>
           Log a meal
-          <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-            <path d="M7 3v18M4.5 3v5a2.5 2.5 0 0 0 5 0V3M17 21V3c-2.2 1.2-3.5 4-3.5 8H17" />
-          </svg>
+          <Icon of={Utensils} size={20} />
         </button>
         <button type="button" onClick={() => start("lab")}>
           Lab report
-          <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-            <path d="M6 3h8l4 4v14H6ZM14 3v4h4M9 12h6M9 16h6" />
-          </svg>
+          <Icon of={FileText} size={20} />
         </button>
       </div>
       <LogFood open={flow === "meal"} onClose={() => setFlow(undefined)} onSaved={() => onSaved("Meal saved")} />

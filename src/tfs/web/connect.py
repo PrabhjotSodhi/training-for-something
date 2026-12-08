@@ -7,12 +7,13 @@ from pathlib import Path
 
 import qrcode
 import qrcode.image.svg
-from fastapi import APIRouter, HTTPException
+from fastapi import APIRouter, Depends, HTTPException, Request
 from fastapi.concurrency import run_in_threadpool
 from pydantic import BaseModel
 
-from tfs import password_store, providers
-from tfs.cli.connect import connect_source
+from tfs import config, password_store, providers
+from tfs.cli.connect import connect_source, disconnect_source
+from tfs.cli.phones import forget_phones
 from tfs.connectors.core import runner
 from tfs.connectors.core.contract import load_manifests
 from tfs.persistence.migrations import BackupFailedError, DatabaseTooNewError
@@ -40,6 +41,15 @@ class Done(BaseModel):
     ok: bool
 
 
+class AutoUpdate(BaseModel):
+    on: bool
+
+
+class Disconnected(BaseModel):
+    ok: bool
+    notice: str | None = None
+
+
 class PhoneLink(BaseModel):
     link: str
     qr: str
@@ -47,7 +57,9 @@ class PhoneLink(BaseModel):
 
 def pair_phone(name: str, wifi: HomeWifi, port: int) -> str:
     """Connect a phone app and publish its automation page. Return the link the phone scans."""
-    manifest = load_manifests()[name]
+    manifest = load_manifests().get(name)
+    if manifest is None:
+        raise runner.ConnectorUserError("TFS has no app by that name.")
     setup = manifest.get("setup", {})
     connect_source(name, {})
     home = f"http://{wifi_host()}:{port}/"
@@ -86,15 +98,40 @@ def connect_tool(label: str) -> str | None:
     return f"{label} is not installed on this computer."
 
 
+def _screen_only(request: Request) -> None:
+    """Refuse requests a phone sends through Tailscale Serve, as the Wi-Fi server does."""
+    host = request.headers.get("host", "").rsplit(":", 1)[0].lower()
+    if host.endswith(".ts.net") or "x-forwarded-host" in request.headers:
+        raise HTTPException(404, "Not Found")
+
+
+def computer_router() -> APIRouter:
+    """Settings changes for the whole computer. Only the computer's own screen gets them."""
+    router = APIRouter(dependencies=[Depends(_screen_only)])
+
+    @router.post("/api/settings/auto-update")
+    async def post_auto_update(choice: AutoUpdate) -> AutoUpdate:
+        await run_in_threadpool(config.set_auto, config.data_dir(), choice.on)
+        return AutoUpdate(on=config.auto_enabled(config.data_dir()))
+
+    @router.post("/api/phones/forget")
+    async def post_forget_phones() -> Done:
+        await run_in_threadpool(forget_phones)
+        return Done(ok=True)
+
+    return router
+
+
 def connect_router(
     sign_in: BrowserSignIn,
     *,
     connect_app: Callable[..., None] = connect_source,
     connect_tool: Callable[[str], str | None] = connect_tool,
+    disconnect_app: Callable[[str], str | None] = disconnect_source,
     pair: Callable[[str], str] | None = None,
 ) -> APIRouter:
     """Routes that connect apps and AI tools. Only the computer's own screen gets them."""
-    router = APIRouter()
+    router = APIRouter(dependencies=[Depends(_screen_only)])
 
     @router.post("/api/apps/{name}/connect")
     async def post_app(name: str, body: Answers) -> Done:
@@ -104,12 +141,18 @@ def connect_router(
             raise HTTPException(422, str(error)) from error
         return Done(ok=True)
 
+    @router.post("/api/apps/{name}/disconnect")
+    async def post_disconnect(name: str) -> Disconnected:
+        try:
+            notice = await run_in_threadpool(disconnect_app, name)
+        except CONNECT_ERRORS as error:
+            raise HTTPException(422, str(error)) from error
+        return Disconnected(ok=True, notice=notice)
+
     @router.post("/api/apps/{name}/pair")
     async def post_pair(name: str) -> PhoneLink:
         if pair is None:
             raise HTTPException(409, "Phone access is off, so your iPhone cannot reach TFS.")
-        if name not in load_manifests():
-            raise HTTPException(404, "TFS has no app by that name.")
         try:
             link = await run_in_threadpool(pair, name)
         except CONNECT_ERRORS as error:

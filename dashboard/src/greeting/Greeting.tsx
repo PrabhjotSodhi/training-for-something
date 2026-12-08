@@ -1,15 +1,14 @@
 import type { GreetingData } from "./types";
 import "./greeting.css";
+import { Sunrise, Sunset } from "lucide-react";
+import { Icon } from "../ui/Icon";
 
 const clock = (iso: string) =>
   new Date(iso).toLocaleTimeString(undefined, { hour: "numeric", minute: "2-digit" });
 
 function SunIcon({ rising }: { rising: boolean }) {
   return (
-    <svg viewBox="0 0 20 20" width="18" height="18" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" aria-hidden="true">
-      <path d="M5.5 14a4.5 4.5 0 0 1 9 0M2.5 14h15M4 17h12" />
-      <path d={rising ? "M10 3v4.5M7.8 5.2 10 3l2.2 2.2" : "M10 3v4.5M7.8 5.3 10 7.5l2.2-2.2"} />
-    </svg>
+    <Icon of={rising ? Sunrise : Sunset} size={20} />
   );
 }
 

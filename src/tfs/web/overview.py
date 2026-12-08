@@ -1,6 +1,7 @@
 """The Overview layout to draw, read only from the coach_v1 views."""
 
 import json
+from collections.abc import Callable
 from contextlib import closing
 from datetime import date, datetime, time, timedelta
 from math import ceil
@@ -84,8 +85,31 @@ class PlateOverview(Plate):
     data: PlateData | None = None
 
 
+class SessionSend(BaseModel):
+    """An app a planned session can go to, and how its last send went."""
+
+    app: str
+    label: str
+    state: Literal["sending", "sent", "needs_you"] | None = None
+    routine: str | None = None
+    message: str | None = None
+    retry: bool = False
+
+
+class PlanExercise(BaseModel):
+    """One exercise of a planned strength session. reps and weight_kg are set when every set shares them."""
+
+    name: str
+    sets: int
+    reps: int | None
+    weight_kg: float | None
+
+
 class WeekSession(BaseModel):
-    """One tile: a done, planned or missed session in its sport's unit."""
+    """One tile: a done, planned or missed session in its sport's unit.
+
+    item, sends and exercises are set for a plan item that is not done yet.
+    """
 
     name: str
     sport: str
@@ -93,6 +117,9 @@ class WeekSession(BaseModel):
     amount: float
     unit: str
     state: Literal["done", "planned", "missed"]
+    item: str | None = None
+    sends: list[SessionSend] | None = None
+    exercises: list[PlanExercise] | None = None
 
 
 class WeekDay(BaseModel):
@@ -309,6 +336,15 @@ class Overview(BaseModel):
     greeting: Greeting | None = None
 
 
+SEND_STATES = {
+    "pending": "sending",
+    "sending": "sending",
+    "not_sent": "sending",
+    "in_doubt": "sending",
+    "sent": "sent",
+}
+
+
 def _rows(connection, sql: str) -> list[list]:
     result = query(connection, sql)
     if "error" in result:
@@ -423,6 +459,49 @@ def _amount(sport: str, km: float | None, sets: int, minutes: float | None) -> t
     return round(minutes or 0, 1), "min"
 
 
+def _sends(
+    rows: Callable[[str], list[list]], sources: list, manifests: dict
+) -> Callable[[str, str, dict], list[SessionSend]]:
+    """For a plan item: the connected apps that take its sport, and how its last send went."""
+    deliveries = {
+        (item, app): rest
+        for item, app, *rest in rows(
+            "SELECT plan_item_id, connector, status, message, remote_id, safe_to_replace"
+            " FROM coach_v1_deliveries WHERE status != 'cancelled'"
+            " AND manual_action IS NOT 'delete' AND plan_item_id IN ({week})"
+            " ORDER BY created_at, op_id"
+        )
+    }
+    titles = {
+        (app, remote_id): title
+        for app, remote_id, title in rows(
+            "SELECT connector, remote_id, title FROM coach_v1_app_targets"
+        )
+    }
+
+    def sends(item: str, sport: str, send_into: dict) -> list[SessionSend]:
+        result = []
+        for app, _ in sources:
+            if app not in manifests or sport not in manifests[app]["sends"]:
+                continue
+            send = SessionSend(app=app, label=manifests[app]["label"])
+            if (item, app) in deliveries:
+                status, message, remote_id, retry = deliveries[(item, app)]
+                send.state = SEND_STATES.get(status, "needs_you")
+                send.retry = send.state == "needs_you" and retry == 1
+                if send.state == "needs_you":
+                    send.message = message
+                if status != "sent":
+                    remote_id = send_into.get(app, remote_id)
+                send.routine = titles.get((app, remote_id))
+            elif app in send_into:
+                send.routine = titles.get((app, send_into[app]))
+            result.append(send)
+        return result
+
+    return sends
+
+
 def _week_data(connection, now: datetime) -> WeekData:
     today = now.date()
     monday = today - timedelta(days=today.weekday())
@@ -439,42 +518,74 @@ def _week_data(connection, now: datetime) -> WeekData:
     return week
 
 
+def _plan_exercises(rows: Callable[[str], list[list]]) -> dict[str, list[PlanExercise]]:
+    """Each planned session's exercises, with back to back sets of one exercise folded into one row."""
+    exercises: dict[str, list[PlanExercise]] = {}
+    for item_id, name, reps, weight in rows(
+        "SELECT plan_item_id, label, reps, weight_kg FROM coach_v1_plan_parts"
+        " WHERE part_kind = 'set' AND label IS NOT NULL AND plan_item_id IN ({week})"
+        " ORDER BY plan_item_id, seq"
+    ):
+        rows = exercises.setdefault(item_id, [])
+        if rows and rows[-1].name == name:
+            last = rows[-1]
+            last.sets += 1
+            last.reps = last.reps if last.reps == reps else None
+            last.weight_kg = last.weight_kg if last.weight_kg == weight else None
+        else:
+            rows.append(PlanExercise(name=name, sets=1, reps=reps, weight_kg=weight))
+    return exercises
+
+
+def _week_reader(connection, days: list[str]) -> Callable[[str], list[list]]:
+    """Read SQL with {span}, {week} and {workouts} filled in for the shown week.
+
+    Queries stop at a row cap, so each one reads only that week. The dates come from date
+    objects, so they are safe to put in the SQL.
+    """
+    span = f"local_date BETWEEN '{days[0]}' AND '{days[-1]}'"
+    fill = {
+        "span": span,
+        "week": f"SELECT plan_item_id FROM coach_v1_plan_items WHERE {span}",  # noqa: S608
+        "workouts": f"SELECT workout_id FROM coach_v1_workouts WHERE {span}",  # noqa: S608
+    }
+    return lambda sql: _rows(connection, sql.format(**fill))
+
+
 def _week_from(connection, now: datetime, monday: date) -> WeekData:
     today = now.date()
     days = [(monday + timedelta(days=offset)).isoformat() for offset in range(7)]
+    rows = _week_reader(connection, days)
     plan_sums = {
         row[0]: row[1:]
-        for row in _rows(
-            connection,
+        for row in rows(
             "SELECT plan_item_id, sum(part_kind = 'set'), sum(distance_km), sum(duration_min)"
-            " FROM coach_v1_plan_parts GROUP BY plan_item_id",
+            " FROM coach_v1_plan_parts WHERE plan_item_id IN ({week}) GROUP BY plan_item_id"
         )
     }
     set_counts = dict(
-        _rows(
-            connection,
+        rows(
             "SELECT workout_id, sum(part_kind = 'set') FROM coach_v1_workout_parts"
-            " GROUP BY workout_id",
+            " WHERE workout_id IN ({workouts}) GROUP BY workout_id"
         )
     )
+    exercises = _plan_exercises(rows)
     workouts = {
         row[0]: row[1:]
-        for row in _rows(
-            connection,
+        for row in rows(
             "SELECT workout_id, local_date, family, label, duration_min, distance_km"
-            " FROM coach_v1_workouts",
+            " FROM coach_v1_workouts WHERE {span}"
         )
-        if row[1] in days
     }
-    stale_after = {
-        name: manifest.get("stale_after_hours") for name, manifest in load_manifests().items()
-    }
+    manifests = load_manifests()
+    stale_after = {name: manifest.get("stale_after_hours") for name, manifest in manifests.items()}
     sources = _rows(
         connection, "SELECT connector, last_contact_at FROM coach_v1_sources WHERE enabled = 1"
     )
     known = bool(sources) and not any(
         is_stale(contact, stale_after.get(name), now.isoformat()) for name, contact in sources
     )
+    sends = _sends(rows, sources, manifests)
     unsorted = {day for day, family, *_ in workouts.values() if family is None}
     sessions: dict[str, list[WeekSession]] = {day: [] for day in days}
     totals: dict[tuple[str, str], list[float]] = {}
@@ -484,7 +595,7 @@ def _week_from(connection, now: datetime, monday: date) -> WeekData:
         cutoff = datetime.combine(date.fromisoformat(day) + timedelta(days=1), time(12), now.tzinfo)
         return known and day not in unsorted and now >= cutoff
 
-    def add(day: str, name: str, sport: str, minutes, done, planned) -> None:
+    def add(day: str, name: str, sport: str, minutes, done, planned, **plan) -> None:
         amount, unit = done or planned
         sessions[day].append(
             WeekSession(
@@ -494,6 +605,7 @@ def _week_from(connection, now: datetime, monday: date) -> WeekData:
                 amount=amount,
                 unit=unit,
                 state="done" if done else "missed" if missed(day) else "planned",
+                **plan,
             )
         )
         total = totals.setdefault((sport, unit), [0, 0])
@@ -505,12 +617,11 @@ def _week_from(connection, now: datetime, monday: date) -> WeekData:
         return _amount(sport, km, set_counts.get(workout_id) or 0, minutes), minutes
 
     matched = set()
-    for item_id, day, sport, label, status, workout_id in _rows(
-        connection,
-        "SELECT plan_item_id, local_date, family, label, status, matched_workout_id"
-        " FROM coach_v1_plan_items ORDER BY local_date, plan_item_id",
+    for item_id, day, sport, label, status, workout_id, send_json in rows(
+        "SELECT plan_item_id, local_date, family, label, status, matched_workout_id,"
+        " send_into_json FROM coach_v1_plan_items WHERE {span} ORDER BY local_date, plan_item_id"
     ):
-        if day not in days or status in ("removed", "replaced", "skipped"):
+        if status in ("removed", "replaced", "skipped"):
             continue
         planned_sessions += 1
         sets, km, minutes = plan_sums.get(item_id, (0, None, None))
@@ -519,8 +630,15 @@ def _week_from(connection, now: datetime, monday: date) -> WeekData:
             matched.add(workout_id)
             done, minutes = workout_amount(workout_id, sport)
             add(day, label, sport, minutes, done, planned)
+        elif status == "done":
+            add(day, label, sport, minutes, planned, planned)
         else:
-            add(day, label, sport, minutes, planned if status == "done" else None, planned)
+            plan = {
+                "item": item_id,
+                "sends": sends(item_id, sport, json.loads(send_json or "{}")),
+                "exercises": exercises.get(item_id),
+            }
+            add(day, label, sport, minutes, None, planned, **plan)
     for workout_id, (day, family, label, *_) in workouts.items():
         if workout_id not in matched:
             sport = family or "other"

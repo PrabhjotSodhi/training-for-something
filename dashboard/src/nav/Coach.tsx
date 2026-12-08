@@ -4,22 +4,15 @@ import type { Change, Suggestion } from "../suggestions/types";
 import { AppLogo } from "../ui/AppLogo";
 import { SwipeRow } from "../ui/SwipeRow";
 import "../suggestions/suggestions.css";
+import { Spinner } from "../ui/Spinner";
+import { Activity, ArrowRight, ChevronDown, Dumbbell, Flag, PersonRunning, Sparkles, type LucideIcon } from "lucide-react";
+import { Icon } from "../ui/Icon";
 
 const POPOVER = "coach-popover";
 
-const spark = (
-  <svg viewBox="0 0 24 24" width="20" height="20" fill="currentColor" aria-hidden="true">
-    <path d="M12 2.5l1.8 5.2 5.2 1.8-5.2 1.8L12 16.5l-1.8-5.2L5 9.5l5.2-1.8Z" />
-    <path d="M18.5 14l.9 2.6 2.6.9-2.6.9-.9 2.6-.9-2.6-2.6-.9 2.6-.9Z" />
-  </svg>
-);
+const spark = <Icon of={Sparkles} size={20} />;
 
-const SPORTS: Record<string, ReactNode> = {
-  run: <path d="M13.5 4.5a1.5 1.5 0 1 0 3 0 1.5 1.5 0 0 0-3 0M6 21l3.5-5.5 3 2L14 21M9.5 15.5l1-5 4 1.5 3 3M10.5 10.5 7 12" />,
-  strength: <path d="M6.5 7v10M3.5 9.5v5M17.5 7v10M20.5 9.5v5M6.5 12h11" />,
-};
-const OTHER = <path d="M3 12h4l2-5 4 10 2-5h6" />;
-const GOAL = <path d="M5 21V4h11l-2 4 2 4H5" />;
+const SPORTS: Record<string, LucideIcon> = { run: PersonRunning, strength: Dumbbell };
 
 /** Open coach suggestions. `gone` drops the first once it is saved, dismissed or deleted. */
 export function useSuggestions() {
@@ -33,7 +26,7 @@ export function useSuggestions() {
 /** The coach button with its dot. It shows only while a suggestion waits. */
 export function CoachButton({ row }: { row?: boolean }) {
   return (
-    <button type="button" className={row ? "sidebar-coach" : "coach-button"} popoverTarget={POPOVER} aria-label={row ? undefined : "Coach suggestion"}>
+    <button type="button" className={row ? "sidebar-coach" : "round-button coach-button"} popoverTarget={POPOVER} aria-label={row ? undefined : "Coach suggestion"}>
       {spark}
       {row && "Coach suggestion"}
       <i className="coach-dot" aria-hidden="true" />
@@ -73,9 +66,7 @@ function Line({ change }: { change: Change }) {
     return (
       <>
         <del>{change.was_day}</del>
-        <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-label="to">
-          <path d="M5 12h14M13 6l6 6-6 6" />
-        </svg>
+        <Icon of={ArrowRight} label="to" />
         <b>{change.day}</b>
       </>
     );
@@ -92,14 +83,12 @@ function Line({ change }: { change: Change }) {
 function Row({ change, onDrop }: { change: Change; onDrop: () => void }) {
   const [open, setOpen] = useState(false);
   const more = details(change);
-  const icon = change.kind === "goal" ? GOAL : (SPORTS[change.family ?? ""] ?? OTHER);
+  const icon = change.kind === "goal" ? Flag : (SPORTS[change.family ?? ""] ?? Activity);
   return (
     <SwipeRow className={`coach-row ${change.kind}`} label={`Drop ${change.label}`} onDrop={onDrop}>
       <button type="button" className="coach-main" aria-expanded={more.length ? open : undefined} onClick={() => more.length && setOpen(!open)}>
         <span className="coach-icon">
-          <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-            {icon}
-          </svg>
+          <Icon of={icon} size={20} />
         </span>
         <span className="coach-text">
           <span className="coach-name">{change.label}</span>
@@ -108,9 +97,7 @@ function Row({ change, onDrop }: { change: Change; onDrop: () => void }) {
           </span>
         </span>
         {more.length > 0 && (
-          <svg className="coach-chevron" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-            <path d="m6 9 6 6 6-6" />
-          </svg>
+          <Icon of={ChevronDown} size={20} className="coach-chevron" />
         )}
       </button>
       {open && (
@@ -186,10 +173,12 @@ export function CoachPopover({ suggestion, onSaved, onGone }: { suggestion: Sugg
           <button type="button" onClick={onGone}>Close</button>
         ) : (
           <>
-            <button type="button" disabled={busy} onClick={() => act("dismiss")}>
+            <button type="button" disabled={busy} aria-busy={state === "dismissing"} onClick={() => act("dismiss")}>
+              {state === "dismissing" && <Spinner />}
               {state === "dismissing" ? "Dismissing…" : "Not now"}
             </button>
-            <button type="button" className="coach-save" disabled={busy || !left.length} onClick={() => act("save")}>
+            <button type="button" className="coach-save" disabled={busy || !left.length} aria-busy={state === "saving"} onClick={() => act("save")}>
+              {state === "saving" && <Spinner />}
               {state === "saving" ? "Saving…" : dropped.length ? `Save ${left.length}` : "Save"}
             </button>
           </>

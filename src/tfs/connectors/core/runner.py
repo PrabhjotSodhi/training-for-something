@@ -15,7 +15,7 @@ import urllib.request
 from collections.abc import Iterator
 from pathlib import Path
 
-_OPS = ("fetch", "read", "send", "connect")
+_OPS = ("fetch", "read", "send", "connect", "disconnect")
 _NAME = re.compile(r"[a-z0-9_]+")
 _NOT_CONNECTORS = ("core", "testing")
 _CONTRACT_PATH = Path(__file__).with_name("contract.py")
@@ -103,8 +103,8 @@ def http_request(
     method: str, url: str, headers: dict, body: bytes | None = None, timeout_s: float = 30
 ) -> tuple[int, dict, bytes]:
     """Make one HTTPS send request without redirects or retries; transport errors propagate."""
-    if method not in ("GET", "POST", "PUT"):
-        raise ValueError("Send requests support GET, POST and PUT only.")
+    if method not in ("GET", "POST", "PUT", "DELETE"):
+        raise ValueError("Send requests support GET, POST, PUT and DELETE only.")
     return _request(method, url, headers, body, timeout_s, _NoRedirects)
 
 
@@ -192,7 +192,11 @@ def _child(module_name: str, op: str) -> None:
         result = {"unsupported": True}
     else:
         extra = (
-            {"http": http_get} if op == "fetch" else {"http": http_request} if op == "send" else {}
+            {"http": http_get}
+            if op == "fetch"
+            else {"http": http_request}
+            if op in ("send", "disconnect")
+            else {}
         )
         if op == "fetch" and "access_token" in payload.get("secrets", {}):
             # Never forward a browser sign-in token to a redirect target.

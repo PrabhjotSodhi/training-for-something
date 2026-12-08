@@ -188,6 +188,14 @@ async def _checked_body(request: Request, kind: str) -> tuple[str, bytes]:
     return content_type, bytes(body)
 
 
+def stored_file(db_path: Path, upload: int) -> tuple[Path, str] | None:
+    with closing(connect(db_path, "read_only")) as conn:
+        row = conn.execute(
+            "SELECT path, content_type FROM uploads WHERE id=? AND path IS NOT NULL", (upload,)
+        ).fetchone()
+    return None if row is None else (db_path.parent / row["path"], row["content_type"])
+
+
 def uploads_router(
     db_path: Path,
     kinds: Mapping[str, Extraction],
@@ -219,22 +227,19 @@ def uploads_router(
 
     @router.get("/api/uploads/{upload}/file")
     def file(upload: int) -> Response:
-        with closing(connect(db_path, "read_only")) as conn:
-            row = conn.execute(
-                "SELECT path, content_type FROM uploads WHERE id=? AND path IS NOT NULL",
-                (upload,),
-            ).fetchone()
-        if row is None:
+        found = stored_file(db_path, upload)
+        if found is None:
             raise HTTPException(404, GONE)
+        path, content_type = found
         return FileResponse(
-            db_path.parent / row["path"],
-            media_type=row["content_type"],
+            path,
+            media_type=content_type,
             headers={
                 "Cache-Control": "no-store",
                 "X-Content-Type-Options": "nosniff",
                 # A sandboxed page turns off the browser's PDF viewer, so PDFs block objects instead.
                 "Content-Security-Policy": "default-src 'none'; object-src 'self'"
-                if row["content_type"] == "application/pdf"
+                if content_type == "application/pdf"
                 else "sandbox",
             },
         )

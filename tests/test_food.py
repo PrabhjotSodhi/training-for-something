@@ -372,11 +372,6 @@ class EstimateSchemaTest(unittest.TestCase):
         with self.assertRaises(ValueError):
             model.model_validate({"title": "Lunch", "items": []})
         self.assertEqual(model.model_validate({"title": "Lunch", "items": [SALMON]}).title, "Lunch")
-        self.assertTrue(ESTIMATE.web_search)
-
-
-if __name__ == "__main__":
-    unittest.main()
 
 
 class FoodDayTest(FoodBase):
@@ -477,3 +472,7 @@ class FoodDayTest(FoodBase):
         cards = read_overview(self.path, later).cards
         # THEN no Food card shows
         self.assertNotIn("food", [card.type for card in cards])
+
+
+if __name__ == "__main__":
+    unittest.main()

@@ -55,9 +55,10 @@ Every card takes one goal colour from the layout's plate, orange with no plate: 
 
 1. Cards sit in two columns with a 20 px gap, and 20 px under the plate. The week card spans both columns.
 2. Cards in one row share one height.
-3. While the page loads, empty cards keep their size so nothing jumps.
-4. A failed load shows one muted line that says the page cannot reach TFS and why.
-5. A card type the page does not know is skipped and logged in the console.
+3. No orphan tiles. Tiles on a short last row grow to fill it, so a lone tile spans the full width and no row has an empty gap.
+4. While the page loads, empty cards keep their size so nothing jumps.
+5. A failed load shows one muted line that says the page cannot reach TFS and why.
+6. A card type the page does not know is skipped and logged in the console.
 
 ## Goal plate
 

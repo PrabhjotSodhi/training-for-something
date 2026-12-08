@@ -1,8 +1,8 @@
 .settings-title {
   display: flex;
   align-items: center;
-  gap: 12px;
-  margin: 0 0 24px;
+  gap: var(--space-2);
+  margin: 0 0 var(--space-3);
 }
 
 .settings-title h1 {
@@ -11,54 +11,41 @@
   letter-spacing: -0.04em;
 }
 
+/* Two columns that stack on their own, so a short group never leaves a hole beside a tall one. */
 .settings-groups {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
-  grid-template-areas: "you appearance" "apps ai" "phones ai" "about ai";
-  gap: 20px;
+  gap: var(--space-3);
   align-items: start;
 }
 
-.group-you { grid-area: you; }
-.group-appearance { grid-area: appearance; }
-.group-apps { grid-area: apps; }
-.group-ai { grid-area: ai; }
-.group-phones { grid-area: phones; }
-.group-about { grid-area: about; }
+.settings-column {
+  display: grid;
+  gap: var(--space-3);
+}
 
-.settings-group h2 { margin: 0 0 10px; }
-.settings-group p { margin: 8px 0 0; }
+.settings-group h2 { margin: 0 0 var(--space-2); }
+.settings-group p { margin: var(--space-1) 0 0; }
 
 .card.settings-rows {
   min-height: 0;
-  padding: 0 24px;
+  padding: 0 var(--space-3);
 }
-
-.settings-row {
-  box-sizing: border-box;
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 12px;
-  min-height: 44px;
-}
-
-.settings-row > :last-child { color: var(--muted); text-align: right; }
 
 /* App and AI tool rows match the welcome's: one 64 px height, logo, name over state, no lines between. */
-.card.settings-rows:has(.settings-connect) { padding-block: 8px; }
+.card.settings-rows:has(.settings-connect) { padding-block: var(--space-1); }
 
 .settings-connect {
   --logo-size: 36px;
   display: flex;
   align-items: center;
-  gap: 12px;
+  gap: var(--space-2);
   width: calc(100% + 24px);
   height: 64px;
-  margin: 0 -12px;
-  padding: 0 12px;
+  margin: 0 calc(var(--space-2) * -1);
+  padding: 0 var(--space-2);
   border: 0;
-  border-radius: 14px;
+  border-radius: var(--radius-inner);
   background: none;
   color: var(--ink);
   font: var(--body);
@@ -94,21 +81,21 @@
 .settings-connect-state .status-dot {
   width: 6px;
   height: 6px;
-  margin-right: 6px;
+  margin-right: var(--space-1);
   vertical-align: 1px;
 }
 
 .row-label {
   display: inline-flex;
   align-items: center;
-  gap: 12px;
+  gap: var(--space-2);
 }
 
 .status-dot {
   display: inline-block;
   width: 8px;
   height: 8px;
-  margin-right: 8px;
+  margin-right: var(--space-1);
   border-radius: 50%;
   background: var(--faint);
   vertical-align: middle;
@@ -116,52 +103,65 @@
 
 .status-dot.active { background: var(--goal); }
 
-.appearance-control {
-  display: inline-flex;
-  padding: 2px;
-  border-radius: 20px;
-  background: var(--fill);
-}
-
-.appearance-control button {
-  position: relative;
-  min-width: 44px;
-  padding: 4px 12px;
-  border: 1px solid transparent;
-  border-radius: inherit;
-  background: transparent;
-  color: var(--muted);
-  font: var(--caption);
-  font-weight: 700;
-  cursor: pointer;
-}
-
-.appearance-control button::after {
-  content: "";
-  position: absolute;
-  inset: 50% 0 auto;
-  transform: translateY(-50%);
-  height: 44px;
-}
-
-.appearance-control button[aria-pressed="true"] {
-  background: var(--card);
-  border-color: var(--line);
-  color: var(--ink);
-}
-
 @media (max-width: 699px) {
   .settings-groups { display: flex; flex-direction: column; align-items: stretch; }
-  .card.settings-rows { padding-inline: 16px; }
+  .settings-column { display: contents; }
+  .group-you { order: 1; }
+  .group-appearance { order: 2; }
+  .group-apps { order: 3; }
+  .group-ai { order: 4; }
+  .group-phones { order: 5; }
+  .group-about { order: 6; }
+  .card.settings-rows { padding-inline: var(--space-2); }
 }
 
-/* Plate colour: four swatches, the picked one ringed. Each keeps a 44 px tap target. */
-.plate-colours {
-  display: inline-flex;
-  gap: 4px;
+/* Appearance: a live copy of the plate, then a Theme row and a Plate colour row. */
+.plate-preview {
+  container-type: inline-size;
+  margin: var(--space-3) 0 var(--space-1);
 }
 
-.plate-colours button {
+.plate-preview .plate {
+  min-height: 0;
+  margin: 0;
+}
+
+.plate-preview .plate-body {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  padding: var(--space-3) var(--space-3);
+}
+
+.plate-preview-goal {
+  font: var(--title);
+  letter-spacing: -0.01em;
+}
+
+.plate-preview .plate-hero {
+  margin-top: var(--space-2);
+  font-size: var(--lead-size);
+}
+
+.plate-preview .plate .plate-road {
+  order: 0;
+  margin-top: var(--space-2);
+}
+
+.trend-chip[aria-checked="true"] {
+  background: var(--card);
+  color: var(--ink);
+  box-shadow: 0 0 0 1px var(--line);
+}
+
+.plate-swatches {
+  display: flex;
+  margin-inline-end: calc(var(--space-1) * -1);
+}
+
+.plate-swatch {
+  display: grid;
+  place-items: center;
   width: 44px;
   height: 44px;
   padding: 0;
@@ -170,29 +170,34 @@
   cursor: pointer;
 }
 
-.plate-colours button::before {
-  content: "";
-  display: block;
-  width: 26px;
-  height: 26px;
-  margin: auto;
+.plate-swatch span {
+  width: 28px;
+  height: 28px;
   border-radius: 50%;
-  background: var(--swatch);
-  box-shadow: 0 0 0 2px var(--card), 0 0 0 2px transparent;
-  transition: box-shadow 200ms ease-out;
+  outline: 2px solid transparent;
+  outline-offset: 2px;
+  transition: outline-color 200ms var(--ease-standard);
 }
 
-.plate-colours button[aria-checked="true"]::before {
-  box-shadow: 0 0 0 2px var(--card), 0 0 0 4px var(--swatch);
+.plate-swatch[aria-checked="true"] span { outline-color: var(--goal); }
+.plate-swatch:focus-visible { outline: none; }
+.plate-swatch:focus-visible span { outline-color: var(--ink); }
+
+.settings-link {
+  color: inherit;
+  text-decoration: none;
 }
 
-.plate-colours button:focus-visible {
-  outline: 2px solid var(--ink);
-  outline-offset: -2px;
-  border-radius: 50%;
+.settings-link > span {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
 }
 
-.plate-colours [data-colour="orange"] { --swatch: #ff9500; }
-.plate-colours [data-colour="blue"] { --swatch: #007aff; }
-.plate-colours [data-colour="green"] { --swatch: #34c759; }
-.plate-colours [data-colour="purple"] { --swatch: #af52de; }
+.settings-danger { color: var(--red); }
+
+.settings-danger:focus-visible { outline: 2px solid var(--ink); outline-offset: -2px; }
+
+@media (prefers-reduced-motion: reduce) {
+  .plate-swatch span { transition: none; }
+}

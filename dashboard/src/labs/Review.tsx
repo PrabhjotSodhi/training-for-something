@@ -6,6 +6,8 @@ import { Chevron, Reading } from "./Reading";
 import { reportFile, type Marker, type Report } from "./types";
 import "../ui/ui.css";
 import "./labs.css";
+import { Spinner } from "../ui/Spinner";
+import { Notice } from "../ui/Notice";
 
 const decimal = /^[+-]?(?:\d+(?:\.\d*)?|\.\d+)(?:[eE][+-]?\d+)?$/;
 function numeric(text: string) {
@@ -56,10 +58,10 @@ function ResultSheet({ row, upload, names, onChange, onRemove, onClose }: {
           </label>
           <div className="lab-edit-links">
             <a className="lab-link" href={reportFile(upload, row.page)} target="_blank" rel="noreferrer">Open page {row.page} of the report</a>
-            <button type="button" className="food-text-button" onClick={onRemove}>Remove result</button>
+            <button type="button" className="button text" onClick={onRemove}>Remove result</button>
           </div>
           <div className="food-actions">
-            <button type="submit" className="food-button food-primary" disabled={!complete}>Done</button>
+            <button type="submit" className="button primary" disabled={!complete}>Done</button>
           </div>
         </form>
       )}
@@ -76,14 +78,14 @@ function Editor({ upload, report, names }: { upload: number; report: Report; nam
     report.markers.map((row, index) => ({ ...row, index })).sort((a, b) => Number(b.unsure) - Number(a.unsure)));
   const [editing, setEditing] = useState<number>();
   const [error, setError] = useState("");
-  const [busy, setBusy] = useState(false);
+  const [busy, setBusy] = useState<"save" | "discard">();
   const update = (index: number, change: Partial<Marker>) =>
     setRows((current) => current.map((row) => row.index === index ? { ...row, ...change } : row));
   const toCheck = rows.filter((row) => row.unsure).length;
   const incomplete = rows.some((row) => !row.name.trim() || !row.value_text.trim());
 
   async function finish(save: boolean) {
-    setBusy(true);
+    setBusy(save ? "save" : "discard");
     setError("");
     try {
       if (save) {
@@ -97,7 +99,7 @@ function Editor({ upload, report, names }: { upload: number; report: Report; nam
       location.hash = "#labs";
     } catch (reason) {
       setError((reason as Error).message);
-      setBusy(false);
+      setBusy(undefined);
     }
   }
 
@@ -138,14 +140,20 @@ function Editor({ upload, report, names }: { upload: number; report: Report; nam
         ))}
       </ul>
       </div>
-      {error && <p className="food-error" role="alert">{error}</p>}
+      {error && <Notice>{error}</Notice>}
       <div className="lab-actions">
         {!date && <p className="card-note">Add the collection date to save.</p>}
         {date && incomplete && <p className="card-note">Give each result a name and a value to save.</p>}
         <div>
-          <button type="button" className="food-button" disabled={busy} onClick={() => finish(false)}>Discard</button>
-          <button type="button" className="food-button food-primary" disabled={busy || !date || !rows.length || incomplete}
-            onClick={() => finish(true)}>Save report</button>
+          <button type="button" className="button" disabled={!!busy} aria-busy={busy === "discard"} onClick={() => finish(false)}>
+            {busy === "discard" && <Spinner />}
+            {busy === "discard" ? "Discarding…" : "Discard"}
+          </button>
+          <button type="button" className="button primary" disabled={!!busy || !date || !rows.length || incomplete}
+            aria-busy={busy === "save"} onClick={() => finish(true)}>
+            {busy === "save" && <Spinner />}
+            {busy === "save" ? "Saving…" : "Save report"}
+          </button>
         </div>
       </div>
       <ResultSheet row={open} upload={upload} names={names}
@@ -192,7 +200,7 @@ export function Review() {
           <p className="lab-status" role="status">{upload?.state === "failed" ? upload.message :
             upload?.state === "working" ? "Your AI is reading the report. This can take a minute." : upload ? "This review is closed." : "Opening report…"}</p>
           {(upload?.state === "working" || upload?.state === "failed") &&
-            <button type="button" className="food-button" onClick={discard}>Discard</button>}
+            <button type="button" className="button" onClick={discard}>Discard</button>}
         </div>
       )}
     </section>

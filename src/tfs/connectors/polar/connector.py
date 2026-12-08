@@ -47,6 +47,19 @@ class _StatusError(Exception):
         self.headers = headers
 
 
+def disconnect(secrets: dict, http) -> dict:
+    """Remove TFS from the person's Polar account, so Polar stops sharing their data."""
+    if "x_user_id" not in secrets:
+        raise ValueError(
+            "Polar still lists TFS, because you connected before TFS kept your Polar user ID."
+        )
+    headers = {"Authorization": f"Bearer {secrets['access_token']}"}
+    status, _, _ = http("DELETE", f"{_API}/users/{secrets['x_user_id']}", headers)
+    if status != 204:
+        raise ValueError(f"Polar could not remove TFS from your Polar account (HTTP {status}).")
+    return {}
+
+
 def fetch(cursor: dict | None, secrets: dict, out_dir: str, http, now: str) -> dict:
     """Register the user, then save every nonempty page. Polar serves the last 28 to 30 days."""
     instant = parse_iso_time(now)

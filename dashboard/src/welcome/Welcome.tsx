@@ -10,6 +10,10 @@ import { Plan } from "./Plan";
 import { markSeen } from "./seen";
 import type { Colour, GoalWords, WelcomeInfo } from "./types";
 import "./welcome.css";
+import { Spinner } from "../ui/Spinner";
+import { Notice } from "../ui/Notice";
+import { ChevronLeft } from "lucide-react";
+import { Icon } from "../ui/Icon";
 
 type Step = "hello" | "you" | "goal" | "words" | "apps" | "plan";
 const ORDER: Step[] = ["hello", "you", "goal", "words", "apps", "plan"];
@@ -56,9 +60,12 @@ function You({ onNext }: { onNext: () => void }) {
           <input value={town} maxLength={80} autoComplete="address-level2" placeholder="Optional" onChange={(event) => setTown(event.target.value)} />
         </label>
       </div>
-      {error && <p className="welcome-error" role="alert">{error}</p>}
+      {error && <Notice>{error}</Notice>}
       <div className="welcome-actions">
-        <button className="welcome-primary" disabled={busy}>{busy ? "Finding your town…" : "Continue"}</button>
+        <button className="welcome-primary" disabled={busy} aria-busy={busy}>
+          {busy && <Spinner />}
+          {busy ? "Finding your town…" : "Continue"}
+        </button>
       </div>
     </form>
   );
@@ -138,9 +145,7 @@ export function Welcome() {
         <header className="welcome-top">
           {step !== "hello" ? (
             <button type="button" className="welcome-back" aria-label="Back" onClick={back}>
-              <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-                <path d="m15 5-7 7 7 7" />
-              </svg>
+              <Icon of={ChevronLeft} size={20} />
             </button>
           ) : <span className="welcome-back-space" />}
           {dot >= 0 ? (
@@ -165,7 +170,7 @@ export function Welcome() {
           {step === "words" && tile && (
             <>
               <div className="welcome-picked">
-                <svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true">{tile.icon}</svg>
+                <Icon of={tile.icon} size={20} />
                 {tile.type}
               </div>
               <h1 className="welcome-title">{tile.ask}</h1>

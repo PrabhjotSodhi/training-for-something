@@ -2,6 +2,9 @@ import { useState, type FormEvent } from "react";
 import { postJson } from "../http";
 import type { Town } from "./types";
 import "./profile.css";
+import { Spinner } from "../ui/Spinner";
+import { MapPin } from "lucide-react";
+import { Icon } from "../ui/Icon";
 
 /** Search Open-Meteo for the typed town once, on tap, and let the person pick a match. */
 export function TownFinder({ onPick }: { onPick: (town: Town) => void }) {
@@ -35,7 +38,8 @@ export function TownFinder({ onPick }: { onPick: (town: Town) => void }) {
           autoComplete="address-level2"
           maxLength={120}
         />
-        <button className="profile-button primary" disabled={busy || !text.trim()}>
+        <button className="button primary" disabled={busy || !text.trim()} aria-busy={busy}>
+          {busy && <Spinner />}
           {busy ? "Finding…" : "Find my town"}
         </button>
       </form>
@@ -51,10 +55,7 @@ export function TownFinder({ onPick }: { onPick: (town: Town) => void }) {
           {towns.map((town) => (
             <li key={`${town.place} ${town.latitude} ${town.longitude}`}>
               <button type="button" onClick={() => onPick(town)}>
-                <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" strokeWidth="1.7" aria-hidden="true">
-                  <path d="M12 21s-6.5-5.6-6.5-11a6.5 6.5 0 0 1 13 0c0 5.4-6.5 11-6.5 11Z" />
-                  <circle cx="12" cy="10" r="2.3" />
-                </svg>
+                <Icon of={MapPin} size={20} />
                 {town.place}
               </button>
             </li>

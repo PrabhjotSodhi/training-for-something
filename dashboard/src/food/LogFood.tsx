@@ -8,6 +8,9 @@ import { takenAt } from "./takenAt";
 import type { Estimate, Meal, MealChange, Saved } from "./types";
 import "../greeting/profile.css";
 import "./food.css";
+import { Notice } from "../ui/Notice";
+import { ArrowUp, Camera, Plus, Utensils } from "lucide-react";
+import { Icon } from "../ui/Icon";
 
 type Step = "write" | "working" | "ready" | "failed";
 
@@ -16,31 +19,22 @@ const GENERIC = "TFS could not read the result.";
 
 function CameraIcon() {
   return (
-    <svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinejoin="round">
-      <path d="M4 8h3l1.6-2.4h6.8L17 8h3v11H4Z" />
-      <circle cx="12" cy="13" r="3.4" />
-    </svg>
+    <Icon of={Camera} size={24} />
   );
 }
 
 function SendIcon() {
   return (
-    <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-      <path d="M12 19V5M6 11l6-6 6 6" />
-    </svg>
+    <Icon of={ArrowUp} size={20} />
   );
 }
 
 const FORK = (
-  <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-    <path d="M7 3v18M4.5 3v5a2.5 2.5 0 0 0 5 0V3M17 21V3c-2.2 1.2-3.5 4-3.5 8H17" />
-  </svg>
+  <Icon of={Utensils} size={20} />
 );
 
 const PLUS = (
-  <svg className="log-plus" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden="true">
-    <path d="M12 5v14M5 12h14" />
-  </svg>
+  <Icon of={Plus} className="log-plus" />
 );
 
 /** Log a meal: log a recent one again with one tap, or type it or add a photo, wait for the person's AI,
@@ -202,7 +196,7 @@ export function LogFood({ open, onClose, onSaved }: { open: boolean; onClose: ()
               </ul>
             </section>
           )}
-          {error && <p className="food-error" role="alert">{error}</p>}
+          {error && <Notice>{error}</Notice>}
           <form
             className="log-bar"
             onSubmit={(event) => {
@@ -254,7 +248,7 @@ export function LogFood({ open, onClose, onSaved }: { open: boolean; onClose: ()
             ))}
           </ul>
           <div className="food-actions">
-            <button type="button" className="food-button" onClick={close}>
+            <button type="button" className="button" onClick={close}>
               Discard
             </button>
           </div>
@@ -269,10 +263,10 @@ export function LogFood({ open, onClose, onSaved }: { open: boolean; onClose: ()
             <p className="card-note">{error ?? upload?.message}</p>
           )}
           <div className="food-actions">
-            <button type="button" className="food-button" onClick={() => setStep("write")}>
+            <button type="button" className="button" onClick={() => setStep("write")}>
               Type it
             </button>
-            <UploadButton accept={PHOTO} capture className="food-button food-primary" onFile={start}>
+            <UploadButton accept={PHOTO} capture className="button primary" onFile={start}>
               Retake
             </UploadButton>
           </div>
@@ -287,7 +281,7 @@ export function LogFood({ open, onClose, onSaved }: { open: boolean; onClose: ()
           photo={photo}
           quote={sentText}
           confirm="Confirm"
-          busy={busy}
+          busy={busy ? "confirm" : undefined}
           error={error}
           onConfirm={confirm}
         />
