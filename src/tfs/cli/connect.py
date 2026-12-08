@@ -129,6 +129,9 @@ def disconnect_source(name: str, *, module: str | None = None) -> str | None:
         migrate(conn)
         with sqlite.transaction(conn):
             conn.execute("UPDATE sources SET enabled = 0 WHERE connector = ?", (name,))
+            # Sessions it already holds stay in the app. TFS stops tracking them, so the plan
+            # can change without asking to reconnect first.
+            conn.execute("DELETE FROM remote_links WHERE connector = ?", (name,))
             conn.execute(
                 "UPDATE jobs SET status = 'cancelled'"
                 " WHERE connector = ? AND status IN ('pending', 'not_sent')",

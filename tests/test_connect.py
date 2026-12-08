@@ -108,6 +108,10 @@ class ConnectTest(unittest.TestCase):
         with contextlib.closing(sqlite.connect(config.db_path())) as conn:
             conn.execute("UPDATE jobs SET status='not_sent' WHERE item_id='p2'")
             conn.execute("UPDATE jobs SET status='needs_you', result_json='{}' WHERE item_id='p3'")
+            conn.execute(
+                "INSERT INTO remote_links SELECT 'p1', 'fake_connector', 'r1', '1', id"
+                " FROM jobs WHERE item_id = 'p1'"
+            )
 
         notice = disconnect_source("fake_connector", module=MODULE)
 
@@ -120,6 +124,11 @@ class ConnectTest(unittest.TestCase):
                 [row[0] for row in conn.execute("SELECT status FROM jobs ORDER BY item_id")],
                 ["cancelled", "cancelled", "needs_you"],
             )
+        # A session the app already holds can still move, without asking to reconnect first
+        move = {"action": "move_session", "item": "p1", "to": "2026-11-09"}
+        with mock.patch.object(jobs, "load_manifests", return_value={"fake_connector": manifest}):
+            moved = preview(config.db_path(), proposal(move, version=1), now=NOW)
+        self.assertEqual(moved["delivery_targets"], {})
 
     def test_a_refused_disconnect_still_disconnects_here_and_says_so(self):
         self.connect("fake_connector", "--module", MODULE, secret="refuse")

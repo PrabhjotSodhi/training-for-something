@@ -460,22 +460,22 @@ def _amount(sport: str, km: float | None, sets: int, minutes: float | None) -> t
 
 
 def _sends(
-    connection, sources: list, manifests: dict
+    rows: Callable[[str], list[list]], sources: list, manifests: dict
 ) -> Callable[[str, str, dict], list[SessionSend]]:
     """For a plan item: the connected apps that take its sport, and how its last send went."""
     deliveries = {
         (item, app): rest
-        for item, app, *rest in _rows(
-            connection,
+        for item, app, *rest in rows(
             "SELECT plan_item_id, connector, status, message, remote_id, safe_to_replace"
             " FROM coach_v1_deliveries WHERE status != 'cancelled'"
-            " AND manual_action IS NOT 'delete' ORDER BY created_at, op_id",
+            " AND manual_action IS NOT 'delete' AND plan_item_id IN ({week})"
+            " ORDER BY created_at, op_id"
         )
     }
     titles = {
         (app, remote_id): title
-        for app, remote_id, title in _rows(
-            connection, "SELECT connector, remote_id, title FROM coach_v1_app_targets"
+        for app, remote_id, title in rows(
+            "SELECT connector, remote_id, title FROM coach_v1_app_targets"
         )
     }
 
@@ -518,13 +518,13 @@ def _week_data(connection, now: datetime) -> WeekData:
     return week
 
 
-def _plan_exercises(connection) -> dict[str, list[PlanExercise]]:
+def _plan_exercises(rows: Callable[[str], list[list]]) -> dict[str, list[PlanExercise]]:
     """Each planned session's exercises, with back to back sets of one exercise folded into one row."""
     exercises: dict[str, list[PlanExercise]] = {}
-    for item_id, name, reps, weight in _rows(
-        connection,
+    for item_id, name, reps, weight in rows(
         "SELECT plan_item_id, label, reps, weight_kg FROM coach_v1_plan_parts"
-        " WHERE part_kind = 'set' AND label IS NOT NULL ORDER BY plan_item_id, seq",
+        " WHERE part_kind = 'set' AND label IS NOT NULL AND plan_item_id IN ({week})"
+        " ORDER BY plan_item_id, seq"
     ):
         rows = exercises.setdefault(item_id, [])
         if rows and rows[-1].name == name:
@@ -537,33 +537,45 @@ def _plan_exercises(connection) -> dict[str, list[PlanExercise]]:
     return exercises
 
 
+def _week_reader(connection, days: list[str]) -> Callable[[str], list[list]]:
+    """Read SQL with {span}, {week} and {workouts} filled in for the shown week.
+
+    Queries stop at a row cap, so each one reads only that week. The dates come from date
+    objects, so they are safe to put in the SQL.
+    """
+    span = f"local_date BETWEEN '{days[0]}' AND '{days[-1]}'"
+    fill = {
+        "span": span,
+        "week": f"SELECT plan_item_id FROM coach_v1_plan_items WHERE {span}",  # noqa: S608
+        "workouts": f"SELECT workout_id FROM coach_v1_workouts WHERE {span}",  # noqa: S608
+    }
+    return lambda sql: _rows(connection, sql.format(**fill))
+
+
 def _week_from(connection, now: datetime, monday: date) -> WeekData:
     today = now.date()
     days = [(monday + timedelta(days=offset)).isoformat() for offset in range(7)]
+    rows = _week_reader(connection, days)
     plan_sums = {
         row[0]: row[1:]
-        for row in _rows(
-            connection,
+        for row in rows(
             "SELECT plan_item_id, sum(part_kind = 'set'), sum(distance_km), sum(duration_min)"
-            " FROM coach_v1_plan_parts GROUP BY plan_item_id",
+            " FROM coach_v1_plan_parts WHERE plan_item_id IN ({week}) GROUP BY plan_item_id"
         )
     }
     set_counts = dict(
-        _rows(
-            connection,
+        rows(
             "SELECT workout_id, sum(part_kind = 'set') FROM coach_v1_workout_parts"
-            " GROUP BY workout_id",
+            " WHERE workout_id IN ({workouts}) GROUP BY workout_id"
         )
     )
-    exercises = _plan_exercises(connection)
+    exercises = _plan_exercises(rows)
     workouts = {
         row[0]: row[1:]
-        for row in _rows(
-            connection,
+        for row in rows(
             "SELECT workout_id, local_date, family, label, duration_min, distance_km"
-            " FROM coach_v1_workouts",
+            " FROM coach_v1_workouts WHERE {span}"
         )
-        if row[1] in days
     }
     manifests = load_manifests()
     stale_after = {name: manifest.get("stale_after_hours") for name, manifest in manifests.items()}
@@ -573,7 +585,7 @@ def _week_from(connection, now: datetime, monday: date) -> WeekData:
     known = bool(sources) and not any(
         is_stale(contact, stale_after.get(name), now.isoformat()) for name, contact in sources
     )
-    sends = _sends(connection, sources, manifests)
+    sends = _sends(rows, sources, manifests)
     unsorted = {day for day, family, *_ in workouts.values() if family is None}
     sessions: dict[str, list[WeekSession]] = {day: [] for day in days}
     totals: dict[tuple[str, str], list[float]] = {}
@@ -605,13 +617,11 @@ def _week_from(connection, now: datetime, monday: date) -> WeekData:
         return _amount(sport, km, set_counts.get(workout_id) or 0, minutes), minutes
 
     matched = set()
-    for item_id, day, sport, label, status, workout_id, send_json in _rows(
-        connection,
+    for item_id, day, sport, label, status, workout_id, send_json in rows(
         "SELECT plan_item_id, local_date, family, label, status, matched_workout_id,"
-        " send_into_json"
-        " FROM coach_v1_plan_items ORDER BY local_date, plan_item_id",
+        " send_into_json FROM coach_v1_plan_items WHERE {span} ORDER BY local_date, plan_item_id"
     ):
-        if day not in days or status in ("removed", "replaced", "skipped"):
+        if status in ("removed", "replaced", "skipped"):
             continue
         planned_sessions += 1
         sets, km, minutes = plan_sums.get(item_id, (0, None, None))

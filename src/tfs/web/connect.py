@@ -7,7 +7,7 @@ from pathlib import Path
 
 import qrcode
 import qrcode.image.svg
-from fastapi import APIRouter, HTTPException
+from fastapi import APIRouter, Depends, HTTPException, Request
 from fastapi.concurrency import run_in_threadpool
 from pydantic import BaseModel
 
@@ -98,9 +98,16 @@ def connect_tool(label: str) -> str | None:
     return f"{label} is not installed on this computer."
 
 
+def _screen_only(request: Request) -> None:
+    """Refuse requests a phone sends through Tailscale Serve, as the Wi-Fi server does."""
+    host = request.headers.get("host", "").rsplit(":", 1)[0].lower()
+    if host.endswith(".ts.net") or "x-forwarded-host" in request.headers:
+        raise HTTPException(404, "Not Found")
+
+
 def computer_router() -> APIRouter:
     """Settings changes for the whole computer. Only the computer's own screen gets them."""
-    router = APIRouter()
+    router = APIRouter(dependencies=[Depends(_screen_only)])
 
     @router.post("/api/settings/auto-update")
     async def post_auto_update(choice: AutoUpdate) -> AutoUpdate:
@@ -124,7 +131,7 @@ def connect_router(
     pair: Callable[[str], str] | None = None,
 ) -> APIRouter:
     """Routes that connect apps and AI tools. Only the computer's own screen gets them."""
-    router = APIRouter()
+    router = APIRouter(dependencies=[Depends(_screen_only)])
 
     @router.post("/api/apps/{name}/connect")
     async def post_app(name: str, body: Answers) -> Done:

@@ -13,7 +13,7 @@ from tfs.persistence import sqlite
 from tfs.persistence.migrations import migrate
 from tfs.web import connect
 from tfs.web.connect import computer_router, connect_router
-from tfs.web.server import BrowserSignIn, HomeWifi, make_server
+from tfs.web.server import BrowserSignIn, HomeWifi, ServeIdentity, make_server
 
 
 class ConnectApiTest(unittest.TestCase):
@@ -40,18 +40,25 @@ class ConnectApiTest(unittest.TestCase):
             0,
             push_handler=lambda *_: (200, {}),
             routers=[router, computer_router()],
+            serve_identity=ServeIdentity("member@example.test"),
         )
         server.start()
         self.addCleanup(server.stop)
         self.port = server.sock.getsockname()[1]
 
-    def post(self, path: str, body: dict) -> tuple[int, dict]:
+    def post(self, path: str, body: dict, tailnet: str | None = None) -> tuple[int, dict]:
         with closing(http.client.HTTPConnection(config.SCREEN_HOST, self.port, timeout=5)) as c:
             headers = {
                 "Origin": f"http://{config.SCREEN_HOST}:{self.port}",
                 "X-TFS-Write": "1",
                 "Content-Type": "application/json",
             }
+            if tailnet:
+                headers |= {
+                    "Host": tailnet,
+                    "Origin": f"https://{tailnet}",
+                    "Tailscale-User-Login": "member@example.test",
+                }
             c.request("POST", path, json.dumps(body), headers)
             response = c.getresponse()
             return response.status, json.loads(response.read())
@@ -78,6 +85,15 @@ class ConnectApiTest(unittest.TestCase):
         # THEN both disconnect, and the second passes on what Polar did not do
         self.assertEqual(clean, (200, {"ok": True, "notice": None}))
         self.assertEqual(refused, (200, {"ok": True, "notice": self.notice}))
+
+    def test_a_phone_through_tailscale_cannot_reach_computer_only_settings(self) -> None:
+        # GIVEN the person's own phone on their tailnet
+        tailnet = "my-pc.tail1234.ts.net"
+        # WHEN it tries to turn updates off, forget phones or disconnect an app
+        paths = ["/api/settings/auto-update", "/api/phones/forget", "/api/apps/polar/disconnect"]
+        answers = [self.post(path, {"on": False}, tailnet)[0] for path in paths]
+        # THEN none of them exist there, and Settings says to use the computer
+        self.assertEqual(answers, [404, 404, 404])
 
     def test_settings_turns_updates_off_and_forgets_phones(self) -> None:
         # GIVEN a fresh TFS folder with one paired phone
