@@ -16,11 +16,16 @@ def add_parser(subparsers: argparse._SubParsersAction) -> None:
     )
 
 
-def forget(args: argparse.Namespace) -> int:
+def forget_phones() -> None:
     """Revoke phone tokens and unused pairing links."""
     if config.db_path().exists():
         with closing(connect(config.db_path())) as conn:
             migrate(conn)
             conn.execute("DELETE FROM phone_pairings")
+
+
+def forget(args: argparse.Namespace) -> int:
+    """Forget every phone from the terminal."""
+    forget_phones()
     print("All phones forgotten.")
     return 0

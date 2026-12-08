@@ -5,6 +5,7 @@ import { RangeChart } from "./RangeChart";
 import { MarkerRow } from "./Reading";
 import { outside, rangeLine, reportDate, reportFile, type History, type Result } from "./types";
 import "../cards/trend.css";
+import { Spinner } from "../ui/Spinner";
 
 /** One marker: the latest result large over its trend against the printed range, and every past result. */
 export function MarkerDetail({ name }: { name: string }) {
@@ -86,8 +87,8 @@ export function MarkerDetail({ name }: { name: string }) {
               Open page {picked.page} of the report
             </a>
             <div className="food-actions">
-              <button type="button" className="food-button" onClick={() => setDeleting(true)}>Delete report</button>
-              <button type="button" className="food-button food-primary" onClick={() => setPicked(undefined)}>Done</button>
+              <button type="button" className="button" onClick={() => setDeleting(true)}>Delete report</button>
+              <button type="button" className="button primary" onClick={() => setPicked(undefined)}>Done</button>
             </div>
           </>
         )}
@@ -95,8 +96,11 @@ export function MarkerDetail({ name }: { name: string }) {
           <>
             <p>This removes every result from the report collected on {reportDate(picked.collected_on)}.</p>
             <div className="food-actions">
-              <button type="button" className="food-button" disabled={busy} onClick={() => setDeleting(false)}>Keep report</button>
-              <button type="button" className="food-button food-primary" disabled={busy} onClick={deleteReport}>Delete report</button>
+              <button type="button" className="button" disabled={busy} onClick={() => setDeleting(false)}>Keep report</button>
+              <button type="button" className="button primary" disabled={busy} aria-busy={busy} onClick={deleteReport}>
+                {busy && <Spinner />}
+                {busy ? "Deleting…" : "Delete report"}
+              </button>
             </div>
           </>
         )}

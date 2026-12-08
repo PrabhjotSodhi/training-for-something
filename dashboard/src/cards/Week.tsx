@@ -1,5 +1,6 @@
 import { type CSSProperties, useState } from "react";
 import type { components } from "../api";
+import { SessionSheet } from "./SessionSheet";
 import "./week.css";
 
 export type WeekProps = NonNullable<components["schemas"]["WeekOverviewCard"]["data"]>;
@@ -18,6 +19,7 @@ const sportName = (sport: string) => sports[sport] ?? sport[0].toUpperCase() + s
 
 export function Week({ week }: { week: WeekProps }) {
   const [openDay, setOpenDay] = useState<string>();
+  const [picked, setPicked] = useState<{ item: string; day: string }>();
   const sessions = week.days.flatMap((day) => day.sessions);
   const done = sessions.filter((session) => session.state === "done").length;
   const planned = week.planned_sessions > 0;
@@ -59,12 +61,16 @@ export function Week({ week }: { week: WeekProps }) {
                 {day.sessions.map((session, index) => {
                   const amount = `${number(session.amount)} ${session.unit}`;
                   const time = session.minutes ? `${Math.round(session.minutes)} min` : "No time";
+                  const sendable = session.state === "planned" && !!session.sends?.length;
+                  const Tile = sendable ? "button" : "div";
                   return (
-                    <div
+                    <Tile
                       key={index}
+                      type={sendable ? "button" : undefined}
+                      onClick={sendable ? () => setPicked({ item: session.item!, day: `${weekday} ${when.getDate()}` }) : undefined}
                       className={tileClass(session)}
                       style={{ "--tile-height": `${Math.max(46, (session.minutes ?? 0) * 1.05)}px` } as CSSProperties}
-                      tabIndex={0}
+                      tabIndex={sendable ? undefined : 0}
                       aria-label={`${weekday} ${when.getDate()}, ${session.name}, ${amount}, ${time}, ${session.state}`}
                     >
                       <div className="week-name">{session.name}</div>
@@ -81,7 +87,7 @@ export function Week({ week }: { week: WeekProps }) {
                           Time<i>{time}</i>
                         </span>
                       </div>
-                    </div>
+                    </Tile>
                   );
                 })}
               </div>
@@ -115,6 +121,11 @@ export function Week({ week }: { week: WeekProps }) {
           ))}
         </div>
       </div>
+      <SessionSheet
+        open={picked && sessions.find((session) => session.item === picked.item)}
+        day={picked?.day ?? ""}
+        onClose={() => setPicked(undefined)}
+      />
     </div>
   );
 }

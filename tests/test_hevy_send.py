@@ -14,6 +14,7 @@ from tfs.connectors.hevy import routines
 from tfs.mcp.tool_access import open_reader, query
 from tfs.proposals.apply import preview, save
 from tfs.scheduling import jobs
+from tfs.web import overview, sends
 
 ITEM = {
     "family": "strength",
@@ -469,3 +470,59 @@ class HevySendTest(unittest.TestCase):
         self.assertTrue(jobs.run_one(path, to_utc_text(NOW)))
         self.assertEqual([call[:2] for call in real.writes()], [("PUT", "/routines/routine-r")])
         self.assertEqual(self.plan_status(path), [["p1", "sent"]])
+
+    def week_send(self, path):
+        (week,) = (
+            card.data for card in overview.read_overview(path, NOW).cards if card.type == "week"
+        )
+        session = next(s for day in week.days for s in day.sessions if s.item == "p1")
+        return session.sends[0].model_dump(exclude={"app", "label"})
+
+    def test_dashboard_send_shows_sending_then_in_the_named_routine(self):
+        # GIVEN an approved strength session and a synced routine
+        _, path = self.plan_with_hevy()
+        self.approve(path, ADD)
+        # WHEN the person sends it to that routine from the dashboard
+        sends.send(path, "p1", "hevy", NAMED["id"], NOW)
+        # THEN it shows as sending into that routine, then in it once the worker sends
+        waiting = {"state": "sending", "routine": "Leg day", "message": None, "retry": False}
+        self.assertEqual(self.week_send(path), waiting)
+        self.assertTrue(jobs.run_one(path, to_utc_text(NOW)))
+        self.assertEqual(self.week_send(path), waiting | {"state": "sent"})
+        self.assertEqual(list(self.http.saved), [NAMED["id"]])
+
+    def test_dashboard_try_again_after_a_routine_limit_refusal(self):
+        # GIVEN a send refused because the free account is full
+        _, path = self.plan_with_hevy()
+        self.approve(path, ADD)
+        real = self.http
+
+        def limited(method, url, headers, body):
+            if method == "POST":
+                return 403, {}, b'{"error":"routine-limit-exceeded"}'
+            return real(method, url, headers, body)
+
+        with mock.patch.object(self, "http", side_effect=limited):
+            self.assertTrue(jobs.run_one(path, to_utc_text(NOW)))
+        shown = self.week_send(path)
+        self.assertEqual((shown["state"], shown["retry"]), ("needs_you", True))
+        self.assertIn("Pick an existing routine", shown["message"])
+        # WHEN the person picks a routine and sends again
+        sends.send(path, "p1", "hevy", NAMED["id"], NOW)
+        self.assertTrue(jobs.run_one(path, to_utc_text(NOW)))
+        # THEN the routine holds the session
+        self.assertEqual(self.week_send(path)["state"], "sent")
+
+    def test_dashboard_send_refuses_unknown_routines_and_other_sports(self):
+        # GIVEN a strength and a run session with Hevy connected
+        conn, path = self.plan_with_hevy()
+        run = {**ADD, "item": "p2", "family": "run", "label": "Easy", "parts": []}
+        self.approve(path, ADD, run)
+        queued = conn.execute("SELECT count(*) FROM jobs").fetchone()
+        # WHEN either is sent where it cannot go
+        # THEN it is refused and nothing more is queued
+        with self.assertRaises(PermissionError):
+            sends.send(path, "p1", "hevy", "routine-unknown", NOW)
+        with self.assertRaises(PermissionError):
+            sends.send(path, "p2", "hevy", NAMED["id"], NOW)
+        self.assertEqual(conn.execute("SELECT count(*) FROM jobs").fetchone(), queued)

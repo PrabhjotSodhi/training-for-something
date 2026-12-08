@@ -2,6 +2,8 @@ import { RangeBand } from "../charts/RangeBand";
 import type { PointerEvent } from "react";
 import { RangeChart } from "./RangeChart";
 import { outside, type Result } from "./types";
+import { ChevronRight } from "lucide-react";
+import { Icon } from "../ui/Icon";
 
 type Props = { text: string; unit: string | null; value: number | null; low: number | null; high: number | null };
 
@@ -83,8 +85,6 @@ export function MarkerRow({ name, row, history = [], note, older, flat, href, on
 
 export function Chevron() {
   return (
-    <svg className="lab-chevron" viewBox="0 0 24 24" width="16" height="16" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-      <path d="m9 5 7 7-7 7" />
-    </svg>
+    <Icon of={ChevronRight} className="lab-chevron" />
   );
 }

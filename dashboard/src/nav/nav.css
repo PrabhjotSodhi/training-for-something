@@ -14,9 +14,8 @@
 
 .sidebar-mark {
   margin: 0;
-  padding: 0 8px 20px;
-  font-size: 15px;
-  line-height: 20px;
+  padding: 0 var(--space-1) var(--space-3);
+  font: var(--body);
   font-weight: 700;
   letter-spacing: -0.02em;
   white-space: nowrap;
@@ -24,7 +23,7 @@
 
 .sidebar-nav {
   display: grid;
-  gap: 2px;
+  gap: var(--seam);
 }
 
 .sidebar-foot {
@@ -34,10 +33,10 @@
 .sidebar-nav a {
   display: flex;
   align-items: center;
-  gap: 10px;
+  gap: var(--space-2);
   height: 38px;
-  padding: 0 10px;
-  border-radius: 10px;
+  padding: 0 var(--space-2);
+  border-radius: var(--radius-control);
   color: var(--ink);
   text-decoration: none;
 }
@@ -65,8 +64,8 @@
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 12px;
-  margin: 0 0 12px;
+  gap: var(--space-2);
+  margin: 0 0 var(--space-2);
 }
 
 .page-head h1 {
@@ -83,7 +82,7 @@
   right: max(16px, env(safe-area-inset-right));
   bottom: max(16px, env(safe-area-inset-bottom));
   display: flex;
-  gap: 8px;
+  gap: var(--space-1);
 }
 
 .tab-bar {
@@ -91,8 +90,8 @@
   display: flex;
   height: 64px;
   box-sizing: border-box;
-  padding: 5px;
-  border-radius: 999px;
+  padding: var(--space-1);
+  border-radius: var(--radius-pill);
 }
 
 .tab-bar a {
@@ -101,8 +100,8 @@
   flex-direction: column;
   align-items: center;
   justify-content: center;
-  gap: 2px;
-  border-radius: 999px;
+  gap: var(--seam);
+  border-radius: var(--radius-pill);
   color: var(--ink);
   font: 700 11px/14px "Plus Jakarta Sans", sans-serif;
   text-decoration: none;
@@ -121,7 +120,7 @@
   display: grid;
   place-items: center;
   padding: 0;
-  border-radius: 999px;
+  border-radius: var(--radius-pill);
   color: var(--ink);
   cursor: pointer;
   -webkit-tap-highlight-color: transparent;
@@ -137,7 +136,7 @@
 }
 
 .add-button:active,
-.back-button:active {
+.round-button:active {
   scale: 0.96;
 }
 
@@ -147,37 +146,31 @@
   align-items: center;
   justify-content: space-between;
   min-height: 52px;
-  margin: 0 0 8px;
-}
-
-.back-button {
-  width: 44px;
-  height: 44px;
-  display: grid;
-  place-items: center;
-  border-radius: 999px;
-  color: var(--ink);
+  margin: 0 0 var(--space-1);
 }
 
 /* The coach and Settings share one capsule at the top right of each page. */
 .head-capsule {
   display: flex;
-  padding: 0 2px;
-  border-radius: 999px;
+  padding: 0 var(--seam);
+  border-radius: var(--radius-pill);
 }
 
-.head-button,
-.coach-button {
+/* The round 44 px buttons at the top of a page: back, coach and Settings. */
+.round-button {
   position: relative;
-  width: 44px;
-  height: 44px;
+  width: var(--touch);
+  height: var(--touch);
   display: grid;
   place-items: center;
+  border-radius: var(--radius-pill);
+  color: var(--ink);
+}
+
+button.round-button {
   padding: 0;
   border: 0;
-  border-radius: 999px;
   background: none;
-  color: var(--ink);
   cursor: pointer;
 }
 
@@ -192,7 +185,7 @@
   right: 9px;
   width: 9px;
   height: 9px;
-  border-radius: 9px;
+  border-radius: var(--radius-control);
   background: var(--goal);
   box-shadow: 0 0 0 2px var(--card);
 }
@@ -201,12 +194,12 @@
 .sidebar-coach {
   display: flex;
   align-items: center;
-  gap: 10px;
+  gap: var(--space-2);
   width: 100%;
   height: 38px;
-  padding: 0 10px;
+  padding: 0 var(--space-2);
   border: 0;
-  border-radius: 10px;
+  border-radius: var(--radius-control);
   background: none;
   color: var(--ink);
   font: var(--body);
@@ -215,7 +208,7 @@
 }
 
 .sidebar-add {
-  margin-bottom: 12px;
+  margin-bottom: var(--space-2);
   font-weight: 700;
 }
 
@@ -253,15 +246,15 @@
 
 .add-menu::backdrop,
 .coach-popover::backdrop {
-  background: rgb(0 0 0 / 0.12);
+  background: var(--scrim-light);
 }
 
 .add-menu {
   right: max(16px, env(safe-area-inset-right));
   bottom: calc(max(16px, env(safe-area-inset-bottom)) + 74px);
   width: 236px;
-  padding: 6px;
-  border-radius: 28px;
+  padding: var(--space-1);
+  border-radius: var(--radius-card);
 }
 
 .add-menu button {
@@ -270,9 +263,9 @@
   justify-content: space-between;
   width: 100%;
   height: 52px;
-  padding: 0 14px;
+  padding: 0 var(--space-2);
   border: 0;
-  border-radius: 22px;
+  border-radius: var(--radius-card);
   background: none;
   color: var(--ink);
   font: var(--body);
@@ -282,7 +275,7 @@
 
 .add-menu button + button {
   border-top: 1px solid var(--line);
-  border-radius: 0 0 22px 22px;
+  border-radius: 0 0 var(--radius-card) var(--radius-card);
 }
 
 .add-menu svg {
@@ -294,15 +287,15 @@
   right: 12px;
   left: 12px;
   width: auto;
-  padding: 16px;
-  border-radius: 28px;
+  padding: var(--space-2);
+  border-radius: var(--radius-card);
 }
 
 /* Changes sit in one grouped list, like an iOS inset list. */
 .coach-rows {
-  margin: 10px 0 0;
+  margin: var(--space-2) 0 0;
   padding: 0;
-  border-radius: 18px;
+  border-radius: var(--radius-card);
   overflow: hidden;
   background: var(--card);
   list-style: none;
@@ -319,10 +312,10 @@
 .coach-main {
   display: flex;
   align-items: flex-start;
-  gap: 12px;
+  gap: var(--space-2);
   width: 100%;
   min-height: 60px;
-  padding: 10px 12px;
+  padding: var(--space-2) var(--space-2);
   border: 0;
   background: none;
   color: var(--ink);
@@ -337,7 +330,7 @@
   width: 40px;
   height: 40px;
   place-items: center;
-  border-radius: 999px;
+  border-radius: var(--radius-pill);
   background: var(--goal-tint);
   color: var(--goal-ink);
 }
@@ -356,8 +349,8 @@
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 0 8px;
-  margin-top: 2px;
+  gap: 0 var(--space-1);
+  margin-top: var(--seam);
   color: var(--muted);
   font-variant-numeric: tabular-nums;
 }
@@ -383,15 +376,15 @@
 
 .coach-details {
   display: grid;
-  gap: 6px;
+  gap: var(--space-1);
   margin: 0;
-  padding: 0 12px 12px 64px;
+  padding: 0 var(--space-2) var(--space-2) var(--space-4);
 }
 
 .coach-details div {
   display: flex;
   justify-content: space-between;
-  gap: 12px;
+  gap: var(--space-2);
 }
 
 .coach-details dt,
@@ -403,7 +396,7 @@
   display: flex;
   flex-wrap: wrap;
   justify-content: flex-end;
-  gap: 4px 10px;
+  gap: var(--space-1) var(--space-2);
   margin: 0;
   font-variant-numeric: tabular-nums;
 }
@@ -411,7 +404,7 @@
 .coach-app {
   display: flex;
   align-items: center;
-  gap: 6px;
+  gap: var(--space-1);
   --logo-size: 20px;
 }
 
@@ -424,8 +417,8 @@
 .coach-popover h2 {
   display: flex;
   align-items: center;
-  gap: 8px;
-  margin: 0 0 4px;
+  gap: var(--space-1);
+  margin: 0 0 var(--space-1);
   font: var(--title);
   font-weight: 700;
 }
@@ -436,15 +429,15 @@
 
 .coach-actions {
   display: flex;
-  gap: 8px;
-  margin-top: 14px;
+  gap: var(--space-1);
+  margin-top: var(--space-2);
 }
 
 .coach-actions button {
   flex: 1;
   height: 44px;
   border: 0;
-  border-radius: 999px;
+  border-radius: var(--radius-pill);
   background: var(--fill);
   color: var(--ink);
   font: var(--body);
@@ -492,7 +485,7 @@
   }
 }
 
-:is(.add-button, .back-button, .head-button, .coach-button, .sidebar-add, .sidebar-coach, .add-menu button, .coach-actions button):focus-visible {
+:is(.add-button, .round-button, .sidebar-add, .sidebar-coach, .add-menu button, .coach-actions button):focus-visible {
   outline: 2px solid var(--ink);
   outline-offset: 2px;
 }
@@ -515,7 +508,7 @@
     box-sizing: border-box;
     display: flex;
     flex-direction: column;
-    padding: 20px 12px 16px;
+    padding: var(--space-3) var(--space-2) var(--space-2);
   }
 
   .tab-dock,
@@ -548,23 +541,23 @@
 
   /* Room at the end so the tab bar never covers the last card. */
   .shell:not(.bare) .page {
-    padding-bottom: calc(max(16px, env(safe-area-inset-bottom)) + 88px);
+    padding-bottom: calc(max(var(--space-2), env(safe-area-inset-bottom)) + var(--tab-bar-clear));
   }
 
   /* The page starts below the status bar when the app runs full screen. */
   .shell:not(.bare) .page {
-    padding-top: max(24px, calc(env(safe-area-inset-top) + 8px));
+    padding-top: max(var(--space-3), calc(env(safe-area-inset-top) + var(--space-1)));
   }
 
   @media (max-width: 699px) {
     .shell:not(.bare) .page {
-      padding-top: max(16px, calc(env(safe-area-inset-top) + 8px));
+      padding-top: max(var(--space-2), calc(env(safe-area-inset-top) + var(--space-1)));
     }
   }
 
   /* Phone browsers zoom into any field under 16 px, so fields are at least 16 px. */
   :is(input:not([type="checkbox"], [type="radio"], [type="range"], [type="file"]), select, textarea) {
-    font-size: max(16px, 1em);
+    font-size: var(--input-size);
   }
 
   .toast-region {

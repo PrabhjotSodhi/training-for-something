@@ -1,20 +1,20 @@
 .week-body {
   display: grid;
   grid-template-columns: minmax(0, 1fr) 210px;
-  gap: 32px;
-  margin-top: 16px;
+  gap: var(--space-3);
+  margin-top: var(--space-2);
 }
 
 .week-days {
   display: grid;
   grid-template-columns: repeat(7, minmax(0, 1fr));
-  gap: 8px;
+  gap: var(--space-1);
 }
 
 .week-day {
   display: grid;
   align-content: start;
-  gap: 4px;
+  gap: var(--space-1);
   min-width: 0;
   min-height: 170px;
 }
@@ -24,7 +24,7 @@
 }
 
 .week-label {
-  margin-bottom: 6px;
+  margin-bottom: var(--space-1);
   font: var(--caption);
   font-weight: 700;
 }
@@ -40,9 +40,16 @@
 }
 
 .week-rest {
-  padding: 6px 2px;
+  padding: var(--space-1) var(--seam);
   color: var(--muted);
   font: var(--caption);
+}
+
+button.week-tile {
+  width: 100%;
+  border: 0;
+  text-align: left;
+  cursor: pointer;
 }
 
 .week-tile {
@@ -50,8 +57,8 @@
   position: relative;
   box-sizing: border-box;
   min-width: 0;
-  padding: 7px 9px;
-  border-radius: 10px;
+  padding: var(--space-1) var(--space-1);
+  border-radius: var(--radius-control);
   font: var(--caption);
   background: var(--goal);
   color: var(--on-goal);
@@ -64,7 +71,7 @@
 
 .week-tile.ride.done {
   background: var(--goal-deep);
-  color: #fff;
+  color: var(--paper);
 }
 
 .week-tile.swim.done {
@@ -92,7 +99,7 @@
 
 [data-theme="dark"] .week-tile.strength.done,
 [data-theme="dark"] .week-tile.swim.done {
-  color: #fff;
+  color: var(--paper);
 }
 
 .week-name,
@@ -137,7 +144,7 @@
 .week-totals {
   display: grid;
   align-content: start;
-  gap: 2px;
+  gap: var(--seam);
 }
 
 .week-count {
@@ -152,7 +159,7 @@
 }
 
 .week-total {
-  margin-top: 20px;
+  margin-top: var(--space-3);
   color: var(--muted);
   font: var(--caption);
 }
@@ -161,7 +168,7 @@
   display: flex;
   justify-content: space-between;
   align-items: baseline;
-  gap: 8px;
+  gap: var(--space-1);
   white-space: nowrap;
 }
 
@@ -175,23 +182,23 @@
   display: inline-block;
   width: 10px;
   height: 10px;
-  margin-right: 7px;
-  border-radius: 3px;
+  margin-right: var(--space-1);
+  border-radius: var(--radius-chip);
   vertical-align: -0.5px;
 }
 
 .week-bar {
   height: 4px;
-  margin-top: 8px;
+  margin-top: var(--space-1);
   overflow: hidden;
-  border-radius: 2px;
+  border-radius: var(--radius-chip);
   background: var(--fill);
 }
 
 .week-bar span {
   display: block;
   height: 100%;
-  border-radius: 2px;
+  border-radius: var(--radius-chip);
 }
 
 .week-swatch,
@@ -218,11 +225,11 @@
 @media (max-width: 699px) {
   .week-body {
     grid-template-columns: minmax(0, 1fr);
-    gap: 20px;
+    gap: var(--space-3);
   }
 
   .week-days {
-    gap: 4px 0;
+    gap: var(--space-1) 0;
     text-align: center;
   }
 
@@ -235,7 +242,7 @@
     display: grid;
     grid-row: 1;
     align-content: start;
-    gap: 4px;
+    gap: var(--space-1);
   }
 
   .week-day-heading.has-sessions {
@@ -251,9 +258,9 @@
   }
 
   .week-day-button {
-    padding: 0 2px 4px;
+    padding: 0 var(--seam) var(--space-1);
     border: 0;
-    border-radius: 6px;
+    border-radius: var(--radius-chip);
     background: none;
     color: inherit;
     font: var(--caption);
@@ -267,7 +274,7 @@
   .week-day-button .week-tile {
     height: 12px;
     padding: 0;
-    border-radius: 4px;
+    border-radius: var(--radius-chip);
   }
 
   .week-day-button .planned {
@@ -313,6 +320,6 @@
 
 @media (max-width: 375px) {
   .card.card-week {
-    padding-inline: 8px;
+    padding-inline: var(--space-1);
   }
 }

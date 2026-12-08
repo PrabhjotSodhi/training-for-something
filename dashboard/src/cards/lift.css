@@ -3,8 +3,8 @@
   flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
-  gap: 8px;
-  margin-top: 12px;
+  gap: var(--space-1);
+  margin-top: var(--space-2);
 }
 
 .lift-pick {
@@ -13,16 +13,16 @@
   align-items: center;
   min-width: 0;
   max-width: 100%;
-  border-radius: 999px;
+  border-radius: var(--radius-pill);
   background: var(--fill);
 }
 
 .lift-pick select {
   min-width: 0;
   max-width: 100%;
-  padding: 7px 30px 7px 14px;
+  padding: var(--space-1) var(--space-3) var(--space-1) var(--space-2);
   border: 0;
-  border-radius: 999px;
+  border-radius: var(--radius-pill);
   background: none;
   color: var(--ink);
   font: var(--caption);
@@ -40,13 +40,7 @@
 .lift-pick svg {
   position: absolute;
   right: 10px;
-  width: 12px;
-  height: 12px;
-  fill: none;
-  stroke: var(--muted);
-  stroke-width: 1.75;
-  stroke-linecap: round;
-  stroke-linejoin: round;
+  color: var(--muted);
   pointer-events: none;
 }
 

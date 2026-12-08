@@ -1,6 +1,8 @@
 import { useEffect, useRef } from "react";
 import { ease, play } from "./motion";
 import "./ui.css";
+import { Check } from "lucide-react";
+import { Icon } from "./Icon";
 
 const SHOWN_MS = 2400;
 
@@ -25,9 +27,7 @@ export function Toast({ message, onDone }: { message?: string; onDone: () => voi
     <div className="toast-region" role="status">
       {message && (
         <p ref={note} className="toast">
-          <svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-            <path d="m5 12.5 4.5 4.5L19 7.5" />
-          </svg>
+          <Icon of={Check} />
           {message}
         </p>
       )}

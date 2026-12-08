@@ -5,6 +5,8 @@ import { Toast } from "../ui/Toast";
 import { TownFinder } from "./TownFinder";
 import type { Profile } from "./types";
 import "./profile.css";
+import { ChevronRight } from "lucide-react";
+import { Icon } from "../ui/Icon";
 
 /** The rows of the Settings "You" group: first name, town and the weather switch. */
 export function You() {
@@ -15,18 +17,27 @@ export function You() {
   const [failed, setFailed] = useState(false);
   const hideToast = useCallback(() => setToast(undefined), []);
 
-  useEffect(() => {
+  const load = useCallback(() => {
+    setFailed(false);
     getJson<Profile>("/api/profile").then((saved) => {
       setProfile(saved);
       setName(saved.first_name ?? "");
     }, () => setFailed(true));
   }, []);
+  useEffect(load, [load]);
 
+  // The same three rows as a loaded group, so the card keeps its shape and says what is missing.
   if (!profile) {
     return (
-      <div className="settings-row">
-        <span className="row-label">{failed ? "Your details did not load. Reopen Settings to try again." : "Loading…"}</span>
-      </div>
+      <>
+        {["First name", "Town", "Weather"].map((label) => (
+          <div className="row" key={label}>
+            <span className="row-label">{label}</span>
+            <span>{failed ? "Not loaded" : "Loading…"}</span>
+          </div>
+        ))}
+        {failed && <button type="button" className="row you-reload" onClick={load}>Load again</button>}
+      </>
     );
   }
 
@@ -44,7 +55,7 @@ export function You() {
   const hasTown = profile.latitude !== null;
   return (
     <>
-      <label className="settings-row">
+      <label className="row">
         <span className="row-label">First name</span>
         <input
           className="profile-field you-name"
@@ -57,16 +68,14 @@ export function You() {
           onKeyDown={(event) => event.key === "Enter" && event.currentTarget.blur()}
         />
       </label>
-      <div className="settings-row">
+      <div className="row">
         <span className="row-label">Town</span>
         <button type="button" className="you-town" onClick={() => setFinding(true)}>
           {profile.place?.split(",")[0] ?? "Add your town"}
-          <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-            <path d="m9 5 7 7-7 7" />
-          </svg>
+          <Icon of={ChevronRight} />
         </button>
       </div>
-      <div className="settings-row">
+      <div className="row">
         <span className="row-label" id="you-weather">Weather</span>
         <span className="you-weather">
           {!hasTown && <span>Add your town first</span>}
@@ -95,7 +104,7 @@ export function You() {
         {hasTown && (
           <button
             type="button"
-            className="profile-button you-remove"
+            className="button you-remove"
             onClick={() => {
               setFinding(false);
               save({ place: null, latitude: null, longitude: null, weather: false }, "Town removed");

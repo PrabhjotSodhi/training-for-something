@@ -121,6 +121,9 @@ def _exchange(spec: dict, url: str, client: dict, grant: dict, now: datetime) ->
             "The provider did not return usable offline credentials. Reconnect in setup."
         ) from None
     credentials = {**client, "access_token": access, "expires_at": to_utc_text(expiry)}
+    if "x_user_id" in reply:
+        # Polar names the user here, and only this ID can remove TFS from the account later.
+        credentials["x_user_id"] = reply["x_user_id"]
     # Some providers grant one long-lived token with nothing to refresh it.
     return credentials | ({"refresh_token": refresh} if refresh else {}) | {"token_url": url}
 

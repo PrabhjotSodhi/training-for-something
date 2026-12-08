@@ -279,6 +279,20 @@ export interface components {
             paired_at: string | null;
         };
         /**
+         * PlanExercise
+         * @description One exercise of a planned strength session. reps and weight_kg are set when every set shares them.
+         */
+        PlanExercise: {
+            /** Name */
+            name: string;
+            /** Sets */
+            sets: number;
+            /** Reps */
+            reps: number | null;
+            /** Weight Kg */
+            weight_kg: number | null;
+        };
+        /**
          * PlateData
          * @description What the plate shows.
          */
@@ -385,6 +399,27 @@ export interface components {
              * @default false
              */
             different_unit: boolean;
+        };
+        /**
+         * SessionSend
+         * @description An app a planned session can go to, and how its last send went.
+         */
+        SessionSend: {
+            /** App */
+            app: string;
+            /** Label */
+            label: string;
+            /** State */
+            state?: ("sending" | "sent" | "needs_you") | null;
+            /** Routine */
+            routine?: string | null;
+            /** Message */
+            message?: string | null;
+            /**
+             * Retry
+             * @default false
+             */
+            retry: boolean;
         };
         /**
          * SetsByMuscleData
@@ -636,6 +671,8 @@ export interface components {
         /**
          * WeekSession
          * @description One tile: a done, planned or missed session in its sport's unit.
+         *
+         *     item, sends and exercises are set for a plan item that is not done yet.
          */
         WeekSession: {
             /** Name */
@@ -653,6 +690,12 @@ export interface components {
              * @enum {string}
              */
             state: "done" | "planned" | "missed";
+            /** Item */
+            item?: string | null;
+            /** Sends */
+            sends?: components["schemas"]["SessionSend"][] | null;
+            /** Exercises */
+            exercises?: components["schemas"]["PlanExercise"][] | null;
         };
         /**
          * WeekTotal

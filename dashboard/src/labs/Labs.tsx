@@ -6,6 +6,8 @@ import { MarkerRow } from "./Reading";
 import { markerLink, outside, rangeLine, reportDate, type Markers, type Result } from "./types";
 import "../ui/ui.css";
 import "./labs.css";
+import { Search } from "lucide-react";
+import { Icon } from "../ui/Icon";
 
 /** The automatic top card: how many results sit outside their printed range, the counts, then each one with how far out it is. */
 function OutsideRange({ data }: { data: Markers }) {
@@ -65,9 +67,7 @@ function AllMarkers({ data }: { data: Markers }) {
       <div className="lab-all-head">
         <h2 className="card-title">All markers</h2>
         <label className="lab-search">
-          <svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round">
-            <circle cx="11" cy="11" r="7" /><path d="m20 20-4-4" />
-          </svg>
+          <Icon of={Search} />
           <input type="search" placeholder="Search markers" aria-label="Search markers" value={query}
             onChange={(event) => setQuery(event.target.value)} />
         </label>
@@ -108,7 +108,7 @@ function MarkerList() {
     <section className="labs">
       <header className="lab-title">
         <h1>Labs</h1>
-        <button type="button" className="food-button food-primary" onClick={() => setAdding(true)}>Add report</button>
+        <button type="button" className="button primary" onClick={() => setAdding(true)}>Add report</button>
       </header>
       {error && <p className="error" role="alert">{error}</p>}
       {!data && !error && <div className="cards"><div className="card full" /><div className="card full" /></div>}

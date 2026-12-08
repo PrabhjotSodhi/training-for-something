@@ -5,6 +5,10 @@ import { SwipeRow } from "../ui/SwipeRow";
 import { grams } from "./MacroBars";
 import type { Confidence, FoodRow, ManualFood, MealChange } from "./types";
 import "./food.css";
+import { Spinner } from "../ui/Spinner";
+import { Notice } from "../ui/Notice";
+import { Check, ChevronRight, Clock } from "lucide-react";
+import { Icon } from "../ui/Icon";
 
 type Entry = { key: number; row: number; name: string; scale: number } | { key: number; manual: ManualFood };
 
@@ -17,7 +21,7 @@ type Props = {
   quote?: string;
   /** The label of the confirm check in the sheet header. */
   confirm: string;
-  busy: boolean;
+  busy?: "confirm" | "delete";
   error?: string;
   onConfirm: (change: MealChange) => void;
   onDelete?: () => void;
@@ -77,10 +81,7 @@ export function Mark({ confidence }: { confidence: Confidence | null }) {
 }
 
 const CLOCK = (
-  <svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round">
-    <circle cx="12" cy="12" r="8.5" />
-    <path d="M12 7.5V12l3 2" />
-  </svg>
+  <Icon of={Clock} />
 );
 
 /** The meal time: Now, 12:40, Thu 12:40 within the last week, or 5 Nov 12:40 for an older day, or as a caption under a title, "Today at 12:40".
@@ -95,7 +96,7 @@ export function TimeChip({ value, onChange, caption }: { value: string; onChange
       : new Date(value).toLocaleDateString([], age > 0 && age < 7 ? { weekday: "short" } : { day: "numeric", month: "short", year: sameYear ? undefined : "numeric" });
   const text = value === "" ? "Now" : caption ? `${day || "Today"} at ${value.slice(11)}` : `${day} ${value.slice(11)}`.trim();
   return (
-    <label className={caption ? "meal-when time-chip" : "food-button food-small time-chip"}>
+    <label className={caption ? "meal-when time-chip" : "button small time-chip"}>
       {CLOCK}
       <span>{text}</span>
       <input
@@ -186,10 +187,10 @@ export function MealEditor(props: Props) {
       {header &&
         createPortal(
           <>
-            <button type="button" className="sheet-close sheet-confirm glass" aria-label={props.confirm} disabled={props.busy || !ready} onClick={send}>
-              <svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-                <path d="m5 12.5 4.5 4.5L19 7.5" />
-              </svg>
+            <button type="button" className="sheet-close sheet-confirm glass" aria-label={props.confirm} disabled={!!props.busy || !ready} aria-busy={props.busy === "confirm"} onClick={send}>
+              {props.busy === "confirm" ? <Spinner /> : (
+                <Icon of={Check} />
+              )}
             </button>
           </>,
           header,
@@ -236,9 +237,7 @@ export function MealEditor(props: Props) {
                   {food.portion && <span className="meal-item-portion">{food.portion}</span>}
                 </span>
                 <span className="meal-item-kcal">{Number.isNaN(food.kcal) ? "" : kcal(food.kcal)}</span>
-                <svg className="meal-item-chevron" viewBox="0 0 24 24" width="16" height="16" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-                  <path d="m9 6 6 6-6 6" />
-                </svg>
+                <Icon of={ChevronRight} className="meal-item-chevron" />
               </button>
               {isOpen && (
                 <div className="meal-item-edit">
@@ -260,14 +259,15 @@ export function MealEditor(props: Props) {
           );
         })}
       </ul>
-      <button type="button" className="food-button meal-add" onClick={add}>
+      <button type="button" className="button meal-add" onClick={add}>
         Add a food
       </button>
 
-      {props.error && <p className="food-error" role="alert">{props.error}</p>}
+      {props.error && <Notice>{props.error}</Notice>}
       {props.onDelete && (
-        <button type="button" className="food-text-button meal-delete" disabled={props.busy} onClick={props.onDelete}>
-          Delete meal
+        <button type="button" className="button text meal-delete" disabled={!!props.busy} aria-busy={props.busy === "delete"} onClick={props.onDelete}>
+          {props.busy === "delete" && <Spinner />}
+          {props.busy === "delete" ? "Deleting…" : "Delete meal"}
         </button>
       )}
     </div>

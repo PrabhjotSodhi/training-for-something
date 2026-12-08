@@ -85,6 +85,38 @@ class PolarTests(ConnectorContract, unittest.TestCase):
             {"weight": (72.4, "2026-10-20T08:30:00Z"), "vo2_max": (54, "2026-10-20T08:30:00Z")},
         )
 
+    def test_disconnect_removes_the_user_from_polar_once(self):
+        # GIVEN a sign-in that holds the Polar user ID
+        calls = []
+
+        def http(method, url, headers, body=None):
+            calls.append((method, url, headers["Authorization"]))
+            return 204, {}, b""
+
+        # WHEN the person disconnects Polar
+        result = connector.disconnect({**ACCESS, "x_user_id": 10579}, http)
+
+        # THEN Polar gets one delete for that user
+        self.assertEqual(result, {})
+        self.assertEqual(
+            calls,
+            [
+                (
+                    "DELETE",
+                    "https://www.polaraccesslink.com/v3/users/10579",
+                    "Bearer invented-access",
+                )
+            ],
+        )
+
+    def test_disconnect_says_why_polar_still_lists_tfs(self):
+        def refuse(method, url, headers, body=None):
+            return 500, {}, b""
+
+        for secrets, words in (({**ACCESS, "x_user_id": 1}, "HTTP 500"), (ACCESS, "user ID")):
+            with self.subTest(words), self.assertRaisesRegex(ValueError, words):
+                connector.disconnect(secrets, refuse)
+
     def test_two_syncs_register_once_per_run_and_store_each_record_once(self):
         # GIVEN a Polar user who registered with this client in an earlier sync
         conn = open_database(self)

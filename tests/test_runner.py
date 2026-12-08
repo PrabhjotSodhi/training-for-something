@@ -212,7 +212,7 @@ class HttpRequestTest(unittest.TestCase):
     def test_invalid_method_or_scheme_never_opens_a_request(self) -> None:
         with mock.patch.object(runner.urllib.request, "build_opener") as build:
             for method, url in (
-                ("DELETE", "https://example.invalid/"),
+                ("PATCH", "https://example.invalid/"),
                 ("POST", "http://example.invalid/"),
                 ("PUT", "file:///invented"),
             ):

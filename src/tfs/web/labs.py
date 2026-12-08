@@ -232,6 +232,41 @@ def _markers(reader: sqlite3.Connection) -> Markers:
     )
 
 
+def history(reader: sqlite3.Connection, name: str) -> History | None:
+    results = [
+        _result(row)
+        for row in reader.execute(
+            "SELECT * FROM coach_v1_lab_results WHERE marker=?"
+            " ORDER BY collected_on DESC, saved_at DESC, upload_id DESC, seq DESC",
+            (name,),
+        )
+    ]
+    if not results:
+        return None
+    for result in results:
+        result.different_unit = result.unit != results[0].unit
+    return History(results=results)
+
+
+def names(reader: sqlite3.Connection) -> list[str]:
+    return [
+        row[0]
+        for row in reader.execute(
+            "SELECT DISTINCT marker FROM coach_v1_lab_results ORDER BY marker COLLATE NOCASE"
+        )
+    ]
+
+
+def delete(db_path: Path, report_id: str, now: datetime) -> bool:
+    with closing(connect(db_path, "save")) as conn, transaction(conn):
+        return bool(
+            conn.execute(
+                "UPDATE lab_reports SET deleted_at=? WHERE id=? AND deleted_at IS NULL",
+                (to_utc_text(now), report_id),
+            ).rowcount
+        )
+
+
 def labs_router(db_path: Path, now: Callable[[], datetime]) -> APIRouter:
     """Read confirmed results and accept explicit report saves and deletions."""
     router = APIRouter(prefix="/api/labs")
@@ -242,31 +277,17 @@ def labs_router(db_path: Path, now: Callable[[], datetime]) -> APIRouter:
             return _markers(reader)
 
     @router.get("/marker")
-    def history(name: str) -> History:
+    def marker(name: str) -> History:
         with closing(open_reader(db_path)) as reader:
-            results = [
-                _result(row)
-                for row in reader.execute(
-                    "SELECT * FROM coach_v1_lab_results WHERE marker=?"
-                    " ORDER BY collected_on DESC, saved_at DESC, upload_id DESC, seq DESC",
-                    (name,),
-                )
-            ]
-        if not results:
+            found = history(reader, name)
+        if found is None:
             raise HTTPException(404, "TFS has no saved result for this marker.")
-        for result in results:
-            result.different_unit = result.unit != results[0].unit
-        return History(results=results)
+        return found
 
     @router.get("/names")
-    def names() -> list[str]:
+    def marker_names() -> list[str]:
         with closing(open_reader(db_path)) as reader:
-            return [
-                row[0]
-                for row in reader.execute(
-                    "SELECT DISTINCT marker FROM coach_v1_lab_results ORDER BY marker COLLATE NOCASE"
-                )
-            ]
+            return names(reader)
 
     @router.post("/reports")
     def save(report: ReviewedReport) -> Saved:
@@ -274,12 +295,8 @@ def labs_router(db_path: Path, now: Callable[[], datetime]) -> APIRouter:
 
     @router.post("/reports/{report_id}/delete")
     def remove(report_id: str) -> uploads.Done:
-        with closing(connect(db_path, "save")) as conn, transaction(conn):
-            if not conn.execute(
-                "UPDATE lab_reports SET deleted_at=? WHERE id=? AND deleted_at IS NULL",
-                (to_utc_text(now()), report_id),
-            ).rowcount:
-                raise HTTPException(404, "TFS has no saved report with this number.")
+        if not delete(db_path, report_id, now()):
+            raise HTTPException(404, "TFS has no saved report with this number.")
         return uploads.Done(ok=True)
 
     return router

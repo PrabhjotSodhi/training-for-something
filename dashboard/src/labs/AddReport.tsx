@@ -6,6 +6,8 @@ import { sendUpload, watchUpload, type Upload } from "../upload";
 import type { Report } from "./types";
 import "../ui/ui.css";
 import "./labs.css";
+import { FileText } from "lucide-react";
+import { Icon } from "../ui/Icon";
 
 type Step = "pick" | "working" | "failed";
 
@@ -14,10 +16,7 @@ const PHOTO = "image/jpeg,image/png";
 
 function DocumentIcon() {
   return (
-    <svg viewBox="0 0 24 24" width="28" height="28" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinejoin="round" strokeLinecap="round">
-      <path d="M6 3h8l4 4v14H6Z" />
-      <path d="M14 3v4h4M9 12h6M9 15.5h6M9 19h3" />
-    </svg>
+    <Icon of={FileText} size={24} />
   );
 }
 
@@ -108,10 +107,10 @@ export function AddReport({ open, onClose }: { open: boolean; onClose: () => voi
           <p className="lab-pick-title">A PDF or a photo of your report</p>
           <p className="card-note">Your AI reads each result as printed. You check them before anything saves.</p>
           <div className="lab-pick-actions">
-            <UploadButton accept={REPORT} className="food-button food-primary" onFile={start}>
+            <UploadButton accept={REPORT} className="button primary" onFile={start}>
               Choose a file
             </UploadButton>
-            <UploadButton accept={PHOTO} capture className="food-button lab-camera" onFile={start}>
+            <UploadButton accept={PHOTO} capture className="button lab-camera" onFile={start}>
               Take a photo
             </UploadButton>
           </div>
@@ -131,7 +130,7 @@ export function AddReport({ open, onClose }: { open: boolean; onClose: () => voi
             ))}
           </ul>
           <div className="food-actions">
-            <button type="button" className="food-button" onClick={close}>
+            <button type="button" className="button" onClick={close}>
               Discard
             </button>
           </div>
@@ -144,10 +143,10 @@ export function AddReport({ open, onClose }: { open: boolean; onClose: () => voi
           <p className="log-failed-title" role="alert">TFS could not read this report.</p>
           {(error ?? upload?.message) && <p className="card-note">{error ?? upload?.message}</p>}
           <div className="food-actions">
-            <button type="button" className="food-button" onClick={close}>
+            <button type="button" className="button" onClick={close}>
               Close
             </button>
-            <UploadButton accept={REPORT} className="food-button food-primary" onFile={start}>
+            <UploadButton accept={REPORT} className="button primary" onFile={start}>
               Choose another
             </UploadButton>
           </div>

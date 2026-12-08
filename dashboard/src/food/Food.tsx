@@ -12,6 +12,8 @@ import type { FoodDay, FoodTrend, Meal, Totals } from "./types";
 import { WeekGrid } from "./WeekGrid";
 import "../settings.css";
 import "./food.css";
+import { ChevronDown } from "lucide-react";
+import { Icon } from "../ui/Icon";
 
 const RANK = { low: 0, medium: 1, high: 2 };
 
@@ -106,11 +108,9 @@ export function Food() {
       <div className="food-bar">
         <button type="button" className="food-date" onClick={() => setPicking(true)} disabled={!day}>
           {day ? dayName(day.date, day.today) : "Today"}
-          <svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-            <path d="m6 9 6 6 6-6" />
-          </svg>
+          <Icon of={ChevronDown} />
         </button>
-        <button type="button" className="food-button food-primary" onClick={() => setLogging(true)}>
+        <button type="button" className="button primary" onClick={() => setLogging(true)}>
           Log food
         </button>
       </div>
@@ -161,7 +161,7 @@ export function Food() {
             <li key={each.date}>
               <button
                 type="button"
-                className="date-row"
+                className="row"
                 aria-current={each.date === day?.date ? "date" : undefined}
                 onClick={() => {
                   setCounting(false);

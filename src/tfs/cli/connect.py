@@ -3,6 +3,7 @@
 import argparse
 import contextlib
 import getpass
+import json
 import sys
 from datetime import UTC, datetime
 from functools import partial
@@ -88,6 +89,52 @@ def connect_source(
                 (name,),
             )
             jobs.resume_auth(conn, name, to_utc_text(datetime.now(UTC)))
+
+
+def disconnect_source(name: str, *, module: str | None = None) -> str | None:
+    """Tell the app, forget its secrets, turn the source off and drop its waiting sends.
+
+    Imported records stay. Return a notice when the app could not be told.
+    """
+    manifest = _manifest(name, module)
+    if manifest is None:
+        raise runner.ConnectorUserError(f"No connector named {name}.")
+    keys = [ask["key"] for ask in manifest["asks"]]
+    stored = password_store.get(f"{name}:oauth")
+    secrets = (
+        json.loads(stored)
+        if stored
+        else {key: value for key in keys if (value := password_store.get(f"{name}:{key}"))}
+    )
+    notice = None
+    if secrets:
+        try:
+            runner.run(
+                name,
+                "disconnect",
+                {"secrets": secrets},
+                timeout_s=_CONNECT_TIMEOUT_S,
+                module=module,
+            )
+        except runner.ConnectorUserError as error:
+            notice = f"Disconnected on this computer. {error}"
+        except (runner.RunnerTimeoutError, runner.RunnerFailedError):
+            notice = (
+                f"Disconnected on this computer. {manifest['label']} did not answer,"
+                " so it may still list TFS."
+            )
+    for key in [*keys, "oauth"]:
+        password_store.delete(f"{name}:{key}")
+    with contextlib.closing(sqlite.connect(config.db_path())) as conn:
+        migrate(conn)
+        with sqlite.transaction(conn):
+            conn.execute("UPDATE sources SET enabled = 0 WHERE connector = ?", (name,))
+            conn.execute(
+                "UPDATE jobs SET status = 'cancelled'"
+                " WHERE connector = ? AND status IN ('pending', 'not_sent')",
+                (name,),
+            )
+    return notice
 
 
 def _browser_code(sign_in: BrowserSignIn | None, url: str, state: str) -> str:

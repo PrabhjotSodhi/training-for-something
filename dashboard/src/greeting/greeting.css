@@ -3,8 +3,8 @@
   flex-wrap: wrap;
   align-items: baseline;
   justify-content: space-between;
-  gap: 8px 24px;
-  margin: 4px 0 20px;
+  gap: var(--space-1) var(--space-3);
+  margin: var(--space-1) 0 var(--space-3);
   animation: greeting-in 300ms cubic-bezier(0.2, 0, 0, 1) both;
 }
 
@@ -17,7 +17,7 @@
 .greeting-facts {
   display: flex;
   flex-wrap: wrap;
-  gap: 4px 20px;
+  gap: var(--space-1) var(--space-3);
   margin: 0;
   padding: 0;
   list-style: none;
@@ -27,7 +27,7 @@
 .greeting-facts li {
   display: flex;
   align-items: center;
-  gap: 6px;
+  gap: var(--space-1);
 }
 
 .greeting-facts b {
@@ -51,7 +51,7 @@
 @media (max-width: 699px) {
   .greeting {
     flex-direction: column;
-    gap: 10px;
-    margin-bottom: 16px;
+    gap: var(--space-2);
+    margin-bottom: var(--space-2);
   }
 }

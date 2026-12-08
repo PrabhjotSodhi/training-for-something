@@ -8,8 +8,8 @@
   height: var(--size);
   place-items: center;
   border-radius: calc(var(--size) / 4);
-  background: #636366;
-  color: #fff;
+  background: var(--logo-grey);
+  color: var(--paper);
   font: 700 calc(var(--size) * 0.5) / 1 "Plus Jakarta Sans", sans-serif;
 }
 
@@ -19,14 +19,14 @@
   height: 64%;
 }
 
-.logo-tile.letter { background: #48484a; }
-.logo-tile.heart { background: #fff; color: #ff2d55; }
-.logo-tile.white { background: #fff; }
-.logo-tile.ivory { background: #faf9f5; }
-.logo-tile.night { background: #14120b; }
-.logo-tile:is(.white, .ivory, .heart) { box-shadow: inset 0 0 0 1px rgb(0 0 0 / 0.08); }
-.logo-tile.black { background: #000; }
-.logo-tile.meta { background: #0467df; }
+.logo-tile.letter { background: var(--logo-letter); }
+.logo-tile.heart { background: var(--paper); color: var(--logo-heart); }
+.logo-tile.white { background: var(--paper); }
+.logo-tile.ivory { background: var(--logo-ivory); }
+.logo-tile.night { background: var(--logo-night); }
+.logo-tile:is(.white, .ivory, .heart) { box-shadow: inset 0 0 0 1px var(--knob-edge); }
+.logo-tile.black { background: var(--logo-black); }
+.logo-tile.meta { background: var(--logo-meta); }
 .logo-tile:is(.black, .meta) img { filter: brightness(0) invert(1); }
 .logo-tile.grok img { filter: none; }
 .logo-tile.large img { width: 80%; height: 80%; }

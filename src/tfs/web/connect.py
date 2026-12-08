@@ -11,8 +11,9 @@ from fastapi import APIRouter, HTTPException
 from fastapi.concurrency import run_in_threadpool
 from pydantic import BaseModel
 
-from tfs import password_store, providers
-from tfs.cli.connect import connect_source
+from tfs import config, password_store, providers
+from tfs.cli.connect import connect_source, disconnect_source
+from tfs.cli.phones import forget_phones
 from tfs.connectors.core import runner
 from tfs.connectors.core.contract import load_manifests
 from tfs.persistence.migrations import BackupFailedError, DatabaseTooNewError
@@ -38,6 +39,15 @@ class Answers(BaseModel):
 
 class Done(BaseModel):
     ok: bool
+
+
+class AutoUpdate(BaseModel):
+    on: bool
+
+
+class Disconnected(BaseModel):
+    ok: bool
+    notice: str | None = None
 
 
 class PhoneLink(BaseModel):
@@ -86,11 +96,29 @@ def connect_tool(label: str) -> str | None:
     return f"{label} is not installed on this computer."
 
 
+def computer_router() -> APIRouter:
+    """Settings changes for the whole computer. Only the computer's own screen gets them."""
+    router = APIRouter()
+
+    @router.post("/api/settings/auto-update")
+    async def post_auto_update(choice: AutoUpdate) -> AutoUpdate:
+        await run_in_threadpool(config.set_auto, config.data_dir(), choice.on)
+        return AutoUpdate(on=config.auto_enabled(config.data_dir()))
+
+    @router.post("/api/phones/forget")
+    async def post_forget_phones() -> Done:
+        await run_in_threadpool(forget_phones)
+        return Done(ok=True)
+
+    return router
+
+
 def connect_router(
     sign_in: BrowserSignIn,
     *,
     connect_app: Callable[..., None] = connect_source,
     connect_tool: Callable[[str], str | None] = connect_tool,
+    disconnect_app: Callable[[str], str | None] = disconnect_source,
     pair: Callable[[str], str] | None = None,
 ) -> APIRouter:
     """Routes that connect apps and AI tools. Only the computer's own screen gets them."""
@@ -103,6 +131,14 @@ def connect_router(
         except CONNECT_ERRORS as error:
             raise HTTPException(422, str(error)) from error
         return Done(ok=True)
+
+    @router.post("/api/apps/{name}/disconnect")
+    async def post_disconnect(name: str) -> Disconnected:
+        try:
+            notice = await run_in_threadpool(disconnect_app, name)
+        except CONNECT_ERRORS as error:
+            raise HTTPException(422, str(error)) from error
+        return Disconnected(ok=True, notice=notice)
 
     @router.post("/api/apps/{name}/pair")
     async def post_pair(name: str) -> PhoneLink:

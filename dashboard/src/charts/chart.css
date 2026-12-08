@@ -1,12 +1,8 @@
 .chart-plot {
-  --band: rgb(120 120 128 / 0.1);
+  
   position: relative;
   display: flex;
-  margin-top: 22px;
-}
-
-[data-theme="dark"] .chart-plot {
-  --band: rgb(120 120 128 / 0.2);
+  margin-top: var(--space-3);
 }
 
 .chart-area {
@@ -57,23 +53,23 @@
 .chart-x {
   display: flex;
   justify-content: space-between;
-  margin-top: 8px;
-  padding-right: 44px;
+  margin-top: var(--space-1);
+  padding-right: var(--space-4);
   color: var(--muted);
   font: var(--caption);
 }
 
-.range-band { padding: 6px 4px; }
-.range-track { position: relative; height: 5px; background: var(--fill); border-radius: 4px; }
+.range-band { padding: var(--space-1) var(--space-1); }
+.range-track { position: relative; height: 5px; background: var(--fill); border-radius: var(--radius-chip); }
 .range-track i { position: absolute; }
 .range-interval { top: 0; height: 100%; background: var(--faint); }
 .range-dot, .range-tick { top: 50%; transform: translate(-50%, -50%); }
 .range-dot { width: 9px; height: 9px; border-radius: 50%; background: var(--ink); outline: 2px solid var(--card); }
 .range-tick { width: 1px; height: 10px; background: var(--muted); }
-.range-labels { display: flex; justify-content: space-between; margin-top: 9px; color: var(--muted); font: var(--caption); }
-.range-band.labelled { margin-top: 24px; }
+.range-labels { display: flex; justify-content: space-between; margin-top: var(--space-1); color: var(--muted); font: var(--caption); }
+.range-band.labelled { margin-top: var(--space-3); }
 .range-band.vitals { padding: 0; }
 .vitals .range-track { height: 16px; background: none; }
-.vitals .range-interval { border-radius: 8px; background: var(--goal-soft); }
+.vitals .range-interval { border-radius: var(--radius-control); background: var(--goal-soft); }
 .vitals .range-past { top: 50%; width: 7px; height: 7px; border-radius: 50%; background: var(--faint); transform: translate(-50%, -50%); }
 .vitals .range-dot { width: 14px; height: 14px; background: var(--goal); outline: 3px solid var(--card); }

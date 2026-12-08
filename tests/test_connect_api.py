@@ -9,8 +9,10 @@ from urllib.parse import quote
 
 from tfs import config
 from tfs.connectors.core import runner
+from tfs.persistence import sqlite
+from tfs.persistence.migrations import migrate
 from tfs.web import connect
-from tfs.web.connect import connect_router
+from tfs.web.connect import computer_router, connect_router
 from tfs.web.server import BrowserSignIn, HomeWifi, make_server
 
 
@@ -18,6 +20,7 @@ class ConnectApiTest(unittest.TestCase):
     def setUp(self) -> None:
         self.calls: list[tuple] = []
         self.problem: str | None = None
+        self.notice: str | None = None
         self.sign_in = BrowserSignIn()
 
         def connect_app(name: str, answers: dict, *, sign_in: BrowserSignIn) -> None:
@@ -29,10 +32,14 @@ class ConnectApiTest(unittest.TestCase):
             self.sign_in,
             connect_app=connect_app,
             connect_tool=lambda label: self.problem,
+            disconnect_app=lambda name: self.notice,
             pair=lambda name: f"http://192.0.2.5:48200/setup/{name}-code",
         )
         server = make_server(
-            config.SCREEN_HOST, 0, push_handler=lambda *_: (200, {}), routers=[router]
+            config.SCREEN_HOST,
+            0,
+            push_handler=lambda *_: (200, {}),
+            routers=[router, computer_router()],
         )
         server.start()
         self.addCleanup(server.stop)
@@ -61,6 +68,35 @@ class ConnectApiTest(unittest.TestCase):
         self.assertEqual(
             rejected, (422, {"ok": False, "error": "Garmin rejected the key. Create a new one."})
         )
+
+    def test_an_app_disconnects_and_says_what_the_app_did_not_do(self) -> None:
+        # WHEN the person disconnects Polar, once cleanly and once when Polar refuses
+        clean = self.post("/api/apps/polar/disconnect", {})
+        self.notice = "Disconnected on this computer. Polar could not remove TFS."
+        refused = self.post("/api/apps/polar/disconnect", {})
+
+        # THEN both disconnect, and the second passes on what Polar did not do
+        self.assertEqual(clean, (200, {"ok": True, "notice": None}))
+        self.assertEqual(refused, (200, {"ok": True, "notice": self.notice}))
+
+    def test_settings_turns_updates_off_and_forgets_phones(self) -> None:
+        # GIVEN a fresh TFS folder with one paired phone
+        folder = self.enterContext(tempfile.TemporaryDirectory())
+        self.enterContext(mock.patch.dict("os.environ", {"TFS_HOME": folder}))
+        with closing(sqlite.connect(config.db_path())) as conn:
+            migrate(conn)
+            conn.execute("INSERT INTO phone_pairings (secret_hash) VALUES ('token')")
+            conn.commit()
+
+        # WHEN the person turns updates off, then forgets all phones
+        off = self.post("/api/settings/auto-update", {"on": False})
+        forgot = self.post("/api/phones/forget", {})
+
+        # THEN updates stay off and no phone can reach TFS
+        self.assertEqual((off, forgot), ((200, {"on": False}), (200, {"ok": True})))
+        self.assertFalse(config.auto_enabled(Path(folder)))
+        with closing(sqlite.connect(config.db_path())) as conn:
+            self.assertEqual(conn.execute("SELECT COUNT(*) FROM phone_pairings").fetchone()[0], 0)
 
     def test_an_ai_tool_connects_or_says_why_not(self) -> None:
         # GIVEN an installed AI tool

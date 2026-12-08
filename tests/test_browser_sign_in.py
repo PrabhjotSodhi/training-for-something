@@ -13,8 +13,8 @@ from urllib.parse import parse_qs, urlsplit
 
 from fastapi.testclient import TestClient
 
-from tfs import config
-from tfs.cli.connect import connect_source
+from tfs import config, password_store
+from tfs.cli.connect import connect_source, disconnect_source
 from tfs.connectors.core import runner
 from tfs.connectors.core.contract import load_manifests, to_utc_text
 from tfs.importer.session import sync
@@ -125,7 +125,7 @@ class BrowserSignInTest(unittest.TestCase):
                     else (400, {}, b'{"error":"invalid_grant"}')
                 )
             number = len(self.refreshes)
-        reply = {"access_token": f"access-{number}", "expires_in": 3600}
+        reply = {"access_token": f"access-{number}", "expires_in": 3600, "x_user_id": 10579}
         if self.issues_refresh:
             reply["refresh_token"] = f"refresh-{number}"
         if "token_envelope" in self.spec:
@@ -159,6 +159,17 @@ class BrowserSignInTest(unittest.TestCase):
         ):
             self.assertIsNone(sync(conn, config.data_dir(), "sample", now=now).needs_you)
             self.assertEqual(fetch.call_args.args[2]["secrets"], {"access_token": "access-1"})
+
+    def test_disconnect_hands_the_app_its_sign_in_then_forgets_it(self):
+        # GIVEN a provider that names the user in its token reply
+        self.authorize()
+        # WHEN the person disconnects
+        with patch.object(runner, "run", return_value={}) as hook:
+            self.assertIsNone(disconnect_source("sample"))
+        # THEN the app's disconnect step gets the token and user, and TFS forgets the sign-in
+        secrets = hook.call_args.args[2]["secrets"]
+        self.assertEqual((secrets["access_token"], secrets["x_user_id"]), ("access-0", 10579))
+        self.assertIsNone(password_store.get("sample:oauth"))
 
     def test_concurrent_sync_refreshes_once_then_reconnects_after_revocation(self):
         # GIVEN an access token close to expiry and two syncs using separate connections

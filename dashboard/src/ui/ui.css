@@ -6,15 +6,18 @@
   max-height: min(720px, 100% - 48px);
   padding: 0;
   border: 0;
-  border-radius: 20px;
+  border-radius: var(--radius-card);
   background: var(--page);
   color: var(--ink);
   overflow: auto;
   overscroll-behavior: contain;
 }
 
+/* A dark sheet shares the page colour, so a line marks its edge on the dimmed page. */
+:root[data-theme="dark"] .sheet { border: 1px solid var(--line); }
+
 .sheet::backdrop {
-  background: rgb(0 0 0 / 0.4);
+  background: var(--scrim);
 }
 
 .sheet-header {
@@ -23,8 +26,8 @@
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 12px;
-  padding: 12px 24px 0;
+  gap: var(--space-2);
+  padding: var(--space-2) var(--space-3) 0;
 }
 
 /* Apple's soft scroll edge: while content sits under a bar, a fade of the sheet colour shows behind
@@ -75,7 +78,7 @@
 /* The page large title (.page-head h1), so a sheet reads like an Apple sheet with a large title. */
 .sheet-title,
 .sheet .sheet-title-input {
-  margin: 0 0 12px;
+  margin: 0 0 var(--space-2);
   font: 700 34px/41px "Plus Jakarta Sans", sans-serif;
   letter-spacing: -0.02em;
 }
@@ -87,7 +90,7 @@
   display: grid;
   place-items: center;
   padding: 0;
-  border-radius: 999px;
+  border-radius: var(--radius-pill);
   color: var(--ink);
   cursor: pointer;
 }
@@ -95,7 +98,7 @@
 .sheet-close:focus-visible { outline: 2px solid var(--ink); }
 
 .sheet-body {
-  padding: 12px 24px 24px;
+  padding: var(--space-2) var(--space-3) var(--space-3);
 }
 
 /* A child of a saving sheet may swap the title for a field that edits it. */
@@ -105,10 +108,10 @@
   display: block;
   box-sizing: content-box;
   width: 100%;
-  margin-inline: -8px;
-  padding: 0 8px;
+  margin-inline: calc(var(--space-1) * -1);
+  padding: 0 var(--space-1);
   border: 0;
-  border-radius: 10px;
+  border-radius: var(--radius-control);
   background: none;
   color: var(--ink);
   field-sizing: content;
@@ -148,17 +151,17 @@
     max-height: calc(100% - 48px);
     margin: auto 0 0;
     border-width: 1px 0 0;
-    border-radius: 20px 20px 0 0;
+    border-radius: var(--radius-card) var(--radius-card) 0 0;
   }
 
   .sheet-header {
-    padding: 8px 16px 0;
+    padding: var(--space-1) var(--space-2) 0;
   }
 
   .sheet.tall { height: calc(100% - 48px); }
 
   .sheet-body {
-    padding: 12px 16px calc(24px + env(safe-area-inset-bottom));
+    padding: var(--space-2) var(--space-2) calc(var(--space-3) + env(safe-area-inset-bottom));
   }
 }
 
@@ -176,13 +179,13 @@
 .toast {
   display: flex;
   align-items: center;
-  gap: 8px;
+  gap: var(--space-1);
   min-height: 44px;
   margin: 0;
-  padding: 0 20px 0 16px;
+  padding: 0 var(--space-3) 0 var(--space-2);
   box-sizing: border-box;
   border: 1px solid var(--line);
-  border-radius: 20px;
+  border-radius: var(--radius-card);
   background: var(--card);
   color: var(--ink);
   font: var(--body);
@@ -190,16 +193,16 @@
 
 /* Shared page parts: the round back button, and the buttons and action row used in sheets. */
 
-.food-button {
+.button {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  gap: 8px;
+  gap: var(--space-1);
   min-width: 96px;
   min-height: 44px;
-  padding: 0 20px;
+  padding: 0 var(--space-3);
   border: 0;
-  border-radius: 12px;
+  border-radius: var(--radius-inner);
   background: var(--fill);
   color: var(--ink);
   font: var(--body);
@@ -207,21 +210,55 @@
   cursor: pointer;
 }
 
-.food-primary {
+.button.primary {
   background: var(--goal);
   color: var(--on-goal);
 }
 
-.food-button:disabled {
+.button:disabled {
   cursor: default;
   opacity: 0.5;
 }
 
-.food-button:focus-visible,
-.food-text-button:focus-visible {
+.button:focus-visible,
+.row:focus-visible {
   outline: 2px solid var(--ink);
   outline-offset: 2px;
 }
+
+/* Grouped rows in a sheet: a card of label and value rows, or picker rows where the pick is bold. */
+.date-rows {
+  margin: 0;
+  padding: var(--space-1) var(--space-2);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-card);
+  background: var(--card);
+  list-style: none;
+}
+
+/* One list row: full width, at least 44 tall, title first. A second part sits on the right in grey. */
+.row {
+  box-sizing: border-box;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2);
+  width: 100%;
+  min-height: var(--touch);
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--ink);
+  font: var(--body);
+  text-align: left;
+}
+
+:is(button, a).row { cursor: pointer; }
+
+.row > :last-child:not(:first-child) { color: var(--muted); text-align: right; }
+.row[aria-current] > :first-child { font-weight: 700; color: var(--goal-ink); }
+
+.session-app { display: flex; align-items: center; gap: var(--space-1); margin: var(--space-3) 0 var(--space-1); font: var(--body); font-weight: 700; }
 
 /* Swipe rows (SwipeRow.tsx): the red button waits under the row and shows as the row slides left. */
 .swipe-row {
@@ -237,7 +274,7 @@
   place-items: center;
   border: 0;
   background: var(--red);
-  color: #fff;
+  color: var(--paper);
   cursor: pointer;
 }
 
@@ -269,7 +306,7 @@
     width: 44px;
     inset: 8px 8px auto auto;
     height: 44px;
-    border-radius: 999px;
+    border-radius: var(--radius-pill);
     z-index: 1;
   }
 }
@@ -278,37 +315,127 @@
   .swipe-row:not(.dragging) .swipe-slide { transition: translate 250ms var(--ease-standard); }
 }
 
-.food-text-button {
-  min-height: 44px;
+.button.text {
+  min-width: 0;
   padding: 0;
-  border: 0;
   background: none;
   color: var(--muted);
-  font: var(--body);
-  font-weight: 700;
-  cursor: pointer;
 }
 
 .food-actions {
   position: sticky;
   bottom: 0;
   display: flex;
-  gap: 8px;
-  margin: 20px -24px -24px;
-  padding: 12px 24px 24px;
+  gap: var(--space-1);
+  margin: var(--space-3) calc(var(--space-3) * -1) calc(var(--space-3) * -1);
+  padding: var(--space-2) var(--space-3) var(--space-3);
 }
 
 .food-actions > * { flex: 1; }
 
-.food-error {
-  margin: 12px 0 0;
-  color: var(--goal-ink);
-  font-weight: 700;
+/* A notice in a sheet: an icon and plain text in a card, for a refusal or a finished send. */
+.sheet-notice {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--space-2);
+  margin: var(--space-2) 0 0;
+  padding: var(--space-2) var(--space-2);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-card);
+  background: var(--card);
+  color: var(--ink);
+  font: var(--body);
 }
+
+.sheet-notice svg { flex: none; margin-top: var(--seam); }
+.sheet-notice.warn svg { color: var(--red); }
+.sheet-notice.done svg { color: var(--goal-ink); }
+
+/* Busy buttons (Spinner.tsx): eight spokes step round before the label while the server works. */
+.spinner {
+  display: inline-block;
+  flex: none;
+  width: 18px;
+  height: 18px;
+  margin-inline-end: var(--space-1);
+  vertical-align: -4px;
+  background: conic-gradient(from 22.5deg, transparent 10%, currentColor);
+  mask: radial-gradient(closest-side, transparent 40%, var(--ink) 42% 96%, transparent 98%),
+    repeating-conic-gradient(from -9deg, var(--ink) 0 18deg, transparent 0 45deg);
+  mask-composite: intersect;
+  animation: spinner 800ms steps(8) infinite;
+}
+
+.button > .spinner,
+.sheet-confirm > .spinner { margin-inline-end: 0; }
+
+@keyframes spinner { to { rotate: 1turn; } }
+
+button[aria-busy="true"] { cursor: progress; }
+html button[aria-busy="true"]:disabled { opacity: 1; }
 
 @media (max-width: 599px) {
   .food-actions {
-    margin: 20px -16px calc(-24px - env(safe-area-inset-bottom));
-    padding: 12px 16px calc(16px + env(safe-area-inset-bottom));
+    margin: var(--space-3) calc(var(--space-2) * -1) calc(calc(var(--space-3) * -1) - env(safe-area-inset-bottom));
+    padding: var(--space-2) var(--space-2) calc(var(--space-2) + env(safe-area-inset-bottom));
   }
 }
+
+/* Lucide draws the dumbbell on a slant. Turned flat it sits level with the other icons. */
+.lucide-dumbbell { rotate: 45deg; }
+
+/* A text field: a small grey label over a bordered box. A unit can sit inside the box on the right. */
+.field input {
+  box-sizing: border-box;
+  width: 100%;
+  min-height: var(--touch);
+  padding: var(--space-2) var(--space-2);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-control);
+  background: var(--page);
+  color: var(--ink);
+  font: var(--body);
+}
+
+.field input:focus {
+  outline: 2px solid var(--goal);
+  outline-offset: -1px;
+}
+
+.field {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--space-1);
+  min-width: 0;
+}
+
+.field > span:first-child {
+  color: var(--muted);
+  font: var(--caption);
+  font-weight: 700;
+}
+
+.field-unit {
+  position: relative;
+  display: block;
+}
+
+.field-unit input { padding-right: var(--touch); }
+
+.field-unit span {
+  position: absolute;
+  top: 50%;
+  right: var(--space-2);
+  transform: translateY(-50%);
+  color: var(--muted);
+  font: var(--caption);
+}
+
+.field-pair,
+.field-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: var(--space-2);
+}
+
+.field-grid { margin-top: var(--space-2); }

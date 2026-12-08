@@ -8,11 +8,11 @@
 
 /* Buttons */
 
-.food-small {
+.button.small {
   min-width: 0;
   min-height: 32px;
-  padding: 0 14px;
-  border-radius: 999px;
+  padding: 0 var(--space-2);
+  border-radius: var(--radius-pill);
   font: var(--caption);
   font-weight: 700;
 }
@@ -23,7 +23,6 @@
 .log-recent-row:focus-visible,
 .meal-item-head:focus-visible,
 .food-week-day:focus-visible,
-.date-row:focus-visible,
 .food-card-link:focus-visible {
   outline: 2px solid var(--ink);
   outline-offset: 2px;
@@ -38,18 +37,18 @@
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 12px;
-  margin: -8px 0 20px;
+  gap: var(--space-2);
+  margin: calc(var(--space-1) * -1) 0 var(--space-3);
 }
 
 .food-date {
   display: inline-flex;
   align-items: center;
-  gap: 6px;
+  gap: var(--space-1);
   min-height: 44px;
-  padding: 0 14px 0 16px;
+  padding: 0 var(--space-2) 0 var(--space-2);
   border: 1px solid var(--line);
-  border-radius: 999px;
+  border-radius: var(--radius-pill);
   background: var(--card);
   color: var(--ink);
   font: var(--body);
@@ -65,19 +64,19 @@
 .food-kcal span,
 .headline-unit,
 .meal-kcal span {
-  margin-left: 6px;
+  margin-left: var(--space-1);
   color: var(--muted);
   font: var(--body);
   font-weight: 700;
   letter-spacing: 0;
 }
 
-.food-totals .card-note { margin-top: 6px; }
+.food-totals .card-note { margin-top: var(--space-1); }
 
 .macro-bars {
   display: grid;
-  gap: 2px;
-  margin-top: 16px;
+  gap: var(--seam);
+  margin-top: var(--space-2);
 }
 
 .macro-row {
@@ -92,7 +91,7 @@
 
 .macro-track {
   height: 12px;
-  border-radius: 6px;
+  border-radius: var(--radius-chip);
   background: var(--fill);
   overflow: hidden;
 }
@@ -100,7 +99,7 @@
 .macro-bar {
   display: block;
   height: 100%;
-  border-radius: 6px;
+  border-radius: var(--radius-chip);
 }
 
 .counting .macro-bar { transition: width 800ms cubic-bezier(0.19, 1, 0.22, 1); }
@@ -115,7 +114,7 @@
   align-items: center;
   justify-content: space-between;
   min-height: 44px;
-  margin-top: 12px;
+  margin-top: var(--space-2);
 }
 
 .food-glucose b span {
@@ -123,19 +122,18 @@
   font-weight: 400;
 }
 
-.food-empty { margin: 12px 0 0; }
+.food-empty { margin: var(--space-2) 0 0; }
 
 .meal-rows {
-  margin: 8px 0 0;
+  margin: var(--space-1) 0 0;
   padding: 0;
   list-style: none;
 }
 
-
 .meal-row {
   display: flex;
   align-items: center;
-  gap: 12px;
+  gap: var(--space-2);
   width: 100%;
   min-height: 52px;
   padding: 0;
@@ -157,7 +155,7 @@
   flex: none;
   width: 32px;
   height: 32px;
-  border-radius: 8px;
+  border-radius: var(--radius-control);
   object-fit: cover;
 }
 
@@ -175,19 +173,19 @@
 .food-week-grid {
   display: grid;
   grid-template-columns: repeat(7, minmax(0, 1fr));
-  gap: 4px;
-  margin-top: 16px;
+  gap: var(--space-1);
+  margin-top: var(--space-2);
 }
 
 .food-week-day {
   display: grid;
   grid-template-rows: 16px 96px 16px;
   justify-items: center;
-  gap: 6px;
+  gap: var(--space-1);
   min-width: 0;
-  padding: 8px 0;
+  padding: var(--space-1) 0;
   border: 0;
-  border-radius: 12px;
+  border-radius: var(--radius-inner);
   background: none;
   color: var(--ink);
   font: var(--caption);
@@ -201,14 +199,14 @@
 .food-week-bars {
   display: flex;
   align-items: flex-end;
-  gap: 3px;
+  gap: var(--seam);
   height: 100%;
 }
 
 .food-week-bars i {
   width: 6px;
   min-height: 2px;
-  border-radius: 3px;
+  border-radius: var(--radius-chip);
 }
 
 .food-week-day.empty .food-week-bars {
@@ -227,8 +225,8 @@
 
 .food-week-key {
   display: flex;
-  gap: 16px;
-  margin-top: 12px;
+  gap: var(--space-2);
+  margin-top: var(--space-2);
   color: var(--muted);
   font: var(--caption);
 }
@@ -236,40 +234,16 @@
 .food-week-key span {
   display: inline-flex;
   align-items: center;
-  gap: 6px;
+  gap: var(--space-1);
 }
 
 .food-week-key i {
   width: 8px;
   height: 8px;
-  border-radius: 2px;
+  border-radius: var(--radius-chip);
 }
 
-.food-line .chart-plot { margin-top: 16px; }
-
-.date-rows {
-  margin: 0;
-  padding: 0;
-  list-style: none;
-}
-
-
-.date-row {
-  display: flex;
-  justify-content: space-between;
-  width: 100%;
-  min-height: 44px;
-  padding: 0;
-  border: 0;
-  background: none;
-  color: var(--ink);
-  font: var(--body);
-  cursor: pointer;
-}
-
-.date-row span:last-child { color: var(--muted); }
-.date-row[aria-current] span:first-child { font-weight: 700; color: var(--goal-ink); }
-.date-row { align-items: center; }
+.food-line .chart-plot { margin-top: var(--space-2); }
 
 /* Overview card */
 
@@ -277,14 +251,14 @@
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 12px;
-  margin-bottom: 10px;
+  gap: var(--space-2);
+  margin-bottom: var(--space-2);
 }
 
 .food-card-link {
   display: inline-flex;
   align-items: center;
-  gap: 2px;
+  gap: var(--seam);
   color: var(--ink);
   text-decoration: none;
 }
@@ -300,25 +274,25 @@
 
 .log-recent ul,
 .meal-items {
-  margin: 8px -12px 0;
+  margin: var(--space-1) calc(var(--space-2) * -1) 0;
   padding: 0;
   list-style: none;
 }
 
 .log-recent li + li,
-.meal-item + .meal-item { margin-top: 2px; }
+.meal-item + .meal-item { margin-top: var(--seam); }
 
 .log-recent-row,
 .meal-item-head {
   box-sizing: border-box;
   display: flex;
   align-items: center;
-  gap: 12px;
+  gap: var(--space-2);
   width: 100%;
   min-height: 64px;
-  padding: 8px 12px;
+  padding: var(--space-1) var(--space-2);
   border: 0;
-  border-radius: 14px;
+  border-radius: var(--radius-inner);
   background: none;
   color: var(--ink);
   font: var(--body);
@@ -338,7 +312,7 @@
   place-items: center;
   width: 36px;
   height: 36px;
-  border-radius: 10px;
+  border-radius: var(--radius-control);
   background: var(--goal-soft);
   color: var(--goal-ink);
   object-fit: cover;
@@ -356,7 +330,7 @@
 .log-recent-kcal { flex: none; font-weight: 700; }
 
 .log-recent-kcal span {
-  margin-left: 4px;
+  margin-left: var(--space-1);
   color: var(--muted);
   font: var(--caption);
 }
@@ -372,9 +346,9 @@
   bottom: 0;
   display: grid;
   justify-items: start;
-  gap: 8px;
+  gap: var(--space-1);
   margin-top: auto;
-  padding-top: 12px;
+  padding-top: var(--space-2);
   isolation: isolate;
 }
 
@@ -404,7 +378,7 @@
 .log-bar-row {
   display: flex;
   align-items: flex-end;
-  gap: 8px;
+  gap: var(--space-1);
   width: 100%;
 }
 
@@ -413,7 +387,7 @@
   flex: 1;
   display: flex;
   align-items: flex-end;
-  padding-right: 3px;
+  padding-right: var(--seam);
 }
 
 .log-bar .log-field:focus-within { border-color: var(--goal); }
@@ -422,7 +396,7 @@
   flex: 1;
   min-width: 0;
   max-height: 120px;
-  padding: 10px 0;
+  padding: var(--space-2) 0;
   border: 0;
   background: none;
   color: var(--ink);
@@ -437,7 +411,7 @@
   flex: none;
   width: 36px;
   height: 36px;
-  margin-bottom: 3px;
+  margin-bottom: var(--seam);
 }
 
 /* The meal time: a small food button that opens the device's picker under it. */
@@ -479,74 +453,19 @@
   cursor: default;
 }
 
-.field input {
-  box-sizing: border-box;
-  width: 100%;
-  min-height: 44px;
-  padding: 10px 12px;
-  border: 1px solid var(--line);
-  border-radius: 10px;
-  background: var(--page);
-  color: var(--ink);
-  font: var(--body);
-}
-
-.field input:focus {
-  outline: 2px solid var(--goal);
-  outline-offset: -1px;
-}
-
-.field {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr);
-  gap: 4px;
-  min-width: 0;
-}
-
-.field > span:first-child {
-  color: var(--muted);
-  font: var(--caption);
-  font-weight: 700;
-}
-
-.field-unit {
-  position: relative;
-  display: block;
-}
-
-.field-unit input { padding-right: 44px; }
-
-.field-unit span {
-  position: absolute;
-  top: 50%;
-  right: 12px;
-  transform: translateY(-50%);
-  color: var(--muted);
-  font: var(--caption);
-}
-
-.field-pair,
-.field-grid {
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 12px;
-}
-
-.field-grid { margin-top: 12px; }
-
 .log-status {
-  margin: 16px 0 0;
+  margin: var(--space-2) 0 0;
   font-weight: 700;
 }
 
 .log-failed-title {
-  margin: 16px 0 4px;
+  margin: var(--space-2) 0 var(--space-1);
   font: var(--title);
 }
 
 .meal-head {
   display: flex;
-  gap: 16px;
+  gap: var(--space-2);
   align-items: flex-start;
 }
 
@@ -554,15 +473,15 @@
   flex: none;
   width: 104px;
   height: 104px;
-  border-radius: 14px;
+  border-radius: var(--radius-inner);
   object-fit: cover;
 }
 
 .meal-quote {
   flex: 1;
   margin: 0;
-  padding: 12px 14px;
-  border-radius: 14px;
+  padding: var(--space-2) var(--space-2);
+  border-radius: var(--radius-inner);
   background: var(--fill);
 }
 
@@ -572,7 +491,7 @@
   height: 170px;
 }
 
-.meal-editor .meal-photo + .meal-quote { margin-top: 12px; }
+.meal-editor .meal-photo + .meal-quote { margin-top: var(--space-2); }
 
 .meal-editor .sheet-title-input { margin-bottom: 0; }
 
@@ -580,7 +499,7 @@
 .meal-when {
   display: inline-flex;
   align-items: center;
-  gap: 8px;
+  gap: var(--space-1);
   min-height: 44px;
   color: var(--muted);
   font: var(--body);
@@ -592,14 +511,14 @@
 .meal-editor .meal-items,
 .meal-editor .meal-quote {
   border: 1px solid var(--line);
-  border-radius: 20px;
+  border-radius: var(--radius-card);
   background: var(--card);
 }
 
 .meal-card,
-.meal-editor .meal-items { margin: 12px 0 0; }
+.meal-editor .meal-items { margin: var(--space-2) 0 0; }
 
-.meal-card { padding: 12px; }
+.meal-card { padding: var(--space-2); }
 
 .meal-editor .meal-items { overflow: hidden; }
 
@@ -611,11 +530,11 @@
 /* The hover trash button sits where the chevron was, so the calories move left of it. */
 @media (hover: hover) and (pointer: fine) {
   .meal-item:is(:hover, :focus-within):not(.moved) .meal-item-chevron { display: none; }
-  .meal-item:is(:hover, :focus-within):not(.moved) .meal-item-head { padding-right: 60px; }
+  .meal-item:is(:hover, :focus-within):not(.moved) .meal-item-head { padding-right: calc(var(--touch) + var(--space-2)); }
 }
 
 .meal-editor .meal-item-head,
-.meal-editor .meal-item-edit { padding-inline: 12px; }
+.meal-editor .meal-item-edit { padding-inline: var(--space-2); }
 
 .meal-kcal {
   font: var(--number);
@@ -625,8 +544,8 @@
 .meal-macros {
   display: grid;
   grid-template-columns: repeat(3, 1fr);
-  gap: 12px;
-  margin: 12px 0 0;
+  gap: var(--space-2);
+  margin: var(--space-2) 0 0;
 }
 
 .meal-macros dt {
@@ -639,7 +558,7 @@
   font-weight: 700;
 }
 
-.meal-item { border-radius: 14px; }
+.meal-item { border-radius: var(--radius-inner); }
 
 .meal-item.low .swipe-slide { background-image: linear-gradient(var(--goal-tint), var(--goal-tint)); }
 
@@ -674,15 +593,15 @@
 
 [aria-expanded="true"] > .meal-item-chevron { transform: rotate(90deg); }
 
-.meal-delete { margin-top: 12px; }
+.meal-delete { margin-top: var(--space-2); }
 
 .meal-item-edit {
   display: grid;
-  gap: 8px;
-  padding: 0 12px 12px;
+  gap: var(--space-1);
+  padding: 0 var(--space-2) var(--space-2);
 }
 
-.meal-item-edit .food-text-button { justify-self: start; }
+.meal-item-edit .button.text { justify-self: start; }
 
 .meal-item-facts {
   margin: 0;
@@ -696,7 +615,7 @@
   align-items: center;
   min-height: 44px;
   border: 1px solid var(--line);
-  border-radius: 10px;
+  border-radius: var(--radius-control);
   background: var(--page);
 }
 
@@ -715,21 +634,21 @@
 .meal-add {
   width: 100%;
   min-height: 44px;
-  margin-top: 12px;
+  margin-top: var(--space-2);
 }
 
 .mark {
   flex: none;
   display: inline-flex;
   align-items: flex-end;
-  gap: 2px;
+  gap: var(--seam);
   width: 14px;
   height: 12px;
 }
 
 .mark i {
   width: 4px;
-  border-radius: 1px;
+  border-radius: var(--radius-chip);
   background: var(--faint);
 }
 
@@ -746,13 +665,13 @@
 
 .skeleton {
   display: grid;
-  gap: 6px;
-  padding: 12px;
+  gap: var(--space-1);
+  padding: var(--space-2);
 }
 
 .skeleton span {
   height: 12px;
-  border-radius: 6px;
+  border-radius: var(--radius-chip);
   background: var(--fill);
 }
 
@@ -772,13 +691,13 @@
 @media (max-width: 599px) {
   /* The sheet has 16 px sides on a phone, so rows bleed 8 px instead of 12. */
   .log-recent ul,
-  .meal-items { margin-inline: -8px; }
+  .meal-items { margin-inline: calc(var(--space-1) * -1); }
 
   .log-bar::before { inset-inline: -16px; }
 
   .log-recent-row,
   .meal-item-head,
-  .meal-item-edit { padding-inline: 8px; }
+  .meal-item-edit { padding-inline: var(--space-1); }
 
   .meal-head .meal-photo {
     width: 88px;

@@ -1,15 +1,15 @@
 .plate {
-  --ink: #fff;
-  --ink-2: rgb(255 255 255 / 0.85);
-  --hair: rgb(255 255 255 / 0.25);
+  --ink: var(--paper);
+  --ink-2: var(--paper-2);
+  --hair: var(--paper-hair);
   position: relative;
   isolation: isolate;
   overflow: hidden;
   box-sizing: border-box;
   min-height: 42vh;
   display: flex;
-  margin-bottom: 20px;
-  border-radius: 20px;
+  margin-bottom: var(--space-3);
+  border-radius: var(--radius-card);
   color: var(--ink);
 }
 
@@ -34,8 +34,8 @@
   display: grid;
   grid-template-columns: minmax(0, 1fr) 300px;
   grid-template-rows: 1fr auto;
-  gap: 20px 48px;
-  padding: 32px 36px;
+  gap: var(--space-3) var(--space-4);
+  padding: var(--space-3) var(--space-4);
 }
 
 .plate dl {
@@ -43,7 +43,7 @@
 }
 
 .plate-label {
-  margin-bottom: 6px;
+  margin-bottom: var(--space-1);
   color: var(--ink-2);
   font: var(--caption);
 }
@@ -73,8 +73,8 @@
   position: relative;
   max-width: 560px;
   height: 4px;
-  margin: 28px 0 40px;
-  border-radius: 2px;
+  margin: var(--space-3) 0 var(--space-4);
+  border-radius: var(--radius-chip);
   background: var(--hair);
 }
 
@@ -82,7 +82,7 @@
   position: absolute;
   top: 0;
   bottom: 0;
-  border-radius: 2px;
+  border-radius: var(--radius-chip);
   background: var(--ink);
 }
 
@@ -91,8 +91,8 @@
   top: -7px;
   bottom: -7px;
   width: 3px;
-  margin-left: -1.5px;
-  border-radius: 2px;
+  margin-left: calc(var(--seam) * -1);
+  border-radius: var(--radius-chip);
   background: var(--ink);
 }
 
@@ -107,15 +107,15 @@
 
 .plate-today > .plate-label {
   min-height: 44px;
-  padding-right: 52px;
+  padding-right: var(--space-4);
 }
 
 .plate-today dl > div {
   display: flex;
   justify-content: space-between;
   align-items: baseline;
-  gap: 24px;
-  padding: 8px 0;
+  gap: var(--space-3);
+  padding: var(--space-1) 0;
 }
 
 .plate-today dt {
@@ -144,7 +144,7 @@
 }
 
 .plate-road-top b {
-  margin-right: 6px;
+  margin-right: var(--space-1);
   color: var(--ink);
   text-transform: capitalize;
 }
@@ -152,15 +152,15 @@
 .plate-line {
   position: relative;
   height: 4px;
-  margin: 10px 0;
-  border-radius: 2px;
+  margin: var(--space-2) 0;
+  border-radius: var(--radius-chip);
   background: var(--hair);
 }
 
 .plate-line-fill {
   position: absolute;
   inset: 0 auto 0 0;
-  border-radius: 2px;
+  border-radius: var(--radius-chip);
   background: var(--ink);
 }
 
@@ -169,7 +169,7 @@
   top: 50%;
   width: 14px;
   height: 14px;
-  margin: -7px 0 0 -7px;
+  margin: calc(var(--space-1) * -1) 0 0 calc(var(--space-1) * -1);
   border-radius: 50%;
   background: var(--ink);
   box-shadow: 0 0 0 4px var(--hair);
@@ -181,7 +181,7 @@
   top: 50%;
   width: 10px;
   height: 10px;
-  margin: -5px -5px 0 0;
+  margin: calc(var(--space-1) * -1) calc(var(--space-1) * -1) 0 0;
   box-sizing: border-box;
   border-radius: 50%;
   border: 2px solid var(--ink);
@@ -196,8 +196,8 @@
     min-width: 0;
     grid-template-columns: minmax(0, 1fr);
     grid-template-rows: auto;
-    gap: 24px;
-    padding: 24px 20px;
+    gap: var(--space-3);
+    padding: var(--space-3) var(--space-3);
     overflow-wrap: anywhere;
   }
 
@@ -210,12 +210,12 @@
   .plate-body:not(:has(.plate-road-top)) .plate-forecast > .plate-label,
   .plate-road-top {
     min-height: 44px;
-    padding-right: 52px;
+    padding-right: var(--space-4);
   }
 
   .plate-road-top {
     flex-direction: column;
-    gap: 4px;
+    gap: var(--space-1);
   }
 
   .plate-road-top b {
@@ -223,12 +223,12 @@
   }
 
   .plate-hero {
-    font-size: clamp(36px, 11vw, 64px);
+    font-size: var(--lead-size);
     white-space: normal;
   }
 
   .plate-scale {
-    margin: 16px 0 24px;
+    margin: var(--space-2) 0 var(--space-3);
   }
 
   .plate-today dd {

@@ -24,11 +24,12 @@ from tfs.persistence.migrations import migrate
 from tfs.persistence.sqlite import connect, transaction
 from tfs.scheduling import jobs, scheduler, triggers
 from tfs.web import body, food, labs
-from tfs.web.connect import connect_router, pair_phone
+from tfs.web.connect import computer_router, connect_router, pair_phone
 from tfs.web.overview import Overview, read_greeting, read_overview
 from tfs.web.profile import profile_router
 from tfs.web.proposals import proposals_router
 from tfs.web.push import make_push_handler
+from tfs.web.sends import sends_router
 from tfs.web.server import (
     BrowserSignIn,
     DashboardReaders,
@@ -132,6 +133,7 @@ class Engine:
             settings=settings_reader(db_path),
             routers=[
                 proposals_router(db_path, local_now),
+                sends_router(db_path, local_now),
                 profile_router(db_path),
                 welcome_router(db_path, local_now),
                 uploads_router(
@@ -158,6 +160,7 @@ class Engine:
             screen["routers"] = [
                 *dashboard["routers"],
                 connect_router(screen["sign_in"], pair=pair),
+                computer_router(),
             ]
             servers.append(_bind(SCREEN_HOST, self._screen_port, handler, **screen))
             if self.home_wifi:

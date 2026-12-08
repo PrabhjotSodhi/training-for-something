@@ -3,6 +3,8 @@ import { CoachButton } from "./Coach";
 import { TabIcon, tabs, type Tab } from "./tabs";
 import "../ui/glass.css";
 import "./nav.css";
+import { ChevronLeft } from "lucide-react";
+import { Icon } from "../ui/Icon";
 
 type Props = { active?: Tab | "Settings"; coach: boolean };
 
@@ -55,8 +57,8 @@ function Capsule({ coach, settings = true }: { coach: boolean; settings?: boolea
     <div className="head-capsule glass">
       {coach && <CoachButton />}
       {settings && (
-        <a className="head-button" href="#settings" aria-label="Settings">
-          <TabIcon name="Settings" size={22} />
+        <a className="round-button" href="#settings" aria-label="Settings">
+          <TabIcon name="Settings" size={20} />
         </a>
       )}
     </div>
@@ -77,10 +79,8 @@ export function PageHead({ title, coach }: { title: string; coach: boolean }) {
 export function PushedHead({ back, coach, settings }: { back: { hash: string; label: string }; coach: boolean; settings: boolean }) {
   return (
     <header className="pushed-head">
-      <a className="back-button glass" href={back.hash} aria-label={`Back to ${back.label}`}>
-        <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-          <path d="m15 5-7 7 7 7" />
-        </svg>
+      <a className="round-button glass" href={back.hash} aria-label={`Back to ${back.label}`}>
+        <Icon of={ChevronLeft} size={20} />
       </a>
       <Capsule coach={coach} settings={settings} />
     </header>

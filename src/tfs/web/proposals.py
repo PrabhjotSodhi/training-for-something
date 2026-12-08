@@ -77,16 +77,23 @@ def _totals(parts) -> dict:
     }
 
 
-def _details(conn: sqlite3.Connection, action: dict, item: dict, preview: dict) -> dict:
-    query = "SELECT distance_m, duration_s FROM session_parts WHERE plan_item_id=?"
-    old = [dict(row) for row in conn.execute(query, (action["item"],))]
-    was = {f"was_{key}": value for key, value in _totals(old).items()}
+def _details(
+    conn: sqlite3.Connection, action: dict, item: dict, preview: dict, parts: dict
+) -> dict:
+    """This change's own numbers. `parts` holds each session's parts as the earlier changes left them."""
+    key = action["item"]
+    if key not in parts:
+        query = "SELECT distance_m, duration_s FROM session_parts WHERE plan_item_id=?"
+        parts[key] = [dict(row) for row in conn.execute(query, (key,))]
+    before = parts[key]
+    parts[key] = action.get("parts") or before
+    was = {f"was_{name}": value for name, value in _totals(before).items()}
     if action["action"] == "add_session":
         was = {}
-    names = preview["delivery_targets"].get(action["item"], [])
+    names = preview["delivery_targets"].get(key, [])
     return {
         "family": item["family"],
-        **_totals(item["parts"]),
+        **_totals(parts[key]),
         **was,
         "apps": [preview["delivery_apps"][name] for name in names],
     }
@@ -110,6 +117,7 @@ def _listed(actions: list[dict]) -> list[int]:
 
 def _changes(conn: sqlite3.Connection, proposal: dict, preview: dict) -> list[Change]:
     after = {item["id"]: item for item in preview["items"]}
+    parts: dict[str, list] = {}
     rows = []
     for index in _listed(proposal["actions"]):
         action = proposal["actions"][index]
@@ -120,7 +128,7 @@ def _changes(conn: sqlite3.Connection, proposal: dict, preview: dict) -> list[Ch
             continue
         item = after[action["item"]]
         label, day = item["label"], _day(item["local_date"])
-        more = _details(conn, action, item, preview)
+        more = _details(conn, action, item, preview, parts)
         if action["action"] == "add_session":
             rows.append(Change(kind="add", label=label, day=day, **more))
             continue

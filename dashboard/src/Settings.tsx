@@ -1,11 +1,18 @@
 import { useEffect, useState, type ReactNode } from "react";
 import type { components } from "./api";
+import { colours as plateMesh, PlateShell, type PlateProps } from "./cards/Plate";
+import "./cards/trend.css";
 import { You } from "./greeting/You";
-import { getJson, postJson } from "./http";
+import { getJson, HttpError, postJson } from "./http";
 import { AppLogo, connectedFirst } from "./ui/AppLogo";
+import { Sheet } from "./ui/Sheet";
+import { Spinner } from "./ui/Spinner";
+import { Toast } from "./ui/Toast";
 import { ConnectSheet } from "./welcome/Apps";
 import "./settings.css";
 import "./welcome/welcome.css";
+import { ArrowUpRight, ChevronRight, Smartphone } from "lucide-react";
+import { Icon } from "./ui/Icon";
 
 type Connections = components["schemas"]["Settings"];
 type Appearance = "system" | "light" | "dark";
@@ -13,20 +20,17 @@ declare global {
   interface Window { setAppearance(choice: Appearance): void }
 }
 
-const youNote = "Weather by Open-Meteo.com, town names by GeoNames.";
-
-function Group({ title, children, note }: { title: string; children: ReactNode; note?: string }) {
+function Group({ title, children }: { title: string; children: ReactNode }) {
   return (
     <section className={`settings-group group-${title.split(" ")[0].toLowerCase()}`}>
       <h2 className="card-title">{title}</h2>
       <div className="card settings-rows">{children}</div>
-      {note && <p className="card-note">{note}</p>}
     </section>
   );
 }
 
 function Row({ label, tile, children }: { label: string; tile?: ReactNode; children: ReactNode }) {
-  return <div className="settings-row"><span className="row-label">{tile}{label}</span><span>{children}</span></div>;
+  return <div className="row"><span className="row-label">{tile}{label}</span><span>{children}</span></div>;
 }
 
 function PhoneRow({ phone }: { phone: components["schemas"]["PairedPhone"] }) {
@@ -36,9 +40,7 @@ function PhoneRow({ phone }: { phone: components["schemas"]["PairedPhone"] }) {
   const date = phone.paired_at && new Date(phone.paired_at).toLocaleDateString("en-GB", { day: "numeric", month: "short" });
   const value = [android ? device : os, date && `Paired ${date}`].filter(Boolean).join(" · ");
   const tile = <span className="logo-tile" aria-hidden="true">
-    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round">
-      <rect x="6" y="2" width="12" height="20" rx="3" /><path d="M10 18.5h4" />
-    </svg>
+    <Icon of={Smartphone} size={20} />
   </span>;
   return <Row label={kind} tile={tile}>{value || "Paired"}</Row>;
 }
@@ -56,24 +58,50 @@ function ConnectRow({ label, state, active, onOpen }: { label: string; state: st
         <span className="settings-connect-name">{label}</span>
         <span className="settings-connect-state"><StatusDot active={active} />{state}</span>
       </span>
-      <svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-        <path d="m9 5 7 7-7 7" />
-      </svg>
+      <Icon of={ChevronRight} />
     </button>
   );
 }
 
 const plateColours = ["orange", "blue", "green", "purple"] as const;
 type PlateColour = (typeof plateColours)[number];
+const named = (word: string) => word[0].toUpperCase() + word.slice(1);
 
-/** Plate colour swatches. The goal's colour shows until one is picked, and a pick stays across goals. */
-function PlateColours() {
+/** The person's own plate, small: goal, forecast and road in the picked colour. */
+function PlatePreview({ plate, colour }: { plate?: PlateProps["data"]; colour: PlateColour }) {
+  const forecast = plate?.forecast;
+  const progress = plate?.week && plate.weeks ? (plate.week / plate.weeks) * 100 : 0;
+  return (
+    <div className="plate-preview" aria-hidden="true">
+      <PlateShell colour={colour}>
+        <div className="plate-preview-goal">{plate?.goal ?? "Your goal"}</div>
+        <div className="plate-hero">
+          {forecast ? <>{forecast.low}<span> to </span>{forecast.high}</> : "No forecast yet"}
+        </div>
+        {plate && (
+          <div className="plate-road">
+            <div className="plate-line">
+              <span className="plate-line-fill" style={{ width: `${progress}%` }} />
+              {plate.week && <span className="plate-dot" style={{ left: `${progress}%` }} />}
+              <span className="plate-end" />
+            </div>
+          </div>
+        )}
+      </PlateShell>
+    </div>
+  );
+}
+
+/** Theme and plate colour over a live copy of the person's plate. The goal's colour shows until one is picked, and a pick stays across goals. */
+function AppearancePicker({ appearance, onTheme }: { appearance?: string; onTheme: (choice: Appearance) => void }) {
   const [colour, setColour] = useState<PlateColour>();
+  const [plate, setPlate] = useState<PlateProps["data"]>();
   useEffect(() => {
     getJson<{ colour: PlateColour }>("/api/profile/plate-colour").then((saved) => {
       setColour(saved.colour);
       document.documentElement.dataset.goal = saved.colour;
     }, () => undefined);
+    getJson<{ plate: PlateProps | null }>("/api/overview").then((overview) => setPlate(overview.plate?.data), () => undefined);
   }, []);
   const pick = (choice: PlateColour) => {
     setColour(choice);
@@ -81,14 +109,51 @@ function PlateColours() {
     postJson("/api/profile/plate-colour", { colour: choice }).catch(() => undefined);
   };
   return (
-    <span className="plate-colours" role="radiogroup" aria-label="Plate colour">
-      {plateColours.map((choice) => (
-        <button key={choice} type="button" role="radio" aria-checked={choice === colour}
-          aria-label={choice[0].toUpperCase() + choice.slice(1)} data-colour={choice} onClick={() => pick(choice)} />
-      ))}
-    </span>
+    <>
+      {colour && <PlatePreview plate={plate} colour={colour} />}
+      <div className="row">
+        <span className="row-label" id="theme-label">Theme</span>
+        <span className="trend-chips" role="radiogroup" aria-labelledby="theme-label">
+          {(["system", "light", "dark"] as const).map((choice) => (
+            <button key={choice} type="button" role="radio" className="trend-chip"
+              aria-checked={choice === (appearance ?? "system")} onClick={() => onTheme(choice)}>
+              {named(choice)}
+            </button>
+          ))}
+        </span>
+      </div>
+      <div className="row">
+        <span className="row-label" id="plate-label">Plate colour</span>
+        <span className="plate-swatches" role="radiogroup" aria-labelledby="plate-label">
+          {plateColours.map((choice) => {
+            const [deep, goal] = plateMesh[choice];
+            return (
+              <button key={choice} type="button" role="radio" aria-checked={choice === colour} aria-label={named(choice)}
+                className="plate-swatch" onClick={() => pick(choice)}>
+                <span style={{ background: `radial-gradient(circle at 70% 25%, ${goal}, ${deep} 75%)` }} />
+              </button>
+            );
+          })}
+        </span>
+      </div>
+    </>
   );
 }
+
+function LinkRow({ label, href, children }: { label: string; href: string; children: ReactNode }) {
+  return (
+    <a className="row settings-link" href={href} target="_blank" rel="noreferrer">
+      <span className="row-label">{label}</span>
+      <span>
+        {children}
+        <Icon of={ArrowUpRight} />
+      </span>
+    </a>
+  );
+}
+
+// The phone's copy of the dashboard has no routes for these, so the computer's screen is the only place they work.
+const failure = (reason: Error) => reason instanceof HttpError && reason.status === 404 ? "Only on this computer" : `Not saved: ${reason.message}`;
 
 function arrival(timestamp: string) {
   const minutes = Math.max(0, Math.floor((Date.now() - Date.parse(timestamp)) / 60000));
@@ -118,6 +183,23 @@ export function Settings() {
     return () => controller.abort();
   }, []);
   const [open, setOpen] = useState<string>();
+  const [toast, setToast] = useState<string>();
+  const [forgetting, setForgetting] = useState(false);
+  const [busy, setBusy] = useState(false);
+  const autoUpdate = () => data && postJson<{ on: boolean }>("/api/settings/auto-update", { on: !data.auto_update }).then(
+    (saved) => setData({ ...data, auto_update: saved.on }),
+    (reason: Error) => setToast(failure(reason)),
+  );
+  const forgetPhones = () => {
+    setBusy(true);
+    postJson("/api/phones/forget").then(
+      () => {
+        setData((current) => current && { ...current, phones: [] });
+        setForgetting(false);
+      },
+      (reason: Error) => setToast(failure(reason)),
+    ).finally(() => setBusy(false));
+  };
   const closeSheet = () => {
     setOpen(undefined);
     getJson<Connections>("/api/settings?check_tools=false").then(
@@ -131,52 +213,69 @@ export function Settings() {
       <header className="settings-title">
         <h1>Settings</h1>
       </header>
+      {error && <p className="error" role="alert">The page cannot reach TFS: {error}</p>}
       <div className="settings-groups">
-        <Group title="You" note={youNote}>
-          <You />
-        </Group>
-        <Group title="Appearance">
-          <Row label="Theme">
-            <span className="appearance-control" role="group" aria-label="Theme">
-              {(["system", "light", "dark"] as const).map(choice =>
-                <button key={choice} aria-pressed={choice === appearance} onClick={() => {
-                  window.setAppearance(choice);
-                  setChoice(choice);
-                }}>{choice[0].toUpperCase() + choice.slice(1)}</button>
-              )}
-            </span>
-          </Row>
-          <Row label="Plate colour">
-            <PlateColours />
-          </Row>
-        </Group>
-        {error && <p className="error" role="alert">The page cannot reach TFS: {error}</p>}
-        {data && <>
-          <Group title="Apps">
-            {connectedFirst(data.apps, app => app.connected).map(app => <ConnectRow key={app.name} label={app.label}
-              active={app.connected && !!app.last_received_at} onOpen={() => setOpen(app.name)}
-              state={app.connected ? app.last_received_at ? arrival(app.last_received_at) : "Waiting for first data" : "Not connected"} />)}
+        <div className="settings-column">
+          <Group title="You">
+            <You />
           </Group>
-          <Group title="AI tools">
+          {data && <>
+            <Group title="Apps">
+              {connectedFirst(data.apps, app => app.connected).map(app => <ConnectRow key={app.name} label={app.label}
+                active={app.connected && !!app.last_received_at} onOpen={() => setOpen(app.name)}
+                state={app.connected ? app.last_received_at ? arrival(app.last_received_at) : "Waiting for first data" : "Not connected"} />)}
+            </Group>
+            <Group title="Phones">
+              {data.phones.length
+                ? <>
+                  {data.phones.map((phone, index) => <PhoneRow key={index} phone={phone} />)}
+                  <button type="button" className="row settings-danger" onClick={() => setForgetting(true)}>Forget all phones</button>
+                </>
+                : <Row label="Home Wi-Fi">None</Row>}
+            </Group>
+            <Group title="About">
+              <Row label="Version">TFS {data.version}</Row>
+              <div className="row">
+                <span className="row-label" id="auto-update">Automatic updates</span>
+                <button type="button" role="switch" className="you-switch" aria-checked={data.auto_update}
+                  aria-labelledby="auto-update" onClick={autoUpdate} />
+              </div>
+              <LinkRow label="Weather data" href="https://open-meteo.com/">Open-Meteo</LinkRow>
+              <LinkRow label="Town names" href="https://www.geonames.org/">GeoNames</LinkRow>
+            </Group>
+          </>}
+        </div>
+        <div className="settings-column">
+          <Group title="Appearance">
+            <AppearancePicker appearance={appearance} onTheme={(choice) => {
+              window.setAppearance(choice);
+              setChoice(choice);
+            }} />
+          </Group>
+          {data && <Group title="AI tools">
             {connectedFirst(data.tools, tool => tool.status === "Connected").map(tool => <ConnectRow key={tool.label} label={tool.label}
               active={tool.status === "Connected"} onOpen={() => setOpen(tool.label)}
               state={tool.status ?? (error ? "Check failed" : "Checking…")} />)}
-          </Group>
-          <ConnectSheet app={data.apps.find(app => app.name === open)} tool={data.tools.find(tool => tool.label === open)}
-            onClose={closeSheet} onToolConnected={connected => setData({
-              ...data, tools: data.tools.map(tool => tool.label === connected.label ? { ...tool, status: "Connected" } : tool),
-            })} />
-          <Group title="Phones" note="To remove all phones, run python -m tfs phones forget.">
-            {data.phones.length
-              ? data.phones.map((phone, index) => <PhoneRow key={index} phone={phone} />)
-              : <Row label="Home Wi-Fi">None</Row>}
-          </Group>
-          <Group title="About" note={data.auto_update ? "To turn off automatic updates, run python -m tfs update --auto off." : "To turn on automatic updates, run python -m tfs update --auto on."}>
-            <Row label="Version">TFS {data.version}</Row>
-            <Row label="Automatic updates">{data.auto_update ? "On" : "Off"}</Row>
-          </Group>
-        </>}
+          </Group>}
+        </div>
       </div>
+      {data && <>
+        <ConnectSheet app={data.apps.find(app => app.name === open)} tool={data.tools.find(tool => tool.label === open)}
+          onClose={closeSheet} onToolConnected={connected => setData({
+            ...data, tools: data.tools.map(tool => tool.label === connected.label ? { ...tool, status: "Connected" } : tool),
+          })} />
+        <Sheet open={forgetting} title="Forget all phones?" onClose={() => setForgetting(false)}>
+          <p className="welcome-sheet-state">Every paired phone loses access to TFS. You can pair a phone again from Apps.</p>
+          <div className="food-actions">
+            <button type="button" className="button" disabled={busy} onClick={() => setForgetting(false)}>Keep phones</button>
+            <button type="button" className="button primary" disabled={busy} aria-busy={busy} onClick={forgetPhones}>
+              {busy && <Spinner />}
+              {busy ? "Forgetting…" : "Forget all"}
+            </button>
+          </div>
+        </Sheet>
+      </>}
+      <Toast message={toast} onDone={() => setToast(undefined)} />
     </div>
   );
 }

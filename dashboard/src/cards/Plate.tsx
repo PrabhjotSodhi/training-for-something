@@ -4,7 +4,7 @@ import "./plate.css";
 
 export type PlateProps = NonNullable<components["schemas"]["Overview"]["plate"]>;
 
-const colours = {
+export const colours = {
   orange: ["#5A1E00", "#FF8A00", "#C2453A"],
   blue: ["#071F4A", "#0A7BFF", "#1E8FA0"],
   green: ["#0B3324", "#2FBF5A", "#2A8A80"],

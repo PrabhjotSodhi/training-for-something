@@ -1,15 +1,12 @@
 import { useEffect, useRef, useState, type CSSProperties, type MouseEvent, type PointerEvent, type ReactNode } from "react";
 import "./ui.css";
+import { Trash2 } from "lucide-react";
+import { Icon } from "./Icon";
 
 // The red button's width when a row rests half swiped, as in Apple's lists.
 const ACTION = 76;
 
-const trash = (
-  <svg viewBox="0 0 24 24" width="22" height="22" fill="currentColor" aria-hidden="true">
-    <path d="M9.2 2.5h5.6l.8 2H20a1 1 0 0 1 0 2H4a1 1 0 0 1 0-2h4.4l.8-2Z" />
-    <path d="M5.6 8h12.8l-.9 12.1a2 2 0 0 1-2 1.9H8.5a2 2 0 0 1-2-1.9L5.6 8Z" />
-  </svg>
-);
+const trash = <Icon of={Trash2} size={20} />;
 
 /** A list row. Swipe left for the red trash button, swipe all the way to drop it. A mouse gets the trash button on hover.
     A tap on a swiped row closes the swipe instead of reaching the row. */

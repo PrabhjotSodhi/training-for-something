@@ -5,3 +5,9 @@ def connect(answers: dict) -> dict:
     if answers["region"] != "eu":
         raise ValueError("Region must be eu.")
     return {"secrets": {"api_key": api_key}}
+
+
+def disconnect(secrets: dict, http) -> dict:
+    if secrets["api_key"] == "refuse":
+        raise ValueError("Fake connect still lists TFS.")
+    return {}

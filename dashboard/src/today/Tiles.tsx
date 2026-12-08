@@ -1,11 +1,14 @@
-import type { ReactNode } from "react";
+import { type ReactNode, useState } from "react";
 import type { Card } from "../catalogue";
 import { STAGES, type SleepProps } from "../cards/Sleep";
 import type { TrendProps } from "../cards/Trend";
+import { SessionSheet } from "../cards/SessionSheet";
 import type { WeekProps } from "../cards/Week";
 import type { Totals } from "../food/types";
 import "../cards/sleep.css";
 import "./tiles.css";
+import { Activity, Dumbbell, Heart, Moon, PersonRunning, Scale, Utensils, type LucideIcon } from "lucide-react";
+import { Icon } from "../ui/Icon";
 
 /** Phone Today: small tiles in place of the Week and Food cards and the plate's Today list. Names, numbers and units only. */
 export function TodayTiles({ cards }: { cards: Card[] }) {
@@ -43,43 +46,74 @@ function pick(cards: Card[], type: string) {
 
 const number = (value: number) => value.toLocaleString(undefined, { maximumFractionDigits: 1 });
 
-export function Label({ icon, children }: { icon: ReactNode; children: ReactNode }) {
+export function Label({ icon, children }: { icon: LucideIcon; children: ReactNode }) {
   return (
     <div className="tile-label">
-      <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-        {icon}
-      </svg>
+      <Icon of={icon} />
       {children}
     </div>
   );
 }
 
-export const icons = {
-  run: <path d="M13.5 4.5a1.5 1.5 0 1 0 3 0 1.5 1.5 0 0 0-3 0M6 21l3.5-5.5 3 2L14 21M9.5 15.5l1-5 4 1.5 3 3M10.5 10.5 7 12" />,
-  lift: <path d="M6.5 7v10M3.5 9.5v5M17.5 7v10M20.5 9.5v5M6.5 12h11" />,
-  moon: <path d="M20 14.5A8 8 0 0 1 9.5 4a8 8 0 1 0 10.5 10.5Z" />,
-  fork: <path d="M7 3v18M4.5 3v5a2.5 2.5 0 0 0 5 0V3M17 21V3c-2.2 1.2-3.5 4-3.5 8H17" />,
-  heart: <path d="M12 20.5s-8-4.7-8-10.7A4.4 4.4 0 0 1 12 7a4.4 4.4 0 0 1 8 2.8c0 6-8 10.7-8 10.7Z" />,
-  wave: <path d="M3 12h4l2-5 4 10 2-5h6" />,
-  scale: <path d="M5 4h14a1 1 0 0 1 1 1v14a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V5a1 1 0 0 1 1-1ZM9 9.5a4 4 0 0 1 6 0L12.5 12" />,
-};
+export const icons = { run: PersonRunning, lift: Dumbbell, moon: Moon, fork: Utensils, heart: Heart, wave: Activity, scale: Scale };
 
-const TREND_ICONS: Record<string, ReactNode> = { "Resting heart rate": icons.heart, HRV: icons.wave, Weight: icons.scale };
+const TREND_ICONS: Record<string, LucideIcon> = { "Resting heart rate": icons.heart, HRV: icons.wave, Weight: icons.scale };
 
-/** Today's first session. Not a link: its numbers are all TFS has to show. */
+/** Today's first session. A session an app takes opens its sheet, others only show their numbers. */
 function SessionTile({ week }: { week: WeekProps }) {
+  const [open, setOpen] = useState(false);
   const session = week.days.find((day) => day.date === week.today)?.sessions[0];
+  const sendable = session?.state === "planned" && !!session.sends?.length;
+  const Tile = sendable ? "button" : "div";
+  const today = new Date(`${week.today}T12:00`);
   return (
-    <div className="tile tile-session">
+    <>
+    <Tile className="tile tile-session" type={sendable ? "button" : undefined} onClick={sendable ? () => setOpen(true) : undefined}>
       <Label icon={session?.sport === "strength" ? icons.lift : icons.run}>Today</Label>
       <div className="tile-name">{session?.name ?? "Rest"}</div>
-      {session && (
+      {session?.exercises?.length ? <Exercises exercises={session.exercises} /> : session && (
         <div className="tile-numbers">
           {session.amount > 0 && <Value value={number(session.amount)} unit={session.unit} />}
           {session.minutes != null && <Value value={String(Math.round(session.minutes))} unit="min" />}
         </div>
       )}
-    </div>
+    </Tile>
+    {sendable && (
+      <SessionSheet
+        open={open ? session : undefined}
+        day={`${today.toLocaleDateString(undefined, { weekday: "short" })} ${today.getDate()}`}
+        onClose={() => setOpen(false)}
+      />
+    )}
+    </>
+  );
+}
+
+type Exercise = NonNullable<WeekProps["days"][number]["sessions"][number]["exercises"]>[number];
+
+/** "4 × 6 at 60 kg", or "4 sets" when the reps differ from set to set. */
+function sets({ sets, reps, weight_kg }: Exercise) {
+  const size = reps == null ? `${sets} sets` : `${sets} × ${reps}`;
+  return weight_kg == null ? size : `${size} at ${number(weight_kg)} kg`;
+}
+
+/** Feed style: totals first, then the first four exercises. */
+function Exercises({ exercises }: { exercises: Exercise[] }) {
+  const volume = exercises.reduce((sum, e) => sum + e.sets * (e.reps ?? 0) * (e.weight_kg ?? 0), 0);
+  const stats: [string, string][] = [["Exercises", String(exercises.length)], ["Sets", String(exercises.reduce((sum, e) => sum + e.sets, 0))]];
+  if (volume > 0) stats.push(["Volume", `${number(volume)} kg`]);
+  return (
+    <>
+      <dl className="tile-stats">
+        {stats.map(([name, value]) => <div key={name}><dt>{name}</dt><dd>{value}</dd></div>)}
+      </dl>
+      <ul className="tile-exercises">
+        {exercises.slice(0, 4).map((exercise) => (
+          <li key={exercise.name}><strong>{exercise.name}</strong><span>{sets(exercise)}</span></li>
+        ))}
+      </ul>
+      {exercises.length > 4 && <div className="tile-more">{exercises.length - 4} more</div>}
+    </>
   );
 }
 

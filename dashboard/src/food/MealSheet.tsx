@@ -12,7 +12,7 @@ type Props = {
 
 /** A saved meal: change its rows, title or time, or delete it. */
 export function MealSheet({ meal, onClose, onChanged }: Props) {
-  const [busy, setBusy] = useState(false);
+  const [busy, setBusy] = useState<"confirm" | "delete">();
   const [error, setError] = useState<string>();
   const [shown, setShown] = useState(meal);
   const [last, setLast] = useState(meal);
@@ -23,13 +23,13 @@ export function MealSheet({ meal, onClose, onChanged }: Props) {
     if (meal) {
       setShown(meal);
       setOpens((count) => count + 1);
-      setBusy(false);
+      setBusy(undefined);
       setError(undefined);
     }
   }
 
   const send = (url: string, body: MealChange | undefined, message: string) => {
-    setBusy(true);
+    setBusy(body ? "confirm" : "delete");
     postJson<Saved | { ok: boolean }>(url, body).then(
       (saved) => {
         onChanged(message, "date" in saved ? saved.date : shown!.eaten_at.slice(0, 10));
@@ -37,7 +37,7 @@ export function MealSheet({ meal, onClose, onChanged }: Props) {
       },
       (reason: Error) => {
         setError(reason.message);
-        setBusy(false);
+        setBusy(undefined);
       },
     );
   };

@@ -5,6 +5,8 @@ import { ChartFrame, day, gutter, MARGIN } from "../charts/ChartFrame";
 import { LineChart } from "../charts/LineChart";
 import "./lift.css";
 import "./trend.css";
+import { ChevronDown } from "lucide-react";
+import { Icon } from "../ui/Icon";
 
 type LiftData = components["schemas"]["LiftData"];
 type Exercise = LiftData["exercises"][number];
@@ -77,9 +79,7 @@ export function Lift({ lift }: { lift: LiftData }) {
               </option>
             ))}
           </select>
-          <svg viewBox="0 0 12 12" aria-hidden="true">
-            <path d="M3 4.5 6 7.5 9 4.5" />
-          </svg>
+          <Icon of={ChevronDown} />
         </label>
         <div className="trend-chips" role="tablist" aria-label="Lift metric">
           {METRICS.map((name) => (

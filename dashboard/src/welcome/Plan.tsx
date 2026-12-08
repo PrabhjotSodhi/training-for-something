@@ -1,6 +1,10 @@
 import { useEffect, useState } from "react";
 import { getJson, HttpError, postJson } from "../http";
 import type { FirstPlan, GoalWords, PlanRun, PlanSession, PlanStarted, WelcomeInfo } from "./types";
+import { Spinner } from "../ui/Spinner";
+import { Notice } from "../ui/Notice";
+import { Activity, Dumbbell, Flag, Flame, Heart, MapIcon, Moon, Zap } from "lucide-react";
+import { Icon } from "../ui/Icon";
 
 const POLL_MS = 4000;
 
@@ -82,17 +86,7 @@ function CopyMessage({ text }: { text: string }) {
 
 const short = (date: string) => day(date, { weekday: "short", day: "numeric", month: "short" }).replace(",", "");
 
-// Line icons on a 24 grid, from the Osmo set. Osmo has no dumbbell, so strength is drawn to match.
-const ICONS = {
-  race: ["M7 21V3L20 9L7 15"],
-  easy: ["M12 8L10.7 6.8C9.8 6 8.7 5.5 7.5 5.5C6.3 5.5 5.2 6 4.3 6.8C3.5 7.7 3 8.8 3 10C3 11.2 3.5 12.3 4.3 13.2L12 21L19.7 13.2C20.5 12.3 21 11.2 21 10C21 8.8 20.5 7.7 19.7 6.8C18.8 6 17.7 5.5 16.5 5.5C15.3 5.5 14.2 6 13.3 6.8L12 8Z"],
-  long: ["M1 6V22L8 18L16 22L23 18V2L16 6L8 2L1 6Z", "M8 2V18", "M16 6V22"],
-  intervals: ["M13 3L4 14H12L11 21L20 10H12L13 3Z"],
-  tempo: ["M8 7C8.1 9.4 9 10 9 10C13.4 8.8 12.5 3 12.5 3C12.5 3 19.5 6.2 19.5 13C19.5 17.1 16.1 20.5 12 20.5C7.9 20.5 4.5 17.1 4.5 13C4.5 10.5 5.9 8.2 8 7Z"],
-  strength: ["M6.5 6V18", "M17.5 6V18", "M3.5 9V15", "M20.5 9V15", "M6.5 12H17.5"],
-  rest: ["M16.5 15.5C12.1 15.5 8.5 11.9 8.5 7.5C8.5 5.5 9.2 3.6 10.6 2.1C5.7 2.8 2 7 2 12C2 17.5 6.5 22 12 22C17 22 21.2 18.3 21.9 13.4C20.4 14.8 18.5 15.5 16.5 15.5Z"],
-  other: ["M1.5 12H5.5L9.5 3L14.5 21L18.5 12H22.5"],
-};
+const ICONS = { race: Flag, easy: Heart, long: MapIcon, intervals: Zap, tempo: Flame, strength: Dumbbell, rest: Moon, other: Activity };
 
 /** Which icon a session gets, from its family and the words in its name. */
 function kind({ family, label }: PlanSession): keyof typeof ICONS {
@@ -108,9 +102,7 @@ function PlanRow({ icon, label, detail, when }: { icon: keyof typeof ICONS; labe
   return (
     <li className={`plan-row ${icon}`}>
       <span className="plan-icon">
-        <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" strokeWidth="1.5" aria-hidden="true">
-          {ICONS[icon].map((path) => <path key={path} d={path} />)}
-        </svg>
+        <Icon of={ICONS[icon]} size={20} />
       </span>
       <span className="plan-what">
         <span className="plan-label">{label}</span>
@@ -162,9 +154,10 @@ export function Plan({ words, info, onDone }: { words: GoalWords; info?: Welcome
         <h1 className="welcome-title">Your first week is ready</h1>
         <p className="welcome-text">{plan.why}</p>
         <Week plan={plan} />
-        {error && <p className="welcome-error" role="alert">{error}</p>}
+        {error && <Notice>{error}</Notice>}
         <div className="welcome-actions">
-          <button type="button" className="welcome-primary" disabled={saving} onClick={() => save(run)}>
+          <button type="button" className="welcome-primary" disabled={saving} aria-busy={saving} onClick={() => save(run)}>
+            {saving && <Spinner />}
             {saving ? "Saving…" : "Save plan"}
           </button>
         </div>
