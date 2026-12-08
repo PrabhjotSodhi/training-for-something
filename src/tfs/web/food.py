@@ -33,6 +33,12 @@ PROMPT = (
 )
 GONE = "TFS has no meal with this number."
 TFS_SOURCE = "Your TFS log"
+RECENT = 10
+INSERT_MEAL = (
+    "INSERT INTO meals (id, local_date, eaten_at, utc_offset_min, title, source, upload_id,"
+    " created_at) VALUES (:id, :local_date, :eaten_at, :utc_offset_min, :title, :source,"
+    " :upload, :created_at)"
+)
 
 
 class _Model(BaseModel):
@@ -95,6 +101,12 @@ class NewMeal(MealChange):
     """A meal to save from a finished estimate, or by hand when upload is null."""
 
     upload: int | None
+
+
+class Again(_Model):
+    """When a saved meal was eaten again."""
+
+    eaten_at: AwareDatetime
 
 
 class Saved(BaseModel):
@@ -202,13 +214,13 @@ def _write(conn: sqlite3.Connection, meal_id: str, items: list[dict]) -> None:
     )
 
 
-def _when(meal: MealChange) -> dict:
-    offset = meal.eaten_at.utcoffset()
+def _when(title: str, eaten_at: datetime) -> dict:
+    offset = eaten_at.utcoffset()
     return {
-        "local_date": meal.eaten_at.date().isoformat(),
-        "eaten_at": to_utc_text(meal.eaten_at),
+        "local_date": eaten_at.date().isoformat(),
+        "eaten_at": to_utc_text(eaten_at),
         "utc_offset_min": round(offset.total_seconds() / 60) if offset else 0,
-        "title": meal.title,
+        "title": title,
     }
 
 
@@ -231,11 +243,9 @@ def confirm(db_path: Path, meal: NewMeal, now: datetime) -> Saved:
             base = json.loads(found["result_json"])["items"]
             source = "photo" if found["path"] else "text"
         items = _items(meal.rows, base)
-        when = _when(meal)
+        when = _when(meal.title, meal.eaten_at)
         conn.execute(
-            "INSERT INTO meals (id, local_date, eaten_at, utc_offset_min, title, source, upload_id,"
-            " created_at) VALUES (:id, :local_date, :eaten_at, :utc_offset_min, :title, :source,"
-            " :upload, :created_at)",
+            INSERT_MEAL,
             {
                 **when,
                 "id": meal_id,
@@ -264,7 +274,7 @@ def change(db_path: Path, meal_id: str, meal: MealChange) -> Saved:
             )
         ]
         items = _items(meal.rows, base)
-        when = _when(meal)
+        when = _when(meal.title, meal.eaten_at)
         conn.execute(
             "UPDATE meals SET local_date=:local_date, eaten_at=:eaten_at,"
             " utc_offset_min=:utc_offset_min, title=:title WHERE id=:id",
@@ -272,6 +282,36 @@ def change(db_path: Path, meal_id: str, meal: MealChange) -> Saved:
         )
         _write(conn, meal_id, items)
     return Saved(id=meal_id, date=when["local_date"])
+
+
+def again(db_path: Path, meal_id: str, eaten_at: datetime, now: datetime) -> Saved:
+    """Log a saved meal again at a new time, with the same title, photo and foods."""
+    new_id = uuid4().hex
+    with closing(connect(db_path, "save")) as conn, transaction(conn):
+        found = conn.execute(
+            "SELECT title, source, upload_id FROM meals WHERE id=? AND deleted_at IS NULL",
+            (meal_id,),
+        ).fetchone()
+        if found is None:
+            raise HTTPException(404, GONE)
+        when = _when(found["title"], eaten_at)
+        conn.execute(
+            INSERT_MEAL,
+            {
+                **when,
+                "id": new_id,
+                "source": found["source"],
+                "upload": found["upload_id"],
+                "created_at": to_utc_text(now),
+            },
+        )
+        conn.execute(
+            "INSERT INTO meal_items (meal_id, seq, name, portion, grams, kcal, protein_g, carbs_g,"
+            " fat_g, confidence, basis) SELECT ?, seq, name, portion, grams, kcal, protein_g,"
+            " carbs_g, fat_g, confidence, basis FROM meal_items WHERE meal_id=?",
+            (new_id, meal_id),
+        )
+    return Saved(id=new_id, date=when["local_date"])
 
 
 def delete(db_path: Path, meal_id: str, now: datetime) -> bool:
@@ -313,26 +353,17 @@ def totals(reader: sqlite3.Connection, first: date, last: date) -> list[Totals]:
     return days
 
 
-def read_day(db_path: Path, day: date, today: date) -> FoodDay:
-    """Return one day's totals, its meals in time order and its glucose mean."""
-    with closing(open_reader(db_path)) as reader:
-        (day_totals,) = totals(reader, day, day)
-        meals = reader.execute(
-            "SELECT meal_id, title, eaten_at, utc_offset_min, source, upload_id, kcal, protein_g,"
-            " carbs_g, fat_g FROM coach_v1_meals WHERE local_date=? ORDER BY eaten_at",
-            (day.isoformat(),),
-        ).fetchall()
-        items: dict[str, list[FoodRow]] = {}
-        for row in reader.execute(
-            "SELECT i.* FROM coach_v1_meal_items i JOIN coach_v1_meals m USING (meal_id)"
-            " WHERE m.local_date=? ORDER BY i.seq",
-            (day.isoformat(),),
-        ):
-            items.setdefault(row["meal_id"], []).append(FoodRow.model_validate(dict(row)))
-        glucose = reader.execute(
-            "SELECT value FROM coach_v1_day_facts WHERE local_date=? AND metric='blood_glucose'",
-            (day.isoformat(),),
-        ).fetchone()
+def _meals(reader: sqlite3.Connection, meals: list[sqlite3.Row]) -> list[MealRead]:
+    items = {
+        meal["meal_id"]: [
+            FoodRow.model_validate(dict(row))
+            for row in reader.execute(
+                "SELECT * FROM coach_v1_meal_items WHERE meal_id=? ORDER BY seq",
+                (meal["meal_id"],),
+            )
+        ]
+        for meal in meals
+    }
     read = []
     for meal in meals:
         local = datetime.fromisoformat(meal["eaten_at"]).astimezone(
@@ -350,12 +381,40 @@ def read_day(db_path: Path, day: date, today: date) -> FoodDay:
                 **{key: meal[key] for key in ("kcal", *MACROS)},
             )
         )
+    return read
+
+
+def read_day(db_path: Path, day: date, today: date) -> FoodDay:
+    """Return one day's totals, its meals in time order and its glucose mean."""
+    with closing(open_reader(db_path)) as reader:
+        (day_totals,) = totals(reader, day, day)
+        meals = reader.execute(
+            "SELECT * FROM coach_v1_meals WHERE local_date=? ORDER BY eaten_at",
+            (day.isoformat(),),
+        ).fetchall()
+        read = _meals(reader, meals)
+        glucose = reader.execute(
+            "SELECT value FROM coach_v1_day_facts WHERE local_date=? AND metric='blood_glucose'",
+            (day.isoformat(),),
+        ).fetchone()
     return FoodDay(
         **day_totals.model_dump(),
         today=today.isoformat(),
         glucose_mmol=round(glucose["value"], 1) if glucose else None,
         meals=read,
     )
+
+
+def recent(db_path: Path) -> list[MealRead]:
+    """The latest meal of each of the last 10 meal titles, newest first."""
+    with closing(open_reader(db_path)) as reader:
+        meals = reader.execute(
+            "SELECT * FROM (SELECT *, ROW_NUMBER() OVER (PARTITION BY lower(title)"
+            " ORDER BY eaten_at DESC) AS n FROM coach_v1_meals) WHERE n=1"
+            " ORDER BY eaten_at DESC LIMIT ?",
+            (RECENT,),
+        ).fetchall()
+        return _meals(reader, meals)
 
 
 def food_router(db_path: Path, now: Callable[[], datetime]) -> APIRouter:
@@ -373,9 +432,17 @@ def food_router(db_path: Path, now: Callable[[], datetime]) -> APIRouter:
         with closing(open_reader(db_path)) as reader:
             return FoodTrend(days=totals(reader, today - timedelta(days=days - 1), today))
 
+    @router.get("/api/food/recent")
+    def recent_meals() -> list[MealRead]:
+        return recent(db_path)
+
     @router.post("/api/food/meals")
     def save(meal: NewMeal) -> Saved:
         return confirm(db_path, meal, now())
+
+    @router.post("/api/food/meals/{meal_id}/again")
+    def log_again(meal_id: str, meal: Again) -> Saved:
+        return again(db_path, meal_id, meal.eaten_at, now())
 
     @router.post("/api/food/meals/{meal_id}")
     def edit(meal_id: str, meal: MealChange) -> Saved:

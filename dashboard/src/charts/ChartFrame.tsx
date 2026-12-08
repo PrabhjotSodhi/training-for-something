@@ -9,8 +9,15 @@ export const day = (date: string) =>
   new Date(`${date}T00:00`).toLocaleDateString(undefined, { day: "numeric", month: "short" });
 
 /** Two gutter labels at their values' heights, kept at least 16 px apart so they never overlap. */
-export function gutter(high: number, low: number, bottom: number, top: number, format: (value: number) => string) {
-  const at = (value: number) => MARGIN + ((top - value) / (top - bottom)) * (HEIGHT - MARGIN * 2);
+export function gutter(
+  high: number,
+  low: number,
+  bottom: number,
+  top: number,
+  format: (value: number) => string,
+  height = HEIGHT,
+) {
+  const at = (value: number) => MARGIN + ((top - value) / (top - bottom)) * (height - MARGIN * 2);
   const middle = (at(high) + at(low)) / 2;
   const half = Math.max(8, (at(low) - at(high)) / 2);
   return [
@@ -23,15 +30,18 @@ type ChartFrameProps = {
   start: string;
   labels: { text: string; top: number }[];
   children: ReactElement;
+  height?: number;
+  /** The right edge label when the chart ends before today. */
+  endLabel?: string;
 };
 
 /** The plot, its right gutter labels and the row that runs from the first date to Today. */
-export function ChartFrame({ start, labels, children }: ChartFrameProps) {
+export function ChartFrame({ start, labels, children, height = HEIGHT, endLabel = "Today" }: ChartFrameProps) {
   return (
     <>
-      <div className="chart-plot" style={{ height: HEIGHT }}>
+      <div className="chart-plot" style={{ height }}>
         <div className="chart-area">
-          <ResponsiveContainer width="100%" height={HEIGHT}>
+          <ResponsiveContainer width="100%" height={height}>
             {children}
           </ResponsiveContainer>
         </div>
@@ -45,7 +55,7 @@ export function ChartFrame({ start, labels, children }: ChartFrameProps) {
       </div>
       <div className="chart-x">
         <span>{day(start)}</span>
-        <span>Today</span>
+        <span>{endLabel}</span>
       </div>
     </>
   );

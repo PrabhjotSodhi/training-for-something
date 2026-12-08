@@ -7,7 +7,7 @@ Versions follow Python's PEP 440. Each release starts with "Breaking changes". E
 ### Added
 
 - A welcome screen for new people, in calm optional steps. You give your first name and town, say what you are training for in your own words, and connect your apps and AI tool. TFS waits for app data, then asks your AI tool for a first week, which may also set your goal. You check the week and Save it.
-- Coach suggestions open from a button on the dashboard, with Save, Dismiss and each change shown as a diff: added, removed, moved or changed. A suggestion for a day that has passed says so.
+- Coach suggestions open from a button next to Settings. Each change shows its sport, its name and the old value struck through. Tap a change for its distance, time and the apps it sends to. Swipe a change left to drop it, and Save applies only the changes left. A suggestion for a day that has passed says so.
 - The dashboard greets you by first name above the plate. It shows sunrise and sunset, worked out on your computer. When you switch weather on, it adds the current temperature from Open-Meteo, asked at most once an hour.
 - Settings has a You group for your first name, town and the weather switch. TFS looks up your town through Open-Meteo only when you ask, and keeps a coarse position rounded to a tenth of a degree.
 - Polar connector. Connect your own Polar AccessLink client in setup to import workouts, sleep and stages, nightly HRV, steps, active energy, weight and VO2 max every hour.
@@ -19,11 +19,19 @@ Versions follow Python's PEP 440. Each release starts with "Breaking changes". E
 - Upload a lab report as a PDF or photo. Your AI tool reads every marker as printed. Check each row, fix what is wrong, and Save.
 - A Labs page that leads with the markers outside their printed range and how far out each one is. Every marker is listed A to Z with search, and opens its results over time against the printed range.
 - Settings has plate colour swatches under Appearance.
+- The dashboard has four pages: Today, Training, Body and Food. A sidebar holds them on a computer and a tab bar on a phone. On a phone, Today shows compact tiles for today's session, sleep, food, the week and trends.
+- A "+" button opens Log a meal and Lab report. Pushed pages such as Labs and Settings have a round back button, and Escape goes to the same place.
+- The Body page shows every stored body metric as a tile. Each opens a chart with W, M, 6M and Y ranges, past ranges, custom dates and a compare with the range before. Night vitals show your normal as a band.
+- Apple Health imports respiratory rate, blood oxygen, wrist temperature and breathing disturbances.
+- Log a meal opens on your recent meals. Tap + to log one again. A photo sets the time it was taken. Swipe a food row left to remove it.
+- `GET /api/body`, `GET /api/body/{metric}`, `GET /api/food/recent` and `POST /api/food/meals/{id}/again`. `POST /api/proposals/{id}/save` takes an optional `drop` list of change numbers.
 - Browser sign-in works with providers that grant one long-lived token without a refresh token, and with providers that wrap token replies in their own status.
 
 ### Changed
 
 - The ask TFS tool lists only open coach suggestions. Saved and dismissed ones drop out.
+- Floating controls use a glass look. Cards and the plate stay solid. Without blur support, or with Reduce Transparency on, controls are solid.
+- Every sheet has a toolbar with close on the left and confirm on the right, and a large title. Sheets use the page colour with white cards.
 - The Overview week moves to next week once this week has no sessions left.
 - Dashboard changes need a write header sent from the dashboard's own address. Other pages get a refusal and nothing runs.
 

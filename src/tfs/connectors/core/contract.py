@@ -87,6 +87,10 @@ METRICS = {
     "heart_rate": Metric("bpm", "none", True),
     "hrv_sdnn": Metric("ms", "mean", True),
     "hrv_rmssd": Metric("ms", "mean", True),
+    "respiratory_rate": Metric("breaths/min", "mean", True),
+    "blood_oxygen": Metric("%", "mean", True),
+    "wrist_temperature": Metric("°C", "latest", True),
+    "breathing_disturbances": Metric("count/h", "latest", False),
 }
 
 SESSION_VALUES = (
@@ -137,6 +141,8 @@ _UNITS = {
     "ms": ("ms", lambda value: value),
     "appleEffortScore": ("effort", lambda value: value),
     "%": ("%", lambda value: value),
+    "degC": ("°C", lambda value: value),
+    "degF": ("°C", lambda value: (value - 32) * 5 / 9),
     "mL/min·kg": ("mL/kg/min", lambda value: value),
     "mL/(kg·min)": ("mL/kg/min", lambda value: value),
     "ml/(kg·min)": ("mL/kg/min", lambda value: value),

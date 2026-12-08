@@ -73,10 +73,12 @@ class ProposalsApiTest(unittest.TestCase):
         review()
         return self.conn.execute("SELECT coach_run_id FROM pending_proposals").fetchone()[0]
 
-    def request(self, method: str, path: str) -> tuple[int, object]:
+    def request(self, method: str, path: str, body: dict | None = None) -> tuple[int, object]:
         with closing(http.client.HTTPConnection(config.SCREEN_HOST, self.port, timeout=5)) as c:
             headers = {"Origin": f"http://{config.SCREEN_HOST}:{self.port}", "X-TFS-Write": "1"}
-            c.request(method, path, headers=headers)
+            if body is not None:
+                headers["Content-Type"] = "application/json"
+            c.request(method, path, json.dumps(body) if body is not None else None, headers)
             response = c.getresponse()
             return response.status, json.loads(response.read())
 
@@ -108,6 +110,12 @@ class ProposalsApiTest(unittest.TestCase):
                             "day": "Wed 4 Mar",
                             "was_label": None,
                             "was_day": "Mon 2 Mar",
+                            "family": "run",
+                            "distance_m": None,
+                            "was_distance_m": None,
+                            "duration_s": None,
+                            "was_duration_s": None,
+                            "apps": [],
                         },
                         {
                             "kind": "change",
@@ -115,6 +123,12 @@ class ProposalsApiTest(unittest.TestCase):
                             "day": "Wed 4 Mar",
                             "was_label": "Tempo run",
                             "was_day": None,
+                            "family": "run",
+                            "distance_m": None,
+                            "was_distance_m": None,
+                            "duration_s": None,
+                            "was_duration_s": None,
+                            "apps": [],
                         },
                     ],
                     "apps": [],
@@ -148,21 +162,73 @@ class ProposalsApiTest(unittest.TestCase):
         # WHEN the dashboard lists suggestions
         status, listed = self.request("GET", "/api/proposals")
         # THEN the card shows the session where it ends up
-        self.assertEqual(
-            (status, listed[0]["changes"]),
-            (
-                200,
-                [
-                    {
-                        "kind": "add",
-                        "label": "Easy run",
-                        "day": "Thu 5 Mar",
-                        "was_label": None,
-                        "was_day": None,
-                    }
-                ],
-            ),
+        rows = [(row["kind"], row["label"], row["day"]) for row in listed[0]["changes"]]
+        self.assertEqual((status, rows), (200, [("add", "Easy run", "Thu 5 Mar")]))
+
+    def test_dropping_a_change_after_an_add_then_move_drops_the_right_one(self):
+        # GIVEN a suggestion that adds a session, moves it, then moves practice
+        add = {
+            "action": "add_session",
+            "item": "easy",
+            "date": "2026-03-04",
+            "family": "run",
+            "label": "Easy run",
+            "parts": [{"part_kind": "run", "duration_s": 1800}],
+        }
+        later = {"action": "move_session", "item": "easy", "to": "2026-03-05"}
+        suggestion = self.suggest(add, later, MOVE)
+        # WHEN the person drops the second line, the practice move, and taps Save
+        status, _ = self.request("POST", f"/api/proposals/{suggestion}/save", {"drop": [1]})
+        # THEN the added session lands on its final day and practice stays put
+        plan = dict(
+            self.conn.execute(
+                "SELECT id, local_date FROM plan_items WHERE id IN ('easy', 'practice')"
+            )
         )
+        self.assertEqual((status, plan["easy"]), (200, "2026-03-05"))
+        self.assertNotEqual(plan["practice"], MOVE["to"])
+
+    def test_dropping_the_goal_keeps_its_sessions_and_saves(self):
+        # GIVEN a first plan: a goal, a session for it and a plate showing it
+        goal = {
+            "action": "set_goal",
+            "item": "half",
+            "type": "Race",
+            "date": "2026-06-01",
+            "target": {"description": "Half"},
+        }
+        add = {
+            "action": "add_session",
+            "item": "easy",
+            "date": "2026-03-04",
+            "family": "run",
+            "label": "Easy run",
+            "parts": [{"part_kind": "run", "duration_s": 1800}],
+            "goal_ids": ["half"],
+        }
+        plate = {"goal_id": "half", "colour": "blue", "rows": ["sleep_asleep"]}
+        layout = {"plate": plate, "cards": []}
+        overview = {"action": "set_overview", "item": "overview", "layout": layout}
+        # The welcome stores first plans. This puts one in place of a stored review.
+        suggestion = self.suggest(MOVE)
+        first = {
+            "plan_version": 1,
+            "why": "First week",
+            "sources": [],
+            "actions": [goal, add, overview],
+        }
+        preview = apply.preview(self.path, first, now=NOW)
+        first["delivery_targets"] = preview["delivery_targets"]
+        self.conn.execute(
+            "UPDATE pending_proposals SET proposal_json=?, preview_json=?",
+            (json.dumps(first), json.dumps(preview)),
+        )
+        # WHEN the person drops the goal row and taps Save
+        status, _ = self.request("POST", f"/api/proposals/{suggestion}/save", {"drop": [0]})
+        # THEN the session is saved and no goal is
+        self.assertEqual(status, 200)
+        self.assertIn("easy", dict(self.conn.execute("SELECT id, 1 FROM plan_items")))
+        self.assertIsNone(self.conn.execute("SELECT 1 FROM goals").fetchone())
 
     def test_a_plan_changed_since_the_suggestion_marks_it_stale_and_changes_nothing(self):
         # GIVEN a suggestion, then a plan change saved in chat
@@ -236,3 +302,50 @@ class ProposalsApiTest(unittest.TestCase):
             expected = [tuple(row) for row in copy.execute(query)]
         self.assertEqual([tuple(row) for row in self.conn.execute(query)], expected)
         self.assertEqual(len(expected), 1)
+
+    def test_save_applies_only_the_changes_left_after_a_drop(self):
+        # GIVEN an app that receives runs, a 14 km run and a lift, and a suggestion for both
+        manifests = {"invented_app": {"label": "Invented App", "sends": ["run"]}}
+        self.enterContext(patch("tfs.scheduling.jobs.load_manifests", return_value=manifests))
+        self.conn.execute("INSERT INTO sources (connector, enabled) VALUES ('invented_app', 1)")
+        self.conn.execute(
+            "INSERT INTO session_parts (plan_item_id, seq, part_kind, duration_s, distance_m)"
+            " VALUES ('practice', 1, 'main', 4800, 14000)"
+        )
+        self.conn.execute(
+            "INSERT INTO plan_items (id, version, plan_version, local_date, family, label, why)"
+            " VALUES ('legs', 1, 1, '2026-03-05', 'strength', 'Lower body', 'Training')"
+        )
+        lighter = {"action": "change_session", "item": "legs", "label": "Light lower body"}
+        suggestion = self.suggest(MOVE, lighter)
+        run, lift = self.request("GET", "/api/proposals")[1][0]["changes"]
+        self.assertEqual(
+            (run["family"], run["distance_m"], run["duration_s"], run["apps"]),
+            ("run", 14000, 4800, ["Invented App"]),
+        )
+        self.assertEqual((lift["family"], lift["apps"]), ("strength", []))
+        # WHEN the person drops the run move and taps Save
+        status, body = self.request("POST", f"/api/proposals/{suggestion}/save", {"drop": [0]})
+        # THEN only the lift changes, nothing goes to the app and the suggestion is saved
+        self.assertEqual((status, body), (200, {"ok": True}))
+        rows = dict(self.conn.execute("SELECT id, local_date || ' ' || label FROM plan_items"))
+        self.assertEqual(
+            rows, {"practice": "2026-03-02 Tempo run", "legs": "2026-03-05 Light lower body"}
+        )
+        self.assertEqual(self.conn.execute("SELECT count(*) FROM jobs").fetchone()[0], 0)
+        self.assertEqual(self.resolution(suggestion), "saved")
+
+    def test_a_save_with_no_change_left_is_refused_and_the_suggestion_stays_open(self):
+        # GIVEN a suggestion with one change
+        suggestion = self.suggest(MOVE)
+        before = self.plan()
+        # WHEN the screen drops that change, or names a change that does not exist
+        empty = self.request("POST", f"/api/proposals/{suggestion}/save", {"drop": [0]})
+        unknown = self.request("POST", f"/api/proposals/{suggestion}/save", {"drop": [3]})
+        # THEN TFS refuses both, keeps the plan and leaves the suggestion open
+        self.assertEqual((empty[0], empty[1]["error"]), (409, "Keep at least one change to save."))
+        self.assertEqual(
+            (unknown[0], unknown[1]["error"]), (409, "This suggestion has no such change.")
+        )
+        self.assertEqual(self.plan(), before)
+        self.assertIsNone(self.resolution(suggestion))

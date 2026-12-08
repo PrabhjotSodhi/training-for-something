@@ -1,4 +1,7 @@
-import { useRef, useState } from "react";
+import { useContext, useRef, useState } from "react";
+import { createPortal } from "react-dom";
+import { SheetHeader } from "../ui/Sheet";
+import { SwipeRow } from "../ui/SwipeRow";
 import { grams } from "./MacroBars";
 import type { Confidence, FoodRow, ManualFood, MealChange } from "./types";
 import "./food.css";
@@ -12,13 +15,12 @@ type Props = {
   time: string;
   photo?: string;
   quote?: string;
-  note?: string;
-  primary: string;
-  secondary: string;
+  /** The label of the confirm check in the sheet header. */
+  confirm: string;
   busy: boolean;
   error?: string;
-  onPrimary: (change: MealChange) => void;
-  onSecondary: () => void;
+  onConfirm: (change: MealChange) => void;
+  onDelete?: () => void;
 };
 
 const RANK = { low: 0, medium: 1, high: 2 };
@@ -53,7 +55,7 @@ export function localInput(date: Date): string {
 }
 
 /** A datetime-local value as ISO text with the device's offset, like 2026-12-05T12:10:00+13:00. */
-function withOffset(value: string): string {
+export function withOffset(value: string): string {
   const offset = -new Date(value).getTimezoneOffset();
   const sign = offset < 0 ? "-" : "+";
   const hours = String(Math.floor(Math.abs(offset) / 60)).padStart(2, "0");
@@ -71,6 +73,39 @@ export function Mark({ confidence }: { confidence: Confidence | null }) {
         <i key={step} className={step < filled ? "on" : undefined} />
       ))}
     </span>
+  );
+}
+
+const CLOCK = (
+  <svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round">
+    <circle cx="12" cy="12" r="8.5" />
+    <path d="M12 7.5V12l3 2" />
+  </svg>
+);
+
+/** The meal time: Now, 12:40, Thu 12:40 within the last week, or 5 Nov 12:40 for an older day, or as a caption under a title, "Today at 12:40".
+    Tapping it opens the device's picker. */
+export function TimeChip({ value, onChange, caption }: { value: string; onChange: (value: string) => void; caption?: boolean }) {
+  const now = localInput(new Date());
+  const age = (Date.parse(now.slice(0, 10)) - Date.parse(value.slice(0, 10))) / 86_400_000;
+  const sameYear = value.slice(0, 4) === now.slice(0, 4);
+  const day =
+    value === "" || age === 0
+      ? ""
+      : new Date(value).toLocaleDateString([], age > 0 && age < 7 ? { weekday: "short" } : { day: "numeric", month: "short", year: sameYear ? undefined : "numeric" });
+  const text = value === "" ? "Now" : caption ? `${day || "Today"} at ${value.slice(11)}` : `${day} ${value.slice(11)}`.trim();
+  return (
+    <label className={caption ? "meal-when time-chip" : "food-button food-small time-chip"}>
+      {CLOCK}
+      <span>{text}</span>
+      <input
+        type="datetime-local"
+        aria-label="Time eaten"
+        value={value || now}
+        onClick={(event) => event.currentTarget.showPicker?.()}
+        onChange={(event) => event.target.value && onChange(event.target.value)}
+      />
+    </label>
   );
 }
 
@@ -95,7 +130,7 @@ function NumberField({ label, value, unit, onChange }: { label: string; value: n
 const complete = (food: ManualFood) =>
   food.name.trim() !== "" && [food.kcal, food.protein_g, food.carbs_g, food.fat_g].every((value) => value >= 0);
 
-/** Check a meal row by row: rename, change grams or servings, remove, add by hand. Low confidence rows come first. */
+/** Check a meal row by row: rename, change grams or servings, swipe to remove, add by hand. Low confidence rows come first. */
 export function MealEditor(props: Props) {
   const { base } = props;
   const [title, setTitle] = useState(props.title);
@@ -105,6 +140,7 @@ export function MealEditor(props: Props) {
   );
   const [open, setOpen] = useState<number | null>(null);
   const nextKey = useRef(base.length);
+  const header = useContext(SheetHeader);
 
   const update = (key: number, change: Partial<Entry> | ((entry: Entry) => Entry)) =>
     setEntries((all) =>
@@ -130,7 +166,7 @@ export function MealEditor(props: Props) {
     entries.every((entry) => ("manual" in entry ? complete(entry.manual) : entry.name.trim() !== ""));
 
   const send = () =>
-    props.onPrimary({
+    props.onConfirm({
       title: title.trim(),
       eaten_at: withOffset(time),
       rows: entries.map((entry) =>
@@ -147,22 +183,31 @@ export function MealEditor(props: Props) {
 
   return (
     <div className="meal-editor">
-      <div className="meal-head">
-        {props.photo && <img className="meal-photo" src={props.photo} alt="The meal photo" />}
-        {props.quote && <blockquote className="meal-quote">{props.quote}</blockquote>}
-        <div className="meal-fields">
-          <label className="field">
-            <span>Meal</span>
-            <input value={title} maxLength={80} onChange={(event) => setTitle(event.target.value)} />
-          </label>
-          <label className="field">
-            <span>Time</span>
-            <input type="datetime-local" value={time} onChange={(event) => setTime(event.target.value)} />
-          </label>
-        </div>
-      </div>
+      {header &&
+        createPortal(
+          <>
+            <button type="button" className="sheet-close sheet-confirm glass" aria-label={props.confirm} disabled={props.busy || !ready} onClick={send}>
+              <svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                <path d="m5 12.5 4.5 4.5L19 7.5" />
+              </svg>
+            </button>
+          </>,
+          header,
+        )}
+      <textarea
+        className="sheet-title-input"
+        aria-label="Meal name"
+        rows={1}
+        value={title}
+        maxLength={80}
+        onChange={(event) => setTitle(event.target.value.replace(/\n/g, " "))}
+        onKeyDown={(event) => event.key === "Enter" && (event.preventDefault(), event.currentTarget.blur())}
+      />
+      <TimeChip value={time} onChange={setTime} caption />
+      {props.photo && <img className="meal-photo" src={props.photo} alt="The meal photo" />}
+      {props.quote && <blockquote className="meal-quote">{props.quote}</blockquote>}
 
-      <div className="meal-total">
+      <section className="meal-card" aria-label="Meal total">
         <div className="meal-kcal">
           {kcal(sum((food) => food.kcal))}
           <span>kcal</span>
@@ -172,22 +217,28 @@ export function MealEditor(props: Props) {
           <div><dt>Carbs</dt><dd>{grams(sum((food) => food.carbs_g))}</dd></div>
           <div><dt>Fat</dt><dd>{grams(sum((food) => food.fat_g))}</dd></div>
         </dl>
-      </div>
-      {props.note && <p className="meal-note">{props.note}</p>}
+      </section>
 
       <ul className="meal-items">
         {shown.map(({ entry, food }) => {
           const isOpen = open === entry.key;
           const classes = ["meal-item", food.confidence === "low" && "low", isOpen && "open"];
           return (
-            <li key={entry.key} className={classes.filter(Boolean).join(" ")}>
+            <SwipeRow
+              key={entry.key}
+              className={classes.filter(Boolean).join(" ")}
+              label={`Remove ${food.name || "New food"}`}
+              onDrop={() => setEntries((all) => all.filter((other) => other.key !== entry.key))}
+            >
               <button type="button" className="meal-item-head" aria-expanded={isOpen} onClick={() => setOpen(isOpen ? null : entry.key)}>
-                <Mark confidence={food.confidence} />
                 <span className="meal-item-text">
                   <span className="meal-item-name">{food.name || "New food"}</span>
                   {food.portion && <span className="meal-item-portion">{food.portion}</span>}
                 </span>
-                <span className="meal-item-kcal">{Number.isNaN(food.kcal) ? "" : `${kcal(food.kcal)} kcal`}</span>
+                <span className="meal-item-kcal">{Number.isNaN(food.kcal) ? "" : kcal(food.kcal)}</span>
+                <svg className="meal-item-chevron" viewBox="0 0 24 24" width="16" height="16" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                  <path d="m9 6 6 6-6 6" />
+                </svg>
               </button>
               {isOpen && (
                 <div className="meal-item-edit">
@@ -203,32 +254,22 @@ export function MealEditor(props: Props) {
                       onScale={(scale) => update(entry.key, { scale })}
                     />
                   )}
-                  <button
-                    type="button"
-                    className="food-text-button"
-                    onClick={() => setEntries((all) => all.filter((other) => other.key !== entry.key))}
-                  >
-                    Remove
-                  </button>
                 </div>
               )}
-            </li>
+            </SwipeRow>
           );
         })}
       </ul>
-      <button type="button" className="meal-add" onClick={add}>
+      <button type="button" className="food-button meal-add" onClick={add}>
         Add a food
       </button>
 
       {props.error && <p className="food-error" role="alert">{props.error}</p>}
-      <div className="food-actions">
-        <button type="button" className="food-button" disabled={props.busy} onClick={props.onSecondary}>
-          {props.secondary}
+      {props.onDelete && (
+        <button type="button" className="food-text-button meal-delete" disabled={props.busy} onClick={props.onDelete}>
+          Delete meal
         </button>
-        <button type="button" className="food-button food-primary" disabled={props.busy || !ready} onClick={send}>
-          {props.primary}
-        </button>
-      </div>
+      )}
     </div>
   );
 }

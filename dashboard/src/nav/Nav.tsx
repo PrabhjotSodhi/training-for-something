@@ -1,0 +1,88 @@
+import { AddButton, AddRow } from "./Add";
+import { CoachButton } from "./Coach";
+import { TabIcon, tabs, type Tab } from "./tabs";
+import "../ui/glass.css";
+import "./nav.css";
+
+type Props = { active?: Tab | "Settings"; coach: boolean };
+
+/** Desktop, 900 px and up: Add, the four pages, then the coach and Settings at the bottom. */
+export function Sidebar({ active, coach }: Props) {
+  return (
+    <aside className="sidebar">
+      <p className="sidebar-mark">Training For Something</p>
+      <AddRow />
+      <nav className="sidebar-nav" aria-label="Pages">
+        {tabs.map((tab) => (
+          <a key={tab.name} href={tab.hash} aria-current={tab.name === active ? "page" : undefined}>
+            <TabIcon name={tab.name} size={20} />
+            {tab.name}
+          </a>
+        ))}
+      </nav>
+      <nav className="sidebar-nav sidebar-foot" aria-label="Settings">
+        {coach && <CoachButton row />}
+        <a href="#settings" aria-current={active === "Settings" ? "page" : undefined}>
+          <TabIcon name="Settings" size={20} />
+          Settings
+        </a>
+      </nav>
+    </aside>
+  );
+}
+
+/** Under 900 px: the four pages in a floating glass bar, and "+" beside it. */
+export function TabBar({ active }: { active?: Tab | "Settings" }) {
+  return (
+    <div className="tab-dock">
+      <nav className="tab-bar glass" aria-label="Pages">
+        {tabs.map((tab) => (
+          <a key={tab.name} href={tab.hash} aria-current={tab.name === active ? "page" : undefined}>
+            <TabIcon name={tab.name} />
+            {tab.name}
+          </a>
+        ))}
+      </nav>
+      <AddButton />
+    </div>
+  );
+}
+
+/** The coach and Settings in one glass capsule. Settings leaves it while Settings is open. */
+function Capsule({ coach, settings = true }: { coach: boolean; settings?: boolean }) {
+  if (!coach && !settings) return null;
+  return (
+    <div className="head-capsule glass">
+      {coach && <CoachButton />}
+      {settings && (
+        <a className="head-button" href="#settings" aria-label="Settings">
+          <TabIcon name="Settings" size={22} />
+        </a>
+      )}
+    </div>
+  );
+}
+
+/** Under 900 px each page opens with its name, then the capsule. */
+export function PageHead({ title, coach }: { title: string; coach: boolean }) {
+  return (
+    <header className="page-head">
+      <h1>{title}</h1>
+      <Capsule coach={coach} />
+    </header>
+  );
+}
+
+/** A pushed page's top row: a round glass back button, and the capsule under 900 px. The page sets its own title. */
+export function PushedHead({ back, coach, settings }: { back: { hash: string; label: string }; coach: boolean; settings: boolean }) {
+  return (
+    <header className="pushed-head">
+      <a className="back-button glass" href={back.hash} aria-label={`Back to ${back.label}`}>
+        <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+          <path d="m15 5-7 7 7 7" />
+        </svg>
+      </a>
+      <Capsule coach={coach} settings={settings} />
+    </header>
+  );
+}

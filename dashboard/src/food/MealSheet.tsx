@@ -43,7 +43,7 @@ export function MealSheet({ meal, onClose, onChanged }: Props) {
   };
 
   return (
-    <Sheet open={!!meal} title={shown?.title ?? "Meal"} onClose={onClose}>
+    <Sheet open={!!meal} title={shown?.title ?? "Meal"} onClose={onClose} saves>
       {shown && (
         <MealEditor
           key={`${shown.id}-${opens}`}
@@ -51,12 +51,11 @@ export function MealSheet({ meal, onClose, onChanged }: Props) {
           title={shown.title}
           time={shown.eaten_at.slice(0, 16)}
           photo={shown.photo === null ? undefined : `/api/uploads/${shown.photo}/file`}
-          primary="Save changes"
-          secondary="Delete meal"
+          confirm="Save changes"
           busy={busy}
           error={error}
-          onPrimary={(change) => send(`/api/food/meals/${shown.id}`, change, "Meal saved")}
-          onSecondary={() => send(`/api/food/meals/${shown.id}/delete`, undefined, "Meal deleted")}
+          onConfirm={(change) => send(`/api/food/meals/${shown.id}`, change, "Meal saved")}
+          onDelete={() => send(`/api/food/meals/${shown.id}/delete`, undefined, "Meal deleted")}
         />
       )}
     </Sheet>
