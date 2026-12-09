@@ -8,7 +8,7 @@ const ACTION = 76;
 
 const trash = <Icon of={Trash2} size={20} />;
 
-/** A list row. Swipe left for the red trash button, swipe all the way to drop it. A mouse gets the trash button on hover.
+/** A list row. Swipe left for the red trash button, swipe all the way to drop it. A mouse has no swipe, so the row carries its own remove control.
     A tap on a swiped row closes the swipe instead of reaching the row. */
 export function SwipeRow({ label, onDrop, className, children }: { label: string; onDrop: () => void; className?: string; children: ReactNode }) {
   const [shift, setShift] = useState(0);
@@ -25,7 +25,7 @@ export function SwipeRow({ label, onDrop, className, children }: { label: string
 
   function down(event: PointerEvent<HTMLDivElement>) {
     swiped.current = false;
-    // A mouse gets the trash button on hover instead, and a drag in a field selects its text.
+    // A mouse drag selects text, and so does a drag in a field.
     if (event.pointerType === "mouse" || (event.target as Element).closest("input, select, textarea")) return;
     drag.current = { x: event.clientX, y: event.clientY, from: shift, width: event.currentTarget.offsetWidth, moved: false };
   }

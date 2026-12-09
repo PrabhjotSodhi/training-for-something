@@ -528,9 +528,7 @@
 .meal-editor .meal-item + .meal-item { margin-top: 0; }
 
 /* The hover trash button sits where the chevron was. */
-@media (hover: hover) and (pointer: fine) {
-  .meal-item:is(:hover, :focus-within):not(.moved) .meal-item-chevron { display: none; }
-}
+.meal-item-remove { justify-self: start; }
 
 .meal-editor .meal-item-head,
 .meal-editor .meal-item-edit { padding-inline: var(--space-2); }

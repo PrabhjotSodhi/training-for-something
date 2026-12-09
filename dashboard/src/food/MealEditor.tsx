@@ -229,12 +229,13 @@ export function MealEditor(props: Props) {
         {shown.map(({ entry, food }) => {
           const isOpen = open === entry.key;
           const classes = ["meal-item", food.confidence === "low" && "low", isOpen && "open"];
+          const remove = () => setEntries((all) => all.filter((other) => other.key !== entry.key));
           return (
             <SwipeRow
               key={entry.key}
               className={classes.filter(Boolean).join(" ")}
               label={`Remove ${food.name || "New food"}`}
-              onDrop={() => setEntries((all) => all.filter((other) => other.key !== entry.key))}
+              onDrop={remove}
             >
               <button type="button" className="meal-item-head" aria-expanded={isOpen} onClick={() => setOpen(isOpen ? null : entry.key)}>
                 <span className="meal-item-text">
@@ -258,6 +259,7 @@ export function MealEditor(props: Props) {
                       onScale={(scale) => update(entry.key, { scale })}
                     />
                   )}
+                  <button type="button" className="button text meal-item-remove" onClick={remove}>Remove food</button>
                 </div>
               )}
             </SwipeRow>
