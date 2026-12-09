@@ -635,7 +635,8 @@
   background: var(--page);
 }
 
-.lab-actions > div {
+.lab-actions > div,
+.lab-waiting > div {
   display: flex;
   gap: var(--space-1);
 }
@@ -657,11 +658,6 @@
 
 .lab-waiting .lab-status {
   margin: 0;
-}
-
-.lab-confirm {
-  display: flex;
-  gap: var(--space-1);
 }
 
 /* Overview card and link */
