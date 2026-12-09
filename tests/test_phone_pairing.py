@@ -23,6 +23,8 @@ from tfs.web.pairing import make_pairing_link
 
 class PhonePairingTest(unittest.TestCase):
     def setUp(self) -> None:
+        # Looking up this computer's own name can stall for about 35 seconds on CI runners.
+        self.enterContext(mock.patch("tfs.web.server.own_addresses", return_value=set()))
         folder = tempfile.TemporaryDirectory()
         self.addCleanup(folder.cleanup)
         self.home = Path(folder.name)

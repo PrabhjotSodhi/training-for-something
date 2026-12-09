@@ -123,6 +123,8 @@ def run_without_engine(args, *, finish_setup):
 
 class TfsHomeTestCase(unittest.TestCase):
     def setUp(self):
+        # Looking up this computer's own name can stall for about 35 seconds on CI runners.
+        self.enterContext(mock.patch("tfs.web.server.own_addresses", return_value=set()))
         self.powershell = self.enterContext(
             mock.patch.object(start, "_powershell", return_value='{"allowed":true,"blocks":[]}')
         )
