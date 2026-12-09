@@ -101,7 +101,7 @@ function Row({ change, onDrop }: { change: Change; onDrop: () => void }) {
           <Icon of={ChevronDown} size={20} className="coach-chevron" />
         )}
       </button>
-      <button type="button" className="button text coach-drop" onClick={onDrop}>Drop</button>
+      <button type="button" className="button text coach-drop" aria-label={`Drop ${change.label}`} onClick={onDrop}>Drop</button>
       </div>
       {open && (
         <dl className="coach-details">

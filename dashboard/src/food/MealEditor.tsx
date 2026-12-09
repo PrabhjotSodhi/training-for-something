@@ -119,7 +119,7 @@ function MealTime({ value, onPick }: { value: string; onPick: (value: string) =>
   const [date, setDate] = useState(value.slice(0, 10));
   const [time, setTime] = useState(value.slice(11, 16));
   const nudge = (minutes: number) => {
-    const moved = localInput(new Date(Date.parse(`${date}T${time}`) + minutes * 60_000));
+    const moved = localInput(new Date(Math.min(Date.parse(`${date}T${time}`) + minutes * 60_000, Date.now())));
     setDate(moved.slice(0, 10));
     setTime(moved.slice(11));
   };
@@ -128,7 +128,7 @@ function MealTime({ value, onPick }: { value: string; onPick: (value: string) =>
   return (
     <div className="calendar">
       {/* A meal can sit on any past day. */}
-      <MonthGrid first="1900-01-01" today={localInput(new Date()).slice(0, 10)} start={date}
+      <MonthGrid key={date.slice(0, 7)} first="1900-01-01" today={localInput(new Date()).slice(0, 10)} start={date}
         day={(each) => ({ className: each === date ? "is-end" : undefined, pressed: each === date, onClick: () => setDate(each) })} />
       <div className="meal-time">
         <button type="button" className="metric-arrow" aria-label="15 minutes earlier" onClick={() => nudge(-15)}><Icon of={Minus} size={20} /></button>

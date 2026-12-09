@@ -172,7 +172,7 @@ export function Food() {
       <Sheet open={picking} title="Pick a day" onClose={() => setPicking(false)}>
         {day && trend && (
           <div className="calendar">
-            <MonthGrid first={trend[0].date} today={day.today} start={day.date} day={(date) => {
+            <MonthGrid key={day.date} first={trend[0].date} today={day.today} start={day.date} day={(date) => {
               const value = trend.find((each) => each.date === date)?.kcal;
               return {
                 className: date === day.date ? "is-end" : undefined,
