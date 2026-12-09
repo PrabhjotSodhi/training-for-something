@@ -428,3 +428,122 @@ html button[aria-busy="true"]:disabled { opacity: 1; }
 }
 
 .field-grid { margin-top: var(--space-2); }
+
+/* Month grids (MonthGrid.tsx). */
+.calendar-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin: 0 calc(var(--space-1) * -1) var(--space-1);
+}
+
+.calendar-head b {
+  font: var(--body);
+  font-weight: 700;
+}
+
+.calendar-grid {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  row-gap: var(--space-1);
+}
+
+.calendar-letter {
+  padding: 0 0 var(--space-1);
+  color: var(--muted);
+  font: var(--caption);
+  text-align: center;
+}
+
+.calendar-day {
+  position: relative;
+  display: grid;
+  place-items: center;
+  height: 44px;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--ink);
+  font: var(--body);
+  font-variant-numeric: tabular-nums;
+  cursor: pointer;
+}
+
+.calendar-day span {
+  display: grid;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  border-radius: 50%;
+}
+
+.calendar-day:hover:not(:disabled) span {
+  background: var(--fill);
+}
+
+.calendar-day.is-within {
+  background: var(--fill);
+}
+
+.calendar-day.is-start {
+  background: linear-gradient(to right, transparent 50%, var(--fill) 50%);
+}
+
+.calendar-day.is-stop {
+  background: linear-gradient(to left, transparent 50%, var(--fill) 50%);
+}
+
+.calendar-day.is-end span {
+  background: var(--goal);
+  color: var(--on-goal);
+  font-weight: 700;
+}
+
+.calendar-day.is-today::after {
+  content: "";
+  position: absolute;
+  bottom: 5px;
+  width: 4px;
+  height: 4px;
+  border-radius: 50%;
+  background: var(--goal);
+}
+
+.calendar-day.is-end.is-today::after {
+  background: var(--on-goal);
+}
+
+.calendar-day:disabled {
+  color: var(--faint);
+  cursor: default;
+}
+
+.calendar-day:focus-visible {
+  outline: none;
+}
+
+.calendar-day:focus-visible span {
+  outline: 2px solid var(--ink);
+}
+
+/* A day's value under its number, like the kcal on Pick a day. */
+.calendar-grid:has(.calendar-value) .calendar-day {
+  height: auto;
+  align-content: start;
+  padding-bottom: var(--space-1);
+}
+
+.calendar-grid:has(.calendar-value) .calendar-day::after {
+  top: 35px;
+  bottom: auto;
+}
+
+.calendar-value {
+  color: var(--muted);
+  font: var(--caption);
+  font-variant-numeric: tabular-nums;
+}
+
+.calendar-day.is-end .calendar-value {
+  color: var(--ink);
+}
