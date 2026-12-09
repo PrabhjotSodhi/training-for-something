@@ -66,6 +66,8 @@ class SetupListener:
 
 class SetupServerTest(unittest.TestCase):
     def setUp(self):
+        # Looking up this computer's own name can stall for about 35 seconds on CI runners.
+        self.enterContext(mock.patch("tfs.web.server.own_addresses", return_value=set()))
         home = self.enterContext(tempfile.TemporaryDirectory())
         self.enterContext(mock.patch.dict("os.environ", TFS_HOME=home))
         with contextlib.closing(connect(config.db_path())) as conn:

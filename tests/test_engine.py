@@ -43,6 +43,8 @@ def holding(port: int, *, listen: bool) -> Iterator[None]:
 
 class EngineTest(unittest.TestCase):
     def setUp(self) -> None:
+        # Looking up this computer's own name can stall for about 35 seconds on CI runners.
+        self.enterContext(mock.patch("tfs.web.server.own_addresses", return_value=set()))
         self.data_dir = self.new_folder()
         for patch in (
             mock.patch.dict(os.environ, {"TFS_HOME": str(self.data_dir)}),

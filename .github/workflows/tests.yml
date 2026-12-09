@@ -26,6 +26,7 @@ jobs:
       fail-fast: false
       matrix:
         os: ${{ fromJSON(github.event_name == 'pull_request' && '["ubuntu-latest", "macos-latest", "windows-latest"]' || '["ubuntu-latest"]') }}
+        shard: [0, 1, 2, 3]
     runs-on: ${{ matrix.os }}
     steps:
       - uses: actions/checkout@v4.4.0
@@ -33,7 +34,8 @@ jobs:
         with:
           python-version: "3.12"
       - run: uv sync --locked
-      - run: uv run python -m unittest discover -s tests -t . -v
+      # Every 4th test, so slow test classes spread across the shards.
+      - run: uv run python -c "import sys,unittest;flat=lambda s:[t for x in s for t in (flat(x) if isinstance(x,unittest.TestSuite) else [x])];tests=flat(unittest.defaultTestLoader.discover('tests',top_level_dir='.'));sys.exit(not unittest.TextTestRunner(verbosity=2).run(unittest.TestSuite(tests[${{ matrix.shard }}::4])).wasSuccessful())"
 
   package:
     runs-on: ubuntu-latest
