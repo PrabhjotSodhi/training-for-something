@@ -1,4 +1,4 @@
-import { useContext, useRef, useState } from "react";
+import { useContext, useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { SheetHeader } from "../ui/Sheet";
 import { SwipeRow } from "../ui/SwipeRow";
@@ -141,6 +141,10 @@ export function MealEditor(props: Props) {
   );
   const [open, setOpen] = useState<number | null>(null);
   const [deleting, setDeleting] = useState(false);
+  const warning = useRef<HTMLParagraphElement>(null);
+  useEffect(() => {
+    if (deleting) warning.current?.scrollIntoView({ block: "center", behavior: "smooth" });
+  }, [deleting]);
   const nextKey = useRef(base.length);
   const header = useContext(SheetHeader);
 
@@ -272,7 +276,7 @@ export function MealEditor(props: Props) {
       )}
       {props.onDelete && deleting && (
         <>
-          <p className="meal-delete" ref={(node) => node?.scrollIntoView({ block: "center", behavior: "smooth" })}>This removes {props.title} from your food log. You cannot undo it.</p>
+          <p className="meal-delete" ref={warning}>This removes {props.title} from your food log. You cannot undo it.</p>
           <div className="food-actions">
             <button type="button" className="button" disabled={!!props.busy} onClick={() => setDeleting(false)}>Keep meal</button>
             <button type="button" className="button primary" disabled={!!props.busy} aria-busy={props.busy === "delete"} onClick={props.onDelete}>

@@ -93,12 +93,18 @@ export function Food() {
   const [toast, setToast] = useState<string>();
 
   useEffect(() => {
-    const failed = (error: Error) => setReason(error.message);
+    // A slow answer for a day the person has since left must not replace the day they picked.
+    let live = true;
+    const failed = (error: Error) => live && setReason(error.message);
     getJson<FoodDay>(`/api/food${date ? `?date=${date}` : ""}`).then((fresh) => {
       if (fresh.date === fresh.today) lastDay = fresh;
-      setDay(fresh);
+      if (live) setDay(fresh);
     }, failed);
-    getJson<FoodTrend>("/api/food/trend?days=30").then((result) => setTrend((lastTrend = result.days)), failed);
+    getJson<FoodTrend>("/api/food/trend?days=30").then((result) => {
+      lastTrend = result.days;
+      if (live) setTrend(result.days);
+    }, failed);
+    return () => { live = false; };
   }, [date, loads]);
 
   const changed = (message: string, saved: string) => {
