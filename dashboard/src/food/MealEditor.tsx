@@ -140,6 +140,7 @@ export function MealEditor(props: Props) {
     base.map((item, row) => ({ key: row, row, name: item.name, scale: 1 })),
   );
   const [open, setOpen] = useState<number | null>(null);
+  const [deleting, setDeleting] = useState(false);
   const nextKey = useRef(base.length);
   const header = useContext(SheetHeader);
 
@@ -264,11 +265,22 @@ export function MealEditor(props: Props) {
       </button>
 
       {props.error && <Notice>{props.error}</Notice>}
-      {props.onDelete && (
-        <button type="button" className="button text meal-delete" disabled={!!props.busy} aria-busy={props.busy === "delete"} onClick={props.onDelete}>
-          {props.busy === "delete" && <Spinner />}
-          {props.busy === "delete" ? "Deleting…" : "Delete meal"}
+      {props.onDelete && !deleting && (
+        <button type="button" className="button text meal-delete" disabled={!!props.busy} onClick={() => setDeleting(true)}>
+          Delete meal
         </button>
+      )}
+      {props.onDelete && deleting && (
+        <>
+          <p className="meal-delete" ref={(node) => node?.scrollIntoView({ block: "center", behavior: "smooth" })}>This removes {props.title} from your food log. You cannot undo it.</p>
+          <div className="food-actions">
+            <button type="button" className="button" disabled={!!props.busy} onClick={() => setDeleting(false)}>Keep meal</button>
+            <button type="button" className="button primary" disabled={!!props.busy} aria-busy={props.busy === "delete"} onClick={props.onDelete}>
+              {props.busy === "delete" && <Spinner />}
+              {props.busy === "delete" ? "Deleting…" : "Delete meal"}
+            </button>
+          </div>
+        </>
       )}
     </div>
   );

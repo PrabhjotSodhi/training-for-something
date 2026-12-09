@@ -659,6 +659,11 @@
   margin: 0;
 }
 
+.lab-confirm {
+  display: flex;
+  gap: var(--space-1);
+}
+
 /* Overview card and link */
 
 .lab-card-head {

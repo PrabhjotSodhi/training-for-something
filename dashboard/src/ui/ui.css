@@ -115,6 +115,7 @@
   background: none;
   color: var(--ink);
   field-sizing: content;
+  overflow: hidden;
   resize: none;
 }
 
@@ -299,20 +300,21 @@
   z-index: 1;
 }
 
-/* A mouse has no swipe, so the trash button shows on hover and keyboard focus. */
+/* A mouse has no swipe, so on hover and keyboard focus the row narrows to show the trash button beside it. */
 @media (hover: hover) and (pointer: fine) {
+  .swipe-row:is(:hover, :focus-within):not(.moved) .swipe-slide { margin-right: calc(var(--touch) + var(--space-1)); }
+
   .swipe-row:is(:hover, :focus-within):not(.moved) .swipe-drop {
     display: grid;
     width: 44px;
     inset: 8px 8px auto auto;
     height: 44px;
     border-radius: var(--radius-pill);
-    z-index: 1;
   }
 }
 
 @media (prefers-reduced-motion: no-preference) {
-  .swipe-row:not(.dragging) .swipe-slide { transition: translate 250ms var(--ease-standard); }
+  .swipe-row:not(.dragging) .swipe-slide { transition: translate 250ms var(--ease-standard), margin-right 200ms var(--ease-standard); }
 }
 
 .button.text {

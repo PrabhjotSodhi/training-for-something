@@ -172,6 +172,7 @@ export function Review() {
   const [upload, setUpload] = useState<Upload<Report>>();
   const [names, setNames] = useState<string[]>([]);
   const [error, setError] = useState("");
+  const [discarding, setDiscarding] = useState(false);
   useEffect(() => {
     const abort = new AbortController();
     let stop: (() => void) | undefined;
@@ -199,8 +200,15 @@ export function Review() {
         <div className="card lab-waiting">
           <p className="lab-status" role="status">{upload?.state === "failed" ? upload.message :
             upload?.state === "working" ? "Your AI is reading the report. This can take a minute." : upload ? "This review is closed." : "Opening report…"}</p>
-          {(upload?.state === "working" || upload?.state === "failed") &&
-            <button type="button" className="button" onClick={discard}>Discard</button>}
+          {(upload?.state === "working" || upload?.state === "failed") && (discarding ? (
+            <>
+              <p className="lab-status">This throws away the report and what your AI has read so far.</p>
+              <div className="lab-confirm">
+                <button type="button" className="button" onClick={() => setDiscarding(false)}>Keep report</button>
+                <button type="button" className="button primary" onClick={discard}>Discard</button>
+              </div>
+            </>
+          ) : <button type="button" className="button" onClick={() => setDiscarding(true)}>Discard</button>)}
         </div>
       )}
     </section>

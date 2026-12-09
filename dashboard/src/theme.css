@@ -153,6 +153,11 @@
   --goal: #bf5af2;
 }
 
+/* Space for the scrollbar always, so a short page does not shift sideways next to a long one. */
+html {
+  scrollbar-gutter: stable;
+}
+
 body {
   margin: 0;
   background: var(--page);

@@ -130,12 +130,6 @@ function MarkerList() {
 }
 
 export function Labs() {
-  useEffect(() => {
-    getJson<{ colour: string }>("/api/profile/plate-colour").then(
-      (saved) => { document.documentElement.dataset.goal = saved.colour; },
-      () => undefined,
-    );
-  }, []);
   const path = location.hash.slice("#labs/".length);
   if (!path) return <MarkerList />;
   try {

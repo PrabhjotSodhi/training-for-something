@@ -670,8 +670,9 @@ export interface components {
         };
         /**
          * WeekSession
-         * @description One tile: a done, planned or missed session in its sport's unit.
+         * @description One tile: a done, planned, missed or unknown session in its sport's unit.
          *
+         *     A past session that TFS cannot yet call done or missed is unknown, never planned.
          *     item, sends and exercises are set for a plan item that is not done yet.
          */
         WeekSession: {
@@ -689,7 +690,7 @@ export interface components {
              * State
              * @enum {string}
              */
-            state: "done" | "planned" | "missed";
+            state: "done" | "planned" | "missed" | "unknown";
             /** Item */
             item?: string | null;
             /** Sends */

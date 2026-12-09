@@ -12,7 +12,7 @@ const sports: Record<string, string> = {
   strength: "Strength",
 };
 
-const states = { done: "Done", planned: "Planned", missed: "Missed" };
+const states = { done: "Done", planned: "Planned", missed: "Missed", unknown: "Unconfirmed" };
 
 const number = (value: number) => value.toLocaleString(undefined, { maximumFractionDigits: 1 });
 const sportName = (sport: string) => sports[sport] ?? sport[0].toUpperCase() + sport.slice(1);

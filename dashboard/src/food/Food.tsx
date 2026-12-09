@@ -75,11 +75,15 @@ function MealRows({ meals, onOpen }: { meals: Meal[]; onOpen: (meal: Meal) => vo
   );
 }
 
+// Today's last answers, so the page opened again draws at once instead of shifting as it loads.
+let lastDay: FoodDay | undefined;
+let lastTrend: Totals[] | undefined;
+
 /** The Food page: one day's numbers and meals, the last 7 days and the last 30 days of calories. */
 export function Food() {
   const [date, setDate] = useState<string>();
-  const [day, setDay] = useState<FoodDay>();
-  const [trend, setTrend] = useState<Totals[]>();
+  const [day, setDay] = useState(lastDay);
+  const [trend, setTrend] = useState(lastTrend);
   const [reason, setReason] = useState<string>();
   const [loads, setLoads] = useState(0);
   const [counting, setCounting] = useState(false);
@@ -90,8 +94,11 @@ export function Food() {
 
   useEffect(() => {
     const failed = (error: Error) => setReason(error.message);
-    getJson<FoodDay>(`/api/food${date ? `?date=${date}` : ""}`).then(setDay, failed);
-    getJson<FoodTrend>("/api/food/trend?days=30").then((result) => setTrend(result.days), failed);
+    getJson<FoodDay>(`/api/food${date ? `?date=${date}` : ""}`).then((fresh) => {
+      if (fresh.date === fresh.today) lastDay = fresh;
+      setDay(fresh);
+    }, failed);
+    getJson<FoodTrend>("/api/food/trend?days=30").then((result) => setTrend((lastTrend = result.days)), failed);
   }, [date, loads]);
 
   const changed = (message: string, saved: string) => {

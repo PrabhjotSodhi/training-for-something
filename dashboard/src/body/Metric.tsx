@@ -29,13 +29,6 @@ export function Metric() {
   const [error, setError] = useState("");
 
   useEffect(() => {
-    getJson<{ colour: string }>("/api/profile/plate-colour").then(
-      (saved) => { document.documentElement.dataset.goal = saved.colour; },
-      () => undefined,
-    );
-  }, []);
-
-  useEffect(() => {
     if (!info?.kind) return;
     const abort = new AbortController();
     const query = new URLSearchParams({ range });
