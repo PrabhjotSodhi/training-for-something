@@ -416,8 +416,8 @@ class OverviewApiTest(unittest.TestCase):
 
         # WHEN the overview is requested at 11:59, the minute before the grace period ends
         self.time = time(11, 59)
-        # THEN every run is still planned
-        self.assertEqual(states(), ["planned", "planned", "planned"])
+        # THEN yesterday's run is not known yet, and today's and tomorrow's are planned
+        self.assertEqual(states(), ["unknown", "planned", "planned"])
         # WHEN it is requested at 12:00
         self.time = time(12)
         week = self.week()
@@ -430,13 +430,13 @@ class OverviewApiTest(unittest.TestCase):
         self.assertEqual(week["planned_sessions"], 3)
         # WHEN a workout with no sport family arrived yesterday
         self.workout("w1", "2026-11-23", None, "Workout", 30)
-        # THEN yesterday's run is not known to be missed and stays planned
-        self.assertEqual(states()[0], "planned")
+        # THEN yesterday's run is not known to be missed
+        self.assertEqual(states()[0], "unknown")
         # WHEN that workout is deleted and Hevy is past its 168 hours without contact
         self.conn.execute("UPDATE source_records SET deleted_at = '2026-11-24T08:00:00Z'")
         self.conn.execute("UPDATE sources SET last_contact_at = '2026-11-16T11:59:00Z'")
-        # THEN yesterday's run stays planned
-        self.assertEqual(states()[0], "planned")
+        # THEN yesterday's run is still not known, and never reads planned
+        self.assertEqual(states()[0], "unknown")
 
     def test_a_strength_workout_counts_its_sets(self):
         # GIVEN a strength workout of 18 sets on Thursday

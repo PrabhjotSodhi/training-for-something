@@ -1,5 +1,6 @@
-import { useEffect, useState, type CSSProperties } from "react";
+import { useEffect, useState, type CSSProperties, type PointerEvent, type ReactNode } from "react";
 import { STAGES } from "../cards/Sleep";
+import { day } from "../charts/ChartFrame";
 import { getJson } from "../http";
 import { outside, type Markers } from "../labs/types";
 import { icons, Label, Spark } from "../today/Tiles";
@@ -12,17 +13,21 @@ import { Droplet, Flame, Thermometer, Wind, type LucideIcon } from "lucide-react
 
 export const ICONS: Record<Icon, LucideIcon> = { ...icons, flame: Flame, drop: Droplet, lungs: Wind, thermo: Thermometer };
 
+// The last answers, so the page opened again draws at once instead of shifting as it loads.
+let lastBody: Body | undefined;
+let lastLabs: Markers | undefined;
+
 /** Every body metric TFS has, grouped, as small tiles. Each tile opens its full chart. */
 export function BodyTiles() {
-  const [body, setBody] = useState<Body>();
-  const [labs, setLabs] = useState<Markers>();
+  const [body, setBody] = useState(lastBody);
+  const [labs, setLabs] = useState(lastLabs);
   const [error, setError] = useState("");
   useEffect(() => {
     const abort = new AbortController();
-    getJson<Body>("/api/body", { signal: abort.signal }).then(setBody, (reason: Error) => {
+    getJson<Body>("/api/body", { signal: abort.signal }).then((fresh) => setBody((lastBody = fresh)), (reason: Error) => {
       if (!abort.signal.aborted) setError(reason.message);
     });
-    getJson<Markers>("/api/labs", { signal: abort.signal }).then(setLabs, () => undefined);
+    getJson<Markers>("/api/labs", { signal: abort.signal }).then((fresh) => setLabs((lastLabs = fresh)), () => undefined);
     return () => abort.abort();
   }, []);
 
@@ -90,8 +95,12 @@ function Asleep({ hours }: { hours: number }) {
 const STAGE_NAMES: Record<string, string> = { deep: "Deep", core: "Core", rem: "REM", awake: "Awake" };
 
 function TileChart({ metric }: { metric: BodyMetric }) {
-  const kind = METRICS[metric.key].kind;
-  const values = metric.points.flatMap((point) => (point.value == null ? [] : [point.value]));
+  const { kind, label } = METRICS[metric.key];
+  const kept = metric.points.filter((point) => point.value != null);
+  const values = kept.map((point) => point.value!);
+  const unit = unitOf(metric.unit);
+  const rows = (points: typeof metric.points) =>
+    points.map((point) => ({ date: point.date, text: point.value == null ? "No data" : `${number(point.value)}${unit ? ` ${unit}` : ""}` }));
   if (kind === "stack") {
     const stages = metric.latest.stages ?? {};
     const shown = STAGES.filter((name) => stages[name]);
@@ -112,16 +121,47 @@ function TileChart({ metric }: { metric: BodyMetric }) {
   if (kind === "bars") {
     const most = Math.max(...values, 1);
     return (
-      <div className="body-bars" aria-hidden="true">
-        {metric.points.map((point, index) => (
-          <i key={point.date} className={index === metric.points.length - 1 ? "now" : undefined}
-            style={{ height: `${((point.value ?? 0) / most) * 100}%` }} />
-        ))}
-      </div>
+      <Scrub label={label} rows={rows(metric.points)} bars>
+        <div className="body-bars" aria-hidden="true">
+          {metric.points.map((point, index) => (
+            <i key={point.date} className={index === metric.points.length - 1 ? "now" : undefined}
+              style={{ height: `${((point.value ?? 0) / most) * 100}%` }} />
+          ))}
+        </div>
+      </Scrub>
     );
   }
   if (!kind) return null;
-  return <Spark values={values} band={metric.normal} />;
+  return (
+    <Scrub label={label} rows={rows(kept)}>
+      <Spark values={values} band={metric.normal} />
+    </Scrub>
+  );
+}
+
+/** Point at a tile's chart for the day and value under the mouse. A tap opens the full chart instead. */
+function Scrub({ label, rows, bars, children }: { label: string; rows: { date: string; text: string }[]; bars?: boolean; children: ReactNode }) {
+  const [at, setAt] = useState<number>();
+  const move = (event: PointerEvent<HTMLDivElement>) => {
+    if (event.pointerType !== "mouse" || rows.length < 2) return;
+    const box = event.currentTarget.getBoundingClientRect();
+    const fraction = Math.min(1, Math.max(0, (event.clientX - box.left) / box.width));
+    // Bars share the width evenly. The line runs from 2 to 98 of its 100 wide view box, as Spark draws it.
+    setAt(bars ? Math.min(rows.length - 1, Math.floor(fraction * rows.length)) : Math.round(Math.min(1, Math.max(0, (fraction - 0.02) / 0.96)) * (rows.length - 1)));
+  };
+  const row = at === undefined ? undefined : rows[at];
+  const x = at === undefined ? 0 : bars ? ((at + 0.5) / rows.length) * 100 : 2 + (at / (rows.length - 1)) * 96;
+  return (
+    <div className={row ? "tile-scrub on" : "tile-scrub"} style={{ "--x": `${x}%` } as CSSProperties} onPointerMove={move} onPointerLeave={() => setAt(undefined)}>
+      {children}
+      {row && (
+        <div className="hover tile-hover" role="tooltip">
+          <b>{day(row.date)}</b>
+          <span>{label}<i>{row.text}</i></span>
+        </div>
+      )}
+    </div>
+  );
 }
 
 /** How many saved lab results sit outside their printed range. Opens Labs. */

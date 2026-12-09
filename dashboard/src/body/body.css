@@ -44,6 +44,37 @@
   margin-top: auto;
 }
 
+/* A long unit such as mL/kg/min drops under its number on a narrow tile instead of running past the edge. */
+.body-grid .tile-value {
+  white-space: normal;
+}
+
+.tile-scrub {
+  position: relative;
+  margin-top: auto;
+}
+
+.tile-scrub > svg {
+  display: block;
+}
+
+.tile-scrub.on::before {
+  content: "";
+  position: absolute;
+  inset: -4px auto -4px var(--x);
+  width: 1px;
+  background: var(--muted);
+}
+
+.tile-hover {
+  position: absolute;
+  z-index: 2;
+  bottom: calc(100% + 8px);
+  left: var(--x);
+  translate: calc(var(--x) * -1) 0;
+  pointer-events: none;
+}
+
 .body-bars i {
   flex: 1;
   min-height: 3px;

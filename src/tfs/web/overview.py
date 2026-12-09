@@ -106,8 +106,9 @@ class PlanExercise(BaseModel):
 
 
 class WeekSession(BaseModel):
-    """One tile: a done, planned or missed session in its sport's unit.
+    """One tile: a done, planned, missed or unknown session in its sport's unit.
 
+    A past session that TFS cannot yet call done or missed is unknown, never planned.
     item, sends and exercises are set for a plan item that is not done yet.
     """
 
@@ -116,7 +117,7 @@ class WeekSession(BaseModel):
     minutes: float | None
     amount: float
     unit: str
-    state: Literal["done", "planned", "missed"]
+    state: Literal["done", "planned", "missed", "unknown"]
     item: str | None = None
     sends: list[SessionSend] | None = None
     exercises: list[PlanExercise] | None = None
@@ -552,6 +553,18 @@ def _week_reader(connection, days: list[str]) -> Callable[[str], list[list]]:
     return lambda sql: _rows(connection, sql.format(**fill))
 
 
+def _session_state(
+    day: str, done, now: datetime, checkable: bool
+) -> Literal["done", "planned", "missed", "unknown"]:
+    """A past session not done is missed 12 hours after its day, when the apps can tell."""
+    if done:
+        return "done"
+    if day >= now.date().isoformat():
+        return "planned"
+    cutoff = datetime.combine(date.fromisoformat(day) + timedelta(days=1), time(12), now.tzinfo)
+    return "missed" if checkable and now >= cutoff else "unknown"
+
+
 def _week_from(connection, now: datetime, monday: date) -> WeekData:
     today = now.date()
     days = [(monday + timedelta(days=offset)).isoformat() for offset in range(7)]
@@ -591,10 +604,6 @@ def _week_from(connection, now: datetime, monday: date) -> WeekData:
     totals: dict[tuple[str, str], list[float]] = {}
     planned_sessions = 0
 
-    def missed(day: str) -> bool:
-        cutoff = datetime.combine(date.fromisoformat(day) + timedelta(days=1), time(12), now.tzinfo)
-        return known and day not in unsorted and now >= cutoff
-
     def add(day: str, name: str, sport: str, minutes, done, planned, **plan) -> None:
         amount, unit = done or planned
         sessions[day].append(
@@ -604,7 +613,7 @@ def _week_from(connection, now: datetime, monday: date) -> WeekData:
                 minutes=minutes,
                 amount=amount,
                 unit=unit,
-                state="done" if done else "missed" if missed(day) else "planned",
+                state=_session_state(day, done, now, known and day not in unsorted),
                 **plan,
             )
         )

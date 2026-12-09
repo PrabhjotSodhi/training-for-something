@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
+import { getJson } from "./http";
 import { AddMenu } from "./nav/Add";
 import { CoachPopover, useSuggestions } from "./nav/Coach";
 import { PageHead, PushedHead, Sidebar, TabBar } from "./nav/Nav";
@@ -25,6 +26,14 @@ export function Shell() {
     setSaves((count) => count + 1);
   };
   const hideToast = useCallback(() => setToast(undefined), []);
+
+  // Every page wears the plate colour, even one opened first that never reads the overview.
+  useEffect(() => {
+    getJson<{ colour: string }>("/api/profile/plate-colour").then(
+      (saved) => { document.documentElement.dataset.goal = saved.colour; },
+      () => undefined,
+    );
+  }, []);
 
   useEffect(() => {
     let current = location.hash;

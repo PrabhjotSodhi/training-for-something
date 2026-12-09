@@ -527,10 +527,9 @@
 
 .meal-editor .meal-item + .meal-item { margin-top: 0; }
 
-/* The hover trash button sits where the chevron was, so the calories move left of it. */
+/* The hover trash button sits where the chevron was. */
 @media (hover: hover) and (pointer: fine) {
   .meal-item:is(:hover, :focus-within):not(.moved) .meal-item-chevron { display: none; }
-  .meal-item:is(:hover, :focus-within):not(.moved) .meal-item-head { padding-right: calc(var(--touch) + var(--space-2)); }
 }
 
 .meal-editor .meal-item-head,

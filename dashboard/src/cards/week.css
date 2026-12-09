@@ -90,7 +90,8 @@ button.week-tile {
   color: var(--muted);
 }
 
-.week-tile.missed {
+.week-tile.missed,
+.week-tile.unknown {
   background: none;
   outline: 1.5px dashed var(--faint);
   outline-offset: -1.5px;
@@ -132,7 +133,7 @@ button.week-tile {
 }
 
 .week-tile:hover .week-hover,
-.week-tile:focus .week-hover {
+.week-tile:focus-visible .week-hover {
   display: block;
 }
 

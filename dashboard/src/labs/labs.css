@@ -635,7 +635,8 @@
   background: var(--page);
 }
 
-.lab-actions > div {
+.lab-actions > div,
+.lab-waiting > div {
   display: flex;
   gap: var(--space-1);
 }

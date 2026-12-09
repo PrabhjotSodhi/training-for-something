@@ -12,7 +12,7 @@ const sports: Record<string, string> = {
   strength: "Strength",
 };
 
-const states = { done: "Done", planned: "Planned", missed: "Missed" };
+const states = { done: "Done", planned: "Planned", missed: "Missed", unknown: "Unconfirmed" };
 
 const number = (value: number) => value.toLocaleString(undefined, { maximumFractionDigits: 1 });
 const sportName = (sport: string) => sports[sport] ?? sport[0].toUpperCase() + sport.slice(1);
@@ -71,7 +71,7 @@ export function Week({ week }: { week: WeekProps }) {
                       className={tileClass(session)}
                       style={{ "--tile-height": `${Math.max(46, (session.minutes ?? 0) * 1.05)}px` } as CSSProperties}
                       tabIndex={sendable ? undefined : 0}
-                      aria-label={`${weekday} ${when.getDate()}, ${session.name}, ${amount}, ${time}, ${session.state}`}
+                      aria-label={`${weekday} ${when.getDate()}, ${session.name}, ${amount}, ${time}, ${states[session.state]}`}
                     >
                       <div className="week-name">{session.name}</div>
                       <div className="week-amount">{session.state === "missed" ? "Missed" : amount}</div>

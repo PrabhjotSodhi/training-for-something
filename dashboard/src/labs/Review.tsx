@@ -79,6 +79,7 @@ function Editor({ upload, report, names }: { upload: number; report: Report; nam
   const [editing, setEditing] = useState<number>();
   const [error, setError] = useState("");
   const [busy, setBusy] = useState<"save" | "discard">();
+  const [discarding, setDiscarding] = useState(false);
   const update = (index: number, change: Partial<Marker>) =>
     setRows((current) => current.map((row) => row.index === index ? { ...row, ...change } : row));
   const toCheck = rows.filter((row) => row.unsure).length;
@@ -142,19 +143,31 @@ function Editor({ upload, report, names }: { upload: number; report: Report; nam
       </div>
       {error && <Notice>{error}</Notice>}
       <div className="lab-actions">
-        {!date && <p className="card-note">Add the collection date to save.</p>}
-        {date && incomplete && <p className="card-note">Give each result a name and a value to save.</p>}
-        <div>
-          <button type="button" className="button" disabled={!!busy} aria-busy={busy === "discard"} onClick={() => finish(false)}>
-            {busy === "discard" && <Spinner />}
-            {busy === "discard" ? "Discarding…" : "Discard"}
-          </button>
-          <button type="button" className="button primary" disabled={!!busy || !date || !rows.length || incomplete}
-            aria-busy={busy === "save"} onClick={() => finish(true)}>
-            {busy === "save" && <Spinner />}
-            {busy === "save" ? "Saving…" : "Save report"}
-          </button>
-        </div>
+        {discarding ? (
+          <>
+            <p className="card-note">This throws away the report and every result on it.</p>
+            <div>
+              <button type="button" className="button" disabled={!!busy} onClick={() => setDiscarding(false)}>Keep report</button>
+              <button type="button" className="button primary" disabled={!!busy} aria-busy={busy === "discard"} onClick={() => finish(false)}>
+                {busy === "discard" && <Spinner />}
+                {busy === "discard" ? "Discarding…" : "Discard"}
+              </button>
+            </div>
+          </>
+        ) : (
+          <>
+            {!date && <p className="card-note">Add the collection date to save.</p>}
+            {date && incomplete && <p className="card-note">Give each result a name and a value to save.</p>}
+            <div>
+              <button type="button" className="button" disabled={!!busy} onClick={() => setDiscarding(true)}>Discard</button>
+              <button type="button" className="button primary" disabled={!!busy || !date || !rows.length || incomplete}
+                aria-busy={busy === "save"} onClick={() => finish(true)}>
+                {busy === "save" && <Spinner />}
+                {busy === "save" ? "Saving…" : "Save report"}
+              </button>
+            </div>
+          </>
+        )}
       </div>
       <ResultSheet row={open} upload={upload} names={names}
         onChange={(change) => open && update(open.index, change)}
@@ -172,6 +185,7 @@ export function Review() {
   const [upload, setUpload] = useState<Upload<Report>>();
   const [names, setNames] = useState<string[]>([]);
   const [error, setError] = useState("");
+  const [discarding, setDiscarding] = useState(false);
   useEffect(() => {
     const abort = new AbortController();
     let stop: (() => void) | undefined;
@@ -199,8 +213,15 @@ export function Review() {
         <div className="card lab-waiting">
           <p className="lab-status" role="status">{upload?.state === "failed" ? upload.message :
             upload?.state === "working" ? "Your AI is reading the report. This can take a minute." : upload ? "This review is closed." : "Opening report…"}</p>
-          {(upload?.state === "working" || upload?.state === "failed") &&
-            <button type="button" className="button" onClick={discard}>Discard</button>}
+          {(upload?.state === "working" || upload?.state === "failed") && (discarding ? (
+            <>
+              <p className="lab-status">This throws away the report and what your AI has read so far.</p>
+              <div>
+                <button type="button" className="button" onClick={() => setDiscarding(false)}>Keep report</button>
+                <button type="button" className="button primary" onClick={discard}>Discard</button>
+              </div>
+            </>
+          ) : <button type="button" className="button" onClick={() => setDiscarding(true)}>Discard</button>)}
         </div>
       )}
     </section>
