@@ -109,6 +109,37 @@
   font-weight: 700;
 }
 
+/* A Food card with its row to itself sets kcal beside the three macros. */
+@media (min-width: 700px) {
+  .card.card-food.full { min-height: 0; }
+
+  .card-food.full .food-totals {
+    display: grid;
+    grid-template-columns: auto 1fr;
+    column-gap: var(--space-4);
+    align-items: center;
+  }
+
+  .card-food.full .macro-bars {
+    grid-row: 1 / span 2;
+    grid-column: 2;
+    grid-template-columns: repeat(3, 1fr);
+    column-gap: var(--space-3);
+    margin-top: 0;
+  }
+
+  .card-food.full .macro-row {
+    grid-template-columns: 1fr auto;
+    grid-template-areas: "name value" "track track";
+    row-gap: var(--space-1);
+    height: auto;
+  }
+
+  .card-food.full .macro-name { grid-area: name; }
+  .card-food.full .macro-value { grid-area: value; }
+  .card-food.full .macro-track { grid-area: track; }
+}
+
 .food-glucose {
   display: flex;
   align-items: center;
