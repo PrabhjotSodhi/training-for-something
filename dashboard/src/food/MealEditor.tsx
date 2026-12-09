@@ -1,13 +1,14 @@
 import { useContext, useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
-import { SheetHeader } from "../ui/Sheet";
+import { MonthGrid } from "../ui/MonthGrid";
+import { Sheet, SheetHeader } from "../ui/Sheet";
 import { SwipeRow } from "../ui/SwipeRow";
 import { grams } from "./MacroBars";
 import type { Confidence, FoodRow, ManualFood, MealChange } from "./types";
 import "./food.css";
 import { Spinner } from "../ui/Spinner";
 import { Notice } from "../ui/Notice";
-import { Check, ChevronRight, Clock } from "lucide-react";
+import { Check, ChevronRight, Clock, Minus, Plus } from "lucide-react";
 import { Icon } from "../ui/Icon";
 
 type Entry = { key: number; row: number; name: string; scale: number } | { key: number; manual: ManualFood };
@@ -85,8 +86,9 @@ const CLOCK = (
 );
 
 /** The meal time: Now, 12:40, Thu 12:40 within the last week, or 5 Nov 12:40 for an older day, or as a caption under a title, "Today at 12:40".
-    Tapping it opens the device's picker. */
+    Tapping it opens the Meal time sheet. */
 export function TimeChip({ value, onChange, caption }: { value: string; onChange: (value: string) => void; caption?: boolean }) {
+  const [picking, setPicking] = useState(false);
   const now = localInput(new Date());
   const age = (Date.parse(now.slice(0, 10)) - Date.parse(value.slice(0, 10))) / 86_400_000;
   const sameYear = value.slice(0, 4) === now.slice(0, 4);
@@ -96,17 +98,47 @@ export function TimeChip({ value, onChange, caption }: { value: string; onChange
       : new Date(value).toLocaleDateString([], age > 0 && age < 7 ? { weekday: "short" } : { day: "numeric", month: "short", year: sameYear ? undefined : "numeric" });
   const text = value === "" ? "Now" : caption ? `${day || "Today"} at ${value.slice(11)}` : `${day} ${value.slice(11)}`.trim();
   return (
-    <label className={caption ? "meal-when time-chip" : "button small time-chip"}>
-      {CLOCK}
-      <span>{text}</span>
-      <input
-        type="datetime-local"
-        aria-label="Time eaten"
-        value={value || now}
-        onClick={(event) => event.currentTarget.showPicker?.()}
-        onChange={(event) => event.target.value && onChange(event.target.value)}
-      />
-    </label>
+    <>
+      <button type="button" className={caption ? "meal-when" : "button small"} aria-label={`Time eaten, ${text}`} onClick={() => setPicking(true)}>
+        {CLOCK}
+        <span>{text}</span>
+      </button>
+      {/* At the page root, so the sheet it opens from does not style it. */}
+      {createPortal(
+        <Sheet open={picking} title="Meal time" onClose={() => setPicking(false)}>
+          {picking && <MealTime value={value || now} onPick={(picked) => { onChange(picked); setPicking(false); }} />}
+        </Sheet>,
+        document.body,
+      )}
+    </>
+  );
+}
+
+/** A day up to today from a month grid, then the time as a typed field with 15 minute nudges. */
+function MealTime({ value, onPick }: { value: string; onPick: (value: string) => void }) {
+  const [date, setDate] = useState(value.slice(0, 10));
+  const [time, setTime] = useState(value.slice(11, 16));
+  const nudge = (minutes: number) => {
+    const moved = localInput(new Date(Date.parse(`${date}T${time}`) + minutes * 60_000));
+    setDate(moved.slice(0, 10));
+    setTime(moved.slice(11));
+  };
+  const picked = new Date(`${date}T${time}`);
+  const day = picked.toLocaleDateString(undefined, { weekday: "short", day: "numeric", month: "short" });
+  return (
+    <div className="calendar">
+      {/* A meal can sit on any past day. */}
+      <MonthGrid first="1900-01-01" today={localInput(new Date()).slice(0, 10)} start={date}
+        day={(each) => ({ className: each === date ? "is-end" : undefined, pressed: each === date, onClick: () => setDate(each) })} />
+      <div className="meal-time">
+        <button type="button" className="metric-arrow" aria-label="15 minutes earlier" onClick={() => nudge(-15)}><Icon of={Minus} size={20} /></button>
+        <input type="time" className="meal-time-input" aria-label="Time eaten" value={time} onChange={(event) => event.target.value && setTime(event.target.value)} />
+        <button type="button" className="metric-arrow" aria-label="15 minutes later" onClick={() => nudge(15)}><Icon of={Plus} size={20} /></button>
+      </div>
+      <div className="food-actions">
+        <button type="button" className="button primary" onClick={() => onPick(`${date}T${time}`)}>Set {day} at {picked.toLocaleTimeString(undefined, { hour: "numeric", minute: "2-digit" })}</button>
+      </div>
+    </div>
   );
 }
 

@@ -445,21 +445,24 @@
   margin-bottom: var(--seam);
 }
 
-/* The meal time: a small food button that opens the device's picker under it. */
-.time-chip { position: relative; }
-
-.time-chip input {
-  position: absolute;
-  inset: 0;
-  width: 100%;
-  opacity: 0;
-  cursor: pointer;
+/* The Meal time sheet's time row: a typed time between 15 minute nudges. */
+.meal-time {
+  display: flex;
+  align-items: center;
+  margin-top: var(--space-3);
 }
 
-.time-chip:has(input:focus-visible) {
-  outline: 2px solid var(--ink);
-  outline-offset: 2px;
+.meal-time .meal-time-input {
+  flex: 1;
+  min-width: 0;
+  border: 0;
+  background: none;
+  color: var(--ink);
+  font: var(--number);
+  text-align: center;
 }
+
+.meal-time-input::-webkit-calendar-picker-indicator { display: none; }
 
 .log-round {
   display: grid;
@@ -532,6 +535,9 @@
   align-items: center;
   gap: var(--space-1);
   min-height: 44px;
+  padding: 0;
+  border: 0;
+  background: none;
   color: var(--muted);
   font: var(--body);
   cursor: pointer;
