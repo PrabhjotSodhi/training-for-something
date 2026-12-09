@@ -57,6 +57,8 @@ export function Sheet({ open, title, onClose, saves, tall, children }: Props) {
       className={["sheet", saves && "saves", tall && "tall"].filter(Boolean).join(" ")}
       aria-labelledby={titleId}
       onCancel={(event) => {
+        // React passes a sheet's cancel up to the sheet it opened from, even through a portal.
+        if (event.target !== event.currentTarget) return;
         event.preventDefault();
         onClose();
       }}

@@ -86,6 +86,7 @@ function Row({ change, onDrop }: { change: Change; onDrop: () => void }) {
   const icon = change.kind === "goal" ? Flag : (SPORTS[change.family ?? ""] ?? Activity);
   return (
     <SwipeRow className={`coach-row ${change.kind}`} label={`Drop ${change.label}`} onDrop={onDrop}>
+      <div className="coach-head">
       <button type="button" className="coach-main" aria-expanded={more.length ? open : undefined} onClick={() => more.length && setOpen(!open)}>
         <span className="coach-icon">
           <Icon of={icon} size={20} />
@@ -100,6 +101,8 @@ function Row({ change, onDrop }: { change: Change; onDrop: () => void }) {
           <Icon of={ChevronDown} size={20} className="coach-chevron" />
         )}
       </button>
+      <button type="button" className="button text coach-drop" aria-label={`Drop ${change.label}`} onClick={onDrop}>Drop</button>
+      </div>
       {open && (
         <dl className="coach-details">
           {more.map(([name, value]) => (

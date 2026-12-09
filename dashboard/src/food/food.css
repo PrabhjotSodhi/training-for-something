@@ -109,6 +109,37 @@
   font-weight: 700;
 }
 
+/* A Food card with its row to itself sets kcal beside the three macros. */
+@media (min-width: 700px) {
+  .card.card-food.full { min-height: 0; }
+
+  .card-food.full .food-totals {
+    display: grid;
+    grid-template-columns: auto 1fr;
+    column-gap: var(--space-4);
+    align-items: center;
+  }
+
+  .card-food.full .macro-bars {
+    grid-row: 1 / span 2;
+    grid-column: 2;
+    grid-template-columns: repeat(3, 1fr);
+    column-gap: var(--space-3);
+    margin-top: 0;
+  }
+
+  .card-food.full .macro-row {
+    grid-template-columns: 1fr auto;
+    grid-template-areas: "name value" "track track";
+    row-gap: var(--space-1);
+    height: auto;
+  }
+
+  .card-food.full .macro-name { grid-area: name; }
+  .card-food.full .macro-value { grid-area: value; }
+  .card-food.full .macro-track { grid-area: track; }
+}
+
 .food-glucose {
   display: flex;
   align-items: center;
@@ -414,21 +445,24 @@
   margin-bottom: var(--seam);
 }
 
-/* The meal time: a small food button that opens the device's picker under it. */
-.time-chip { position: relative; }
-
-.time-chip input {
-  position: absolute;
-  inset: 0;
-  width: 100%;
-  opacity: 0;
-  cursor: pointer;
+/* The Meal time sheet's time row: a typed time between 15 minute nudges. */
+.meal-time {
+  display: flex;
+  align-items: center;
+  margin-top: var(--space-3);
 }
 
-.time-chip:has(input:focus-visible) {
-  outline: 2px solid var(--ink);
-  outline-offset: 2px;
+.meal-time .meal-time-input {
+  flex: 1;
+  min-width: 0;
+  border: 0;
+  background: none;
+  color: var(--ink);
+  font: var(--number);
+  text-align: center;
 }
+
+.meal-time-input::-webkit-calendar-picker-indicator { display: none; }
 
 .log-round {
   display: grid;
@@ -501,6 +535,9 @@
   align-items: center;
   gap: var(--space-1);
   min-height: 44px;
+  padding: 0;
+  border: 0;
+  background: none;
   color: var(--muted);
   font: var(--body);
   cursor: pointer;
@@ -528,9 +565,7 @@
 .meal-editor .meal-item + .meal-item { margin-top: 0; }
 
 /* The hover trash button sits where the chevron was. */
-@media (hover: hover) and (pointer: fine) {
-  .meal-item:is(:hover, :focus-within):not(.moved) .meal-item-chevron { display: none; }
-}
+.meal-item-remove { justify-self: start; }
 
 .meal-editor .meal-item-head,
 .meal-editor .meal-item-edit { padding-inline: var(--space-2); }

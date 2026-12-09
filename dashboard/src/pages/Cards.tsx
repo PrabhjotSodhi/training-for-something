@@ -16,22 +16,28 @@ export function Cards({ page, overview, reason, children }: { page: PageName; ov
       </div>
     );
 
+  const shown = overview.cards.filter((card) => pagesOf(card).includes(page)).flatMap((card) => {
+    const entry = catalogue[card.type];
+    if (entry) return [{ card, entry, full: entry.full }];
+    console.warn(`TFS skips the unknown card type "${card.type}"`);
+    return [];
+  });
+  // Half cards pair up. One left without a partner fills its row.
+  let run = 0;
+  shown.forEach((item, index) => {
+    run = item.full ? 0 : run + 1;
+    if (run % 2 === 1 && (shown[index + 1]?.full ?? true)) item.full = true;
+  });
+
   return (
     <>
       {children}
       <div className="cards" data-page={page}>
-        {overview.cards.filter((card) => pagesOf(card).includes(page)).map((card, index) => {
-          const entry = catalogue[card.type];
-          if (!entry) {
-            console.warn(`TFS skips the unknown card type "${card.type}"`);
-            return null;
-          }
-          return (
-            <div key={index} className={`card card-${card.type}${entry.full ? " full" : ""}`}>
-              {entry.draw(card)}
-            </div>
-          );
-        })}
+        {shown.map(({ card, entry, full }, index) => (
+          <div key={index} className={`card card-${card.type}${full ? " full" : ""}`}>
+            {entry.draw(card)}
+          </div>
+        ))}
       </div>
     </>
   );

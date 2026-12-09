@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { LineChart } from "../charts/LineChart";
 import { getJson } from "../http";
+import { MonthGrid } from "../ui/MonthGrid";
 import { Sheet } from "../ui/Sheet";
 import { Toast } from "../ui/Toast";
 import { useCountUp } from "./countUp";
@@ -169,25 +170,23 @@ export function Food() {
       )}
 
       <Sheet open={picking} title="Pick a day" onClose={() => setPicking(false)}>
-        <ul className="date-rows">
-          {[...(trend ?? [])].reverse().map((each) => (
-            <li key={each.date}>
-              <button
-                type="button"
-                className="row"
-                aria-current={each.date === day?.date ? "date" : undefined}
-                onClick={() => {
+        {day && trend && (
+          <div className="calendar">
+            <MonthGrid key={day.date} first={trend[0].date} today={day.today} start={day.date} day={(date) => {
+              const value = trend.find((each) => each.date === date)?.kcal;
+              return {
+                className: date === day.date ? "is-end" : undefined,
+                pressed: date === day.date,
+                onClick: () => {
                   setCounting(false);
-                  setDate(each.date);
+                  setDate(date);
                   setPicking(false);
-                }}
-              >
-                <span>{dayName(each.date, day?.today ?? each.date)}</span>
-                <span>{each.kcal === null ? "No data" : `${kcal(each.kcal)} kcal`}</span>
-              </button>
-            </li>
-          ))}
-        </ul>
+                },
+                below: value != null && <small className="calendar-value">{kcal(value)}</small>,
+              };
+            }} />
+          </div>
+        )}
       </Sheet>
       <LogFood open={logging} onClose={() => setLogging(false)} onSaved={(saved) => changed("Meal saved", saved.date)} />
       <MealSheet meal={meal} onClose={() => setMeal(undefined)} onChanged={changed} />
