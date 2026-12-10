@@ -192,6 +192,13 @@
   font: var(--body);
 }
 
+/* The region lets clicks through to the page, so an action takes them back. */
+.toast-action {
+  margin-left: var(--space-2);
+  color: var(--goal-ink);
+  pointer-events: auto;
+}
+
 /* Shared page parts: the round back button, and the buttons and action row used in sheets. */
 
 .button {

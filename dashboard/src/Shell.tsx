@@ -78,8 +78,12 @@ export function Shell() {
       </main>
       {!route.bare && <TabBar active={route.tab} />}
       <AddMenu onSaved={saved} />
-      {coach.first && <CoachPopover key={coach.first.id} suggestion={coach.first} onSaved={() => saved("Saved")} onGone={coach.gone} />}
-      <Toast message={toast} onDone={hideToast} />
+      {coach.first && <CoachPopover key={coach.first.id} suggestion={coach.first} onSaved={() => saved("Saved")} onGone={coach.gone} onDropAll={coach.hold} />}
+      {coach.held ? (
+        <Toast message="Suggestion dismissed" action={{ label: "Undo", run: coach.undo }} onDone={coach.dismiss} />
+      ) : (
+        <Toast message={toast} onDone={hideToast} />
+      )}
     </div>
   );
 }

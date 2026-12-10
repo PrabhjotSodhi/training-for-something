@@ -14,13 +14,27 @@ const spark = <Icon of={Sparkles} size={20} />;
 
 const SPORTS: Record<string, LucideIcon> = { run: PersonRunning, strength: Dumbbell };
 
-/** Open coach suggestions. `gone` drops the first once it is saved, dismissed or deleted. */
+/** Open coach suggestions. `gone` drops the first once it is saved, dismissed or deleted.
+    `hold` hides the first while its Undo shows, and `dismiss` drops it for good once Undo is gone. */
 export function useSuggestions() {
   const [suggestions, setSuggestions] = useState<Suggestion[]>([]);
+  const [held, setHeld] = useState(false);
   useEffect(() => {
     getJson<Suggestion[]>("/api/proposals").then(setSuggestions, () => setSuggestions([]));
   }, []);
-  return { first: suggestions[0], gone: () => setSuggestions((left) => left.slice(1)) };
+  const gone = () => {
+    setHeld(false);
+    setSuggestions((left) => left.slice(1));
+  };
+  return {
+    first: suggestions[held ? 1 : 0],
+    held,
+    gone,
+    hold: () => setHeld(true),
+    undo: () => setHeld(false),
+    // A failed dismiss leaves the suggestion waiting, so the person can drop it again.
+    dismiss: () => postJson(`/api/proposals/${suggestions[0].id}/dismiss`).then(gone, () => setHeld(false)),
+  };
 }
 
 /** The coach button with its dot. It shows only while a suggestion waits. */
@@ -117,10 +131,11 @@ function Row({ change, onDrop }: { change: Change; onDrop: () => void }) {
   );
 }
 
-type State = "open" | "saving" | "dismissing" | "stale";
+type State = "open" | "saving" | "stale";
 
-/** One suggestion's changes, with Not now and Save. Save applies the changes left. Closing brings dropped ones back. */
-export function CoachPopover({ suggestion, onSaved, onGone }: { suggestion: Suggestion; onSaved: () => void; onGone: () => void }) {
+/** One suggestion's changes and Save. Save applies the changes left, and dropping the last one dismisses it.
+    Closing brings dropped ones back. */
+export function CoachPopover({ suggestion, onSaved, onGone, onDropAll }: { suggestion: Suggestion; onSaved: () => void; onGone: () => void; onDropAll: () => void }) {
   const [state, setState] = useState<State>("open");
   const [error, setError] = useState<string>();
   const [dropped, setDropped] = useState<number[]>([]);
@@ -138,11 +153,11 @@ export function CoachPopover({ suggestion, onSaved, onGone }: { suggestion: Sugg
     return () => element?.removeEventListener("beforetoggle", reset);
   }, []);
 
-  async function act(action: "save" | "dismiss") {
+  async function save() {
     setError(undefined);
-    setState(action === "save" ? "saving" : "dismissing");
+    setState("saving");
     try {
-      await postJson(`/api/proposals/${suggestion.id}/${action}`, action === "save" ? { drop: dropped } : undefined);
+      await postJson(`/api/proposals/${suggestion.id}/save`, { drop: dropped });
     } catch (reason) {
       if (reason instanceof HttpError && reason.status === 409) {
         setError(reason.message);
@@ -153,19 +168,24 @@ export function CoachPopover({ suggestion, onSaved, onGone }: { suggestion: Sugg
       return setState("open");
     }
     popover.current?.hidePopover();
-    if (action === "save") onSaved();
+    onSaved();
     onGone();
   }
 
+  const drop = (index: number) => {
+    if (dropped.length + 1 < suggestion.changes.length) return setDropped((list) => [...list, index]);
+    popover.current?.hidePopover();
+    onDropAll();
+  };
+
   const left = suggestion.changes.map((change, index) => ({ change, index })).filter(({ index }) => !dropped.includes(index));
-  const busy = state === "saving" || state === "dismissing";
   return (
     <div ref={popover} id={POPOVER} popover="auto" className="coach-popover glass glass-text" role="dialog" aria-labelledby="coach-title">
       <h2 id="coach-title">{spark}Coach suggestion</h2>
       {left.length > 0 && (
         <ul className="coach-rows">
           {left.map(({ change, index }) => (
-            <Row key={`${opens}-${index}`} change={change} onDrop={() => setDropped((list) => [...list, index])} />
+            <Row key={`${opens}-${index}`} change={change} onDrop={() => drop(index)} />
           ))}
         </ul>
       )}
@@ -175,16 +195,10 @@ export function CoachPopover({ suggestion, onSaved, onGone }: { suggestion: Sugg
         {state === "stale" ? (
           <button type="button" onClick={onGone}>Close</button>
         ) : (
-          <>
-            <button type="button" disabled={busy} aria-busy={state === "dismissing"} onClick={() => act("dismiss")}>
-              {state === "dismissing" && <Spinner />}
-              {state === "dismissing" ? "Dismissing…" : "Not now"}
-            </button>
-            <button type="button" className="coach-save" disabled={busy || !left.length} aria-busy={state === "saving"} onClick={() => act("save")}>
-              {state === "saving" && <Spinner />}
-              {state === "saving" ? "Saving…" : dropped.length ? `Save ${left.length}` : "Save"}
-            </button>
-          </>
+          <button type="button" className="coach-save" disabled={state === "saving"} aria-busy={state === "saving"} onClick={save}>
+            {state === "saving" && <Spinner />}
+            {state === "saving" ? "Saving…" : dropped.length ? `Save ${left.length}` : "Save"}
+          </button>
         )}
       </div>
     </div>
