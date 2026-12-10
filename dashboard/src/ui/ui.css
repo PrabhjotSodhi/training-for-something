@@ -253,6 +253,36 @@
   opacity: 0.5;
 }
 
+/* The page's own controls, top right: the date control and the page's main action. */
+.page-tools {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: var(--space-1);
+  margin: calc(var(--space-1) * -1) 0 var(--space-3);
+}
+
+/* DateControl's pill. */
+.date-control {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+  min-height: 44px;
+  padding: 0 var(--space-2);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-pill);
+  background: var(--card);
+  color: var(--ink);
+  font: var(--body);
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.date-control:focus-visible {
+  outline: 2px solid var(--ink);
+  outline-offset: 2px;
+}
+
 .button:focus-visible,
 .row:focus-visible {
   outline: 2px solid var(--ink);
@@ -643,7 +673,7 @@ html button[aria-busy="true"]:disabled { opacity: 1; }
 }
 
 :where(.button:not(.text), .round-button, .add-button, .log-round, .sheet-close, .metric-arrow, .metric-dates,
-  .metric-ranges button, .trend-chip, .stepper button, .lift-pick, .food-date,
+  .metric-ranges button, .trend-chip, .stepper button, .lift-pick, .date-control,
   a.tile, button.tile, button.week-tile, .welcome-tile, .welcome-app,
   a.row, button.row, .meal-row, .log-recent-row, .meal-item-head, .sidebar-nav a, .sidebar-add, .sidebar-coach,
   .settings-connect, a.lab-row, button.lab-row) {
@@ -654,7 +684,7 @@ html button[aria-busy="true"]:disabled { opacity: 1; }
 
 @media (hover: hover) {
   :where(.button:not(.text), .round-button, .add-button, .log-round, .sheet-close, .metric-arrow, .metric-dates,
-    .metric-ranges button[aria-pressed="false"], .trend-chip:not([aria-selected="true"], [aria-checked="true"]), .stepper button, .lift-pick, .food-date,
+    .metric-ranges button[aria-pressed="false"], .trend-chip:not([aria-selected="true"], [aria-checked="true"]), .stepper button, .lift-pick, .date-control,
     a.row, button.row, .meal-row, .log-recent-row, .meal-item-head, .sidebar-nav a, .sidebar-add, .sidebar-coach,
     .settings-connect, a.lab-row, button.lab-row):hover:not(:disabled) {
     --tint: color-mix(in srgb, var(--ink) 7%, transparent);
@@ -666,7 +696,7 @@ html button[aria-busy="true"]:disabled { opacity: 1; }
 }
 
 :where(.button:not(.text), .round-button, .add-button, .log-round, .sheet-close, .metric-arrow, .metric-dates,
-  .metric-ranges button, .trend-chip, .stepper button, .lift-pick, .food-date):active:not(:disabled) {
+  .metric-ranges button, .trend-chip, .stepper button, .lift-pick, .date-control):active:not(:disabled) {
   scale: 0.95;
   transition: scale 120ms var(--ease-standard), --tint 450ms var(--ease-punch);
 }

@@ -4,7 +4,7 @@ import { FIRST_MEAL } from "../ui/celebrate";
 import { LineChart } from "../charts/LineChart";
 import { getJson } from "../http";
 import { MonthGrid } from "../ui/MonthGrid";
-import { Sheet } from "../ui/Sheet";
+import { DateControl } from "../ui/DateControl";
 import { Toast } from "../ui/Toast";
 import { useCountUp } from "./countUp";
 import { LogFood } from "./LogFood";
@@ -15,7 +15,7 @@ import type { FoodDay, FoodTrend, Meal, Totals } from "./types";
 import { WeekGrid } from "./WeekGrid";
 import "../settings.css";
 import "./food.css";
-import { ChevronDown, Utensils } from "lucide-react";
+import { Utensils } from "lucide-react";
 import { Icon } from "../ui/Icon";
 
 
@@ -103,7 +103,6 @@ export function Food() {
   const [loads, setLoads] = useState(0);
   const [counting, setCounting] = useState(false);
   const [logging, setLogging] = useState(false);
-  const [picking, setPicking] = useState(false);
   const [meal, setMeal] = useState<Meal>();
   const [toast, setToast] = useState<string>();
 
@@ -133,11 +132,26 @@ export function Food() {
 
   return (
     <>
-      <div className="food-bar">
-        <button type="button" className="food-date" onClick={() => setPicking(true)} disabled={!day}>
-          {day ? dayName(day.date, day.today) : "Today"}
-          <Icon of={ChevronDown} />
-        </button>
+      <div className="page-tools">
+        <DateControl label={day ? dayName(day.date, day.today) : "Today"} title="Pick a day" disabled={!day}>
+          {(close) => day && trend && (
+            <div className="calendar">
+              <MonthGrid key={day.date} first={trend[0].date} today={day.today} start={day.date} day={(date) => {
+                const value = trend.find((each) => each.date === date)?.kcal;
+                return {
+                  className: date === day.date ? "is-end" : undefined,
+                  pressed: date === day.date,
+                  onClick: () => {
+                    setCounting(false);
+                    setDate(date);
+                    close();
+                  },
+                  below: value != null && <small className="calendar-value">{kcal(value)}</small>,
+                };
+              }} />
+            </div>
+          )}
+        </DateControl>
         <button type="button" className="button primary" onClick={() => setLogging(true)}>
           Log food
         </button>
@@ -183,25 +197,6 @@ export function Food() {
         </div>
       )}
 
-      <Sheet open={picking} title="Pick a day" onClose={() => setPicking(false)}>
-        {day && trend && (
-          <div className="calendar">
-            <MonthGrid key={day.date} first={trend[0].date} today={day.today} start={day.date} day={(date) => {
-              const value = trend.find((each) => each.date === date)?.kcal;
-              return {
-                className: date === day.date ? "is-end" : undefined,
-                pressed: date === day.date,
-                onClick: () => {
-                  setCounting(false);
-                  setDate(date);
-                  setPicking(false);
-                },
-                below: value != null && <small className="calendar-value">{kcal(value)}</small>,
-              };
-            }} />
-          </div>
-        )}
-      </Sheet>
       <LogFood open={logging} onClose={() => setLogging(false)} onSaved={(saved) => changed(saved.first ? FIRST_MEAL : "Meal saved", saved.date)} />
       <MealSheet meal={meal} onClose={() => setMeal(undefined)} onChanged={changed} />
       <Toast message={toast} onDone={() => setToast(undefined)} />
