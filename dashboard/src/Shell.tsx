@@ -29,7 +29,10 @@ export function Shell() {
     setSaves((count) => count + 1);
   };
   const hideToast = useCallback(() => setToast(undefined), []);
-  useEffect(() => onAnnounce(setToast), []);
+  // News waits its turn: it never replaces a toast on screen or the coach's Undo.
+  const held = useRef(false);
+  held.current = !!coach.held;
+  useEffect(() => onAnnounce((news) => !held.current && setToast((shown) => shown ?? news)), []);
 
   // Every page wears the plate colour, even one opened first that never reads the overview.
   useEffect(() => {

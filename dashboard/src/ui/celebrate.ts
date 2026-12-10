@@ -5,14 +5,22 @@ export const FIRST_MEAL = "First meal logged. Nice start.";
 /** A short burst of confetti from the bottom of the screen, for milestones only. */
 export function confetti() {
   if (matchMedia("(prefers-reduced-motion: reduce)").matches) return;
-  const style = getComputedStyle(document.documentElement);
-  const colours = ["--goal", "--goal-ink", "--paper", "--faint"].map((name) => style.getPropertyValue(name));
+  // The browser resolves each theme colour, so the canvas gets a colour it can read.
+  const probe = document.body.appendChild(document.createElement("i"));
+  const colours = ["--goal", "--goal-ink", "--muted"].map((name) => {
+    probe.style.color = `var(${name})`;
+    return getComputedStyle(probe).color;
+  });
+  probe.remove();
   const canvas = document.createElement("canvas");
   canvas.className = "confetti";
+  // A popover sits in the top layer, above any open sheet.
+  canvas.popover = "manual";
   const ratio = devicePixelRatio || 1;
   canvas.width = innerWidth * ratio;
   canvas.height = innerHeight * ratio;
   document.body.append(canvas);
+  canvas.showPopover();
   const paint = canvas.getContext("2d")!;
   paint.scale(ratio, ratio);
   const bits = Array.from({ length: 90 }, () => ({
@@ -55,41 +63,56 @@ export function onAnnounce(listener: (message: string) => void) {
 }
 
 const SEEN = "tfs-seen";
-type Seen = { sessions: string[]; nights: string[]; weekDone?: string };
+// Done workouts per day and slept nights. Counts, not names, so a workout that gets sorted or renamed is not new.
+type Seen = { sessions: Record<string, number>; nights: string[]; weekDone?: string };
 
 const plural = (count: number, one: string, many: string) => `${count} ${count === 1 ? one : many}`;
 
-/** Compares a fresh overview with the last one this browser saw. A newly completed week gets confetti,
-    and workouts or nights that arrived since get one note. The first visit only remembers. */
-export function noticeNews(overview: Overview) {
-  const week = overview.cards.find((card) => card.type === "week")?.data;
-  const sleep = overview.cards.find((card) => card.type === "sleep")?.data;
-  const now: Seen = {
-    sessions: (week?.days ?? []).flatMap((day) =>
-      day.sessions.filter((session) => session.state === "done").map((session) => `${day.date} ${session.sport} ${session.name}`),
-    ),
-    nights: (sleep?.nights ?? []).filter((night) => night.hours !== null).map((night) => night.date),
-  };
-  let before: Seen | undefined;
+function remembered(): Seen | undefined {
   try {
-    before = JSON.parse(localStorage.getItem(SEEN) ?? "null") ?? undefined;
+    const seen = JSON.parse(localStorage.getItem(SEEN) ?? "null");
+    return seen && typeof seen.sessions === "object" && !Array.isArray(seen.sessions) && Array.isArray(seen.nights) ? seen : undefined;
   } catch {
-    before = undefined;
+    return undefined;
   }
-  // The Monday of the week that is done, so each week celebrates once.
-  const monday = week ? (week.next_week ? shift(week.days[0].date, -7) : week.days[0].date) : undefined;
-  now.weekDone = week?.week_done ? monday : before?.weekDone;
-  localStorage.setItem(SEEN, JSON.stringify(now));
-  if (!before) return;
+}
 
-  if (week?.week_done && before.weekDone !== monday) {
-    confetti();
-    return announce("Every session this week done");
+/** Compares a fresh overview with what this browser has seen. A newly completed week gets confetti,
+    and workouts or nights that arrived since get one note. The first visit only remembers.
+    What was seen is kept even while a card is gone or shows next week, so nothing is announced twice. */
+export function noticeNews(overview: Overview) {
+  try {
+    const week = overview.cards.find((card) => card.type === "week")?.data;
+    const sleep = overview.cards.find((card) => card.type === "sleep")?.data;
+    const before = remembered();
+    const sessions: Record<string, number> = {};
+    for (const day of week?.days ?? []) sessions[day.date] = day.sessions.filter((session) => session.state === "done").length;
+    const nights = (sleep?.nights ?? []).filter((night) => night.hours !== null).map((night) => night.date);
+
+    // The Monday of the week that is done, so each week celebrates once.
+    const monday = week ? (week.next_week ? shift(week.days[0].date, -7) : week.days[0].date) : undefined;
+    // Days older than the overview can show never come back, so they are forgotten.
+    const oldest = [monday, nights[0]].filter((date): date is string => !!date).sort()[0] ?? "";
+    const kept = Object.entries({ ...before?.sessions, ...sessions }).filter(([date]) => date >= oldest);
+    const seen: Seen = {
+      sessions: Object.fromEntries(kept.map(([date, count]) => [date, Math.max(count, before?.sessions[date] ?? 0)])),
+      nights: [...new Set([...(before?.nights ?? []), ...nights])].filter((date) => date >= oldest),
+      weekDone: week?.week_done ? monday : before?.weekDone,
+    };
+    localStorage.setItem(SEEN, JSON.stringify(seen));
+    if (!before) return;
+
+    if (week?.week_done && before.weekDone !== monday) {
+      confetti();
+      return announce("Every session this week done");
+    }
+    const workouts = Object.entries(sessions).reduce((sum, [date, count]) => sum + Math.max(0, count - (before.sessions[date] ?? 0)), 0);
+    const newNights = nights.filter((date) => !before.nights.includes(date)).length;
+    const parts = [workouts && plural(workouts, "workout", "workouts"), newNights && plural(newNights, "night of sleep", "nights of sleep")].filter(Boolean);
+    if (parts.length) announce(`Since you were last here: ${parts.join(" and ")} synced`);
+  } catch {
+    // Storage can be full or blocked. A missed note is fine.
   }
-  const workouts = now.sessions.filter((key) => !before.sessions.includes(key)).length;
-  const nights = now.nights.filter((date) => !before.nights.includes(date)).length;
-  const parts = [workouts && plural(workouts, "workout", "workouts"), nights && plural(nights, "night of sleep", "nights of sleep")].filter(Boolean);
-  if (parts.length) announce(`Since you were last here: ${parts.join(" and ")} synced`);
 }
 
 function announce(message: string) {
