@@ -1,6 +1,7 @@
-import { createContext, useState } from "react";
+import { CalendarDays } from "lucide-react";
+import { createContext, useState, type ReactNode } from "react";
 import { useGlide } from "./glide";
-import { Chevron } from "./MonthGrid";
+import { Chevron, MonthGrid } from "./MonthGrid";
 import { RangeCalendar } from "./RangeCalendar";
 import { Sheet } from "./Sheet";
 
@@ -8,12 +9,12 @@ const DAY = 86_400_000;
 const shift = (date: string, days: number) => new Date(Date.parse(date) + days * DAY).toISOString().slice(0, 10);
 const span = (start: string, end: string) => Math.round((Date.parse(end) - Date.parse(start)) / DAY) + 1;
 
-export const RANGES = ["W", "M", "6M", "Y"] as const;
+export const RANGES = ["1M", "3M", "6M", "1Y"] as const;
 export type Range = (typeof RANGES)[number];
-export const RANGE_NAMES: Record<Range, string> = { W: "Week", M: "Month", "6M": "6 months", Y: "Year" };
-const RANGE_DAYS: Record<Range, number> = { W: 7, M: 30, "6M": 182, Y: 364 };
+export const RANGE_NAMES: Record<Range, string> = { "1M": "Month", "3M": "3 months", "6M": "6 months", "1Y": "Year" };
+const RANGE_DAYS: Record<Range, number> = { "1M": 30, "3M": 91, "6M": 182, "1Y": 364 };
 
-/** Latest readings, a range ending on a day (today when missing), or picked dates. */
+/** Today's latest readings, a range ending on a day (today when missing), or picked dates. */
 export type Period = { latest: true } | { range: Range; end?: string } | { start: string; end: string };
 
 /** True inside a page showing a picked period, so a card's empty text says "in this period". */
@@ -27,7 +28,7 @@ export function usePeriod(): [Period, (next: Period) => void] {
   return [period, (next) => setPeriod((shared = next))];
 }
 
-/** The days a period covers. Latest covers the last 7 days and shows readings, not averages. */
+/** The days a period covers. Today covers the last 7 days and shows readings, not averages. */
 export function datesOf(period: Period, today: string) {
   if ("latest" in period) return { start: shift(today, -6), end: today, latest: true };
   if ("start" in period) return { start: period.start, end: period.end, latest: false };
@@ -43,8 +44,16 @@ function label(start: string, end: string, today: string) {
   return start === end ? day(end) : `${day(start)} – ${day(end)}`;
 }
 
-/** The dates between Earlier and Later arrows. Tapping the dates opens their calendar. Food steps days with it. */
-export function DateStep({ text, earlier, later, onEarlier, onLater, onOpen }: {
+/** Today, Yesterday, or a short date like Thu 3 Dec. */
+export function dayName(date: string, today: string): string {
+  const days = (Date.parse(`${today}T00:00`) - Date.parse(`${date}T00:00`)) / DAY;
+  if (days === 0) return "Today";
+  if (days === 1) return "Yesterday";
+  return new Date(`${date}T00:00`).toLocaleDateString(undefined, { weekday: "short", day: "numeric", month: "short" });
+}
+
+/** The one date control: the dates written out on a button between Earlier and Later. The button opens the date sheet. */
+function DateButton({ text, earlier, later, onEarlier, onLater, onOpen }: {
   text: string;
   earlier: boolean;
   later: boolean;
@@ -55,46 +64,96 @@ export function DateStep({ text, earlier, later, onEarlier, onLater, onOpen }: {
   return (
     <div className="metric-step">
       <button type="button" className="metric-arrow" aria-label="Earlier" disabled={!earlier} onClick={onEarlier}><Chevron /></button>
-      <button type="button" className="metric-dates" onClick={onOpen}>{text}</button>
+      <button type="button" className="button" onClick={onOpen}><CalendarDays size={18} aria-hidden />{text}</button>
       <button type="button" className="metric-arrow" aria-label="Later" disabled={!later} onClick={onLater}><Chevron next /></button>
     </div>
   );
 }
 
-/** The period control: W, M, 6M and Y, then the dates. Arrows move by the period's own length, never past today. */
-export function PeriodSwitch({ period, today, first = shift(today, -730), onPick }: {
+/** The date sheet's quick picks, above its calendar. */
+function QuickPicks({ picks, pressed, onPick }: { picks: { name: string; label?: string }[]; pressed: number; onPick: (index: number) => void }) {
+  const group = useGlide<HTMLDivElement>(pressed);
+  return (
+    <div ref={group} className="metric-ranges" role="group" aria-label="Quick picks">
+      <span className="glider" />
+      {picks.map((pick, index) => (
+        <button key={pick.name} data-glide type="button" aria-pressed={index === pressed} aria-label={pick.label} onClick={() => onPick(index)}>{pick.name}</button>
+      ))}
+    </div>
+  );
+}
+
+/** Dates for Training, Body and a metric: quick picks for today and the ranges, or any dates on the calendar. Arrows move by the period's own length. */
+export function PeriodSwitch({ period, today, first = shift(today, -730), offerToday = true, onPick }: {
   period: Period;
   today: string;
   /** The oldest day with data. Earlier stops there. */
   first?: string;
+  /** False on a chart, which has no today view. */
+  offerToday?: boolean;
   onPick: (next: Period) => void;
 }) {
   const [picking, setPicking] = useState(false);
-  const ranges = useGlide<HTMLDivElement>("range" in period ? RANGES.indexOf(period.range) : -1);
   const { start, end, latest } = datesOf(period, today);
   const length = span(start, end);
+  const picks: { name: string; label?: string; period: Period }[] = [
+    ...(offerToday ? [{ name: "Today", period: { latest: true } as const }] : []),
+    ...RANGES.map((range) => ({ name: range, label: RANGE_NAMES[range], period: { range } })),
+  ];
+  // A range stepped back from today is no longer the quick pick, so nothing lights.
+  const pressed = picks.findIndex(({ period: pick }) =>
+    "latest" in pick ? latest : "range" in pick && "range" in period && pick.range === period.range && end === today);
 
   function step(forward: boolean) {
     const moved = forward ? shift(end, length) : shift(start, -1);
     const last = moved > today ? today : moved;
-    onPick("start" in period ? { start: shift(last, 1 - length), end: last } : { range: "range" in period ? period.range : "W", end: last });
+    onPick("range" in period ? { range: period.range, end: last } : { start: shift(last, 1 - length), end: last });
   }
 
   return (
-    <div className="metric-controls">
-      <div ref={ranges} className="metric-ranges" role="group" aria-label="Range">
-        <span className="glider" />
-        {RANGES.map((choice) => (
-          <button key={choice} data-glide type="button" aria-pressed={"range" in period && choice === period.range} aria-label={RANGE_NAMES[choice]}
-            onClick={() => onPick({ range: choice, end: "latest" in period ? undefined : end })}>{choice}</button>
-        ))}
-      </div>
-      <DateStep text={latest ? "Today" : label(start, end, today)} earlier={start > first} later={end < today}
+    <>
+      <DateButton text={latest ? "Today" : label(start, end, today)} earlier={start > first} later={end < today}
         onEarlier={() => step(false)} onLater={() => step(true)} onOpen={() => setPicking(true)} />
-      <Sheet open={picking} title="Custom dates" onClose={() => setPicking(false)}>
+      <Sheet open={picking} title="Dates" onClose={() => setPicking(false)}>
+        <QuickPicks picks={picks} pressed={pressed} onPick={(index) => { onPick(picks[index].period); setPicking(false); }} />
         <RangeCalendar key={start + end} first={first} today={today} start={start} end={end}
           onPick={(from, to) => { onPick({ start: from, end: to }); setPicking(false); }} />
       </Sheet>
-    </div>
+    </>
+  );
+}
+
+/** Dates for Food, one day at a time: Today and Yesterday as quick picks, or any day on the calendar. */
+export function DayPicker({ date, today, first = shift(today, -730), onPick, below }: {
+  date: string;
+  today: string;
+  /** The oldest day with data. Earlier stops there. */
+  first?: string;
+  onPick: (date: string) => void;
+  /** A small value under each day in the calendar. */
+  below?: (date: string) => ReactNode;
+}) {
+  const [picking, setPicking] = useState(false);
+  const quick = [today, shift(today, -1)];
+  const pick = (day: string) => {
+    onPick(day);
+    setPicking(false);
+  };
+  return (
+    <>
+      <DateButton text={dayName(date, today)} earlier={date > first} later={date < today}
+        onEarlier={() => onPick(shift(date, -1))} onLater={() => onPick(shift(date, 1))} onOpen={() => setPicking(true)} />
+      <Sheet open={picking} title="Pick a day" onClose={() => setPicking(false)}>
+        <QuickPicks picks={[{ name: "Today" }, { name: "Yesterday" }]} pressed={quick.indexOf(date)} onPick={(index) => pick(quick[index])} />
+        <div className="calendar">
+          <MonthGrid key={date} first={first} today={today} start={date} day={(each) => ({
+            className: each === date ? "is-end" : undefined,
+            pressed: each === date,
+            onClick: () => pick(each),
+            below: below?.(each),
+          })} />
+        </div>
+      </Sheet>
+    </>
   );
 }

@@ -3,9 +3,7 @@ import { useEffect, useState } from "react";
 import { FIRST_MEAL } from "../ui/celebrate";
 import { LineChart } from "../charts/LineChart";
 import { getJson } from "../http";
-import { MonthGrid } from "../ui/MonthGrid";
-import { DateStep } from "../ui/Period";
-import { Sheet } from "../ui/Sheet";
+import { DayPicker } from "../ui/Period";
 import { Toast } from "../ui/Toast";
 import { useCountUp } from "./countUp";
 import { LogFood } from "./LogFood";
@@ -19,14 +17,6 @@ import "./food.css";
 import { Utensils } from "lucide-react";
 import { Icon } from "../ui/Icon";
 
-
-/** Today, Yesterday, or a short date like Thu 3 Dec. */
-export function dayName(date: string, today: string): string {
-  const days = (Date.parse(`${today}T00:00`) - Date.parse(`${date}T00:00`)) / 86_400_000;
-  if (days === 0) return "Today";
-  if (days === 1) return "Yesterday";
-  return new Date(`${date}T00:00`).toLocaleDateString(undefined, { weekday: "short", day: "numeric", month: "short" });
-}
 
 /** The day's calories, source, macro bars and, when `glucose` is given, its glucose row.
     Every day shows the same rows, so the card keeps one shape. */
@@ -104,7 +94,6 @@ export function Food() {
   const [loads, setLoads] = useState(0);
   const [counting, setCounting] = useState(false);
   const [logging, setLogging] = useState(false);
-  const [picking, setPicking] = useState(false);
   const [meal, setMeal] = useState<Meal>();
   const [toast, setToast] = useState<string>();
 
@@ -130,20 +119,19 @@ export function Food() {
     setLoads((count) => count + 1);
   };
 
-  /** Shows the day before or after. */
-  const move = (date: string, days: number) => {
-    setCounting(false);
-    setDate(new Date(Date.parse(date) + days * 86_400_000).toISOString().slice(0, 10));
-  };
-
   if (reason) return <p className="error">The page cannot reach TFS: {reason}</p>;
 
   return (
     <>
       <div className="page-tools">
-        <DateStep text={day ? dayName(day.date, day.today) : "Today"}
-          earlier={!!day && !!trend && day.date > trend[0].date} later={!!day && day.date < day.today}
-          onEarlier={() => day && move(day.date, -1)} onLater={() => day && move(day.date, 1)} onOpen={() => day && setPicking(true)} />
+        {day && trend ? (
+          <DayPicker date={day.date} today={day.today} first={trend[0].date}
+            onPick={(picked) => { setCounting(false); setDate(picked); }}
+            below={(each) => {
+              const value = trend.find((total) => total.date === each)?.kcal;
+              return value != null && <small className="calendar-value">{kcal(value)}</small>;
+            }} />
+        ) : <div className="metric-step" />}
         <button type="button" className="button primary" onClick={() => setLogging(true)}>
           Log food
         </button>
@@ -189,25 +177,6 @@ export function Food() {
         </div>
       )}
 
-      <Sheet open={picking} title="Pick a day" onClose={() => setPicking(false)}>
-        {day && trend && (
-          <div className="calendar">
-            <MonthGrid key={day.date} first={trend[0].date} today={day.today} start={day.date} day={(date) => {
-              const value = trend.find((each) => each.date === date)?.kcal;
-              return {
-                className: date === day.date ? "is-end" : undefined,
-                pressed: date === day.date,
-                onClick: () => {
-                  setCounting(false);
-                  setDate(date);
-                  setPicking(false);
-                },
-                below: value != null && <small className="calendar-value">{kcal(value)}</small>,
-              };
-            }} />
-          </div>
-        )}
-      </Sheet>
       <LogFood open={logging} onClose={() => setLogging(false)} onSaved={(saved) => changed(saved.first ? FIRST_MEAL : "Meal saved", saved.date)} />
       <MealSheet meal={meal} onClose={() => setMeal(undefined)} onChanged={changed} />
       <Toast message={toast} onDone={() => setToast(undefined)} />

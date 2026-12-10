@@ -21,8 +21,8 @@ export function Metric() {
   const [error, setError] = useState("");
   // The period picked on Body carries over, so opening a tile keeps its range.
   const [picked, setPeriod] = usePeriod();
-  // Latest has no chart of its own, so a metric opens on its usual range: a month for lines, a week for the rest.
-  const period: Period = "latest" in picked ? { range: info?.kind === "line" ? "M" : "W" } : picked;
+  // Today has no chart of its own, so a metric opens on a month.
+  const period: Period = "latest" in picked ? { range: "1M" } : picked;
   const today = chart?.today ?? new Date().toLocaleDateString("en-CA");
   const { start, end } = datesOf(period, today);
 
@@ -48,7 +48,7 @@ export function Metric() {
     <section className="metric">
       <header className="metric-head">
         <h1>{info.label}</h1>
-        <PeriodSwitch period={period} today={today} first={chart?.first} onPick={setPeriod} />
+        <PeriodSwitch period={period} today={today} first={chart?.first} offerToday={false} onPick={setPeriod} />
       </header>
       {error && <p className="error">The page cannot reach TFS: {error}</p>}
       {chart && (
