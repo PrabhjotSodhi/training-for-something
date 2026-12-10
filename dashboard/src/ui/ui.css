@@ -707,4 +707,4 @@ html button[aria-busy="true"]:disabled { opacity: 1; }
 
 /* Beats every rule that asks for a hand or arrow, so the system cursor never shows over the pointer. Text keeps its cursor. */
 :root.pointer-on, :root.pointer-on * { cursor: none !important; }
-:root.pointer-on :is(input, textarea, [contenteditable]) { cursor: text !important; }
+:root.pointer-on :is(input:not([type='button'], [type='submit'], [type='checkbox'], [type='radio'], [type='range']), textarea, [contenteditable]) { cursor: text !important; }

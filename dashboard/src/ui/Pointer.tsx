@@ -5,24 +5,30 @@ const TEXT = "input:not([type='button'], [type='submit'], [type='checkbox'], [ty
 const TOP_LAYER = "dialog[open], [popover]:popover-open";
 // Tiles and cards are too big to wear the pointer. They keep their own hover tint.
 const BIGGEST = { width: 400, height: 96 };
+// The widest gap between items in a group that the pointer bridges.
+const REACH = 16;
+
+const gapTo = (item: HTMLElement, x: number, y: number) => {
+  const r = item.getBoundingClientRect();
+  return Math.hypot(Math.max(r.left - x, 0, x - r.right), Math.max(r.top - y, 0, y - r.bottom));
+};
 
 /** The item the pointer sits on. Inside a group of close items (data-snap) the pointer keeps the current
-    item across the gaps and moves on only once it reaches the next one. Anything else takes the pointer
+    item across a gap and moves on only once it reaches the next one. Anything else takes the pointer
     only while it is over it. */
 function itemAt(x: number, y: number, current: HTMLElement | null) {
   const under = document.elementFromPoint(x, y);
-  if (!under || under.closest(TEXT)) return null;
+  if (!under || under.closest(TEXT) || under.closest("button:disabled")) return null;
   const hit = under.closest<HTMLElement>(TARGETS);
   const group = under.closest<HTMLElement>("[data-snap]");
   if (hit && (group?.contains(hit) || (hit.offsetWidth <= BIGGEST.width && hit.offsetHeight <= BIGGEST.height))) return hit;
   if (!group) return null;
-  if (current && group.contains(current)) return current;
+  if (current && group.contains(current) && gapTo(current, x, y) <= REACH) return current;
   let best: HTMLElement | null = null;
-  let bestGap = Infinity;
+  let bestGap = REACH;
   for (const item of group.querySelectorAll<HTMLElement>(TARGETS)) {
-    const r = item.getBoundingClientRect();
-    const gap = Math.hypot(Math.max(r.left - x, 0, x - r.right), Math.max(r.top - y, 0, y - r.bottom));
-    if (gap < bestGap) {
+    const gap = gapTo(item, x, y);
+    if (gap <= bestGap) {
       best = item;
       bestGap = gap;
     }
@@ -48,6 +54,11 @@ export function Pointer() {
     const show = (on: boolean) => {
       el.classList.toggle("shown", on);
       root.classList.toggle("pointer-on", on);
+    };
+    // Sheets and popovers open into the top layer above the pointer, so it rejoins the top layer above them.
+    const raise = () => {
+      el.hidePopover();
+      el.showPopover();
     };
     const lean = (item: HTMLElement | null, x = 0, y = 0) => {
       // Items under a sliding highlight stay put, so they never slip off it.
@@ -85,34 +96,39 @@ export function Pointer() {
       }
     };
 
+    const drop = () => {
+      lean(over);
+      over = null;
+      el.classList.remove("on");
+      show(false);
+    };
+
     const move = (e: PointerEvent) => {
-      if (e.pointerType !== "mouse") return show(false);
+      if (e.pointerType !== "mouse") return drop();
       at = { x: e.clientX, y: e.clientY };
       const target = e.target as Element;
       // Text keeps the system text cursor.
-      if (target.closest(TEXT)) {
-        lean(over);
-        over = null;
-        return show(false);
-      }
-      // Sheets and popovers sit in the top layer, above the pointer, so the pointer rejoins it on top.
+      if (target.closest(TEXT)) return drop();
       const layer = target.closest(TOP_LAYER);
-      if (layer && layer !== raisedFor) {
-        el.hidePopover();
-        el.showPopover();
-      }
+      if (layer && layer !== raisedFor) raise();
       raisedFor = layer;
       show(true);
       place();
     };
     const leave = (e: MouseEvent) => {
-      if (!e.relatedTarget) show(false);
+      if (!e.relatedTarget) drop();
+    };
+    // A sheet or popover that opens or closes while the mouse rests still re-raises the pointer at once.
+    const layered = (e: Event) => {
+      if (e.target === el) return;
+      raisedFor = null;
+      raise();
     };
     const scroll = () => over && place();
     // A click in a gap inside a group goes to the item the pointer has snapped to.
     const click = (e: MouseEvent) => {
       const target = e.target as Element;
-      if (!over || target.closest(TARGETS) || !target.closest("[data-snap]")?.contains(over)) return;
+      if (!over || target.closest(TARGETS) || !target.closest("[data-snap]")?.contains(over) || gapTo(over, e.clientX, e.clientY) > REACH) return;
       e.preventDefault();
       e.stopPropagation();
       over.click();
@@ -123,6 +139,8 @@ export function Pointer() {
     document.addEventListener("mouseout", leave);
     window.addEventListener("scroll", scroll, true);
     document.addEventListener("click", click, true);
+    document.addEventListener("toggle", layered, true);
+    document.addEventListener("close", layered, true);
     return () => {
       show(false);
       lean(over);
@@ -131,6 +149,8 @@ export function Pointer() {
       document.removeEventListener("mouseout", leave);
       window.removeEventListener("scroll", scroll, true);
       document.removeEventListener("click", click, true);
+      document.removeEventListener("toggle", layered, true);
+      document.removeEventListener("close", layered, true);
     };
   }, []);
   return <div ref={blob} className="pointer" popover="manual" aria-hidden="true" />;

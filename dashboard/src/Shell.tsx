@@ -45,7 +45,7 @@ export function Shell() {
       setHash(current);
     };
     const escape = (event: KeyboardEvent) => {
-      if (event.key !== "Escape" || event.defaultPrevented || document.querySelector(":popover-open")) return;
+      if (event.key !== "Escape" || event.defaultPrevented || document.querySelector(":popover-open:not(.pointer)")) return;
       const to = backOf(location.hash);
       if (to) location.hash = to.hash;
     };
