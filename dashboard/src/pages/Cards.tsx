@@ -3,8 +3,8 @@ import { catalogue } from "../catalogue";
 import { pagesOf, type PageName } from "./pages";
 import type { Overview } from "./useOverview";
 
-/** One page's cards in the person's layout order, under anything the page puts first. */
-export function Cards({ page, overview, reason, children }: { page: PageName; overview?: Overview; reason?: string; children?: ReactNode }) {
+/** One page's cards in the person's layout order, under anything the page puts first and before the page's own half cards (more). */
+export function Cards({ page, overview, reason, children, more = [] }: { page: PageName; overview?: Overview; reason?: string; children?: ReactNode; more?: { type: string; node: ReactNode }[] }) {
   if (reason) return <p className="error">The page cannot reach TFS: {reason}</p>;
 
   if (!overview)
@@ -16,12 +16,13 @@ export function Cards({ page, overview, reason, children }: { page: PageName; ov
       </div>
     );
 
-  const shown = overview.cards.filter((card) => pagesOf(card).includes(page)).flatMap((card) => {
+  const shown: { type: string; node: ReactNode; full: boolean }[] = overview.cards.filter((card) => pagesOf(card).includes(page)).flatMap((card) => {
     const entry = catalogue[card.type];
-    if (entry) return [{ card, entry, full: entry.full }];
+    if (entry) return [{ type: card.type, node: entry.draw(card), full: !!entry.full }];
     console.warn(`TFS skips the unknown card type "${card.type}"`);
     return [];
   });
+  shown.push(...more.map((item) => ({ ...item, full: false })));
   // Half cards pair up. One left without a partner fills its row.
   let run = 0;
   shown.forEach((item, index) => {
@@ -33,9 +34,9 @@ export function Cards({ page, overview, reason, children }: { page: PageName; ov
     <>
       {children}
       <div className="cards" data-page={page}>
-        {shown.map(({ card, entry, full }, index) => (
-          <div key={index} className={`card card-${card.type}${full ? " full" : ""}`}>
-            {entry.draw(card)}
+        {shown.map(({ type, node, full }, index) => (
+          <div key={index} className={`card card-${type}${full ? " full" : ""}`}>
+            {node}
           </div>
         ))}
       </div>
