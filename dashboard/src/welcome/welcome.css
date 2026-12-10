@@ -320,6 +320,8 @@
   transition: transform 500ms var(--ease-punch), scale 500ms var(--ease-elastic), --tint 450ms var(--ease-punch), background-color 450ms var(--ease-punch);
 }
 
+.welcome-tile:active { transition: transform 500ms var(--ease-punch), scale 120ms var(--ease-standard), --tint 450ms var(--ease-punch); }
+
 .welcome-tile[aria-checked="true"] {
   background: var(--paper);
   color: var(--deep);

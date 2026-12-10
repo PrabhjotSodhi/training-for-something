@@ -671,7 +671,7 @@ html button[aria-busy="true"]:disabled { opacity: 1; }
 }
 
 /* Items paint over the highlight, and the active item leaves its own background to it. */
-:has(> .glider) > [data-glide] { position: relative; }
+[data-glide] { position: relative; }
 
 [data-glide-on] > .glider { opacity: 1; }
 [data-glide-ready] > .glider { transition: translate 600ms var(--ease-elastic), width 600ms var(--ease-elastic), opacity 200ms var(--ease-standard); }

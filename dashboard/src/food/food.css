@@ -183,12 +183,21 @@
 @keyframes meal-fade-top { from { --fade-top: 0px; } to { --fade-top: 32px; } }
 @keyframes meal-fade-bottom { from { --fade-bottom: 32px; } to { --fade-bottom: 0px; } }
 
-.food-meals .meal-rows {
-  mask: linear-gradient(transparent, black var(--fade-top), black calc(100% - var(--fade-bottom)), transparent) 0 0 / calc(100% - 10px) 100% no-repeat,
-    linear-gradient(black, black) 100% 0 / 10px 100% no-repeat;
-  animation: meal-fade-top linear both, meal-fade-bottom linear both;
-  animation-timeline: scroll(self), scroll(self);
-  animation-range: 0 32px, calc(100% - 32px) 100%;
+@supports (animation-timeline: scroll()) {
+  .food-meals .meal-rows {
+    mask: linear-gradient(transparent, black var(--fade-top), black calc(100% - var(--fade-bottom)), transparent);
+    animation: meal-fade-top linear both, meal-fade-bottom linear both;
+    animation-timeline: scroll(self), scroll(self);
+    animation-range: 0 32px, calc(100% - 32px) 100%;
+  }
+
+  /* A mouse gets a real scrollbar, so its strip stays clear of the fade. Touch scrollbars float over the rows. */
+  @media (hover: hover) and (pointer: fine) {
+    .food-meals .meal-rows {
+      mask: linear-gradient(transparent, black var(--fade-top), black calc(100% - var(--fade-bottom)), transparent) 0 0 / calc(100% - 10px) 100% no-repeat,
+        linear-gradient(black, black) 100% 0 / 10px 100% no-repeat;
+    }
+  }
 }
 
 .food-empty {
