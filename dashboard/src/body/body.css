@@ -166,7 +166,10 @@
   height: 44px;
 }
 
-.metric-ranges button[aria-pressed="true"] {
+.metric-ranges { position: relative; }
+
+.metric-ranges > .glider {
+  border-radius: var(--radius-control);
   background: var(--card);
   box-shadow: 0 0 0 1px var(--line);
 }

@@ -9,6 +9,7 @@ import { hm, METRICS, number, shiftDate, spanDays, unitOf, type BodyChart, type 
 import { About, Compare, LastNight, NightVitals, Weekday } from "./MetricCards";
 import { Chevron } from "../ui/MonthGrid";
 import { RangeCalendar } from "./RangeCalendar";
+import { useGlide } from "../ui/glide";
 import "../cards/sleep.css";
 import "../today/tiles.css";
 import "./body.css";
@@ -28,6 +29,7 @@ export function Metric() {
   const [picking, setPicking] = useState(false);
   const [chart, setChart] = useState<BodyChart>();
   const [error, setError] = useState("");
+  const ranges = useGlide<HTMLDivElement>(start ? -1 : RANGES.indexOf(range));
 
   useEffect(() => {
     if (!info?.kind) return;
@@ -62,9 +64,10 @@ export function Metric() {
       <header className="metric-head">
         <h1>{info.label}</h1>
         <div className="metric-controls">
-          <div className="metric-ranges" role="group" aria-label="Range">
+          <div ref={ranges} className="metric-ranges" role="group" aria-label="Range">
+            <span className="glider" />
             {RANGES.map((choice) => (
-              <button key={choice} type="button" aria-pressed={!start && choice === range} aria-label={RANGE_NAMES[choice]}
+              <button key={choice} data-glide type="button" aria-pressed={!start && choice === range} aria-label={RANGE_NAMES[choice]}
                 onClick={() => { setRange(choice); setStart(undefined); }}>{choice}</button>
             ))}
           </div>

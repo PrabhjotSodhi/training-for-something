@@ -51,10 +51,8 @@
   font: var(--body);
   text-align: left;
   cursor: pointer;
-  transition: background-color 200ms ease-out;
 }
 
-.settings-connect:hover { background: var(--fill); }
 .settings-connect:focus-visible { outline: 2px solid var(--ink); outline-offset: -2px; }
 .settings-connect > svg { flex: none; color: var(--muted); }
 
@@ -176,7 +174,7 @@
   border-radius: 50%;
   outline: 2px solid transparent;
   outline-offset: 2px;
-  transition: outline-color 200ms var(--ease-standard);
+  transition: outline-color 450ms var(--ease-punch);
 }
 
 .plate-swatch[aria-checked="true"] span { outline-color: var(--goal); }

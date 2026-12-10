@@ -609,3 +609,73 @@ html button[aria-busy="true"]:disabled { opacity: 1; }
   color: var(--muted);
   cursor: default;
 }
+
+/* Motion. Everything you can press gives a little and springs back, and a pointer over it tints it.
+   The tint is a colour layer over any background, so one rule serves every control. */
+@property --tint {
+  syntax: "<color>";
+  inherits: false;
+  initial-value: transparent;
+}
+
+:where(.button:not(.text), .round-button, .add-button, .log-round, .sheet-close, .metric-arrow, .metric-dates,
+  .metric-ranges button, .trend-chip, .stepper button, .lift-pick, .food-date, .welcome-primary, .welcome-secondary,
+  a.tile, button.tile, button.week-tile, .welcome-tile, .welcome-app,
+  a.row, button.row, .meal-row, .log-recent-row, .meal-item-head, .sidebar-nav a, .sidebar-add, .sidebar-coach,
+  .settings-connect, a.lab-row, button.lab-row) {
+  /* Important because a control's own background shorthand would reset the layer. */
+  background-image: linear-gradient(var(--tint), var(--tint)) !important;
+  transition: scale 500ms var(--ease-elastic), --tint 450ms var(--ease-punch), background-color 450ms var(--ease-punch), color 300ms var(--ease-standard);
+}
+
+@media (hover: hover) {
+  :where(.button:not(.text), .round-button, .add-button, .log-round, .sheet-close, .metric-arrow, .metric-dates,
+    .metric-ranges button[aria-pressed="false"], .trend-chip, .stepper button, .lift-pick, .food-date, .welcome-primary, .welcome-secondary,
+    a.row, button.row, .meal-row, .log-recent-row, .meal-item-head, .sidebar-nav a, .sidebar-add, .sidebar-coach,
+    .settings-connect, a.lab-row, button.lab-row):hover:not(:disabled) {
+    --tint: color-mix(in srgb, var(--ink) 7%, transparent);
+  }
+
+  :where(a.tile, button.tile, button.week-tile, .welcome-tile, .welcome-app):hover:not(:disabled) {
+    --tint: color-mix(in srgb, var(--ink) 4%, transparent);
+  }
+}
+
+:where(.button:not(.text), .round-button, .add-button, .log-round, .sheet-close, .metric-arrow, .metric-dates,
+  .metric-ranges button, .trend-chip, .stepper button, .lift-pick, .food-date, .welcome-primary, .welcome-secondary):active:not(:disabled) {
+  scale: 0.95;
+  transition: scale 120ms var(--ease-standard), --tint 450ms var(--ease-punch);
+}
+
+:where(a.tile, button.tile, button.week-tile, .welcome-tile, .welcome-app):active:not(:disabled) {
+  scale: 0.98;
+  transition: scale 120ms var(--ease-standard), --tint 450ms var(--ease-punch);
+}
+
+/* Rows fill the width, so they darken on press instead of shrinking. */
+:where(a.row, button.row, .meal-row, .log-recent-row, .meal-item-head, .sidebar-nav a, .sidebar-add, .sidebar-coach,
+  .settings-connect, a.lab-row, button.lab-row):active:not(:disabled) {
+  --tint: color-mix(in srgb, var(--ink) 11%, transparent);
+}
+
+/* One highlight slides to the active item of a group (useGlide), overshooting a touch before it settles. */
+.glider {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: var(--glide-w);
+  height: var(--glide-h);
+  translate: var(--glide-x) var(--glide-y);
+  pointer-events: none;
+  opacity: 0;
+}
+
+/* Items paint over the highlight, and the active item leaves its own background to it. */
+:has(> .glider) > [data-glide] { position: relative; }
+
+[data-glide-on] > .glider { opacity: 1; }
+[data-glide-ready] > .glider { transition: translate 600ms var(--ease-elastic), width 600ms var(--ease-elastic), opacity 200ms var(--ease-standard); }
+
+@media (prefers-reduced-motion: reduce) {
+  [data-glide-ready] > .glider { transition: none; }
+}

@@ -97,6 +97,8 @@
   --ease-punch: cubic-bezier(0.19, 1, 0.22, 1);
   --ease-open: cubic-bezier(0.625, 0.05, 0, 1);
   --ease-exit: cubic-bezier(0.7, 0, 0.3, 1);
+  /* A settle with one soft overshoot, sampled from the Osmo elastic curve. */
+  --ease-elastic: linear(0, 0.1529 2%, 0.3059 4%, 0.4568 6%, 0.6016 8%, 0.7311 10%, 0.8455 12%, 0.9386 14%, 1.0125 16%, 1.0679 18%, 1.1058 20%, 1.1309 22%, 1.1413 24%, 1.1425 26%, 1.1359 28%, 1.1242 30%, 1.1083 32%, 1.0909 34%, 1.0732 36%, 1.0559 38%, 1.0396 40%, 1.0254 42%, 1.0136 44%, 1.0036 46%, 0.9958 48%, 0.99 50%, 0.9867 52%, 0.9839 54%, 0.9833 56%, 0.9839 58%, 0.9849 60%, 0.9863 62%, 0.9879 64%, 0.9897 66%, 0.9914 68%, 0.9932 70%, 0.9949 72%, 0.9965 74%, 0.998 76%, 0.9994 78%, 1.0005 80%, 1.0014 82%, 1.0018 84%, 1.002 86%, 1.002 88%, 1.0019 90%, 1.0016 92%, 1.0012 94%, 1.0008 96%, 1.0003 98%, 1);
 
   color-scheme: light;
 }
@@ -156,6 +158,22 @@
 /* Space for the scrollbar always, so a short page does not shift sideways next to a long one. */
 html {
   scrollbar-gutter: stable;
+}
+
+/* Scrollbars: thin, in the theme's colours, with no arrows. Panels inside the page add .scroll-hover
+   to show theirs only while the pointer is inside. Firefox reads the standard properties instead. */
+::-webkit-scrollbar { width: 10px; height: 10px; }
+::-webkit-scrollbar-track { background: transparent; }
+::-webkit-scrollbar-thumb { border: 3px solid transparent; border-radius: var(--radius-pill); background: var(--faint) padding-box; }
+::-webkit-scrollbar-thumb:hover { background-color: var(--muted); }
+.scroll-hover::-webkit-scrollbar-thumb { background-color: transparent; }
+.scroll-hover:hover::-webkit-scrollbar-thumb { background-color: var(--faint); }
+.scroll-hover:hover::-webkit-scrollbar-thumb:hover { background-color: var(--muted); }
+
+@supports not selector(::-webkit-scrollbar) {
+  html { scrollbar-width: thin; scrollbar-color: var(--faint) transparent; }
+  .scroll-hover { scrollbar-width: thin; scrollbar-color: transparent transparent; }
+  .scroll-hover:hover { scrollbar-color: var(--faint) transparent; }
 }
 
 body {

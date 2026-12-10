@@ -59,7 +59,7 @@
   height: 100%;
   border-radius: var(--radius-chip);
   background: var(--ink);
-  transition: width 700ms cubic-bezier(0.625, 0.05, 0, 1);
+  transition: width 700ms var(--ease-open);
 }
 
 .welcome-body {
@@ -95,7 +95,7 @@
 
 .welcome-mask > span {
   display: block;
-  animation: welcome-line 900ms cubic-bezier(0.16, 1, 0.3, 1) 150ms both;
+  animation: welcome-line 900ms var(--ease-punch) 150ms both;
 }
 
 .welcome-reel {
@@ -103,7 +103,7 @@
   height: 1.3em;
   margin-top: -0.1em;
   overflow: hidden;
-  animation: welcome-unmask 900ms cubic-bezier(0.16, 1, 0.3, 1) 260ms both;
+  animation: welcome-unmask 900ms var(--ease-punch) 260ms both;
 }
 
 .welcome-reel-list {
@@ -119,7 +119,7 @@
 }
 
 .welcome-rise {
-  animation: welcome-rise 800ms cubic-bezier(0.625, 0.05, 0, 1) 700ms both;
+  animation: welcome-rise 800ms var(--ease-open) 700ms both;
 }
 
 .welcome-actions.welcome-rise {
@@ -194,7 +194,6 @@
   font: var(--body);
   font-weight: 700;
   cursor: pointer;
-  transition: scale 150ms ease-out, opacity 150ms ease-out;
 }
 
 .welcome-primary {
@@ -223,11 +222,6 @@
 .welcome-primary:disabled {
   cursor: default;
   opacity: 0.6;
-}
-
-.welcome-primary:active:not(:disabled),
-.welcome-secondary:active {
-  scale: 0.97;
 }
 
 .welcome :focus-visible:not(.sheet *, h1, .welcome-field input) {
@@ -277,7 +271,7 @@
   background: var(--paper-glass);
   color: var(--ink);
   font: var(--body);
-  transition: background-color 200ms ease-out, box-shadow 200ms ease-out;
+  transition: background-color 450ms var(--ease-punch), box-shadow 450ms var(--ease-punch);
 }
 
 .welcome-field input::placeholder {
@@ -322,18 +316,8 @@
   text-align: left;
   cursor: pointer;
   transform: rotateX(var(--tilt-x)) rotateY(var(--tilt-y));
-  transition:
-    transform 500ms cubic-bezier(0.215, 0.61, 0.355, 1),
-    background-color 200ms ease-out,
-    scale 150ms ease-out;
-}
-
-.welcome-tile:hover {
-  background: var(--paper-glass-strong);
-}
-
-.welcome-tile:active {
-  scale: 0.97;
+  /* The shared press transitions plus the lean towards the pointer. */
+  transition: transform 500ms var(--ease-punch), scale 500ms var(--ease-elastic), --tint 450ms var(--ease-punch), background-color 450ms var(--ease-punch);
 }
 
 .welcome-tile[aria-checked="true"] {
@@ -415,15 +399,6 @@
   font: var(--body);
   text-align: left;
   cursor: pointer;
-  transition: background-color 200ms ease-out, scale 150ms ease-out;
-}
-
-.welcome-app:hover {
-  background: var(--paper-glass-strong);
-}
-
-.welcome-app:active {
-  scale: 0.98;
 }
 
 .welcome-app .logo-tile {
@@ -546,7 +521,7 @@
   width: 40%;
   border-radius: var(--radius-chip);
   background: var(--ink);
-  animation: welcome-sweep 1.6s cubic-bezier(0.65, 0, 0.35, 1) infinite;
+  animation: welcome-sweep 1.6s var(--ease-exit) infinite;
 }
 
 @keyframes welcome-sweep {
