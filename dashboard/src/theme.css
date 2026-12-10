@@ -223,15 +223,30 @@ body {
   font: var(--caption);
 }
 
+/* Tooltips take the inverse of the page, ink on light and light on dark, and never a chart colour. */
 .hover {
   min-width: 140px;
   padding: 10px 12px;
-  border: 1px solid var(--line);
   border-radius: 12px;
-  background: var(--card);
-  color: var(--ink);
+  background: var(--ink);
+  color: var(--card);
   font: var(--caption);
   white-space: nowrap;
+  box-shadow: 0 8px 24px color-mix(in srgb, black 18%, transparent);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .hover {
+    animation: hover-in 400ms var(--ease-punch) 300ms both;
+  }
+}
+
+@keyframes hover-in {
+  from {
+    opacity: 0;
+    translate: 0 4px;
+    scale: 0.96;
+  }
 }
 
 .hover b,
@@ -244,15 +259,15 @@ body {
 .hover b {
   margin-bottom: 7px;
   padding-bottom: 7px;
-  border-bottom: 1px solid var(--line);
+  border-bottom: 1px solid color-mix(in srgb, var(--card) 20%, transparent);
 }
 
 .hover span {
-  color: var(--muted);
+  color: color-mix(in srgb, var(--card) 70%, transparent);
 }
 
 .hover i {
-  color: var(--ink);
+  color: var(--card);
   font-style: normal;
   font-weight: 700;
 }

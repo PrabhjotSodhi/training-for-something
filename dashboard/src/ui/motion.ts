@@ -1,3 +1,5 @@
+import { useLayoutEffect } from "react";
+
 /** Shared easing for overlays: a slow start and long settle to open, a firm ease to leave. */
 export const ease = {
   open: "cubic-bezier(0.625, 0.05, 0, 1)",
@@ -17,4 +19,25 @@ export function play(
 ): Promise<unknown> {
   if (matchMedia("(prefers-reduced-motion: reduce)").matches) return Promise.resolve();
   return element.animate(keyframes, { fill: "both", ...options }).finished.catch(() => undefined);
+}
+
+let entered = false;
+
+/** The first page of a visit rises in card by card once its data is drawn. Later pages only fade in (Shell). */
+export function useEntrance(ready: boolean) {
+  useLayoutEffect(() => {
+    const main = document.querySelector("main.page");
+    if (!ready || entered || !main) return;
+    entered = true;
+    const all = [...main.querySelectorAll(".plate, .card, .tile, .body-group-name")];
+    const items = all.filter((item) => !all.some((other) => other !== item && other.contains(item)));
+    items.forEach((item, index) =>
+      play(item, [{ opacity: 0, transform: "translateY(16px)" }, { opacity: 1, transform: "none" }], {
+        duration: 700,
+        delay: Math.min(index, 10) * 60,
+        easing: ease.punch,
+        fill: "backwards",
+      }),
+    );
+  }, [ready]);
 }

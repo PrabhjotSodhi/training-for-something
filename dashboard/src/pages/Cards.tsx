@@ -2,9 +2,11 @@ import type { ReactNode } from "react";
 import { catalogue } from "../catalogue";
 import { pagesOf, type PageName } from "./pages";
 import type { Overview } from "./useOverview";
+import { useEntrance } from "../ui/motion";
 
 /** One page's cards in the person's layout order, under anything the page puts first and before the page's own half cards (more). */
 export function Cards({ page, overview, reason, children, more = [] }: { page: PageName; overview?: Overview; reason?: string; children?: ReactNode; more?: { type: string; node: ReactNode }[] }) {
+  useEntrance(!!overview && !reason);
   if (reason) return <p className="error">The page cannot reach TFS: {reason}</p>;
 
   if (!overview)

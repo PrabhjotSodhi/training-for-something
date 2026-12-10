@@ -1,3 +1,4 @@
+import { useEntrance } from "../ui/motion";
 import { useEffect, useState, type CSSProperties, type PointerEvent, type ReactNode } from "react";
 import { STAGES } from "../cards/Sleep";
 import { day } from "../charts/ChartFrame";
@@ -20,6 +21,7 @@ let lastLabs: Markers | undefined;
 /** Every body metric TFS has, grouped, as small tiles. Each tile opens its full chart. */
 export function BodyTiles() {
   const [body, setBody] = useState(lastBody);
+  useEntrance(!!body);
   const [labs, setLabs] = useState(lastLabs);
   const [error, setError] = useState("");
   useEffect(() => {
