@@ -594,11 +594,7 @@
 
 .meal-item { border-radius: var(--radius-inner); }
 
-.meal-item.low .swipe-slide { background-image: linear-gradient(var(--goal-tint), var(--goal-tint)); }
-
-.meal-item.low .meal-item-portion { color: var(--goal-ink); font-weight: 700; }
-
-.meal-item.open:not(.low) .swipe-slide { background-image: linear-gradient(var(--fill), var(--fill)); }
+.meal-item.open .swipe-slide { background-image: linear-gradient(var(--fill), var(--fill)); }
 
 .meal-item-text {
   flex: 1;
@@ -671,31 +667,18 @@
   margin-top: var(--space-2);
 }
 
+/* The confidence circle: an outline with a slice filled from the top. */
 .mark {
   flex: none;
-  display: inline-flex;
-  align-items: flex-end;
-  gap: var(--seam);
-  width: 14px;
-  height: 12px;
+  width: 16px;
+  height: 16px;
+  rotate: -90deg;
+  fill: none;
+  stroke: var(--ink);
+  stroke-width: 1.5;
 }
 
-.mark i {
-  width: 4px;
-  border-radius: var(--radius-chip);
-  background: var(--faint);
-}
-
-.mark i:nth-child(1) { height: 5px; }
-.mark i:nth-child(2) { height: 8px; }
-.mark i:nth-child(3) { height: 12px; }
-.mark i.on { background: var(--ink); }
-.mark-low i.on { background: var(--goal-ink); }
-
-.mark-none {
-  width: 14px;
-  height: 12px;
-}
+.mark circle + circle { stroke-width: 6; }
 
 .skeleton {
   display: grid;

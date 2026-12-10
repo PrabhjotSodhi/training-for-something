@@ -7,7 +7,7 @@ import { Toast } from "../ui/Toast";
 import { useCountUp } from "./countUp";
 import { LogFood } from "./LogFood";
 import { MacroBars } from "./MacroBars";
-import { kcal, Mark } from "./MealEditor";
+import { kcal } from "./MealEditor";
 import { MealSheet } from "./MealSheet";
 import type { FoodDay, FoodTrend, Meal, Totals } from "./types";
 import { WeekGrid } from "./WeekGrid";
@@ -16,7 +16,6 @@ import "./food.css";
 import { ChevronDown } from "lucide-react";
 import { Icon } from "../ui/Icon";
 
-const RANK = { low: 0, medium: 1, high: 2 };
 
 /** Today, Yesterday, or a short date like Thu 3 Dec. */
 export function dayName(date: string, today: string): string {
@@ -56,17 +55,12 @@ function MealRows({ meals, onOpen }: { meals: Meal[]; onOpen: (meal: Meal) => vo
   return (
     <ul className="meal-rows">
       {meals.map((meal) => {
-        const lowest = meal.items
-          .map((item) => item.confidence)
-          .filter((confidence) => confidence !== null)
-          .sort((a, b) => RANK[a!] - RANK[b!])[0];
         return (
           <li key={meal.id}>
             <button type="button" className="meal-row" onClick={() => onOpen(meal)}>
               <span className="meal-row-time">{meal.time}</span>
               {meal.photo !== null && <img className="meal-row-photo" src={`/api/uploads/${meal.photo}/file`} alt="" />}
               <span className="meal-row-title">{meal.title}</span>
-              {lowest && <Mark confidence={lowest} />}
               <span className="meal-row-kcal">{kcal(meal.kcal)} kcal</span>
             </button>
           </li>

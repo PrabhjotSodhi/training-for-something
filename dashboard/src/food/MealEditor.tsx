@@ -68,16 +68,15 @@ export function withOffset(value: string): string {
   return `${value}:00${sign}${hours}:${minutes}`;
 }
 
-/** Three steps, filled from the left: one for low, two for medium, three for high. */
-export function Mark({ confidence }: { confidence: Confidence | null }) {
-  if (!confidence) return <span className="mark mark-none" aria-label="Typed in by hand" role="img" />;
-  const filled = RANK[confidence] + 1;
+/** A circle filled a third for low, two thirds for medium and all the way for high. A food typed in by hand has none. */
+function Mark({ confidence }: { confidence: Confidence | null }) {
+  if (!confidence) return null;
   return (
-    <span className={`mark mark-${confidence}`} role="img" aria-label={`${WORD[confidence]} confidence`}>
-      {[0, 1, 2].map((step) => (
-        <i key={step} className={step < filled ? "on" : undefined} />
-      ))}
-    </span>
+    <svg className="mark" viewBox="0 0 16 16" role="img" aria-label={`${WORD[confidence]} confidence`}>
+      <circle cx="8" cy="8" r="7" />
+      {/* A stroke as wide as the radius, drawn part way round, makes a pie slice. */}
+      <circle cx="8" cy="8" r="3" pathLength="3" strokeDasharray={`${RANK[confidence] + 1} 3`} />
+    </svg>
   );
 }
 
@@ -260,7 +259,7 @@ export function MealEditor(props: Props) {
       <ul className="meal-items">
         {shown.map(({ entry, food }) => {
           const isOpen = open === entry.key;
-          const classes = ["meal-item", food.confidence === "low" && "low", isOpen && "open"];
+          const classes = ["meal-item", isOpen && "open"];
           const remove = () => setEntries((all) => all.filter((other) => other.key !== entry.key));
           return (
             <SwipeRow
@@ -274,6 +273,7 @@ export function MealEditor(props: Props) {
                   <span className="meal-item-name">{food.name || "New food"}</span>
                   {food.portion && <span className="meal-item-portion">{food.portion}</span>}
                 </span>
+                <Mark confidence={food.confidence} />
                 <span className="meal-item-kcal">{Number.isNaN(food.kcal) ? "" : kcal(food.kcal)}</span>
                 <Icon of={ChevronRight} className="meal-item-chevron" />
               </button>
