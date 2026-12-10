@@ -7,16 +7,15 @@ import { Toast } from "../ui/Toast";
 import { useCountUp } from "./countUp";
 import { LogFood } from "./LogFood";
 import { MacroBars } from "./MacroBars";
-import { kcal, Mark } from "./MealEditor";
+import { kcal } from "./MealEditor";
 import { MealSheet } from "./MealSheet";
 import type { FoodDay, FoodTrend, Meal, Totals } from "./types";
 import { WeekGrid } from "./WeekGrid";
 import "../settings.css";
 import "./food.css";
-import { ChevronDown } from "lucide-react";
+import { ChevronDown, Utensils } from "lucide-react";
 import { Icon } from "../ui/Icon";
 
-const RANK = { low: 0, medium: 1, high: 2 };
 
 /** Today, Yesterday, or a short date like Thu 3 Dec. */
 export function dayName(date: string, today: string): string {
@@ -51,22 +50,25 @@ export function DayTotals({ day, counting }: { day: Totals & { glucose_mmol?: nu
   );
 }
 
-function MealRows({ meals, onOpen }: { meals: Meal[]; onOpen: (meal: Meal) => void }) {
-  if (!meals.length) return <p className="card-note food-empty">No meals logged</p>;
+/** The day's meals. An empty today offers Log food, and an empty past day just says so. */
+function MealRows({ meals, onOpen, onLog }: { meals: Meal[]; onOpen: (meal: Meal) => void; onLog?: () => void }) {
+  if (!meals.length)
+    return (
+      <div className="food-empty">
+        <span className="food-empty-icon"><Icon of={Utensils} /></span>
+        <p>{onLog ? "Nothing logged yet" : "No meals logged"}</p>
+        {onLog && <button type="button" className="button small" onClick={onLog}>Log food</button>}
+      </div>
+    );
   return (
     <ul className="meal-rows">
       {meals.map((meal) => {
-        const lowest = meal.items
-          .map((item) => item.confidence)
-          .filter((confidence) => confidence !== null)
-          .sort((a, b) => RANK[a!] - RANK[b!])[0];
         return (
           <li key={meal.id}>
             <button type="button" className="meal-row" onClick={() => onOpen(meal)}>
               <span className="meal-row-time">{meal.time}</span>
               {meal.photo !== null && <img className="meal-row-photo" src={`/api/uploads/${meal.photo}/file`} alt="" />}
               <span className="meal-row-title">{meal.title}</span>
-              {lowest && <Mark confidence={lowest} />}
               <span className="meal-row-kcal">{kcal(meal.kcal)} kcal</span>
             </button>
           </li>
@@ -142,7 +144,7 @@ export function Food() {
           </div>
           <div className="card">
             <div className="card-title">Meals</div>
-            <MealRows meals={day.meals} onOpen={setMeal} />
+            <MealRows meals={day.meals} onOpen={setMeal} onLog={day.date === day.today ? () => setLogging(true) : undefined} />
           </div>
           <div className="card full">
             <WeekGrid

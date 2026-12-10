@@ -91,10 +91,6 @@ export function You() {
         </span>
       </div>
       <Sheet open={finding} title="Your town" onClose={() => setFinding(false)}>
-        <p className="you-sheet-copy">
-          Your town shows sunrise and sunset on the Overview. TFS works them out on this computer. With weather on, TFS
-          sends your town's rounded position to Open-Meteo once an hour.
-        </p>
         <TownFinder
           onPick={(town) => {
             setFinding(false);

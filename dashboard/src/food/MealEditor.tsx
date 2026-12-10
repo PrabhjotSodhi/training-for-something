@@ -4,7 +4,7 @@ import { MonthGrid } from "../ui/MonthGrid";
 import { Sheet, SheetHeader } from "../ui/Sheet";
 import { SwipeRow } from "../ui/SwipeRow";
 import { grams } from "./MacroBars";
-import type { Confidence, FoodRow, ManualFood, MealChange } from "./types";
+import type { FoodRow, ManualFood, MealChange } from "./types";
 import "./food.css";
 import { Spinner } from "../ui/Spinner";
 import { Notice } from "../ui/Notice";
@@ -20,6 +20,8 @@ type Props = {
   time: string;
   photo?: string;
   quote?: string;
+  /** A fresh estimate not yet saved. Saving confirms its guesses, so only an estimate marks them. */
+  estimate?: boolean;
   /** The label of the confirm check in the sheet header. */
   confirm: string;
   busy?: "confirm" | "delete";
@@ -68,24 +70,11 @@ export function withOffset(value: string): string {
   return `${value}:00${sign}${hours}:${minutes}`;
 }
 
-/** Three steps, filled from the left: one for low, two for medium, three for high. */
-export function Mark({ confidence }: { confidence: Confidence | null }) {
-  if (!confidence) return <span className="mark mark-none" aria-label="Typed in by hand" role="img" />;
-  const filled = RANK[confidence] + 1;
-  return (
-    <span className={`mark mark-${confidence}`} role="img" aria-label={`${WORD[confidence]} confidence`}>
-      {[0, 1, 2].map((step) => (
-        <i key={step} className={step < filled ? "on" : undefined} />
-      ))}
-    </span>
-  );
-}
-
 const CLOCK = (
   <Icon of={Clock} />
 );
 
-/** The meal time: Now, 12:40, Thu 12:40 within the last week, or 5 Nov 12:40 for an older day, or as a caption under a title, "Today at 12:40".
+/** The meal time as a pill: Now, 12:40, Thu 12:40 within the last week, or 5 Nov 12:40 for an older day, or under a title, "Today at 12:40".
     Tapping it opens the Meal time sheet. */
 export function TimeChip({ value, onChange, caption }: { value: string; onChange: (value: string) => void; caption?: boolean }) {
   const [picking, setPicking] = useState(false);
@@ -99,7 +88,7 @@ export function TimeChip({ value, onChange, caption }: { value: string; onChange
   const text = value === "" ? "Now" : caption ? `${day || "Today"} at ${value.slice(11)}` : `${day} ${value.slice(11)}`.trim();
   return (
     <>
-      <button type="button" className={caption ? "meal-when" : "button small"} aria-label={`Time eaten, ${text}`} onClick={() => setPicking(true)}>
+      <button type="button" className={caption ? "button small meal-when" : "button small"} aria-label={`Time eaten, ${text}`} onClick={() => setPicking(true)}>
         {CLOCK}
         <span>{text}</span>
       </button>
@@ -260,7 +249,9 @@ export function MealEditor(props: Props) {
       <ul className="meal-items">
         {shown.map(({ entry, food }) => {
           const isOpen = open === entry.key;
-          const classes = ["meal-item", food.confidence === "low" && "low", isOpen && "open"];
+          const classes = ["meal-item", isOpen && "open"];
+          // A low confidence amount in an estimate that nobody has changed yet is a guess.
+          const guess = props.estimate && food.confidence === "low" && !("manual" in entry) && entry.scale === 1;
           const remove = () => setEntries((all) => all.filter((other) => other.key !== entry.key));
           return (
             <SwipeRow
@@ -272,7 +263,7 @@ export function MealEditor(props: Props) {
               <button type="button" className="meal-item-head" aria-expanded={isOpen} onClick={() => setOpen(isOpen ? null : entry.key)}>
                 <span className="meal-item-text">
                   <span className="meal-item-name">{food.name || "New food"}</span>
-                  {food.portion && <span className="meal-item-portion">{food.portion}</span>}
+                  {food.portion && <span className={guess ? "meal-item-portion is-guess" : "meal-item-portion"}>{food.portion}</span>}
                 </span>
                 <span className="meal-item-kcal">{Number.isNaN(food.kcal) ? "" : kcal(food.kcal)}</span>
                 <Icon of={ChevronRight} className="meal-item-chevron" />

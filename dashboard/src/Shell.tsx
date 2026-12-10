@@ -17,6 +17,7 @@ export function Shell() {
   const [saves, setSaves] = useState(0);
   const [toast, setToast] = useState<string>();
   const coach = useSuggestions();
+  const suggestion = coach.first;
   const back = backOf(hash);
   const main = useRef<HTMLElement>(null);
   const first = useRef(true);
@@ -78,8 +79,24 @@ export function Shell() {
       </main>
       {!route.bare && <TabBar active={route.tab} />}
       <AddMenu onSaved={saved} />
-      {coach.first && <CoachPopover key={coach.first.id} suggestion={coach.first} onSaved={() => saved("Saved")} onGone={coach.gone} />}
-      <Toast message={toast} onDone={hideToast} />
+      {suggestion && (
+        <CoachPopover
+          key={suggestion.id}
+          suggestion={suggestion}
+          onSaved={() => saved("Saved")}
+          onGone={() => coach.gone(suggestion.id)}
+          onDropAll={() => {
+            setToast(undefined);
+            coach.hold(suggestion);
+          }}
+        />
+      )}
+      {/* Keys keep the Undo toast's timer apart from the other notes. */}
+      {coach.held ? (
+        <Toast key="undo" message="Suggestion dismissed" action={{ label: "Undo", run: coach.undo }} onDone={coach.dismiss} />
+      ) : (
+        <Toast key="note" message={toast} onDone={hideToast} />
+      )}
     </div>
   );
 }

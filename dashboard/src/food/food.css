@@ -153,7 +153,33 @@
   font-weight: 400;
 }
 
-.food-empty { margin: var(--space-2) 0 0; }
+/* An empty Meals card centres its note in the space the meals would fill. */
+.card:has(> .food-empty) {
+  display: flex;
+  flex-direction: column;
+}
+
+.food-empty {
+  flex: 1;
+  display: grid;
+  place-content: center;
+  justify-items: center;
+  gap: var(--space-1);
+  padding-top: var(--space-2);
+  color: var(--muted);
+  text-align: center;
+}
+
+.food-empty p { margin: 0; }
+
+.food-empty-icon {
+  display: grid;
+  place-items: center;
+  width: var(--touch);
+  height: var(--touch);
+  border-radius: var(--radius-pill);
+  background: var(--fill);
+}
 
 .meal-rows {
   margin: var(--space-1) 0 0;
@@ -413,37 +439,7 @@
   width: 100%;
 }
 
-/* The meal field is the Settings field (.profile-field) holding a textarea and send. */
-.log-bar .log-field {
-  flex: 1;
-  display: flex;
-  align-items: flex-end;
-  padding-right: var(--seam);
-}
-
-.log-bar .log-field:focus-within { border-color: var(--goal); }
-
-.log-field textarea {
-  flex: 1;
-  min-width: 0;
-  max-height: 120px;
-  padding: var(--space-2) 0;
-  border: 0;
-  background: none;
-  color: var(--ink);
-  font: var(--body);
-  field-sizing: content;
-  resize: none;
-}
-
-.log-field textarea:focus { outline: none; }
-
-.log-field .log-send {
-  flex: none;
-  width: 36px;
-  height: 36px;
-  margin-bottom: var(--seam);
-}
+.log-bar .log-field { flex: 1; }
 
 /* The Meal time sheet's time row: a typed time between 15 minute nudges. */
 .meal-time {
@@ -464,28 +460,6 @@
 
 .meal-time-input::-webkit-calendar-picker-indicator { display: none; }
 
-.log-round {
-  display: grid;
-  place-items: center;
-  width: 44px;
-  height: 44px;
-  padding: 0;
-  border-radius: 50%;
-  color: var(--ink);
-  cursor: pointer;
-}
-
-.log-send {
-  border: 0;
-  background: var(--goal);
-  color: var(--on-goal);
-}
-
-.log-send:disabled {
-  background: var(--line);
-  color: var(--muted);
-  cursor: default;
-}
 
 .log-status {
   margin: var(--space-2) 0 0;
@@ -529,19 +503,8 @@
 
 .meal-editor .sheet-title-input { margin-bottom: 0; }
 
-/* The time as a caption under the meal name, like "Today at 1:27 PM" under a food in Apple-style sheets. */
-.meal-when {
-  display: inline-flex;
-  align-items: center;
-  gap: var(--space-1);
-  min-height: 44px;
-  padding: 0;
-  border: 0;
-  background: none;
-  color: var(--muted);
-  font: var(--body);
-  cursor: pointer;
-}
+/* The time pill under the meal name. */
+.meal-when { margin: var(--space-1) 0 var(--space-2); }
 
 /* White cards with the line border on the page colour, like Home's cards. */
 .meal-card,
@@ -594,11 +557,7 @@
 
 .meal-item { border-radius: var(--radius-inner); }
 
-.meal-item.low .swipe-slide { background-image: linear-gradient(var(--goal-tint), var(--goal-tint)); }
-
-.meal-item.low .meal-item-portion { color: var(--goal-ink); font-weight: 700; }
-
-.meal-item.open:not(.low) .swipe-slide { background-image: linear-gradient(var(--fill), var(--fill)); }
+.meal-item.open .swipe-slide { background-image: linear-gradient(var(--fill), var(--fill)); }
 
 .meal-item-text {
   flex: 1;
@@ -616,6 +575,15 @@
 .meal-item-portion {
   color: var(--muted);
   font: var(--caption);
+}
+
+/* A guessed amount wears the dashed outline of a planned session in This week: not confirmed yet. */
+.meal-item-portion.is-guess {
+  justify-self: start;
+  padding: 0 var(--space-1);
+  outline: 1.5px dashed var(--faint);
+  outline-offset: -1.5px;
+  border-radius: var(--radius-chip);
 }
 
 .meal-item-kcal {
@@ -671,31 +639,6 @@
   margin-top: var(--space-2);
 }
 
-.mark {
-  flex: none;
-  display: inline-flex;
-  align-items: flex-end;
-  gap: var(--seam);
-  width: 14px;
-  height: 12px;
-}
-
-.mark i {
-  width: 4px;
-  border-radius: var(--radius-chip);
-  background: var(--faint);
-}
-
-.mark i:nth-child(1) { height: 5px; }
-.mark i:nth-child(2) { height: 8px; }
-.mark i:nth-child(3) { height: 12px; }
-.mark i.on { background: var(--ink); }
-.mark-low i.on { background: var(--goal-ink); }
-
-.mark-none {
-  width: 14px;
-  height: 12px;
-}
 
 .skeleton {
   display: grid;

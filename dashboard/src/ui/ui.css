@@ -192,6 +192,14 @@
   font: var(--body);
 }
 
+/* The region lets clicks through to the page, so a note with an action takes them back. */
+.toast:has(.toast-action) { pointer-events: auto; }
+
+.toast-action {
+  margin-left: var(--space-2);
+  color: var(--goal-ink);
+}
+
 /* Shared page parts: the round back button, and the buttons and action row used in sheets. */
 
 .button {
@@ -546,4 +554,58 @@ html button[aria-busy="true"]:disabled { opacity: 1; }
 
 .calendar-day.is-end .calendar-value {
   color: var(--ink);
+}
+
+/* A Settings field (.profile-field) holding a text box and a round button, like Log a meal and Your town. */
+.log-field.profile-field {
+  display: flex;
+  align-items: flex-end;
+  padding-right: var(--seam);
+}
+
+.log-field.profile-field:focus-within { border-color: var(--goal); }
+
+.log-field :is(textarea, input) {
+  flex: 1;
+  min-width: 0;
+  max-height: 120px;
+  padding: var(--space-2) 0;
+  border: 0;
+  background: none;
+  color: var(--ink);
+  font: var(--body);
+  field-sizing: content;
+  resize: none;
+}
+
+.log-field :is(textarea, input):focus { outline: none; }
+
+.log-field .log-send {
+  flex: none;
+  width: 36px;
+  height: 36px;
+  margin-bottom: var(--seam);
+}
+
+.log-round {
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  padding: 0;
+  border-radius: 50%;
+  color: var(--ink);
+  cursor: pointer;
+}
+
+.log-send {
+  border: 0;
+  background: var(--goal);
+  color: var(--on-goal);
+}
+
+.log-send:disabled {
+  background: var(--line);
+  color: var(--muted);
+  cursor: default;
 }
