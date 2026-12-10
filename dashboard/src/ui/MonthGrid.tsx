@@ -32,7 +32,7 @@ export function MonthGrid({ first, today, start, day }: { first: string; today: 
         <button type="button" className="metric-arrow" aria-label="Later month" disabled={month >= today.slice(0, 7)}
           onClick={() => move(1)}><Chevron next /></button>
       </div>
-      <div className="calendar-grid" data-snap>
+      <div className="calendar-grid">
         {LETTERS.map((letter, n) => <span key={n} className="calendar-letter" aria-hidden="true">{letter}</span>)}
         {days.map((date, n) => {
           const shown = day(date);

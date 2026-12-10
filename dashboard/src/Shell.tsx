@@ -6,7 +6,6 @@ import { PageHead, PushedHead, Sidebar, TabBar } from "./nav/Nav";
 import { backOf, resolveRoute } from "./routes";
 import { ease, play } from "./ui/motion";
 import { Toast } from "./ui/Toast";
-import { Pointer } from "./ui/Pointer";
 import { onAnnounce } from "./ui/celebrate";
 import "./ui/ui.css";
 
@@ -50,7 +49,7 @@ export function Shell() {
       setHash(current);
     };
     const escape = (event: KeyboardEvent) => {
-      if (event.key !== "Escape" || event.defaultPrevented || document.querySelector(":popover-open:not(.pointer)")) return;
+      if (event.key !== "Escape" || event.defaultPrevented || document.querySelector(":popover-open")) return;
       const to = backOf(location.hash);
       if (to) location.hash = to.hash;
     };
@@ -103,7 +102,6 @@ export function Shell() {
       ) : (
         <Toast key="note" message={toast} onDone={hideToast} />
       )}
-      <Pointer />
     </div>
   );
 }
