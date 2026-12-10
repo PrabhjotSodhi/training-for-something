@@ -814,15 +814,22 @@ def _load_ratio(daily: dict[date, float], workouts: list, day: date) -> float | 
 
 
 def _load_parts(connection, today: date, start: date | None = None) -> list[TrendPart]:
-    scores = _rows(
-        connection,
+    """Each load part's ratio for every shown day. A period keeps parts with any ratio in it."""
+    days = _trend_days(today, start)
+    # The ratio looks back 35 days. Bounded reads, so long histories are never cut at a row cap.
+    since = (days[0] - timedelta(days=LOAD_COVERAGE_DAYS)).isoformat()
+    scores = connection.execute(
         "SELECT local_date, score, value FROM coach_v1_scores"
-        " WHERE score IN ('load_cardio', 'load_strength', 'load_effort')",
-    )
+        " WHERE score IN ('load_cardio', 'load_strength', 'load_effort')"
+        " AND local_date BETWEEN ? AND ?",
+        (since, today.isoformat()),
+    ).fetchall()
     workouts = [
         (date.fromisoformat(day), bool(minutes and avg_hr))
-        for day, minutes, avg_hr in _rows(
-            connection, "SELECT local_date, duration_min, avg_hr FROM coach_v1_workouts"
+        for day, minutes, avg_hr in connection.execute(
+            "SELECT local_date, duration_min, avg_hr FROM coach_v1_workouts"
+            " WHERE local_date BETWEEN ? AND ?",
+            (since, today.isoformat()),
         )
     ]
     parts = []
@@ -831,7 +838,7 @@ def _load_parts(connection, today: date, start: date | None = None) -> list[Tren
         if not daily:
             continue
         points = []
-        for day in _trend_days(today, start):
+        for day in days:
             found = _load_ratio(daily, workouts if key == "cardio" else [], day)
             points.append(
                 TrendPoint(
@@ -841,14 +848,16 @@ def _load_parts(connection, today: date, start: date | None = None) -> list[Tren
                     high=None if found is None else LOAD_BAND[1],
                 )
             )
-        if points[-1].value is not None:
+        shown = [p.value for p in points if p.value is not None]
+        last = points[-1].value if not start else (shown[-1] if shown else None)
+        if last is not None:
             parts.append(
                 TrendPart(
                     key=key,
                     name=name,
                     value=None,
-                    state=_state(points[-1].value, *LOAD_BAND),
-                    percent=round((points[-1].value - 1) * 100),
+                    state=_state(last, *LOAD_BAND),
+                    percent=round((last - 1) * 100),
                     points=points,
                 )
             )
@@ -922,6 +931,9 @@ def _lift_data(
         if volume is not None:
             week = (local_day - first_week).days // 7
             exercise.weekly_kg[week] = (exercise.weekly_kg[week] or 0) + volume
+    if start:
+        # A period lists only what was lifted in it, still ranked by sets over 90 days.
+        exercises = {k: e for k, e in exercises.items() if e.sessions}
     if not exercises:
         return None
     ranked = sorted(exercises.values(), key=lambda e: (-counts[e.id], e.name.casefold(), e.id))

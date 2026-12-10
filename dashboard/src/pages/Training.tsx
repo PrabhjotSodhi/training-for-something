@@ -67,7 +67,9 @@ function RecentWorkouts({ workouts }: { workouts: Workout[] }) {
 
 export function Training() {
   const state = useOverview();
-  const [answer, setAnswer] = useState<{ query: string; training: Training }>();
+  // The last answer and the period it covers. Cards, labels and chart ends all follow it, so a slow read never mixes two periods.
+  const [answer, setAnswer] = useState<{ latest: boolean; end: string; training: Training }>();
+  const [failed, setFailed] = useState("");
   const [period, setPeriod] = usePeriod();
   // The server's day, like Body, so a period never starts from a browser clock that differs.
   const today = answer?.training.today ?? new Date().toLocaleDateString("en-CA");
@@ -76,29 +78,34 @@ export function Training() {
   // Read again with each fresh overview, so a sync shows here too. A slower older answer never wins.
   useEffect(() => {
     let gone = false;
-    getJson<Training>(`/api/training${query}`).then((training) => !gone && setAnswer({ query, training }), () => undefined);
+    const { latest, end } = dates;
+    getJson<Training>(`/api/training${query}`).then(
+      (training) => { if (!gone) { setAnswer({ latest, end, training }); setFailed(""); } },
+      (reason: Error) => { if (!gone) setFailed(reason.message); },
+    );
     return () => {
       gone = true;
     };
   }, [state.overview, query]);
-  // Until the picked period's answer arrives, the last one stays on screen.
   const training = answer?.training;
+  const latest = answer?.latest ?? true;
   const cards = state.overview?.cards;
   // A picked period keeps the person's cards and order, with the period's numbers inside them.
-  const swapped = query && answer?.query === query ? swap(cards, answer.training) : cards;
+  const swapped = answer && !latest ? swap(cards, answer.training) : cards;
   const overview = state.overview && swapped && { ...state.overview, cards: swapped };
   const waiting = state.overview?.first_run?.waiting.map((source) => source.app) ?? [];
   // Lifts and sets only show once a workout has arrived, so without either nothing has synced yet.
   const empty = cards && !cards.some((card) => card.type === "lift" || card.type === "sets_by_muscle");
   const more = [];
-  if (training?.run_km.some(Boolean)) more.push({ type: "running", node: <RunDistance weeks={training.weeks} runKm={training.run_km} total={!dates.latest} /> });
+  if (training?.run_km.some(Boolean)) more.push({ type: "running", node: <RunDistance weeks={training.weeks} runKm={training.run_km} total={!latest} /> });
   if (training?.workouts.length) more.push({ type: "recent", node: <RecentWorkouts workouts={training.workouts} /> });
   return (
-    <InPeriod.Provider value={!dates.latest}>
-    <ChartEnd.Provider value={dates.end < today ? dates.end : undefined}>
+    <InPeriod.Provider value={!latest}>
+    <ChartEnd.Provider value={answer && !latest && answer.end < answer.training.today ? answer.end : undefined}>
     <div className="page-tools">
       <PeriodSwitch period={period} today={today} onPick={setPeriod} />
     </div>
+    {failed && <p className="error">The page cannot reach TFS: {failed}</p>}
     <Cards page="training" {...state} overview={overview} more={more}>
       {empty && (
         <div className="cards">

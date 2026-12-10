@@ -262,32 +262,89 @@
   margin: calc(var(--space-1) * -1) 0 var(--space-3);
 }
 
-/* PeriodSwitch: the preset chips, then the Custom dates button. */
-.period-switch {
+/* The period control (ui/Period.tsx): range segments, then the dates between Earlier and Later. Food steps days with the same parts. */
+.metric-controls {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.metric-step {
   display: flex;
   align-items: center;
   gap: var(--space-1);
 }
 
-/* DateControl's pill. */
-.date-control {
-  display: inline-flex;
-  align-items: center;
-  gap: var(--space-1);
-  min-height: 44px;
-  padding: 0 var(--space-2);
-  border: 1px solid var(--line);
-  border-radius: var(--radius-pill);
-  background: var(--card);
+.metric-ranges {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  width: 320px;
+  padding: var(--seam);
+  border-radius: var(--radius-control);
+  background: var(--fill);
+}
+
+.metric-ranges button {
+  position: relative;
+  min-height: 32px;
+  border: 0;
+  border-radius: var(--radius-control);
+  background: transparent;
   color: var(--ink);
-  font: var(--body);
+  font: var(--caption);
   font-weight: 700;
   cursor: pointer;
 }
 
-.date-control:focus-visible {
+/* Each choice keeps a 44 px tap target. */
+.metric-ranges button::after {
+  content: "";
+  position: absolute;
+  inset: 50% 0 auto;
+  transform: translateY(-50%);
+  height: 44px;
+}
+
+.metric-ranges { position: relative; }
+
+.metric-ranges > .glider {
+  border-radius: var(--radius-control);
+  background: var(--card);
+  box-shadow: 0 0 0 1px var(--line);
+}
+
+.metric-ranges button:focus-visible {
   outline: 2px solid var(--ink);
   outline-offset: 2px;
+}
+
+.metric-dates {
+  min-height: 44px;
+  padding: 0 var(--space-1);
+  border: 0;
+  background: none;
+  color: var(--goal-ink);
+  font: var(--body);
+  font-weight: 700;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+@media (max-width: 599px) {
+  .metric-controls,
+  .metric-ranges {
+    width: 100%;
+  }
+
+  .metric-step {
+    width: 100%;
+    justify-content: space-between;
+  }
+
+  /* Food's day arrows share the row with Log food. */
+  .page-tools > .metric-step { width: auto; flex: 1; }
+  .page-tools > .button { white-space: nowrap; }
 }
 
 .button:focus-visible,
@@ -679,8 +736,8 @@ html button[aria-busy="true"]:disabled { opacity: 1; }
   initial-value: transparent;
 }
 
-:where(.button:not(.text), .round-button, .add-button, .log-round, .sheet-close, .metric-arrow,
-  .trend-chip, .stepper button, .lift-pick, .date-control,
+:where(.button:not(.text), .round-button, .add-button, .log-round, .sheet-close, .metric-arrow, .metric-dates,
+  .metric-ranges button, .trend-chip, .stepper button, .lift-pick,
   a.tile, button.tile, button.week-tile, .welcome-tile, .welcome-app,
   a.row, button.row, .meal-row, .log-recent-row, .meal-item-head, .sidebar-nav a, .sidebar-add, .sidebar-coach,
   .settings-connect, a.lab-row, button.lab-row) {
@@ -690,8 +747,8 @@ html button[aria-busy="true"]:disabled { opacity: 1; }
 }
 
 @media (hover: hover) {
-  :where(.button:not(.text), .round-button, .add-button, .log-round, .sheet-close, .metric-arrow,
-    .trend-chip:not([aria-selected="true"], [aria-checked="true"]), .stepper button, .lift-pick, .date-control,
+  :where(.button:not(.text), .round-button, .add-button, .log-round, .sheet-close, .metric-arrow, .metric-dates,
+    .metric-ranges button[aria-pressed="false"], .trend-chip:not([aria-selected="true"], [aria-checked="true"]), .stepper button, .lift-pick,
     a.row, button.row, .meal-row, .log-recent-row, .meal-item-head, .sidebar-nav a, .sidebar-add, .sidebar-coach,
     .settings-connect, a.lab-row, button.lab-row):hover:not(:disabled) {
     --tint: color-mix(in srgb, var(--ink) 7%, transparent);
@@ -702,8 +759,8 @@ html button[aria-busy="true"]:disabled { opacity: 1; }
   }
 }
 
-:where(.button:not(.text), .round-button, .add-button, .log-round, .sheet-close, .metric-arrow,
-  .trend-chip, .stepper button, .lift-pick, .date-control):active:not(:disabled) {
+:where(.button:not(.text), .round-button, .add-button, .log-round, .sheet-close, .metric-arrow, .metric-dates,
+  .metric-ranges button, .trend-chip, .stepper button, .lift-pick):active:not(:disabled) {
   scale: 0.95;
   transition: scale 120ms var(--ease-standard), --tint 450ms var(--ease-punch);
 }

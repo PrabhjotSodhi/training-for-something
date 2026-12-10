@@ -33,7 +33,8 @@ export function Lift({ lift }: { lift: LiftData }) {
   const [selected, setSelected] = useState(lift.selected);
   const [metric, setMetric] = useState(METRICS[0]);
   const chips = useGlide<HTMLDivElement>(METRICS.indexOf(metric));
-  const exercise = lift.exercises.find((item) => item.id === selected)!;
+  // A period can leave out the exercise picked before, so fall back like Trend does.
+  const exercise = lift.exercises.find((item) => item.id === selected) ?? lift.exercises.find((item) => item.id === lift.selected) ?? lift.exercises[0];
   const volume = metric === "Volume";
   const end = useContext(ChartEnd) ?? today();
   const span = useContext(InPeriod) ? "in this period" : "in the last 12 weeks";
@@ -47,7 +48,7 @@ export function Lift({ lift }: { lift: LiftData }) {
       </div>
       <div className="lift-row">
         <label className="lift-pick">
-          <select aria-label="Exercise" value={selected} onChange={(event) => setSelected(event.target.value)}>
+          <select aria-label="Exercise" value={exercise.id} onChange={(event) => setSelected(event.target.value)}>
             {lift.exercises.map((item) => (
               <option key={item.id} value={item.id}>
                 {item.name}

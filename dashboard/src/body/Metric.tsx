@@ -3,7 +3,7 @@ import { STAGES } from "../cards/Sleep";
 import { day } from "../charts/ChartFrame";
 import { LineChart } from "../charts/LineChart";
 import { getJson } from "../http";
-import { datesOf, PeriodSwitch, usePeriod, type Period } from "../ui/Period";
+import { datesOf, PeriodSwitch, RANGE_NAMES, usePeriod, type Period } from "../ui/Period";
 import { Bars } from "./Bars";
 import { hm, METRICS, number, spanDays, unitOf, type BodyChart, type BodyPoint } from "./groups";
 import { About, Compare, LastNight, NightVitals, Weekday } from "./MetricCards";
@@ -21,8 +21,8 @@ export function Metric() {
   const [error, setError] = useState("");
   // The period picked on Body carries over, so opening a tile keeps its range.
   const [picked, setPeriod] = usePeriod();
-  // Today charts the last 7 days. A line needs more readings to show a shape, so it opens on a month.
-  const period: Period = info?.kind === "line" && "preset" in picked && picked.preset === "today" ? { preset: "1m" } : picked;
+  // Latest has no chart of its own, so a metric opens on its usual range: a month for lines, a week for the rest.
+  const period: Period = "latest" in picked ? { range: info?.kind === "line" ? "M" : "W" } : picked;
   const today = chart?.today ?? new Date().toLocaleDateString("en-CA");
   const { start, end } = datesOf(period, today);
 
@@ -99,7 +99,7 @@ export function Metric() {
           </div>
           <div className="metric-column">
             {chart.previous.value != null && chart.average.value != null && (
-              <Compare chart={chart} before={`${length} days`} format={format} unit={unit} />
+              <Compare chart={chart} before={"range" in period ? RANGE_NAMES[period.range].toLowerCase() : `${length} days`} format={format} unit={unit} />
             )}
             {/* Under two weeks, each weekday is a single day the chart already shows. */}
             {chart.weekdays && chart.average.value != null && length >= 14 && <Weekday chart={chart} unit={unit} />}

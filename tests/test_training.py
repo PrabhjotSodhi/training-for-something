@@ -62,6 +62,12 @@ class TrainingTest(unittest.TestCase):
                 " extras_json) VALUES (?, ?, 'set', 'Press', 40, 5, ?)",
                 [(key, seq, extras) for seq in range(3)],
             )
+        squat = json.dumps({"exercise_template_id": "squat", "set_type": "normal"})
+        self.conn.execute(
+            "INSERT INTO session_parts (record_id, seq, part_kind, label, weight_kg, reps,"
+            " extras_json) VALUES ('out', 9, 'set', 'Squat', 60, 5, ?)",
+            (squat,),
+        )
         self.conn.execute("INSERT INTO exercise_muscles VALUES ('invented', 'press', 'chest')")
         self.conn.commit()
 
@@ -71,6 +77,7 @@ class TrainingTest(unittest.TestCase):
         self.assertEqual(training.run_km, [0.0, 5.0])
         self.assertEqual([w.date for w in training.workouts], ["2026-11-24"])
         self.assertEqual([(m.name, m.sets) for m in training.sets.muscles], [("chest", 3)])
+        self.assertEqual([e.id for e in training.lift.exercises], ["press"])
         lift = training.lift.exercises[0]
         self.assertEqual(
             ([s.date for s in lift.sessions], lift.weekly_kg), (["2026-11-24"], [None, 600])
