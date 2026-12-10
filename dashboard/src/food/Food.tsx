@@ -13,7 +13,7 @@ import type { FoodDay, FoodTrend, Meal, Totals } from "./types";
 import { WeekGrid } from "./WeekGrid";
 import "../settings.css";
 import "./food.css";
-import { ChevronDown } from "lucide-react";
+import { ChevronDown, Utensils } from "lucide-react";
 import { Icon } from "../ui/Icon";
 
 
@@ -50,8 +50,16 @@ export function DayTotals({ day, counting }: { day: Totals & { glucose_mmol?: nu
   );
 }
 
-function MealRows({ meals, onOpen }: { meals: Meal[]; onOpen: (meal: Meal) => void }) {
-  if (!meals.length) return <p className="card-note food-empty">No meals logged</p>;
+/** The day's meals. An empty today offers Log food, and an empty past day just says so. */
+function MealRows({ meals, onOpen, onLog }: { meals: Meal[]; onOpen: (meal: Meal) => void; onLog?: () => void }) {
+  if (!meals.length)
+    return (
+      <div className="food-empty">
+        <span className="food-empty-icon"><Icon of={Utensils} /></span>
+        <p>{onLog ? "Nothing logged yet" : "No meals logged"}</p>
+        {onLog && <button type="button" className="button small" onClick={onLog}>Log food</button>}
+      </div>
+    );
   return (
     <ul className="meal-rows">
       {meals.map((meal) => {
@@ -136,7 +144,7 @@ export function Food() {
           </div>
           <div className="card">
             <div className="card-title">Meals</div>
-            <MealRows meals={day.meals} onOpen={setMeal} />
+            <MealRows meals={day.meals} onOpen={setMeal} onLog={day.date === day.today ? () => setLogging(true) : undefined} />
           </div>
           <div className="card full">
             <WeekGrid
