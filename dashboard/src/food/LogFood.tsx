@@ -9,6 +9,7 @@ import type { Estimate, Meal, MealChange, Saved } from "./types";
 import "../greeting/profile.css";
 import "./food.css";
 import { Notice } from "../ui/Notice";
+import { confetti } from "../ui/celebrate";
 import { ArrowUp, Camera, Plus, Utensils } from "lucide-react";
 import { Icon } from "../ui/Icon";
 
@@ -39,7 +40,8 @@ const PLUS = (
 
 /** Log a meal: log a recent one again with one tap, or type it or add a photo, wait for the person's AI,
  * check each row, then confirm. Nothing saves before the confirm check. */
-export function LogFood({ open, onClose, onSaved }: { open: boolean; onClose: () => void; onSaved: (saved: Saved) => void }) {
+/** `first` marks the first meal ever saved, which gets confetti here and its own note from the caller. */
+export function LogFood({ open, onClose, onSaved }: { open: boolean; onClose: () => void; onSaved: (saved: Saved & { first?: boolean }) => void }) {
   const [step, setStep] = useState<Step>("write");
   const [upload, setUpload] = useState<Upload<Estimate>>();
   const [photo, setPhoto] = useState<string>();
@@ -48,6 +50,8 @@ export function LogFood({ open, onClose, onSaved }: { open: boolean; onClose: ()
   const [error, setError] = useState<string>();
   const [busy, setBusy] = useState(false);
   const [recent, setRecent] = useState<Meal[]>([]);
+  // An empty recent list that loaded means nothing was ever logged. A failed load proves nothing.
+  const firstMeal = useRef(false);
   /** The time picked before sending, as a datetime-local value. Empty means now. */
   const [time, setTime] = useState("");
   /** The time the estimate opens with: the time picked, else the photo's own time, else now. */
@@ -73,7 +77,14 @@ export function LogFood({ open, onClose, onSaved }: { open: boolean; onClose: ()
     setBusy(false);
     setTime("");
     const abort = new AbortController();
-    getJson<Meal[]>("/api/food/recent", { signal: abort.signal }).then(setRecent, () => setRecent([]));
+    firstMeal.current = false;
+    getJson<Meal[]>("/api/food/recent", { signal: abort.signal }).then(
+      (meals) => {
+        firstMeal.current = meals.length === 0;
+        setRecent(meals);
+      },
+      () => setRecent([]),
+    );
     return () => abort.abort();
   }, [open]);
 
@@ -151,7 +162,8 @@ export function LogFood({ open, onClose, onSaved }: { open: boolean; onClose: ()
     postJson<Saved>("/api/food/meals", { upload: upload!.id, ...change }).then(
       (saved) => {
         openUpload.current = undefined;
-        onSaved(saved);
+        if (firstMeal.current) confetti();
+        onSaved({ ...saved, first: firstMeal.current });
         onClose();
       },
       (reason: Error) => {

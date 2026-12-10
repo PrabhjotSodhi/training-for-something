@@ -633,6 +633,8 @@ export interface components {
          * @description Monday to Sunday with the totals per sport and the number of plan items.
          *
          *     next_week is true when this week has no planned session left and next week has one.
+         *     week_done is true when this calendar week had planned sessions and every session in it is done,
+         *     even while next week shows.
          */
         WeekData: {
             /** Today */
@@ -645,6 +647,11 @@ export interface components {
             planned_sessions: number;
             /** Next Week */
             next_week: boolean;
+            /**
+             * Week Done
+             * @default false
+             */
+            week_done: boolean;
         };
         /**
          * WeekDay

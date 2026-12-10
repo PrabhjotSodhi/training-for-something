@@ -708,3 +708,11 @@ html button[aria-busy="true"]:disabled { opacity: 1; }
 /* Beats every rule that asks for a hand or arrow, so the system cursor never shows over the pointer. Text keeps its cursor. */
 :root.pointer-on, :root.pointer-on * { cursor: none !important; }
 :root.pointer-on :is(input:not([type='button'], [type='submit'], [type='checkbox'], [type='radio'], [type='range']), textarea, [contenteditable]) { cursor: text !important; }
+
+/* Every toast draws its check as it arrives. */
+@media (prefers-reduced-motion: no-preference) {
+  .toast > svg path { stroke-dasharray: 24; animation: toast-check 500ms var(--ease-open) 150ms both; }
+}
+@keyframes toast-check { from { stroke-dashoffset: 24; } }
+
+.confetti { position: fixed; z-index: 5; inset: 0; width: 100vw; height: 100vh; pointer-events: none; }

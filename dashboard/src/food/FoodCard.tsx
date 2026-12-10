@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { FIRST_MEAL } from "../ui/celebrate";
 import { getJson } from "../http";
 import { Toast } from "../ui/Toast";
 import { DayTotals } from "./Food";
@@ -30,8 +31,8 @@ export function FoodCard({ totals }: { totals: Totals }) {
       <LogFood
         open={logging}
         onClose={() => setLogging(false)}
-        onSaved={() => {
-          setToast("Meal saved");
+        onSaved={(saved) => {
+          setToast(saved.first ? FIRST_MEAL : "Meal saved");
           getJson<FoodDay>("/api/food").then((today) => {
             setCounting(true);
             setDay(today);

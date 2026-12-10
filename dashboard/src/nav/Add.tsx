@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { FIRST_MEAL } from "../ui/celebrate";
 import { LogFood } from "../food/LogFood";
 import { AddReport } from "../labs/AddReport";
 import { FileText, Plus, Utensils } from "lucide-react";
@@ -48,7 +49,7 @@ export function AddMenu({ onSaved }: { onSaved: (message: string) => void }) {
           <Icon of={FileText} size={20} />
         </button>
       </div>
-      <LogFood open={flow === "meal"} onClose={() => setFlow(undefined)} onSaved={() => onSaved("Meal saved")} />
+      <LogFood open={flow === "meal"} onClose={() => setFlow(undefined)} onSaved={(saved) => onSaved(saved.first ? FIRST_MEAL : "Meal saved")} />
       <AddReport open={flow === "lab"} onClose={() => setFlow(undefined)} />
     </>
   );

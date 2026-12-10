@@ -3,6 +3,7 @@ import type { components } from "../api";
 import type { Card } from "../catalogue";
 import type { GreetingData } from "../greeting/types";
 import { getJson } from "../http";
+import { noticeNews } from "../ui/celebrate";
 
 export type Overview = Omit<components["schemas"]["Overview"], "cards"> & { cards: Card[]; greeting?: GreetingData | null };
 
@@ -47,6 +48,7 @@ export function useOverview(loads = 0) {
         if (fresh.plate) document.documentElement.dataset.goal = fresh.plate.colour;
         last = fresh;
         setOverview(fresh);
+        noticeNews(fresh);
         if (!sending(fresh)) tries.current = 0;
         else timer = window.setTimeout(() => setAgain((count) => count + 1), Math.min(1500 * 2 ** tries.current++, 30000));
       },
