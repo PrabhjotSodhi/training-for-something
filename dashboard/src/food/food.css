@@ -28,6 +28,8 @@
   outline-offset: 2px;
 }
 
+/* Rows inside a scrolling or clipped list draw their ring inside. */
+.meal-row:focus-visible,
 .meal-item-head:focus-visible,
 .log-recent-row:focus-visible { outline-offset: -2px; }
 
@@ -74,7 +76,7 @@
 }
 
 /* The source line keeps its height on a day without one. */
-.food-totals .card-note { min-height: 1lh; margin-top: var(--space-1); }
+.food-totals > .card-note { min-height: 1lh; margin-top: var(--space-1); }
 
 .macro-bars {
   display: grid;
@@ -154,6 +156,11 @@
 .food-glucose b span {
   color: var(--muted);
   font-weight: 400;
+}
+
+/* Under 700 px the cards stack (theme.css), so Meals keeps the full card height: three meals before it scrolls. */
+@media (max-width: 699px) {
+  .card.food-meals { min-height: 240px; }
 }
 
 /* The Meals card takes the height of its row and never sets it, so switching days moves nothing.
@@ -679,8 +686,6 @@
 }
 
 @media (max-width: 599px) {
-  /* Phones stack the cards, so Meals keeps the full card height: three meals before it scrolls. */
-  .card.food-meals { min-height: 240px; }
 
   /* The sheet has 16 px sides on a phone, so rows bleed 8 px instead of 12. */
   .log-recent ul,

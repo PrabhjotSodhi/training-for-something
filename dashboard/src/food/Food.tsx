@@ -25,8 +25,9 @@ export function dayName(date: string, today: string): string {
   return new Date(`${date}T00:00`).toLocaleDateString(undefined, { weekday: "short", day: "numeric", month: "short" });
 }
 
-/** The day's calories, source, macro bars and glucose. Every day shows the same rows, so the card keeps one shape. */
-export function DayTotals({ day, counting }: { day: Totals & { glucose_mmol?: number | null }; counting: boolean }) {
+/** The day's calories, source, macro bars and, when `glucose` is given, its glucose row.
+    Every day shows the same rows, so the card keeps one shape. */
+export function DayTotals({ day, counting, glucose }: { day: Totals; counting: boolean; glucose?: number | null }) {
   const shown = useCountUp(day.kcal, counting);
   return (
     <div className={`food-totals${counting ? " counting" : ""}`}>
@@ -41,13 +42,12 @@ export function DayTotals({ day, counting }: { day: Totals & { glucose_mmol?: nu
             : null
         }
       />
-      {/* The Food page always reads glucose and keeps its row. The Today card has none to show. */}
-      {day.glucose_mmol !== undefined && (
+      {glucose !== undefined && (
         <div className="food-glucose">
           <span>Glucose</span>
-          {day.glucose_mmol != null ? (
+          {glucose !== null ? (
             <b>
-              {day.glucose_mmol.toFixed(1)}
+              {glucose.toFixed(1)}
               <span> mmol/L</span>
             </b>
           ) : (
@@ -149,7 +149,7 @@ export function Food() {
       ) : (
         <div className="cards">
           <div className="card food-day-card">
-            <DayTotals day={day} counting={counting} />
+            <DayTotals day={day} counting={counting} glucose={day.glucose_mmol} />
           </div>
           <div className="card food-meals">
             <div className="card-title">Meals</div>
