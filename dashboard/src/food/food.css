@@ -57,6 +57,8 @@
 }
 
 .food-kcal {
+  /* One line tall with or without the unit beside the number, so No data keeps the card's shape. */
+  height: 1lh;
   font: var(--number);
   letter-spacing: -0.04em;
 }
@@ -71,7 +73,8 @@
   letter-spacing: 0;
 }
 
-.food-totals .card-note { margin-top: var(--space-1); }
+/* The source line keeps its height on a day without one. */
+.food-totals .card-note { min-height: 1lh; margin-top: var(--space-1); }
 
 .macro-bars {
   display: grid;
@@ -153,10 +156,20 @@
   font-weight: 400;
 }
 
-/* An empty Meals card centres its note in the space the meals would fill. */
-.card:has(> .food-empty) {
+/* The Meals card takes the height of its row and never sets it, so switching days moves nothing.
+   A longer list scrolls inside, and an empty one centres its note. */
+.food-meals {
   display: flex;
   flex-direction: column;
+  contain: size;
+}
+
+.food-meals .meal-rows {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  scrollbar-width: thin;
+  scrollbar-color: var(--faint) transparent;
 }
 
 .food-empty {
@@ -666,6 +679,9 @@
 }
 
 @media (max-width: 599px) {
+  /* Phones stack the cards, so Meals keeps the full card height: three meals before it scrolls. */
+  .card.food-meals { min-height: 240px; }
+
   /* The sheet has 16 px sides on a phone, so rows bleed 8 px instead of 12. */
   .log-recent ul,
   .meal-items { margin-inline: calc(var(--space-1) * -1); }

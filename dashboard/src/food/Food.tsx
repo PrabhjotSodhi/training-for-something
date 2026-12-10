@@ -25,7 +25,7 @@ export function dayName(date: string, today: string): string {
   return new Date(`${date}T00:00`).toLocaleDateString(undefined, { weekday: "short", day: "numeric", month: "short" });
 }
 
-/** The day's calories and source, its macro bars and its glucose row when there are readings. */
+/** The day's calories, source, macro bars and glucose. Every day shows the same rows, so the card keeps one shape. */
 export function DayTotals({ day, counting }: { day: Totals & { glucose_mmol?: number | null }; counting: boolean }) {
   const shown = useCountUp(day.kcal, counting);
   return (
@@ -33,17 +33,26 @@ export function DayTotals({ day, counting }: { day: Totals & { glucose_mmol?: nu
       <div className="food-kcal">
         {shown === null ? "No data" : <>{kcal(shown)}<span>kcal</span></>}
       </div>
-      {day.source && <div className="card-note">{day.source}</div>}
-      {day.kcal !== null && day.protein_g !== null && day.carbs_g !== null && day.fat_g !== null && (
-        <MacroBars macros={{ protein_g: day.protein_g, carbs_g: day.carbs_g, fat_g: day.fat_g }} />
-      )}
-      {day.glucose_mmol != null && (
+      <div className="card-note">{day.source}</div>
+      <MacroBars
+        macros={
+          day.kcal !== null && day.protein_g !== null && day.carbs_g !== null && day.fat_g !== null
+            ? { protein_g: day.protein_g, carbs_g: day.carbs_g, fat_g: day.fat_g }
+            : null
+        }
+      />
+      {/* The Food page always reads glucose and keeps its row. The Today card has none to show. */}
+      {day.glucose_mmol !== undefined && (
         <div className="food-glucose">
           <span>Glucose</span>
-          <b>
-            {day.glucose_mmol.toFixed(1)}
-            <span> mmol/L</span>
-          </b>
+          {day.glucose_mmol != null ? (
+            <b>
+              {day.glucose_mmol.toFixed(1)}
+              <span> mmol/L</span>
+            </b>
+          ) : (
+            <span className="card-note">No readings</span>
+          )}
         </div>
       )}
     </div>
@@ -142,9 +151,9 @@ export function Food() {
           <div className="card food-day-card">
             <DayTotals day={day} counting={counting} />
           </div>
-          <div className="card">
+          <div className="card food-meals">
             <div className="card-title">Meals</div>
-            <MealRows meals={day.meals} onOpen={setMeal} onLog={day.date === day.today ? () => setLogging(true) : undefined} />
+            <MealRows key={day.date} meals={day.meals} onOpen={setMeal} onLog={day.date === day.today ? () => setLogging(true) : undefined} />
           </div>
           <div className="card full">
             <WeekGrid
