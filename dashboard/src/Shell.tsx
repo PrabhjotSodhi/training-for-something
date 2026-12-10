@@ -28,6 +28,11 @@ export function Shell() {
     setSaves((count) => count + 1);
   };
   const hideToast = useCallback(() => setToast(undefined), []);
+  // The Drop button that took the suggestion away is gone, so focus goes to the coach button that brings it back.
+  const undo = () => {
+    coach.undo();
+    requestAnimationFrame(() => [...document.querySelectorAll<HTMLElement>(".sidebar-coach, .coach-button")].find((button) => button.offsetParent)?.focus());
+  };
   // News waits its turn: it never replaces a toast on screen or the coach's Undo.
   const held = useRef(false);
   held.current = !!coach.held;
@@ -98,7 +103,7 @@ export function Shell() {
       )}
       {/* Keys keep the Undo toast's timer apart from the other notes. */}
       {coach.held ? (
-        <Toast key="undo" message="Suggestion dismissed" action={{ label: "Undo", run: coach.undo }} onDone={coach.dismiss} />
+        <Toast key="undo" message="Suggestion dismissed" action={{ label: "Undo", run: undo }} onDone={coach.dismiss} />
       ) : (
         <Toast key="note" message={toast} onDone={hideToast} />
       )}
