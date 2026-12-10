@@ -13,6 +13,7 @@ import "./settings.css";
 import "./welcome/welcome.css";
 import { ArrowUpRight, ChevronRight, Smartphone } from "lucide-react";
 import { Icon } from "./ui/Icon";
+import { useGlide } from "./ui/glide";
 
 type Connections = components["schemas"]["Settings"];
 type Appearance = "system" | "light" | "dark";
@@ -93,9 +94,12 @@ function PlatePreview({ plate, colour }: { plate?: PlateProps["data"]; colour: P
 }
 
 /** Theme and plate colour over a live copy of the person's plate. The goal's colour shows until one is picked, and a pick stays across goals. */
+const THEMES = ["system", "light", "dark"] as const;
+
 function AppearancePicker({ appearance, onTheme }: { appearance?: string; onTheme: (choice: Appearance) => void }) {
   const [colour, setColour] = useState<PlateColour>();
   const [plate, setPlate] = useState<PlateProps["data"]>();
+  const themes = useGlide<HTMLSpanElement>(THEMES.indexOf((appearance ?? "system") as Appearance));
   useEffect(() => {
     getJson<{ colour: PlateColour }>("/api/profile/plate-colour").then((saved) => {
       setColour(saved.colour);
@@ -113,9 +117,10 @@ function AppearancePicker({ appearance, onTheme }: { appearance?: string; onThem
       {colour && <PlatePreview plate={plate} colour={colour} />}
       <div className="row">
         <span className="row-label" id="theme-label">Theme</span>
-        <span className="trend-chips" role="radiogroup" aria-labelledby="theme-label">
-          {(["system", "light", "dark"] as const).map((choice) => (
-            <button key={choice} type="button" role="radio" className="trend-chip"
+        <span ref={themes} className="trend-chips" role="radiogroup" aria-labelledby="theme-label">
+          <span className="glider" />
+          {THEMES.map((choice) => (
+            <button key={choice} data-glide type="button" role="radio" className="trend-chip"
               aria-checked={choice === (appearance ?? "system")} onClick={() => onTheme(choice)}>
               {named(choice)}
             </button>

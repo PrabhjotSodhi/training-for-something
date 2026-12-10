@@ -1,6 +1,7 @@
 import { useState } from "react";
 import type { components } from "../api";
 import { LineChart } from "../charts/LineChart";
+import { useGlide } from "../ui/glide";
 import "./trend.css";
 
 export type TrendProps = NonNullable<components["schemas"]["TrendOverviewCard"]["data"]>;
@@ -10,6 +11,7 @@ const percent = (value: number) => `${value > 0 ? "+" : value < 0 ? "−" : ""}$
 
 export function Trend({ trend }: { trend: TrendProps }) {
   const [selected, setSelected] = useState(trend.selected);
+  const chips = useGlide<HTMLDivElement>(trend.parts.findIndex((candidate) => candidate.key === selected));
   const part = trend.parts.find((candidate) => candidate.key === selected) ?? trend.parts[0];
   const isLoad = part.percent !== null;
   const format = (value: number) => (isLoad ? percent((value - 1) * 100) : number(value));
@@ -19,10 +21,12 @@ export function Trend({ trend }: { trend: TrendProps }) {
       <div className="trend-head">
         <div className="card-title">{trend.title}</div>
         {trend.parts.length > 1 && (
-          <div className="trend-chips" role="tablist" aria-label="Load type">
+          <div ref={chips} className="trend-chips" role="tablist" aria-label="Load type">
+            <span className="glider" />
             {trend.parts.map((candidate) => (
               <button
                 key={candidate.key}
+                data-glide
                 role="tab"
                 aria-selected={candidate.key === part.key}
                 className="trend-chip"
