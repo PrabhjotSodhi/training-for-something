@@ -51,11 +51,6 @@ button.tile {
   cursor: pointer;
 }
 
-a.tile:active,
-button.tile:active {
-  background: var(--fill);
-}
-
 a.tile:focus-visible,
 button.tile:focus-visible {
   outline: 2px solid var(--ink);

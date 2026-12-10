@@ -46,9 +46,14 @@
   color: var(--muted);
 }
 
-.sidebar-nav a[aria-current="page"] {
+.sidebar-nav a[aria-current="page"],
+.sidebar-nav > .glider {
   background: var(--goal-tint);
 }
+
+.sidebar-nav { position: relative; }
+.sidebar-nav > .glider { border-radius: var(--radius-control); }
+.sidebar-nav:has(> .glider) a[aria-current="page"] { background-color: transparent; }
 
 .sidebar-nav a[aria-current="page"] svg {
   color: var(--goal-ink);
@@ -105,13 +110,14 @@
   color: var(--ink);
   font: 700 11px/14px "Plus Jakarta Sans", sans-serif;
   text-decoration: none;
-  transition: background-color 300ms var(--ease-standard), color 300ms var(--ease-standard);
 }
 
 .tab-bar a[aria-current="page"] {
-  background: var(--fill);
   color: var(--goal-ink);
 }
+
+.tab-bar { position: relative; }
+.tab-bar > .glider { border-radius: var(--radius-pill); background: var(--fill); }
 
 .add-button {
   flex: none;
@@ -133,11 +139,6 @@
 /* While the menu is open, "+" turns into a close mark. */
 :root:has(#add-menu:popover-open) .add-button svg {
   rotate: 45deg;
-}
-
-.add-button:active,
-.round-button:active {
-  scale: 0.96;
 }
 
 /* A pushed page's top row: back on the left, the capsule on the right. */
@@ -226,12 +227,6 @@ button.round-button {
   left: 24px;
   width: 7px;
   height: 7px;
-}
-
-.sidebar-add:hover,
-.sidebar-coach:hover,
-.sidebar-nav a:hover {
-  background: var(--fill);
 }
 
 /* Popovers sit in the top layer. The browser's default centring is reset so each sits by its button. */

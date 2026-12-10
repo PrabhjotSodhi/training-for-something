@@ -70,7 +70,7 @@ function MealRows({ meals, onOpen, onLog }: { meals: Meal[]; onOpen: (meal: Meal
       </div>
     );
   return (
-    <ul className="meal-rows">
+    <ul className="meal-rows scroll-hover">
       {meals.map((meal) => {
         return (
           <li key={meal.id}>
