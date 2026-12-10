@@ -23,6 +23,17 @@ const labels: Record<string, string> = {
 
 const stillSetting = "(prefers-reduced-motion: reduce)";
 
+const roll = (min: number, max: number) => min + Math.random() * (max - min);
+/** A new look each time the dashboard opens: where the colours start, the angle and how much they swirl. */
+const visit = {
+  frame: roll(0, 1e5),
+  rotation: roll(0, 360),
+  offsetX: roll(-0.3, 0.3),
+  offsetY: roll(-0.3, 0.3),
+  distortion: roll(0.5, 0.85),
+  swirl: roll(0.1, 0.45),
+};
+
 export function PlateShell({ colour, children }: { colour: PlateProps["colour"]; children: React.ReactNode }) {
   const [deep, goal, neighbour] = colours[colour];
   return (
@@ -30,11 +41,10 @@ export function PlateShell({ colour, children }: { colour: PlateProps["colour"];
       <MeshGradient
         className="plate-field"
         colors={[deep, goal, deep, neighbour]}
-        distortion={0.6}
-        swirl={0.2}
+        {...visit}
         grainMixer={0.6}
         grainOverlay={0.5}
-        speed={window.matchMedia(stillSetting).matches ? 0 : 0.1}
+        speed={window.matchMedia(stillSetting).matches ? 0 : 0.25}
       />
       <div className="plate-shade" />
       <div className="plate-body">{children}</div>
