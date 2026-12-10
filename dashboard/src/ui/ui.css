@@ -625,7 +625,7 @@ html button[aria-busy="true"]:disabled { opacity: 1; }
   .settings-connect, a.lab-row, button.lab-row) {
   /* Important because a control's own background shorthand would reset the layer. */
   background-image: linear-gradient(var(--tint), var(--tint)) !important;
-  transition: scale 500ms var(--ease-elastic), --tint 450ms var(--ease-punch), background-color 450ms var(--ease-punch), color 300ms var(--ease-standard);
+  transition: scale 500ms var(--ease-elastic), --tint 450ms var(--ease-punch), background-color 450ms var(--ease-punch), color 300ms var(--ease-standard), translate 450ms var(--ease-punch);
 }
 
 @media (hover: hover) {
@@ -644,12 +644,12 @@ html button[aria-busy="true"]:disabled { opacity: 1; }
 :where(.button:not(.text), .round-button, .add-button, .log-round, .sheet-close, .metric-arrow, .metric-dates,
   .metric-ranges button, .trend-chip, .stepper button, .lift-pick, .food-date, .welcome-primary, .welcome-secondary):active:not(:disabled) {
   scale: 0.95;
-  transition: scale 120ms var(--ease-standard), --tint 450ms var(--ease-punch);
+  transition: scale 120ms var(--ease-standard), --tint 450ms var(--ease-punch), translate 450ms var(--ease-punch);
 }
 
 :where(a.tile, button.tile, button.week-tile, .welcome-tile, .welcome-app):active:not(:disabled) {
   scale: 0.98;
-  transition: scale 120ms var(--ease-standard), --tint 450ms var(--ease-punch);
+  transition: scale 120ms var(--ease-standard), --tint 450ms var(--ease-punch), translate 450ms var(--ease-punch);
 }
 
 /* Rows fill the width, so they darken on press instead of shrinking. */
@@ -679,3 +679,32 @@ html button[aria-busy="true"]:disabled { opacity: 1; }
 @media (prefers-reduced-motion: reduce) {
   [data-glide-ready] > .glider { transition: none; }
 }
+
+/* Tablet style pointer (Pointer.tsx). It lives in the top layer so it can sit above sheets and popovers. */
+.pointer {
+  position: fixed;
+  inset: 0 auto auto 0;
+  width: 18px;
+  height: 18px;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  border-radius: var(--radius-pill);
+  background: color-mix(in srgb, var(--ink) 35%, transparent);
+  pointer-events: none;
+  opacity: 0;
+  overflow: visible;
+  transition: width 200ms var(--ease-punch), height 200ms var(--ease-punch), border-radius 200ms var(--ease-punch), background-color 200ms var(--ease-standard), opacity 200ms var(--ease-standard);
+}
+
+.pointer.shown { opacity: 1; }
+.pointer.on { background: color-mix(in srgb, var(--ink) 14%, transparent); }
+
+.pointer.on,
+.pointer.settle {
+  transition: translate 450ms var(--ease-punch), width 450ms var(--ease-punch), height 450ms var(--ease-punch), border-radius 450ms var(--ease-punch), background-color 450ms var(--ease-punch), opacity 200ms var(--ease-standard);
+}
+
+/* Beats every rule that asks for a hand or arrow, so the system cursor never shows over the pointer. Text keeps its cursor. */
+:root.pointer-on, :root.pointer-on * { cursor: none !important; }
+:root.pointer-on :is(input:not([type='button'], [type='submit'], [type='checkbox'], [type='radio'], [type='range']), textarea, [contenteditable]) { cursor: text !important; }

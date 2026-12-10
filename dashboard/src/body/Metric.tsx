@@ -64,7 +64,7 @@ export function Metric() {
       <header className="metric-head">
         <h1>{info.label}</h1>
         <div className="metric-controls">
-          <div ref={ranges} className="metric-ranges" role="group" aria-label="Range">
+          <div ref={ranges} className="metric-ranges" role="group" aria-label="Range" data-snap>
             <span className="glider" />
             {RANGES.map((choice) => (
               <button key={choice} data-glide type="button" aria-pressed={!start && choice === range} aria-label={RANGE_NAMES[choice]}

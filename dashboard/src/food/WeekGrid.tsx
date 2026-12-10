@@ -29,7 +29,7 @@ export function WeekGrid({ days, selected, onPick }: { days: Totals[]; selected:
           "No data"
         )}
       </div>
-      <div className="food-week-grid">
+      <div className="food-week-grid" data-snap>
         {days.map((day) => (
           <button
             key={day.date}
