@@ -439,37 +439,7 @@
   width: 100%;
 }
 
-/* The meal field is the Settings field (.profile-field) holding a textarea and send. */
-.log-bar .log-field {
-  flex: 1;
-  display: flex;
-  align-items: flex-end;
-  padding-right: var(--seam);
-}
-
-.log-bar .log-field:focus-within { border-color: var(--goal); }
-
-.log-field textarea {
-  flex: 1;
-  min-width: 0;
-  max-height: 120px;
-  padding: var(--space-2) 0;
-  border: 0;
-  background: none;
-  color: var(--ink);
-  font: var(--body);
-  field-sizing: content;
-  resize: none;
-}
-
-.log-field textarea:focus { outline: none; }
-
-.log-field .log-send {
-  flex: none;
-  width: 36px;
-  height: 36px;
-  margin-bottom: var(--seam);
-}
+.log-bar .log-field { flex: 1; }
 
 /* The Meal time sheet's time row: a typed time between 15 minute nudges. */
 .meal-time {
@@ -490,28 +460,6 @@
 
 .meal-time-input::-webkit-calendar-picker-indicator { display: none; }
 
-.log-round {
-  display: grid;
-  place-items: center;
-  width: 44px;
-  height: 44px;
-  padding: 0;
-  border-radius: 50%;
-  color: var(--ink);
-  cursor: pointer;
-}
-
-.log-send {
-  border: 0;
-  background: var(--goal);
-  color: var(--on-goal);
-}
-
-.log-send:disabled {
-  background: var(--line);
-  color: var(--muted);
-  cursor: default;
-}
 
 .log-status {
   margin: var(--space-2) 0 0;

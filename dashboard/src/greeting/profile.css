@@ -145,11 +145,6 @@
   outline-offset: 2px;
 }
 
-.you-sheet-copy {
-  margin: 0 0 var(--space-2);
-  color: var(--muted);
-}
-
 .you-reload { color: var(--goal-ink); }
 
 .you-reload:focus-visible { outline: 2px solid var(--ink); outline-offset: -2px; }

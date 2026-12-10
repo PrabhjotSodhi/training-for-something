@@ -3,7 +3,7 @@ import { postJson } from "../http";
 import type { Town } from "./types";
 import "./profile.css";
 import { Spinner } from "../ui/Spinner";
-import { MapPin } from "lucide-react";
+import { MapPin, Search } from "lucide-react";
 import { Icon } from "../ui/Icon";
 
 /** Search Open-Meteo for the typed town once, on tap, and let the person pick a match. */
@@ -29,21 +29,23 @@ export function TownFinder({ onPick }: { onPick: (town: Town) => void }) {
   return (
     <div className="town-finder">
       <form className="town-search" onSubmit={find}>
-        <input
-          className="profile-field"
-          value={text}
-          onChange={(event) => setText(event.target.value)}
-          placeholder="Town or city"
-          aria-label="Town or city"
-          autoComplete="address-level2"
-          maxLength={120}
-        />
-        <button className="button primary" disabled={busy || !text.trim()} aria-busy={busy}>
-          {busy && <Spinner />}
-          {busy ? "Finding…" : "Find my town"}
-        </button>
+        <div className="log-field profile-field">
+          <input
+            value={text}
+            onChange={(event) => setText(event.target.value)}
+            placeholder="Town or city"
+            aria-label="Town or city"
+            autoComplete="address-level2"
+            maxLength={120}
+          />
+          <button className="log-round log-send" aria-label="Find my town" disabled={busy || !text.trim()} aria-busy={busy}>
+            {busy ? <Spinner /> : <Icon of={Search} size={20} />}
+          </button>
+        </div>
       </form>
-      <p className="profile-note">TFS sends only the town you type to Open-Meteo, a free weather service.</p>
+      <p className="profile-note">
+        TFS sends the town you type to Open-Meteo, a free weather service. With weather on, it sends a rounded position once an hour.
+      </p>
       {error && <p className="profile-note" role="alert">{error}</p>}
       {towns && !towns.length && (
         <p className="profile-note" role="status">
