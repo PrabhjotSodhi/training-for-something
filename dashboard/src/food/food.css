@@ -529,19 +529,8 @@
 
 .meal-editor .sheet-title-input { margin-bottom: 0; }
 
-/* The time as a caption under the meal name, like "Today at 1:27 PM" under a food in Apple-style sheets. */
-.meal-when {
-  display: inline-flex;
-  align-items: center;
-  gap: var(--space-1);
-  min-height: 44px;
-  padding: 0;
-  border: 0;
-  background: none;
-  color: var(--muted);
-  font: var(--body);
-  cursor: pointer;
-}
+/* The time pill under the meal name. */
+.meal-when { margin: var(--space-1) 0 var(--space-2); }
 
 /* White cards with the line border on the page colour, like Home's cards. */
 .meal-card,

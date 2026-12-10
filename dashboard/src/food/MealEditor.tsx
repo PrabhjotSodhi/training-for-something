@@ -84,7 +84,7 @@ const CLOCK = (
   <Icon of={Clock} />
 );
 
-/** The meal time: Now, 12:40, Thu 12:40 within the last week, or 5 Nov 12:40 for an older day, or as a caption under a title, "Today at 12:40".
+/** The meal time as a pill: Now, 12:40, Thu 12:40 within the last week, or 5 Nov 12:40 for an older day, or under a title, "Today at 12:40".
     Tapping it opens the Meal time sheet. */
 export function TimeChip({ value, onChange, caption }: { value: string; onChange: (value: string) => void; caption?: boolean }) {
   const [picking, setPicking] = useState(false);
@@ -98,7 +98,7 @@ export function TimeChip({ value, onChange, caption }: { value: string; onChange
   const text = value === "" ? "Now" : caption ? `${day || "Today"} at ${value.slice(11)}` : `${day} ${value.slice(11)}`.trim();
   return (
     <>
-      <button type="button" className={caption ? "meal-when" : "button small"} aria-label={`Time eaten, ${text}`} onClick={() => setPicking(true)}>
+      <button type="button" className={caption ? "button small meal-when" : "button small"} aria-label={`Time eaten, ${text}`} onClick={() => setPicking(true)}>
         {CLOCK}
         <span>{text}</span>
       </button>
