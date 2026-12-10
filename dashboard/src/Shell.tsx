@@ -6,6 +6,7 @@ import { PageHead, PushedHead, Sidebar, TabBar } from "./nav/Nav";
 import { backOf, resolveRoute } from "./routes";
 import { ease, play } from "./ui/motion";
 import { Toast } from "./ui/Toast";
+import { Pointer } from "./ui/Pointer";
 import "./ui/ui.css";
 
 export function Shell() {
@@ -97,6 +98,7 @@ export function Shell() {
       ) : (
         <Toast key="note" message={toast} onDone={hideToast} />
       )}
+      <Pointer />
     </div>
   );
 }
