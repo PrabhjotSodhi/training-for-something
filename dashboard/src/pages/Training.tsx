@@ -1,13 +1,12 @@
 import { Activity, Dumbbell, PersonRunning, type LucideIcon } from "lucide-react";
 import { useEffect, useState } from "react";
 import type { Card } from "../catalogue";
-import { day } from "../charts/ChartFrame";
+import { ChartEnd, day } from "../charts/ChartFrame";
 import { WeeklyBars } from "../charts/WeeklyBars";
 import { getJson } from "../http";
 import { AppLogo } from "../ui/AppLogo";
-import { DateControl } from "../ui/DateControl";
 import { Icon } from "../ui/Icon";
-import { datesOf, InPeriod, labelOf, PeriodChoices, usePeriod } from "../ui/Period";
+import { datesOf, InPeriod, PeriodSwitch, usePeriod } from "../ui/Period";
 import { Cards } from "./Cards";
 import "./training.css";
 import { useOverview } from "./useOverview";
@@ -96,10 +95,9 @@ export function Training() {
   if (training?.workouts.length) more.push({ type: "recent", node: <RecentWorkouts workouts={training.workouts} /> });
   return (
     <InPeriod.Provider value={!dates.latest}>
+    <ChartEnd.Provider value={dates.end < today ? dates.end : undefined}>
     <div className="page-tools">
-      <DateControl label={labelOf(period, today)} title="Period">
-        {(close) => <PeriodChoices period={period} today={today} onPick={(next) => { setPeriod(next); close(); }} />}
-      </DateControl>
+      <PeriodSwitch period={period} today={today} onPick={setPeriod} />
     </div>
     <Cards page="training" {...state} overview={overview} more={more}>
       {empty && (
@@ -117,6 +115,7 @@ export function Training() {
         </div>
       )}
     </Cards>
+    </ChartEnd.Provider>
     </InPeriod.Provider>
   );
 }

@@ -262,6 +262,13 @@
   margin: calc(var(--space-1) * -1) 0 var(--space-3);
 }
 
+/* PeriodSwitch: the preset chips, then the Custom dates button. */
+.period-switch {
+  display: flex;
+  align-items: center;
+  gap: var(--space-1);
+}
+
 /* DateControl's pill. */
 .date-control {
   display: inline-flex;

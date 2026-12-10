@@ -3,10 +3,9 @@ import { STAGES } from "../cards/Sleep";
 import { day } from "../charts/ChartFrame";
 import { LineChart } from "../charts/LineChart";
 import { getJson } from "../http";
-import { DateControl } from "../ui/DateControl";
-import { datesOf, labelOf, PeriodChoices, usePeriod, type Period } from "../ui/Period";
+import { datesOf, PeriodSwitch, usePeriod, type Period } from "../ui/Period";
 import { Bars } from "./Bars";
-import { hm, METRICS, number, shiftDate, spanDays, unitOf, type BodyChart, type BodyPoint } from "./groups";
+import { hm, METRICS, number, spanDays, unitOf, type BodyChart, type BodyPoint } from "./groups";
 import { About, Compare, LastNight, NightVitals, Weekday } from "./MetricCards";
 import "../cards/sleep.css";
 import "../today/tiles.css";
@@ -22,8 +21,8 @@ export function Metric() {
   const [error, setError] = useState("");
   // The period picked on Body carries over, so opening a tile keeps its range.
   const [picked, setPeriod] = usePeriod();
-  // Today has no chart of its own: line metrics open on 30 days, the rest on 7.
-  const period: Period = "preset" in picked && picked.preset === "today" ? { preset: info?.kind === "line" ? "30d" : "7d" } : picked;
+  // Today charts the last 7 days. A line needs more readings to show a shape, so it opens on a month.
+  const period: Period = info?.kind === "line" && "preset" in picked && picked.preset === "today" ? { preset: "1m" } : picked;
   const today = chart?.today ?? new Date().toLocaleDateString("en-CA");
   const { start, end } = datesOf(period, today);
 
@@ -49,9 +48,7 @@ export function Metric() {
     <section className="metric">
       <header className="metric-head">
         <h1>{info.label}</h1>
-        <DateControl label={labelOf(period, today)} title="Period">
-          {(close) => <PeriodChoices period={period} today={today} first={chart?.first ?? shiftDate(today, -730)} onPick={(next) => { setPeriod(next); close(); }} />}
-        </DateControl>
+        <PeriodSwitch period={period} today={today} first={chart?.first} onPick={setPeriod} />
       </header>
       {error && <p className="error">The page cannot reach TFS: {error}</p>}
       {chart && (

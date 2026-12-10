@@ -1,6 +1,6 @@
 import { useContext, useState } from "react";
 import type { components } from "../api";
-import { day } from "../charts/ChartFrame";
+import { ChartEnd, day } from "../charts/ChartFrame";
 import { LineChart } from "../charts/LineChart";
 import { WeeklyBars } from "../charts/WeeklyBars";
 import { useGlide } from "../ui/glide";
@@ -35,6 +35,7 @@ export function Lift({ lift }: { lift: LiftData }) {
   const chips = useGlide<HTMLDivElement>(METRICS.indexOf(metric));
   const exercise = lift.exercises.find((item) => item.id === selected)!;
   const volume = metric === "Volume";
+  const end = useContext(ChartEnd) ?? today();
   const span = useContext(InPeriod) ? "in this period" : "in the last 12 weeks";
   const lastSession = exercise.sessions.at(-1);
   const lastWeek = exercise.weekly_kg.map((kg) => kg != null).lastIndexOf(true);
@@ -98,7 +99,7 @@ export function Lift({ lift }: { lift: LiftData }) {
           <LineChart
             points={exercise.sessions.map((session) => ({ date: session.date, value: session.kg }))}
             start={lift.weeks[0]}
-            end={today()}
+            end={end}
             joinDays={JOIN_DAYS}
             name="Heaviest"
             format={number}
