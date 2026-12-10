@@ -70,6 +70,21 @@ class BodyTest(unittest.TestCase):
             (len(month.points), month.average.value, month.latest.value), (30, 8000, 9000)
         )
 
+    def test_a_period_hides_metrics_without_days_in_it(self) -> None:
+        self.fact(10, "weight", 80)
+        self.fact(0, "steps", 9000)
+
+        tiles = read_body(self.path, TODAY, TODAY - timedelta(days=6)).metrics
+
+        self.assertEqual([metric.key for metric in tiles], ["steps"])
+
+    def test_long_ranges_end_on_a_full_week(self) -> None:
+        self.fact(0, "steps", 9000)
+
+        tiles = read_body(self.path, TODAY, TODAY - timedelta(days=99)).metrics
+
+        self.assertEqual((len(tiles[0].points), tiles[0].points[-1].date), (15, "2026-11-18"))
+
     def test_heart_rate_comes_from_readings(self) -> None:
         self.beat("a", 1, 6, 48)
         self.beat("b", 1, 12, 150)

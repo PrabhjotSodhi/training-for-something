@@ -4,7 +4,7 @@ import { day } from "../charts/ChartFrame";
 import { LineChart } from "../charts/LineChart";
 import { getJson } from "../http";
 import { DateControl } from "../ui/DateControl";
-import { datesOf, labelOf, PeriodChoices, usePeriod } from "../ui/Period";
+import { datesOf, labelOf, PeriodChoices, usePeriod, type Period } from "../ui/Period";
 import { Bars } from "./Bars";
 import { hm, METRICS, number, shiftDate, spanDays, unitOf, type BodyChart, type BodyPoint } from "./groups";
 import { About, Compare, LastNight, NightVitals, Weekday } from "./MetricCards";
@@ -21,7 +21,9 @@ export function Metric() {
   const [chart, setChart] = useState<BodyChart>();
   const [error, setError] = useState("");
   // The period picked on Body carries over, so opening a tile keeps its range.
-  const [period, setPeriod] = usePeriod();
+  const [picked, setPeriod] = usePeriod();
+  // Today has no chart of its own: line metrics open on 30 days, the rest on 7.
+  const period: Period = "preset" in picked && picked.preset === "today" ? { preset: info?.kind === "line" ? "30d" : "7d" } : picked;
   const today = chart?.today ?? new Date().toLocaleDateString("en-CA");
   const { start, end } = datesOf(period, today);
 

@@ -11,7 +11,7 @@ export const PRESETS = [
   { key: "30d", label: "Last 30 days", days: 30 },
   { key: "90d", label: "Last 90 days", days: 90 },
   { key: "6m", label: "Last 6 months", days: 182 },
-  { key: "12m", label: "Last 12 months", days: 365 },
+  { key: "12m", label: "Last 12 months", days: 364 },
 ] as const;
 
 export type Period = { preset: (typeof PRESETS)[number]["key"] } | { start: string; end: string };

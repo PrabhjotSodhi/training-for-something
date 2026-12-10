@@ -163,19 +163,16 @@ def _merge(first: date, found: list[dict]) -> BodyPoint:
 
 
 def _points(days: dict[date, dict], end: date, length: int) -> list[BodyPoint]:
+    """Daily points up to 30 days, else weeks counted back from `end`, so only the oldest is short."""
     step = 1 if length <= 30 else 7
     start = end - timedelta(days=length - 1)
-    return [
-        _merge(
-            first,
-            [
-                days[d]
-                for d in (first + timedelta(days=k) for k in range(step))
-                if d in days and d <= end
-            ],
-        )
-        for first in (start + timedelta(days=offset) for offset in range(0, length, step))
-    ]
+    points = []
+    for back in range((length - 1) // step, -1, -1):
+        last = end - timedelta(days=back * step)
+        first = max(start, last - timedelta(days=step - 1))
+        covered = (first + timedelta(days=k) for k in range((last - first).days + 1))
+        points.append(_merge(first, [days[d] for d in covered if d in days]))
+    return points
 
 
 def _metric(metric: str, days: dict[date, dict], end: date, length: int) -> BodyMetric:
@@ -261,6 +258,12 @@ def read_body(
         raise HTTPException(422, "The start date is after the end date.")
     first = end - timedelta(days=length - 1)
     days = _days(db_path, first)
+    if start:
+        # A period shows only metrics with days inside it, each with their average.
+        days = defaultdict(
+            dict,
+            {m: {d: e for d, e in own.items() if first <= d <= end} for m, own in days.items()},
+        )
     shown = [m for m in SHOWN if days.get(m) and not (m == "hrv_rmssd" and days.get("hrv_sdnn"))]
     metrics = []
     for m in shown:
@@ -268,7 +271,7 @@ def read_body(
             continue
         metric = _metric(m, days[m], end, length)
         if start:
-            metric.average = _merge(first, [e for d, e in days[m].items() if first <= d <= end])
+            metric.average = _merge(first, list(days[m].values()))
         metrics.append(metric)
     return Body(today=today.isoformat(), metrics=metrics)
 

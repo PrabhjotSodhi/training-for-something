@@ -32,14 +32,13 @@ export function BodyTiles() {
   const query = dates.latest ? "" : `?start=${dates.start}&end=${dates.end}`;
   useEffect(() => {
     const abort = new AbortController();
-    getJson<Body>(`/api/body${query}`, { signal: abort.signal }).then((fresh) => setBody((lastBody = fresh)), (reason: Error) => {
+    getJson<Body>(`/api/body${query}`, { signal: abort.signal }).then((fresh) => { setBody((lastBody = fresh)); setError(""); }, (reason: Error) => {
       if (!abort.signal.aborted) setError(reason.message);
     });
     getJson<Markers>("/api/labs", { signal: abort.signal }).then((fresh) => setLabs((lastLabs = fresh)), () => undefined);
     return () => abort.abort();
   }, [query]);
 
-  if (error) return <p className="error">The page cannot reach TFS: {error}</p>;
   const tools = (
     <div className="page-tools">
       <DateControl label={labelOf(period, today)} title="Period">
@@ -47,6 +46,8 @@ export function BodyTiles() {
       </DateControl>
     </div>
   );
+  // The control stays above an error, so a period the server refused can be changed.
+  if (error) return <>{tools}<p className="error">The page cannot reach TFS: {error}</p></>;
   if (!body) return <>{tools}<div className="body-grid"><div className="tile body-wait" /><div className="tile body-wait" /></div></>;
   const byKey = new Map(body.metrics.map((metric) => [metric.key, metric]));
   return (
