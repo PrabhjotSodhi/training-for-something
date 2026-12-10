@@ -85,11 +85,16 @@ function MetricTile({ metric }: { metric: BodyMetric }) {
   );
 }
 
-function Asleep({ hours }: { hours: number }) {
+/** Hours as "7 h 28 min", the units muted beside bold numbers. */
+export function Duration({ hours }: { hours: number }) {
   const [h, m] = hoursMinutes(hours);
+  return <>{h}<span> h </span>{m > 0 && <>{m}<span> min</span></>}</>;
+}
+
+function Asleep({ hours }: { hours: number }) {
   return (
     <div className="tile-value">
-      {h}<span> h </span>{m > 0 && <>{m}<span> min</span></>}
+      <Duration hours={hours} />
     </div>
   );
 }
@@ -111,12 +116,14 @@ function TileChart({ metric }: { metric: BodyMetric }) {
         <div className="tile-stages" aria-hidden="true">
           {shown.map((name) => <i key={name} className={`part-${name}`} style={{ flexGrow: stages[name] }} />)}
         </div>
-        <ul className="body-key">
-          {shown.filter((name) => name !== "awake").map((name) => {
-            const [h, m] = hoursMinutes(stages[name]);
-            return <li key={name}><i className={`part-${name}`} />{STAGE_NAMES[name]} {h} h {String(m).padStart(2, "0")}</li>;
-          })}
-        </ul>
+        <dl className="metric-stats metric-stages">
+          {shown.filter((name) => name !== "awake").map((name) => (
+            <div key={name}>
+              <dt><i className={`part-${name}`} />{STAGE_NAMES[name]}</dt>
+              <dd><Duration hours={stages[name]} /></dd>
+            </div>
+          ))}
+        </dl>
       </>
     );
   }

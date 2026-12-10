@@ -1,5 +1,6 @@
 import { STAGES } from "../cards/Sleep";
 import { day } from "../charts/ChartFrame";
+import { Duration } from "./BodyTiles";
 import { RangeBand } from "../charts/RangeBand";
 import { hm, METRICS, number, shiftDate, spanDays, type BodyChart } from "./groups";
 
@@ -43,7 +44,7 @@ export function LastNight({ chart, title }: { chart: BodyChart; title: string })
         {shown.map((name) => (
           <div key={name}>
             <dt><i className={`part-${name}`} />{STAGE_NAMES[name]}</dt>
-            <dd>{name === "awake" ? <>{Math.round(stages[name] * 60)}<span> min</span></> : hm(stages[name])}</dd>
+            <dd>{name === "awake" ? <>{Math.round(stages[name] * 60)}<span> min</span></> : <Duration hours={stages[name]} />}</dd>
           </div>
         ))}
       </dl>
@@ -99,7 +100,7 @@ export function Compare({ chart, before, format, unit }: { chart: BodyChart; bef
     `${day(chart.start)} – ${day(chart.end)}`,
     `${day(shiftDate(chart.start, -length))} – ${day(shiftDate(chart.start, -1))}`,
   ];
-  const value = (amount: number) => (sleep ? hm(amount) : <>{format(amount)}{unit && <span> {unit}</span>}</>);
+  const value = (amount: number) => (sleep ? <Duration hours={amount} /> : <>{format(amount)}{unit && <span> {unit}</span>}</>);
   const change = (amount: number) => (sleep ? signed(amount, minutes) : <>{signed(amount, format)}{unit && <span> {unit}</span>}</>);
   return (
     <div className="card metric-card">
