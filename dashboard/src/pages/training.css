@@ -1,0 +1,18 @@
+.training-connect {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--space-1);
+  margin-bottom: var(--space-3);
+}
+
+.training-connect-logos {
+  display: flex;
+  gap: var(--space-1);
+  margin-bottom: var(--space-1);
+  --logo-size: 36px;
+}
+
+.training-connect .button {
+  margin-top: var(--space-2);
+}

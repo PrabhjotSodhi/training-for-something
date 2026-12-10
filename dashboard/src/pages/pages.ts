@@ -14,7 +14,7 @@ export function pagesOf(card: Card): PageName[] {
     case "sleep":
       return [];
     case "trend":
-      return card.metric === "training_load" ? ["today"] : [];
+      return card.metric === "training_load" ? ["today", "training"] : [];
     case "labs":
       return card.data.outside.length ? ["today"] : [];
     default:
