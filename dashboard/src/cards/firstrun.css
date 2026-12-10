@@ -15,14 +15,6 @@
 .first-run-copy {
   width: 100%;
   margin-top: var(--space-2);
-  padding: var(--space-2) var(--space-3);
-  border: 0;
-  border-radius: var(--radius-pill);
-  background: var(--ink);
-  color: var(--deep);
-  font: var(--body);
-  font-weight: 700;
-  cursor: pointer;
 }
 
 .first-run-waiting {

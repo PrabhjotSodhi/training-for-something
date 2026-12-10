@@ -439,26 +439,8 @@ button.round-button {
   margin-top: var(--space-2);
 }
 
-.coach-actions button {
+.coach-actions .button {
   flex: 1;
-  height: 44px;
-  border: 0;
-  border-radius: var(--radius-pill);
-  background: var(--fill);
-  color: var(--ink);
-  font: var(--body);
-  font-weight: 700;
-  cursor: pointer;
-}
-
-.coach-actions .coach-save {
-  background: var(--goal);
-  color: var(--on-goal);
-}
-
-.coach-actions button:disabled {
-  cursor: default;
-  opacity: 0.6;
 }
 
 /* Popovers rise from their button. Opacity and position only, the blur never animates. */
@@ -504,7 +486,7 @@ button.round-button {
   }
 }
 
-:is(.add-button, .round-button, .sidebar-add, .sidebar-coach, .add-menu button, .coach-actions button):focus-visible {
+:is(.add-button, .round-button, .sidebar-add, .sidebar-coach, .add-menu button):focus-visible {
   outline: 2px solid var(--ink);
   outline-offset: 2px;
 }

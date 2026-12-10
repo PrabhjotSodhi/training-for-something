@@ -39,7 +39,7 @@ export function Hello({ onStart }: { onStart: () => void }) {
       </h1>
       <p className="welcome-text welcome-rise">Set TFS up around your goal. It takes about a minute.</p>
       <div className="welcome-actions welcome-rise">
-        <button type="button" className="welcome-primary" onClick={onStart}>Start</button>
+        <button type="button" className="button primary large" onClick={onStart}>Start</button>
       </div>
     </div>
   );

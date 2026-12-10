@@ -62,7 +62,7 @@ function You({ onNext }: { onNext: () => void }) {
       </div>
       {error && <Notice>{error}</Notice>}
       <div className="welcome-actions">
-        <button className="welcome-primary" disabled={busy} aria-busy={busy}>
+        <button className="button primary large" disabled={busy} aria-busy={busy}>
           {busy && <Spinner />}
           {busy ? "Finding your town…" : "Continue"}
         </button>
@@ -144,7 +144,7 @@ export function Welcome() {
       <PlateShell colour={colour}>
         <header className="welcome-top">
           {step !== "hello" ? (
-            <button type="button" className="welcome-back" aria-label="Back" onClick={back}>
+            <button type="button" className="round-button glass" aria-label="Back" onClick={back}>
               <Icon of={ChevronLeft} size={20} />
             </button>
           ) : <span className="welcome-back-space" />}
@@ -153,7 +153,7 @@ export function Welcome() {
               <span style={{ width: `${((dot + 1) / DOTS.length) * 100}%` }} />
             </div>
           ) : <span />}
-          {skip[step] ? <button type="button" className="welcome-skip" onClick={skip[step]}>{step === "goal" ? "Not now" : "Skip"}</button> : <span />}
+          {skip[step] ? <button type="button" className="button text welcome-skip" onClick={skip[step]}>{step === "goal" ? "Not now" : "Skip"}</button> : <span />}
         </header>
         <div className="welcome-body" ref={body} key={step}>
           {step === "hello" && <Hello onStart={() => go("you")} />}
@@ -184,7 +184,7 @@ export function Welcome() {
             <>
               <Apps />
               <div className="welcome-actions">
-                <button type="button" className="welcome-primary" onClick={() => (words ? go("plan") : leave())}>
+                <button type="button" className="button primary large" onClick={() => (words ? go("plan") : leave())}>
                   {words ? "Continue" : "Open Overview"}
                 </button>
               </div>
