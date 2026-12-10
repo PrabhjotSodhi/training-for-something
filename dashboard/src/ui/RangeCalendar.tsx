@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { dayLabel, MonthGrid } from "../ui/MonthGrid";
+import { dayLabel, MonthGrid } from "./MonthGrid";
 
 type Props = { first: string; today: string; start: string; end: string; onPick: (from: string, to: string) => void };
 

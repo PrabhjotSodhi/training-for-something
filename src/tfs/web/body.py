@@ -100,6 +100,7 @@ class BodyMetric(BaseModel):
     latest: BodyPoint
     normal: Normal | None
     points: list[BodyPoint]
+    average: BodyPoint | None = None
 
 
 class Body(BaseModel):
@@ -246,14 +247,30 @@ def _night(days: dict[str, dict[date, dict]], day: date) -> dict[str, NightVital
     return night
 
 
-def read_body(db_path: Path, today: date) -> Body:
-    """Every shown metric that has data. HRV RMSSD shows only when HRV SDNN has none."""
-    days = _days(db_path, today - timedelta(days=RANGES["W"] - 1))
+def read_body(
+    db_path: Path, today: date, start: date | None = None, end: date | None = None
+) -> Body:
+    """Every shown metric that has data. HRV RMSSD shows only when HRV SDNN has none.
+
+    Without a start each tile shows its latest reading over the last 7 days. With one, its points
+    cover start to end (today by default) and its average is the mean of those days.
+    """
+    end = min(end or today, today)
+    length = (end - start).days + 1 if start else RANGES["W"]
+    if length < 1:
+        raise HTTPException(422, "The start date is after the end date.")
+    first = end - timedelta(days=length - 1)
+    days = _days(db_path, first)
     shown = [m for m in SHOWN if days.get(m) and not (m == "hrv_rmssd" and days.get("hrv_sdnn"))]
-    return Body(
-        today=today.isoformat(),
-        metrics=[_metric(m, days[m], today, RANGES["W"]) for m in shown],
-    )
+    metrics = []
+    for m in shown:
+        if min(days[m]) > end:
+            continue
+        metric = _metric(m, days[m], end, length)
+        if start:
+            metric.average = _merge(first, [e for d, e in days[m].items() if first <= d <= end])
+        metrics.append(metric)
+    return Body(today=today.isoformat(), metrics=metrics)
 
 
 def read_chart(
@@ -287,7 +304,7 @@ def read_chart(
     chart = _metric(metric, own, end, length)
     shift = WEEKDAY_SHIFT.get(metric)
     return BodyChart(
-        **chart.model_dump(),
+        **chart.model_dump(exclude={"average"}),
         today=today.isoformat(),
         start=start.isoformat(),
         end=end.isoformat(),
@@ -306,8 +323,8 @@ def body_router(db_path: Path, now: Callable[[], datetime]) -> APIRouter:
     router = APIRouter(prefix="/api/body")
 
     @router.get("")
-    def tiles() -> Body:
-        return read_body(db_path, now().date())
+    def tiles(start: date | None = None, end: date | None = None) -> Body:
+        return read_body(db_path, now().date(), start, end)
 
     @router.get("/{metric}")
     def chart(
