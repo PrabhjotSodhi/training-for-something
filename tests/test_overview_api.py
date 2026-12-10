@@ -467,15 +467,17 @@ class OverviewApiTest(unittest.TestCase):
         self.plan("p2", "2026-12-02", "run", "Tempo run", 7)
         # WHEN the overview is requested on Tuesday
         week = self.week()
-        # THEN it shows next week, Monday 30 November to Sunday, with the planned run
+        # THEN it shows next week, Monday 30 November to Sunday, with the planned run, and this week is done
         self.assertTrue(week["next_week"])
+        self.assertTrue(week["week_done"])
         self.assertEqual(week["days"][0]["date"], "2026-11-30")
         self.assertEqual([s["name"] for s in week["days"][2]["sessions"]], ["Tempo run"])
         # WHEN a run is planned this Saturday
         self.plan("p3", "2026-11-28", "run", "Long run", 14)
         week = self.week()
-        # THEN this week shows again
+        # THEN this week shows again, not done yet
         self.assertFalse(week["next_week"])
+        self.assertFalse(week["week_done"])
         self.assertEqual(week["days"][0]["date"], "2026-11-23")
 
     def test_the_sleep_card_holds_seven_nights_with_a_gap_and_the_saved_target(self):

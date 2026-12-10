@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { FIRST_MEAL } from "../ui/celebrate";
 import { LineChart } from "../charts/LineChart";
 import { getJson } from "../http";
 import { MonthGrid } from "../ui/MonthGrid";
@@ -199,7 +200,7 @@ export function Food() {
           </div>
         )}
       </Sheet>
-      <LogFood open={logging} onClose={() => setLogging(false)} onSaved={(saved) => changed("Meal saved", saved.date)} />
+      <LogFood open={logging} onClose={() => setLogging(false)} onSaved={(saved) => changed(saved.first ? FIRST_MEAL : "Meal saved", saved.date)} />
       <MealSheet meal={meal} onClose={() => setMeal(undefined)} onChanged={changed} />
       <Toast message={toast} onDone={() => setToast(undefined)} />
     </>

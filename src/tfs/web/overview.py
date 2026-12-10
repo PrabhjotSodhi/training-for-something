@@ -143,6 +143,8 @@ class WeekData(BaseModel):
     """Monday to Sunday with the totals per sport and the number of plan items.
 
     next_week is true when this week has no planned session left and next week has one.
+    week_done is true when this calendar week had planned sessions and every session in it is done,
+    even while next week shows.
     """
 
     today: str
@@ -150,6 +152,7 @@ class WeekData(BaseModel):
     totals: list[WeekTotal]
     planned_sessions: int
     next_week: bool
+    week_done: bool = False
 
 
 class WeekOverviewCard(WeekCard):
@@ -507,6 +510,9 @@ def _week_data(connection, now: datetime) -> WeekData:
     today = now.date()
     monday = today - timedelta(days=today.weekday())
     week = _week_from(connection, now, monday)
+    week.week_done = week.planned_sessions > 0 and all(
+        session.state == "done" for day in week.days for session in day.sessions
+    )
     if not any(
         session.state == "planned"
         for day in week.days
@@ -515,6 +521,7 @@ def _week_data(connection, now: datetime) -> WeekData:
     ):
         following = _week_from(connection, now, monday + timedelta(days=7))
         if following.planned_sessions:
+            following.week_done = week.week_done
             return following
     return week
 

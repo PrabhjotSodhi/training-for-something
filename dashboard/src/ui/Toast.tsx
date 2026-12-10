@@ -50,7 +50,7 @@ export function Toast({ message, action, onDone }: { message?: string; action?: 
     <div className="toast-region" role="status">
       {message && (
         <p ref={note} className="toast" onPointerEnter={() => setHovered(true)} onPointerLeave={() => setHovered(false)}>
-          <Icon of={Check} />
+          <Icon key={message} of={Check} />
           {message}
           {action && <button ref={button} type="button" className="button text toast-action" onClick={action.run}>{action.label}</button>}
         </p>
