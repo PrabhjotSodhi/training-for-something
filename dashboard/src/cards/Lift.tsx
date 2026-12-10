@@ -1,8 +1,8 @@
 import { useState } from "react";
-import { Bar, ComposedChart, Tooltip, XAxis, YAxis } from "recharts";
 import type { components } from "../api";
-import { ChartFrame, day, gutter, MARGIN } from "../charts/ChartFrame";
+import { day } from "../charts/ChartFrame";
 import { LineChart } from "../charts/LineChart";
+import { WeeklyBars } from "../charts/WeeklyBars";
 import { useGlide } from "../ui/glide";
 import "./lift.css";
 import "./trend.css";
@@ -27,36 +27,6 @@ function change(sessions: Exercise["sessions"]) {
   return `${kg > 0 ? "+" : "−"}${number(Math.abs(kg))} kg since ${day(first.date)}`;
 }
 
-function Volume({ weeks, kg }: { weeks: string[]; kg: (number | null)[] }) {
-  const rows = weeks.map((date, index) => ({ index, date, kg: kg[index] }));
-  const high = Math.max(...kg.map((value) => value ?? 0));
-  const top = high * 1.15 || 1;
-  return (
-    <ChartFrame start={weeks[0]} labels={high ? gutter(high, 0, 0, top, number) : []}>
-      <ComposedChart data={rows} margin={{ top: MARGIN, right: 0, bottom: MARGIN, left: 0 }}>
-        <XAxis dataKey="index" type="number" domain={[-0.5, rows.length - 0.5]} hide />
-        <YAxis domain={[0, top]} hide />
-        <Tooltip
-          isAnimationActive={false}
-          cursor={{ fill: "var(--fill)" }}
-          content={({ active, payload }) => {
-            const row = payload?.[0]?.payload as (typeof rows)[number] | undefined;
-            if (!active || row?.kg == null) return null;
-            return (
-              <div className="hover" role="tooltip">
-                <b>Week of {day(row.date)}</b>
-                <span>
-                  Lifted<i>{number(row.kg)} kg</i>
-                </span>
-              </div>
-            );
-          }}
-        />
-        <Bar dataKey="kg" fill="var(--goal)" maxBarSize={18} radius={[4, 4, 0, 0]} isAnimationActive={false} />
-      </ComposedChart>
-    </ChartFrame>
-  );
-}
 
 export function Lift({ lift }: { lift: LiftData }) {
   const [selected, setSelected] = useState(lift.selected);
@@ -110,7 +80,7 @@ export function Lift({ lift }: { lift: LiftData }) {
               <span>kg lifted</span>
             </div>
           )}
-          <Volume weeks={lift.weeks} kg={exercise.weekly_kg} />
+          <WeeklyBars weeks={lift.weeks} values={exercise.weekly_kg} verb="Lifted" unit="kg" format={number} />
         </>
       ) : (
         <>
