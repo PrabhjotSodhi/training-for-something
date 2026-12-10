@@ -746,8 +746,10 @@ def _state(value: float, low: float, high: float) -> str:
     return "Above normal" if value > high else "Below normal" if value < low else "Normal"
 
 
-def _trend_days(today: date) -> list[date]:
-    return [today - timedelta(days=offset) for offset in range(TREND_DAYS - 1, -1, -1)]
+def _trend_days(today: date, start: date | None = None) -> list[date]:
+    """The last 30 days, or every day from `start`, ending today."""
+    length = (today - start).days + 1 if start else TREND_DAYS
+    return [today - timedelta(days=offset) for offset in range(length - 1, -1, -1)]
 
 
 def _metric_part(connection, metric: str, today: date) -> tuple[TrendPart, str] | None:
@@ -811,7 +813,7 @@ def _load_ratio(daily: dict[date, float], workouts: list, day: date) -> float | 
     return recent / usual if usual > 0 else None
 
 
-def _load_parts(connection, today: date) -> list[TrendPart]:
+def _load_parts(connection, today: date, start: date | None = None) -> list[TrendPart]:
     scores = _rows(
         connection,
         "SELECT local_date, score, value FROM coach_v1_scores"
@@ -829,7 +831,7 @@ def _load_parts(connection, today: date) -> list[TrendPart]:
         if not daily:
             continue
         points = []
-        for day in _trend_days(today):
+        for day in _trend_days(today, start):
             found = _load_ratio(daily, workouts if key == "cardio" else [], day)
             points.append(
                 TrendPoint(
@@ -853,11 +855,11 @@ def _load_parts(connection, today: date) -> list[TrendPart]:
     return parts
 
 
-def _trend_data(connection, card: dict, today: date) -> TrendData | None:
+def _trend_data(connection, card: dict, today: date, start: date | None = None) -> TrendData | None:
     metric = card["metric"]
     unit = None
     if metric == "training_load":
-        parts = _load_parts(connection, today)
+        parts = _load_parts(connection, today, start)
     else:
         found = _metric_part(connection, metric, today)
         parts, unit = ([found[0]], found[1]) if found else ([], None)
@@ -873,9 +875,15 @@ def _trend_data(connection, card: dict, today: date) -> TrendData | None:
     )
 
 
-def _lift_data(connection, selected: str | None, today: date) -> LiftData | None:
-    first_week = today - timedelta(weeks=11, days=today.weekday())
-    weeks = [(first_week + timedelta(weeks=i)).isoformat() for i in range(12)]
+def _lift_data(
+    connection, selected: str | None, today: date, start: date | None = None
+) -> LiftData | None:
+    """The last 12 weeks, or the weeks from `start`. Exercises rank by sets over at least 90 days."""
+    monday = today - timedelta(days=today.weekday())
+    first_week = start - timedelta(days=start.weekday()) if start else monday - timedelta(weeks=11)
+    first_day = start or first_week
+    count = (monday - first_week).days // 7 + 1
+    weeks = [(first_week + timedelta(weeks=i)).isoformat() for i in range(count)]
     rows = connection.execute(
         """
         WITH sessions AS (
@@ -890,7 +898,7 @@ def _lift_data(connection, selected: str | None, today: date) -> LiftData | None
         WHERE exercise_template_id IN (SELECT exercise_template_id FROM sessions WHERE heaviest > 0)
         ORDER BY local_date, start_utc, workout_id
         """,
-        ((today - timedelta(days=89)).isoformat(), today.isoformat()),
+        (min(first_day, today - timedelta(days=89)).isoformat(), today.isoformat()),
     )
     exercises: dict[str, LiftExercise] = {}
     counts: dict[str, int] = {}
@@ -907,7 +915,7 @@ def _lift_data(connection, selected: str | None, today: date) -> LiftData | None
         exercise.name = label or exercise.name
         counts[exercise_id] += sets
         local_day = date.fromisoformat(day)
-        if local_day < first_week:
+        if local_day < first_day:
             continue
         if heaviest is not None:
             exercise.sessions.append(LiftSession(date=day, kg=heaviest))

@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from "react";
+import { createContext, useEffect, useRef, useState } from "react";
 import { RangeCalendar } from "./RangeCalendar";
 
 const DAY = 86_400_000;
@@ -13,6 +13,9 @@ export const PRESETS = [
   { key: "6m", label: "Last 6 months", days: 182 },
   { key: "12m", label: "Last 12 months", days: 364 },
 ] as const;
+
+/** True inside a page showing a picked period, so a card's empty text says "in this period". */
+export const InPeriod = createContext(false);
 
 export type Period = { preset: (typeof PRESETS)[number]["key"] } | { start: string; end: string };
 
@@ -42,10 +45,11 @@ export function labelOf(period: Period, today: string) {
 }
 
 /** The period sheet: the presets as picker rows, then Custom dates on a month grid. */
-export function PeriodChoices({ period, today, first, onPick }: {
+export function PeriodChoices({ period, today, first = shift(today, -730), onPick }: {
   period: Period;
   today: string;
-  first: string;
+  /** The oldest day Custom dates can pick: two years back unless the page knows its first reading. */
+  first?: string;
   onPick: (next: Period) => void;
 }) {
   const [custom, setCustom] = useState("start" in period);
