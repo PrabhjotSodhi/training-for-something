@@ -1,3 +1,4 @@
+import { useEntrance } from "../ui/motion";
 import { useEffect, useState } from "react";
 import { FIRST_MEAL } from "../ui/celebrate";
 import { LineChart } from "../charts/LineChart";
@@ -96,6 +97,7 @@ let lastTrend: Totals[] | undefined;
 export function Food() {
   const [date, setDate] = useState<string>();
   const [day, setDay] = useState(lastDay);
+  useEntrance(!!day);
   const [trend, setTrend] = useState(lastTrend);
   const [reason, setReason] = useState<string>();
   const [loads, setLoads] = useState(0);

@@ -303,6 +303,7 @@ button.week-tile {
     display: none;
   }
 
+  /* An opened day shows its details inline, as page text rather than a tooltip. */
   .week-tile .week-hover {
     position: static;
     display: block;
@@ -310,7 +311,15 @@ button.week-tile {
     max-width: none;
     overflow-wrap: anywhere;
     white-space: normal;
+    background: var(--fill);
+    color: var(--ink);
+    box-shadow: none;
+    animation: none;
   }
+
+  .week-tile .week-hover b { border-color: var(--line); }
+  .week-tile .week-hover span { color: var(--muted); }
+  .week-tile .week-hover i { color: var(--ink); }
 }
 
 @media (pointer: coarse), (max-width: 699px) {
