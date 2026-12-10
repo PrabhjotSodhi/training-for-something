@@ -1,30 +1,41 @@
 import { Activity, Dumbbell, PersonRunning, type LucideIcon } from "lucide-react";
 import { useEffect, useState } from "react";
-import { day } from "../charts/ChartFrame";
+import type { Card } from "../catalogue";
+import { ChartEnd, day } from "../charts/ChartFrame";
 import { WeeklyBars } from "../charts/WeeklyBars";
 import { getJson } from "../http";
 import { AppLogo } from "../ui/AppLogo";
 import { Icon } from "../ui/Icon";
+import { datesOf, InPeriod, PeriodSwitch, usePeriod } from "../ui/Period";
 import { Cards } from "./Cards";
 import "./training.css";
 import { useOverview } from "./useOverview";
 
 type Workout = { date: string; family: string; label: string | null; minutes: number | null; km: number | null };
-type Training = { weeks: string[]; run_km: number[]; workouts: Workout[] };
+type Training = {
+  today: string;
+  weeks: string[];
+  run_km: number[];
+  workouts: Workout[];
+  lift?: Extract<Card, { type: "lift" }>["data"];
+  sets?: Extract<Card, { type: "sets_by_muscle" }>["data"];
+  load?: Extract<Card, { type: "trend" }>["data"];
+};
 
 const APPS = ["Hevy", "Garmin", "COROS", "Polar"];
 const SPORTS: Record<string, LucideIcon> = { run: PersonRunning, strength: Dumbbell };
 const km = (value: number) => value.toLocaleString(undefined, { maximumFractionDigits: 1 });
 
-function RunDistance({ weeks, runKm }: { weeks: string[]; runKm: number[] }) {
+/** This week's km, or the period's total when one is picked. */
+function RunDistance({ weeks, runKm, total }: { weeks: string[]; runKm: number[]; total: boolean }) {
   return (
     <div className="trend">
       <div className="trend-head">
         <div className="card-title">Running</div>
       </div>
-      <div className="trend-state">This week</div>
+      <div className="trend-state">{total ? "In this period" : "This week"}</div>
       <div className="trend-value">
-        {km(runKm.at(-1)!)}
+        {km(total ? runKm.reduce((sum, value) => sum + value, 0) : runKm.at(-1)!)}
         <span>km</span>
       </div>
       <WeeklyBars weeks={weeks} values={runKm} verb="Ran" unit="km" format={km} />
@@ -56,24 +67,46 @@ function RecentWorkouts({ workouts }: { workouts: Workout[] }) {
 
 export function Training() {
   const state = useOverview();
-  const [training, setTraining] = useState<Training>();
+  // The last answer and the period it covers. Cards, labels and chart ends all follow it, so a slow read never mixes two periods.
+  const [answer, setAnswer] = useState<{ latest: boolean; end: string; training: Training }>();
+  const [failed, setFailed] = useState("");
+  const [period, setPeriod] = usePeriod();
+  // The server's day, like Body, so a period never starts from a browser clock that differs.
+  const today = answer?.training.today ?? new Date().toLocaleDateString("en-CA");
+  const dates = datesOf(period, today);
+  const query = dates.latest ? "" : `?start=${dates.start}&end=${dates.end}`;
   // Read again with each fresh overview, so a sync shows here too. A slower older answer never wins.
   useEffect(() => {
     let gone = false;
-    getJson<Training>("/api/training").then((fresh) => !gone && setTraining(fresh), () => undefined);
+    const { latest, end } = dates;
+    getJson<Training>(`/api/training${query}`).then(
+      (training) => { if (!gone) { setAnswer({ latest, end, training }); setFailed(""); } },
+      (reason: Error) => { if (!gone) setFailed(reason.message); },
+    );
     return () => {
       gone = true;
     };
-  }, [state.overview]);
+  }, [state.overview, query]);
+  const training = answer?.training;
+  const latest = answer?.latest ?? true;
   const cards = state.overview?.cards;
+  // A picked period keeps the person's cards and order, with the period's numbers inside them.
+  const swapped = answer && !latest ? swap(cards, answer.training) : cards;
+  const overview = state.overview && swapped && { ...state.overview, cards: swapped };
   const waiting = state.overview?.first_run?.waiting.map((source) => source.app) ?? [];
   // Lifts and sets only show once a workout has arrived, so without either nothing has synced yet.
   const empty = cards && !cards.some((card) => card.type === "lift" || card.type === "sets_by_muscle");
   const more = [];
-  if (training?.run_km.some(Boolean)) more.push({ type: "running", node: <RunDistance weeks={training.weeks} runKm={training.run_km} /> });
+  if (training?.run_km.some(Boolean)) more.push({ type: "running", node: <RunDistance weeks={training.weeks} runKm={training.run_km} total={!latest} /> });
   if (training?.workouts.length) more.push({ type: "recent", node: <RecentWorkouts workouts={training.workouts} /> });
   return (
-    <Cards page="training" {...state} more={more}>
+    <InPeriod.Provider value={!latest}>
+    <ChartEnd.Provider value={answer && !latest && answer.end < answer.training.today ? answer.end : undefined}>
+    <div className="page-tools">
+      <PeriodSwitch period={period} today={today} onPick={setPeriod} />
+    </div>
+    {failed && <p className="error">The page cannot reach TFS: {failed}</p>}
+    <Cards page="training" {...state} overview={overview} more={more}>
       {empty && (
         <div className="cards">
           <div className="card full training-connect">
@@ -89,5 +122,22 @@ export function Training() {
         </div>
       )}
     </Cards>
+    </ChartEnd.Provider>
+    </InPeriod.Provider>
   );
+}
+
+/** The overview's Training cards with the period's lift, sets and load. A load with no days in the period drops out. */
+function swap(cards: Card[] | undefined, training: Training) {
+  return cards?.flatMap((card): Card[] => {
+    if (card.type === "lift") {
+      const lift = training.lift;
+      if (!lift) return [];
+      const kept = lift.exercises.some((exercise) => exercise.id === card.data?.selected);
+      return [{ ...card, data: { ...lift, selected: kept ? card.data!.selected : lift.selected } }];
+    }
+    if (card.type === "sets_by_muscle") return training.sets ? [{ ...card, data: training.sets }] : [];
+    if (card.type === "trend" && card.metric === "training_load") return training.load ? [{ ...card, data: training.load }] : [];
+    return [card];
+  });
 }

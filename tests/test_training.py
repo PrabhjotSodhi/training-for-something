@@ -52,6 +52,37 @@ class TrainingTest(unittest.TestCase):
         strength = next(w for w in training.workouts if w.family == "strength")
         self.assertEqual((strength.minutes, strength.km), (45.0, None))
 
+    def test_a_period_covers_its_own_days(self) -> None:
+        # GIVEN a run and pressing sets inside a 5 day period, and both again the day before it
+        for key, day in (("in", "2026-11-24"), ("out", "2026-11-21")):
+            self.workout(key, day, "run", 30, 5)
+            extras = json.dumps({"exercise_template_id": "press", "set_type": "normal"})
+            self.conn.executemany(
+                "INSERT INTO session_parts (record_id, seq, part_kind, label, weight_kg, reps,"
+                " extras_json) VALUES (?, ?, 'set', 'Press', 40, 5, ?)",
+                [(key, seq, extras) for seq in range(3)],
+            )
+        squat = json.dumps({"exercise_template_id": "squat", "set_type": "normal"})
+        self.conn.execute(
+            "INSERT INTO session_parts (record_id, seq, part_kind, label, weight_kg, reps,"
+            " extras_json) VALUES ('out', 9, 'set', 'Squat', 60, 5, ?)",
+            (squat,),
+        )
+        self.conn.execute("INSERT INTO exercise_muscles VALUES ('invented', 'press', 'chest')")
+        self.conn.commit()
+
+        training = read_training(self.path, TODAY, date(2026, 11, 22), date(2026, 11, 26))
+
+        self.assertEqual(training.weeks, ["2026-11-16", "2026-11-23"])
+        self.assertEqual(training.run_km, [0.0, 5.0])
+        self.assertEqual([w.date for w in training.workouts], ["2026-11-24"])
+        self.assertEqual([(m.name, m.sets) for m in training.sets.muscles], [("chest", 3)])
+        self.assertEqual([e.id for e in training.lift.exercises], ["press"])
+        lift = training.lift.exercises[0]
+        self.assertEqual(
+            ([s.date for s in lift.sessions], lift.weekly_kg), (["2026-11-24"], [None, 600])
+        )
+
     def test_nothing_synced_gives_empty_weeks(self) -> None:
         training = read_training(self.path, TODAY)
         self.assertEqual((training.run_km, training.workouts), ([0.0] * 12, []))

@@ -1,9 +1,10 @@
-import { useState } from "react";
+import { useContext, useState } from "react";
 import type { components } from "../api";
-import { day } from "../charts/ChartFrame";
+import { ChartEnd, day } from "../charts/ChartFrame";
 import { LineChart } from "../charts/LineChart";
 import { WeeklyBars } from "../charts/WeeklyBars";
 import { useGlide } from "../ui/glide";
+import { InPeriod } from "../ui/Period";
 import "./lift.css";
 import "./trend.css";
 import { ChevronDown } from "lucide-react";
@@ -32,8 +33,11 @@ export function Lift({ lift }: { lift: LiftData }) {
   const [selected, setSelected] = useState(lift.selected);
   const [metric, setMetric] = useState(METRICS[0]);
   const chips = useGlide<HTMLDivElement>(METRICS.indexOf(metric));
-  const exercise = lift.exercises.find((item) => item.id === selected)!;
+  // A period can leave out the exercise picked before, so fall back like Trend does.
+  const exercise = lift.exercises.find((item) => item.id === selected) ?? lift.exercises.find((item) => item.id === lift.selected) ?? lift.exercises[0];
   const volume = metric === "Volume";
+  const end = useContext(ChartEnd) ?? today();
+  const span = useContext(InPeriod) ? "in this period" : "in the last 12 weeks";
   const lastSession = exercise.sessions.at(-1);
   const lastWeek = exercise.weekly_kg.map((kg) => kg != null).lastIndexOf(true);
 
@@ -44,7 +48,7 @@ export function Lift({ lift }: { lift: LiftData }) {
       </div>
       <div className="lift-row">
         <label className="lift-pick">
-          <select aria-label="Exercise" value={selected} onChange={(event) => setSelected(event.target.value)}>
+          <select aria-label="Exercise" value={exercise.id} onChange={(event) => setSelected(event.target.value)}>
             {lift.exercises.map((item) => (
               <option key={item.id} value={item.id}>
                 {item.name}
@@ -72,7 +76,7 @@ export function Lift({ lift }: { lift: LiftData }) {
       {volume ? (
         <>
           <div className="trend-state">
-            {lastWeek < 0 ? "No volume in the last 12 weeks" : `Week of ${day(lift.weeks[lastWeek])}`}
+            {lastWeek < 0 ? `No volume ${span}` : `Week of ${day(lift.weeks[lastWeek])}`}
           </div>
           {lastWeek >= 0 && (
             <div className="trend-value">
@@ -85,7 +89,7 @@ export function Lift({ lift }: { lift: LiftData }) {
       ) : (
         <>
           <div className="trend-state">
-            {lastSession ? change(exercise.sessions) : "No workouts in the last 12 weeks"}
+            {lastSession ? change(exercise.sessions) : `No workouts ${span}`}
           </div>
           {lastSession && (
             <div className="trend-value">
@@ -96,7 +100,7 @@ export function Lift({ lift }: { lift: LiftData }) {
           <LineChart
             points={exercise.sessions.map((session) => ({ date: session.date, value: session.kg }))}
             start={lift.weeks[0]}
-            end={today()}
+            end={end}
             joinDays={JOIN_DAYS}
             name="Heaviest"
             format={number}

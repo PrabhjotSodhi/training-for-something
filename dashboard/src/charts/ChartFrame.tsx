@@ -1,4 +1,4 @@
-import type { ReactElement } from "react";
+import { createContext, useContext, type ReactElement } from "react";
 import { ResponsiveContainer } from "recharts";
 import "./chart.css";
 
@@ -35,8 +35,13 @@ type ChartFrameProps = {
   endLabel?: string;
 };
 
+/** The last day of a picked period that ends before today. Charts inside end there and label its date. */
+export const ChartEnd = createContext<string | undefined>(undefined);
+
 /** The plot, its right gutter labels and the row that runs from the first date to Today. */
-export function ChartFrame({ start, labels, children, height = HEIGHT, endLabel = "Today" }: ChartFrameProps) {
+export function ChartFrame({ start, labels, children, height = HEIGHT, endLabel }: ChartFrameProps) {
+  const end = useContext(ChartEnd);
+  endLabel ??= end ? day(end) : "Today";
   return (
     <>
       <div className="chart-plot" style={{ height }}>

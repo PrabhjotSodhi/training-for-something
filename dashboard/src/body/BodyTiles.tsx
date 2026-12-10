@@ -1,5 +1,4 @@
-import { DateControl } from "../ui/DateControl";
-import { datesOf, labelOf, PeriodChoices, usePeriod } from "../ui/Period";
+import { datesOf, PeriodSwitch, usePeriod } from "../ui/Period";
 import { useEntrance } from "../ui/motion";
 import { useEffect, useState, type CSSProperties, type PointerEvent, type ReactNode } from "react";
 import { STAGES } from "../cards/Sleep";
@@ -7,7 +6,7 @@ import { day } from "../charts/ChartFrame";
 import { getJson } from "../http";
 import { outside, type Markers } from "../labs/types";
 import { icons, Label, Spark } from "../today/Tiles";
-import { GROUPS, hoursMinutes, METRICS, number, shiftDate, unitOf, type Body, type BodyMetric, type Icon } from "./groups";
+import { GROUPS, hoursMinutes, METRICS, number, unitOf, type Body, type BodyMetric, type Icon } from "./groups";
 import "../cards/sleep.css";
 import "../labs/labs.css";
 import "../today/tiles.css";
@@ -41,9 +40,7 @@ export function BodyTiles() {
 
   const tools = (
     <div className="page-tools">
-      <DateControl label={labelOf(period, today)} title="Period">
-        {(close) => <PeriodChoices period={period} today={today} first={shiftDate(today, -730)} onPick={(next) => { setPeriod(next); close(); }} />}
-      </DateControl>
+      <PeriodSwitch period={period} today={today} onPick={setPeriod} />
     </div>
   );
   // The control stays above an error, so a period the server refused can be changed.

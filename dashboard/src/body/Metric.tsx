@@ -3,10 +3,9 @@ import { STAGES } from "../cards/Sleep";
 import { day } from "../charts/ChartFrame";
 import { LineChart } from "../charts/LineChart";
 import { getJson } from "../http";
-import { DateControl } from "../ui/DateControl";
-import { datesOf, labelOf, PeriodChoices, usePeriod, type Period } from "../ui/Period";
+import { datesOf, PeriodSwitch, RANGE_NAMES, usePeriod, type Period } from "../ui/Period";
 import { Bars } from "./Bars";
-import { hm, METRICS, number, shiftDate, spanDays, unitOf, type BodyChart, type BodyPoint } from "./groups";
+import { hm, METRICS, number, spanDays, unitOf, type BodyChart, type BodyPoint } from "./groups";
 import { About, Compare, LastNight, NightVitals, Weekday } from "./MetricCards";
 import "../cards/sleep.css";
 import "../today/tiles.css";
@@ -22,8 +21,8 @@ export function Metric() {
   const [error, setError] = useState("");
   // The period picked on Body carries over, so opening a tile keeps its range.
   const [picked, setPeriod] = usePeriod();
-  // Today has no chart of its own: line metrics open on 30 days, the rest on 7.
-  const period: Period = "preset" in picked && picked.preset === "today" ? { preset: info?.kind === "line" ? "30d" : "7d" } : picked;
+  // Today has no chart of its own, so a metric opens on a month.
+  const period: Period = "latest" in picked ? { range: "1M" } : picked;
   const today = chart?.today ?? new Date().toLocaleDateString("en-CA");
   const { start, end } = datesOf(period, today);
 
@@ -49,9 +48,7 @@ export function Metric() {
     <section className="metric">
       <header className="metric-head">
         <h1>{info.label}</h1>
-        <DateControl label={labelOf(period, today)} title="Period">
-          {(close) => <PeriodChoices period={period} today={today} first={chart?.first ?? shiftDate(today, -730)} onPick={(next) => { setPeriod(next); close(); }} />}
-        </DateControl>
+        <PeriodSwitch period={period} today={today} first={chart?.first} offerToday={false} onPick={setPeriod} />
       </header>
       {error && <p className="error">The page cannot reach TFS: {error}</p>}
       {chart && (
@@ -102,7 +99,7 @@ export function Metric() {
           </div>
           <div className="metric-column">
             {chart.previous.value != null && chart.average.value != null && (
-              <Compare chart={chart} before={`${length} days`} format={format} unit={unit} />
+              <Compare chart={chart} before={"range" in period ? RANGE_NAMES[period.range].toLowerCase() : `${length} days`} format={format} unit={unit} />
             )}
             {/* Under two weeks, each weekday is a single day the chart already shows. */}
             {chart.weekdays && chart.average.value != null && length >= 14 && <Weekday chart={chart} unit={unit} />}
