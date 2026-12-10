@@ -19,31 +19,13 @@
   gap: var(--space-2);
 }
 
-.welcome-back,
 .welcome-back-space {
   width: 44px;
   height: 44px;
 }
 
-.welcome-back {
-  display: grid;
-  place-items: center;
-  border: 0;
-  border-radius: 50%;
-  background: var(--paper-glass);
-  color: var(--ink);
-  cursor: pointer;
-}
-
 .welcome-skip {
   justify-self: end;
-  min-height: 44px;
-  padding: 0 var(--space-1);
-  border: 0;
-  background: none;
-  color: var(--ink-2);
-  font: var(--body);
-  cursor: pointer;
 }
 
 .welcome-steps {
@@ -183,45 +165,6 @@
   align-items: center;
   gap: var(--space-1);
   margin-top: var(--space-3);
-}
-
-.welcome-primary,
-.welcome-secondary {
-  min-width: 240px;
-  min-height: 52px;
-  padding: 0 var(--space-3);
-  border-radius: var(--radius-card);
-  font: var(--body);
-  font-weight: 700;
-  cursor: pointer;
-}
-
-.welcome-primary {
-  border: 0;
-  background: var(--paper);
-  color: var(--deep);
-}
-
-.welcome-secondary {
-  border: 0;
-  background: var(--paper-glass);
-  color: var(--ink);
-}
-
-.welcome-quiet {
-  min-height: 44px;
-  padding: 0 var(--space-2);
-  border: 0;
-  background: none;
-  color: var(--ink);
-  font: var(--body);
-  font-weight: 700;
-  cursor: pointer;
-}
-
-.welcome-primary:disabled {
-  cursor: default;
-  opacity: 0.6;
 }
 
 .welcome :focus-visible:not(.sheet *, h1, .welcome-field input) {
@@ -666,8 +609,7 @@
     grid-template-columns: 1fr;
   }
 
-  .welcome-primary,
-  .welcome-secondary {
+  .welcome .button.large {
     width: 100%;
   }
 }

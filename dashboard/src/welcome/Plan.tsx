@@ -75,7 +75,7 @@ function CopyMessage({ text }: { text: string }) {
   return (
     <div className="welcome-copy">
       <p className="welcome-copy-text">{text}</p>
-      <button type="button" className="welcome-secondary" onClick={() =>
+      <button type="button" className="button large" onClick={() =>
         (navigator.clipboard?.writeText(text) ?? Promise.reject()).then(() => setCopied(true), () => setCopied(false))}>
         {copied ? "Copied" : "Copy message"}
       </button>
@@ -145,7 +145,7 @@ export function Plan({ words, info, onDone }: { words: GoalWords; info?: Welcome
   }
 
   const tool = info?.planner ?? "Your AI tool";
-  const overview = <button type="button" className="welcome-quiet" onClick={onDone}>Open Overview</button>;
+  const overview = <button type="button" className="button text" onClick={onDone}>Open Overview</button>;
 
   if (state.name === "ready") {
     const { plan, run } = state;
@@ -156,7 +156,7 @@ export function Plan({ words, info, onDone }: { words: GoalWords; info?: Welcome
         <Week plan={plan} />
         {error && <Notice>{error}</Notice>}
         <div className="welcome-actions">
-          <button type="button" className="welcome-primary" disabled={saving} aria-busy={saving} onClick={() => save(run)}>
+          <button type="button" className="button primary large" disabled={saving} aria-busy={saving} onClick={() => save(run)}>
             {saving && <Spinner />}
             {saving ? "Saving…" : "Save plan"}
           </button>
@@ -190,7 +190,7 @@ export function Plan({ words, info, onDone }: { words: GoalWords; info?: Welcome
       </p>
       <div className="welcome-progress" role="status" aria-label={waiting ? "Waiting for data" : "Planning"}><span /></div>
       <div className="welcome-actions">
-        {waiting && <button type="button" className="welcome-secondary" onClick={buildWithoutData}>Build without my data</button>}
+        {waiting && <button type="button" className="button large" onClick={buildWithoutData}>Build without my data</button>}
         {overview}
       </div>
       <p className="welcome-caption">You can open your Overview now. The plan waits there for your Save.</p>

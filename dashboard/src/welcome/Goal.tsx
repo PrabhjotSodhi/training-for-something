@@ -78,7 +78,7 @@ export function GoalSentence({ type, onDone }: { type: string; onDone: (words: G
         }} />
       <p className="welcome-caption">Your AI looks up the date and what it takes. Leave it empty to decide later.</p>
       <div className="welcome-actions">
-        <button className="welcome-primary">Continue</button>
+        <button className="button primary large">Continue</button>
       </div>
     </form>
   );

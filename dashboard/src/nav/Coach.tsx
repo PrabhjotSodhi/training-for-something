@@ -205,9 +205,9 @@ export function CoachPopover({ suggestion, onSaved, onGone, onDropAll }: { sugge
       {error && state !== "stale" && <p className="suggestion-error" role="alert">{error}</p>}
       <div className="coach-actions">
         {state === "stale" ? (
-          <button type="button" onClick={onGone}>Close</button>
+          <button type="button" className="button" onClick={onGone}>Close</button>
         ) : (
-          <button type="button" className="coach-save" disabled={state === "saving"} aria-busy={state === "saving"} onClick={save}>
+          <button type="button" className="button primary" disabled={state === "saving"} aria-busy={state === "saving"} onClick={save}>
             {state === "saving" && <Spinner />}
             {state === "saving" ? "Saving…" : dropped.length ? `Save ${left.length}` : "Save"}
           </button>

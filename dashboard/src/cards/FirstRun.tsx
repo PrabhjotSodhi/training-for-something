@@ -52,7 +52,7 @@ export function FirstRun({ firstRun }: { firstRun: FirstRunProps }) {
       <div className="plate-today">
         <div className="plate-label">Next step</div>
         <div className="first-run-step">Set your first training goal in your AI tool</div>
-        <button type="button" className="first-run-copy" onClick={copy}>
+        <button type="button" className="button primary first-run-copy" onClick={copy}>
           {copied ? "Copied. Paste it into your AI tool." : "Copy first message"}
         </button>
         {failed && <div className="plate-label first-run-message">{firstRun.message}</div>}
