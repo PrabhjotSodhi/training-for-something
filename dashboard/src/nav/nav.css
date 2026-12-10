@@ -465,7 +465,7 @@ button.round-button {
 @media (prefers-reduced-motion: no-preference) {
   .add-menu,
   .coach-popover {
-    transition: opacity 200ms var(--ease-standard), translate 300ms var(--ease-punch), display 300ms allow-discrete, overlay 300ms allow-discrete;
+    transition: opacity 200ms var(--ease-standard), translate 450ms var(--ease-punch), display 450ms allow-discrete, overlay 450ms allow-discrete;
   }
 
   .add-menu:not(:popover-open) {
@@ -487,6 +487,19 @@ button.round-button {
     .coach-popover:popover-open {
       opacity: 0;
       translate: 0 -8px;
+    }
+  }
+
+  /* On desktop it slides out from the sidebar it belongs to. */
+  @media (min-width: 900px) {
+    .coach-popover:not(:popover-open) {
+      translate: -8px 0;
+    }
+
+    @starting-style {
+      .coach-popover:popover-open {
+        translate: -8px 0;
+      }
     }
   }
 }
@@ -531,12 +544,15 @@ button.round-button {
     left: 16px;
   }
 
+  /* Beside the sidebar, bottom edge level with its button, so it never covers the button and always grows from one corner. */
   .coach-popover {
     top: auto;
     right: auto;
-    bottom: 64px;
-    left: 16px;
+    bottom: 16px;
+    left: 232px;
     width: 380px;
+    max-height: calc(100dvh - 32px);
+    overflow-y: auto;
   }
 }
 

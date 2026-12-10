@@ -3,6 +3,7 @@ import { Bar, ComposedChart, Tooltip, XAxis, YAxis } from "recharts";
 import type { components } from "../api";
 import { ChartFrame, day, gutter, MARGIN } from "../charts/ChartFrame";
 import { LineChart } from "../charts/LineChart";
+import { useGlide } from "../ui/glide";
 import "./lift.css";
 import "./trend.css";
 import { ChevronDown } from "lucide-react";
@@ -60,6 +61,7 @@ function Volume({ weeks, kg }: { weeks: string[]; kg: (number | null)[] }) {
 export function Lift({ lift }: { lift: LiftData }) {
   const [selected, setSelected] = useState(lift.selected);
   const [metric, setMetric] = useState(METRICS[0]);
+  const chips = useGlide<HTMLDivElement>(METRICS.indexOf(metric));
   const exercise = lift.exercises.find((item) => item.id === selected)!;
   const volume = metric === "Volume";
   const lastSession = exercise.sessions.at(-1);
@@ -81,10 +83,12 @@ export function Lift({ lift }: { lift: LiftData }) {
           </select>
           <Icon of={ChevronDown} />
         </label>
-        <div className="trend-chips" role="tablist" aria-label="Lift metric">
+        <div ref={chips} className="trend-chips" role="tablist" aria-label="Lift metric">
+          <span className="glider" />
           {METRICS.map((name) => (
             <button
               key={name}
+              data-glide
               role="tab"
               aria-selected={metric === name}
               className="trend-chip"

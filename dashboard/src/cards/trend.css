@@ -6,6 +6,7 @@
 }
 
 .trend-chips {
+  position: relative;
   display: flex;
   gap: var(--space-1);
   padding: var(--seam);
@@ -24,9 +25,13 @@
   cursor: pointer;
 }
 
-.trend-chip[aria-selected="true"] {
-  background: var(--card);
+.trend-chip:is([aria-selected="true"], [aria-checked="true"]) {
   color: var(--ink);
+}
+
+.trend-chips > .glider {
+  border-radius: var(--radius-pill);
+  background: var(--card);
   box-shadow: 0 0 0 1px var(--line);
 }
 

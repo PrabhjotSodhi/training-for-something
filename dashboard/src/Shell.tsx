@@ -19,7 +19,10 @@ export function Shell() {
   const [toast, setToast] = useState<string>();
   const coach = useSuggestions();
   const suggestion = coach.first;
-  const back = backOf(hash);
+  // Settings opens from any page, so its back button returns to the page the person came from.
+  const lastPage = useRef("#today");
+  if (!route.pushed && !route.bare) lastPage.current = hash || "#today";
+  const back = route.tab === "Settings" ? { hash: lastPage.current, label: resolveRoute(lastPage.current).tab! } : backOf(hash);
   const main = useRef<HTMLElement>(null);
   const first = useRef(true);
 
