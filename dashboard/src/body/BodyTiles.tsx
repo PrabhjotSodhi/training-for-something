@@ -1,3 +1,5 @@
+import { DateControl } from "../ui/DateControl";
+import { datesOf, labelOf, PeriodChoices, usePeriod } from "../ui/Period";
 import { useEntrance } from "../ui/motion";
 import { useEffect, useState, type CSSProperties, type PointerEvent, type ReactNode } from "react";
 import { STAGES } from "../cards/Sleep";
@@ -5,7 +7,7 @@ import { day } from "../charts/ChartFrame";
 import { getJson } from "../http";
 import { outside, type Markers } from "../labs/types";
 import { icons, Label, Spark } from "../today/Tiles";
-import { GROUPS, hoursMinutes, METRICS, number, unitOf, type Body, type BodyMetric, type Icon } from "./groups";
+import { GROUPS, hoursMinutes, METRICS, number, shiftDate, unitOf, type Body, type BodyMetric, type Icon } from "./groups";
 import "../cards/sleep.css";
 import "../labs/labs.css";
 import "../today/tiles.css";
@@ -18,25 +20,39 @@ export const ICONS: Record<Icon, LucideIcon> = { ...icons, flame: Flame, drop: D
 let lastBody: Body | undefined;
 let lastLabs: Markers | undefined;
 
-/** Every body metric TFS has, grouped, as small tiles. Each tile opens its full chart. */
+/** Every body metric TFS has, grouped, as small tiles over the picked period. Each tile opens its full chart. */
 export function BodyTiles() {
   const [body, setBody] = useState(lastBody);
   useEntrance(!!body);
   const [labs, setLabs] = useState(lastLabs);
   const [error, setError] = useState("");
+  const [period, setPeriod] = usePeriod();
+  const today = body?.today ?? new Date().toLocaleDateString("en-CA");
+  const dates = datesOf(period, today);
+  const query = dates.latest ? "" : `?start=${dates.start}&end=${dates.end}`;
   useEffect(() => {
     const abort = new AbortController();
-    getJson<Body>("/api/body", { signal: abort.signal }).then((fresh) => setBody((lastBody = fresh)), (reason: Error) => {
+    getJson<Body>(`/api/body${query}`, { signal: abort.signal }).then((fresh) => { setBody((lastBody = fresh)); setError(""); }, (reason: Error) => {
       if (!abort.signal.aborted) setError(reason.message);
     });
     getJson<Markers>("/api/labs", { signal: abort.signal }).then((fresh) => setLabs((lastLabs = fresh)), () => undefined);
     return () => abort.abort();
-  }, []);
+  }, [query]);
 
-  if (error) return <p className="error">The page cannot reach TFS: {error}</p>;
-  if (!body) return <div className="body-grid"><div className="tile body-wait" /><div className="tile body-wait" /></div>;
+  const tools = (
+    <div className="page-tools">
+      <DateControl label={labelOf(period, today)} title="Period">
+        {(close) => <PeriodChoices period={period} today={today} first={shiftDate(today, -730)} onPick={(next) => { setPeriod(next); close(); }} />}
+      </DateControl>
+    </div>
+  );
+  // The control stays above an error, so a period the server refused can be changed.
+  if (error) return <>{tools}<p className="error">The page cannot reach TFS: {error}</p></>;
+  if (!body) return <>{tools}<div className="body-grid"><div className="tile body-wait" /><div className="tile body-wait" /></div></>;
   const byKey = new Map(body.metrics.map((metric) => [metric.key, metric]));
   return (
+    <>
+    {tools}
     <div className="body-groups">
       {GROUPS.map(([name, keys]) => {
         const tiles = keys.flatMap((key) => byKey.get(key) ?? []);
@@ -53,6 +69,7 @@ export function BodyTiles() {
         );
       })}
     </div>
+    </>
   );
 }
 
@@ -64,14 +81,18 @@ function columns(tiles: BodyMetric[], blood: boolean) {
 
 function MetricTile({ metric }: { metric: BodyMetric }) {
   const info = METRICS[metric.key];
-  const value = metric.latest.value ?? 0;
+  // A picked period shows its average, marked avg. Today shows the latest reading.
+  const shown = metric.average ?? metric.latest;
+  const value = shown.value ?? 0;
+  const avg = metric.average && <span> avg</span>;
   const content = (
     <>
       <Label icon={ICONS[info.icon]}>{info.label}</Label>
-      {info.kind === "stack" ? <Asleep hours={value} /> : (
+      {info.kind === "stack" ? <Asleep hours={value} avg={avg} /> : (
         <div className="tile-value">
           {number(value)}
           {unitOf(metric.unit) && <span> {unitOf(metric.unit)}</span>}
+          {avg}
         </div>
       )}
       <TileChart metric={metric} />
@@ -91,10 +112,11 @@ export function Duration({ hours }: { hours: number }) {
   return <>{h}<span> h </span>{m > 0 && <>{m}<span> min</span></>}</>;
 }
 
-function Asleep({ hours }: { hours: number }) {
+function Asleep({ hours, avg }: { hours: number; avg: ReactNode }) {
   return (
     <div className="tile-value">
       <Duration hours={hours} />
+      {avg}
     </div>
   );
 }
@@ -109,7 +131,7 @@ function TileChart({ metric }: { metric: BodyMetric }) {
   const rows = (points: typeof metric.points) =>
     points.map((point) => ({ date: point.date, text: point.value == null ? "No data" : `${number(point.value)}${unit ? ` ${unit}` : ""}` }));
   if (kind === "stack") {
-    const stages = metric.latest.stages ?? {};
+    const stages = (metric.average ?? metric.latest).stages ?? {};
     const shown = STAGES.filter((name) => stages[name]);
     return (
       <>

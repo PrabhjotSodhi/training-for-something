@@ -57,6 +57,34 @@ class BodyTest(unittest.TestCase):
         )
         self.assertEqual(metrics["sleep_asleep"].latest.stages, {"deep": 1.0, "rem": 1.5})
 
+    def test_a_period_gives_tiles_its_days_and_their_average(self) -> None:
+        self.fact(0, "steps", 9000)
+        self.fact(10, "steps", 7000)
+        self.fact(40, "steps", 1000)
+
+        week = read_body(self.path, TODAY).metrics[0]
+        month = read_body(self.path, TODAY, TODAY - timedelta(days=29)).metrics[0]
+
+        self.assertEqual((len(week.points), week.average), (7, None))
+        self.assertEqual(
+            (len(month.points), month.average.value, month.latest.value), (30, 8000, 9000)
+        )
+
+    def test_a_period_hides_metrics_without_days_in_it(self) -> None:
+        self.fact(10, "weight", 80)
+        self.fact(0, "steps", 9000)
+
+        tiles = read_body(self.path, TODAY, TODAY - timedelta(days=6)).metrics
+
+        self.assertEqual([metric.key for metric in tiles], ["steps"])
+
+    def test_long_ranges_end_on_a_full_week(self) -> None:
+        self.fact(0, "steps", 9000)
+
+        tiles = read_body(self.path, TODAY, TODAY - timedelta(days=99)).metrics
+
+        self.assertEqual((len(tiles[0].points), tiles[0].points[-1].date), (15, "2026-11-18"))
+
     def test_heart_rate_comes_from_readings(self) -> None:
         self.beat("a", 1, 6, 48)
         self.beat("b", 1, 12, 150)

@@ -1,6 +1,6 @@
 export type BodyPoint = { date: string; value: number | null; low?: number | null; high?: number | null; stages?: Record<string, number> | null };
 export type Normal = { low: number; high: number; state: string };
-export type BodyMetric = { key: string; unit: string; latest: BodyPoint; normal: Normal | null; points: BodyPoint[] };
+export type BodyMetric = { key: string; unit: string; latest: BodyPoint; normal: Normal | null; points: BodyPoint[]; average?: BodyPoint | null };
 export type Body = { today: string; metrics: BodyMetric[] };
 export type BodyChart = BodyMetric & {
   today: string;
