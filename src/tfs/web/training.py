@@ -5,10 +5,10 @@ from contextlib import closing
 from datetime import date, datetime, timedelta
 from pathlib import Path
 
-from fastapi import APIRouter, HTTPException
+from fastapi import APIRouter
 from pydantic import BaseModel
 
-from tfs.mcp.tool_access import open_reader, query
+from tfs.mcp.tool_access import open_reader
 
 WEEKS = 12
 
@@ -31,27 +31,20 @@ class Training(BaseModel):
     workouts: list[RecentWorkout]
 
 
-def _rows(connection, sql: str) -> list[list]:
-    result = query(connection, sql)
-    if "error" in result:
-        raise HTTPException(500, "Training could not be read. See the TFS log.")
-    return result["rows"]
-
-
 def read_training(db_path: Path, today: date) -> Training:
     monday = today - timedelta(days=today.weekday())
     weeks = [monday - timedelta(weeks=back) for back in range(WEEKS - 1, -1, -1)]
     with closing(open_reader(db_path)) as connection:
-        runs = _rows(
-            connection,
+        runs = connection.execute(
             "SELECT local_date, distance_km FROM coach_v1_workouts"
-            " WHERE family = 'run' AND distance_km IS NOT NULL",
-        )
-        latest = _rows(
-            connection,
+            " WHERE family = 'run' AND distance_km IS NOT NULL AND local_date BETWEEN ? AND ?",
+            (weeks[0].isoformat(), today.isoformat()),
+        ).fetchall()
+        latest = connection.execute(
             "SELECT local_date, family, label, duration_min, distance_km FROM coach_v1_workouts"
-            " ORDER BY start_utc DESC LIMIT 10",
-        )
+            " WHERE local_date <= ? ORDER BY start_utc DESC LIMIT 10",
+            (today.isoformat(),),
+        ).fetchall()
     km = dict.fromkeys(weeks, 0.0)
     for day, distance in runs:
         start = date.fromisoformat(day)

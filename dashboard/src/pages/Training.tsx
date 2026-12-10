@@ -57,8 +57,13 @@ function RecentWorkouts({ workouts }: { workouts: Workout[] }) {
 export function Training() {
   const state = useOverview();
   const [training, setTraining] = useState<Training>();
+  // Read again with each fresh overview, so a sync shows here too. A slower older answer never wins.
   useEffect(() => {
-    getJson<Training>("/api/training").then(setTraining, () => undefined);
+    let gone = false;
+    getJson<Training>("/api/training").then((fresh) => !gone && setTraining(fresh), () => undefined);
+    return () => {
+      gone = true;
+    };
   }, [state.overview]);
   const cards = state.overview?.cards;
   const waiting = state.overview?.first_run?.waiting.map((source) => source.app) ?? [];
