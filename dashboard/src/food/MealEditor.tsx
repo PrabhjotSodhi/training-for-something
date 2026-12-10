@@ -4,7 +4,7 @@ import { MonthGrid } from "../ui/MonthGrid";
 import { Sheet, SheetHeader } from "../ui/Sheet";
 import { SwipeRow } from "../ui/SwipeRow";
 import { grams } from "./MacroBars";
-import type { Confidence, FoodRow, ManualFood, MealChange } from "./types";
+import type { FoodRow, ManualFood, MealChange } from "./types";
 import "./food.css";
 import { Spinner } from "../ui/Spinner";
 import { Notice } from "../ui/Notice";
@@ -20,6 +20,8 @@ type Props = {
   time: string;
   photo?: string;
   quote?: string;
+  /** A fresh estimate not yet saved. Saving confirms its guesses, so only an estimate marks them. */
+  estimate?: boolean;
   /** The label of the confirm check in the sheet header. */
   confirm: string;
   busy?: "confirm" | "delete";
@@ -66,18 +68,6 @@ export function withOffset(value: string): string {
   const hours = String(Math.floor(Math.abs(offset) / 60)).padStart(2, "0");
   const minutes = String(Math.abs(offset) % 60).padStart(2, "0");
   return `${value}:00${sign}${hours}:${minutes}`;
-}
-
-/** A circle filled a third for low, two thirds for medium and all the way for high. A food typed in by hand has none. */
-function Mark({ confidence }: { confidence: Confidence | null }) {
-  if (!confidence) return null;
-  return (
-    <svg className="mark" viewBox="0 0 16 16" role="img" aria-label={`${WORD[confidence]} confidence`}>
-      <circle cx="8" cy="8" r="7" />
-      {/* A stroke as wide as the radius, drawn part way round, makes a pie slice. */}
-      <circle cx="8" cy="8" r="3" pathLength="3" strokeDasharray={`${RANK[confidence] + 1} 3`} />
-    </svg>
-  );
 }
 
 const CLOCK = (
@@ -260,6 +250,8 @@ export function MealEditor(props: Props) {
         {shown.map(({ entry, food }) => {
           const isOpen = open === entry.key;
           const classes = ["meal-item", isOpen && "open"];
+          // A low confidence amount in an estimate that nobody has changed yet is a guess.
+          const guess = props.estimate && food.confidence === "low" && !("manual" in entry) && entry.scale === 1;
           const remove = () => setEntries((all) => all.filter((other) => other.key !== entry.key));
           return (
             <SwipeRow
@@ -271,9 +263,8 @@ export function MealEditor(props: Props) {
               <button type="button" className="meal-item-head" aria-expanded={isOpen} onClick={() => setOpen(isOpen ? null : entry.key)}>
                 <span className="meal-item-text">
                   <span className="meal-item-name">{food.name || "New food"}</span>
-                  {food.portion && <span className="meal-item-portion">{food.portion}</span>}
+                  {food.portion && <span className={guess ? "meal-item-portion is-guess" : "meal-item-portion"}>{food.portion}</span>}
                 </span>
-                <Mark confidence={food.confidence} />
                 <span className="meal-item-kcal">{Number.isNaN(food.kcal) ? "" : kcal(food.kcal)}</span>
                 <Icon of={ChevronRight} className="meal-item-chevron" />
               </button>

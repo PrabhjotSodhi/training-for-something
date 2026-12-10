@@ -577,6 +577,15 @@
   font: var(--caption);
 }
 
+/* A guessed amount wears the dashed outline of a planned session in This week: not confirmed yet. */
+.meal-item-portion.is-guess {
+  justify-self: start;
+  padding: 0 var(--space-1);
+  outline: 1.5px dashed var(--faint);
+  outline-offset: -1.5px;
+  border-radius: var(--radius-chip);
+}
+
 .meal-item-kcal {
   flex: none;
   font-weight: 700;
@@ -630,18 +639,6 @@
   margin-top: var(--space-2);
 }
 
-/* The confidence circle: an outline with a slice filled from the top. */
-.mark {
-  flex: none;
-  width: 16px;
-  height: 16px;
-  rotate: -90deg;
-  fill: none;
-  stroke: var(--ink);
-  stroke-width: 1.5;
-}
-
-.mark circle + circle { stroke-width: 6; }
 
 .skeleton {
   display: grid;

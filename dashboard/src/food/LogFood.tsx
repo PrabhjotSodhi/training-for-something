@@ -280,6 +280,7 @@ export function LogFood({ open, onClose, onSaved }: { open: boolean; onClose: ()
           time={mealTime}
           photo={photo}
           quote={sentText}
+          estimate
           confirm="Confirm"
           busy={busy ? "confirm" : undefined}
           error={error}
