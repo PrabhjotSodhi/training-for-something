@@ -192,11 +192,12 @@
   font: var(--body);
 }
 
-/* The region lets clicks through to the page, so an action takes them back. */
+/* The region lets clicks through to the page, so a note with an action takes them back. */
+.toast:has(.toast-action) { pointer-events: auto; }
+
 .toast-action {
   margin-left: var(--space-2);
   color: var(--goal-ink);
-  pointer-events: auto;
 }
 
 /* Shared page parts: the round back button, and the buttons and action row used in sheets. */
@@ -556,13 +557,13 @@ html button[aria-busy="true"]:disabled { opacity: 1; }
 }
 
 /* A Settings field (.profile-field) holding a text box and a round button, like Log a meal and Your town. */
-.log-field {
+.log-field.profile-field {
   display: flex;
   align-items: flex-end;
   padding-right: var(--seam);
 }
 
-.log-field:focus-within { border-color: var(--goal); }
+.log-field.profile-field:focus-within { border-color: var(--goal); }
 
 .log-field :is(textarea, input) {
   flex: 1;

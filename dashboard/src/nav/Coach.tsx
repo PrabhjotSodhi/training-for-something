@@ -14,26 +14,38 @@ const spark = <Icon of={Sparkles} size={20} />;
 
 const SPORTS: Record<string, LucideIcon> = { run: PersonRunning, strength: Dumbbell };
 
-/** Open coach suggestions. `gone` drops the first once it is saved, dismissed or deleted.
-    `hold` hides the first while its Undo shows, and `dismiss` drops it for good once Undo is gone. */
+/** Open coach suggestions. `gone` drops one once it is saved or deleted.
+    `hold` takes one out while its Undo shows, `undo` puts it back and `dismiss` drops it for good. */
 export function useSuggestions() {
   const [suggestions, setSuggestions] = useState<Suggestion[]>([]);
-  const [held, setHeld] = useState(false);
+  const [held, setHeld] = useState<Suggestion>();
   useEffect(() => {
     getJson<Suggestion[]>("/api/proposals").then(setSuggestions, () => setSuggestions([]));
   }, []);
-  const gone = () => {
-    setHeld(false);
-    setSuggestions((left) => left.slice(1));
-  };
+  const gone = (id: number) => setSuggestions((left) => left.filter((other) => other.id !== id));
+  // A dismiss that fails for any reason but "already gone" puts the suggestion back, so the person can drop it again.
+  const send = (suggestion: Suggestion) =>
+    postJson(`/api/proposals/${suggestion.id}/dismiss`).catch((reason) => {
+      if (!(reason instanceof HttpError && reason.status === 404)) setSuggestions((left) => [suggestion, ...left]);
+    });
   return {
-    first: suggestions[held ? 1 : 0],
+    first: suggestions[0],
     held,
     gone,
-    hold: () => setHeld(true),
-    undo: () => setHeld(false),
-    // A failed dismiss leaves the suggestion waiting, so the person can drop it again.
-    dismiss: () => postJson(`/api/proposals/${suggestions[0].id}/dismiss`).then(gone, () => setHeld(false)),
+    hold: (suggestion: Suggestion) => {
+      // A second hold inside the first one's Undo time settles the first.
+      if (held) send(held);
+      gone(suggestion.id);
+      setHeld(suggestion);
+    },
+    undo: () => {
+      setSuggestions((left) => [held!, ...left]);
+      setHeld(undefined);
+    },
+    dismiss: () => {
+      send(held!);
+      setHeld(undefined);
+    },
   };
 }
 
