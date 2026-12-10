@@ -16,7 +16,7 @@ export function Sidebar({ active, coach }: Props) {
     <aside className="sidebar">
       <p className="sidebar-mark">Training For Something</p>
       <AddRow />
-      <nav ref={pages} className="sidebar-nav" aria-label="Pages" data-snap>
+      <nav ref={pages} className="sidebar-nav" aria-label="Pages">
         <span className="glider" />
         {tabs.map((tab) => (
           <a key={tab.name} data-glide href={tab.hash} aria-current={tab.name === active ? "page" : undefined}>
@@ -41,7 +41,7 @@ export function TabBar({ active }: { active?: Tab | "Settings" }) {
   const pages = useGlide<HTMLElement>(tabs.findIndex((tab) => tab.name === active));
   return (
     <div className="tab-dock">
-      <nav ref={pages} className="tab-bar glass" aria-label="Pages" data-snap>
+      <nav ref={pages} className="tab-bar glass" aria-label="Pages">
         <span className="glider" />
         {tabs.map((tab) => (
           <a key={tab.name} data-glide href={tab.hash} aria-current={tab.name === active ? "page" : undefined}>
