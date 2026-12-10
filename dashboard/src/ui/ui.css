@@ -269,6 +269,9 @@
   gap: var(--space-1);
 }
 
+/* Dates with years stay on one line. */
+.metric-step > .button { white-space: nowrap; }
+
 .metric-ranges {
   display: grid;
   grid-auto-columns: minmax(0, 1fr);

@@ -46,7 +46,8 @@ function label(start: string, end: string, today: string) {
 
 /** Today, Yesterday, or a short date like Thu 3 Dec. */
 export function dayName(date: string, today: string): string {
-  const days = (Date.parse(`${today}T00:00`) - Date.parse(`${date}T00:00`)) / DAY;
+  // Rounded, so a daylight saving day of 23 or 25 hours still counts as one.
+  const days = Math.round((Date.parse(`${today}T00:00`) - Date.parse(`${date}T00:00`)) / DAY);
   if (days === 0) return "Today";
   if (days === 1) return "Yesterday";
   return new Date(`${date}T00:00`).toLocaleDateString(undefined, { weekday: "short", day: "numeric", month: "short" });
@@ -107,7 +108,10 @@ export function PeriodSwitch({ period, today, first = shift(today, -730), offerT
   function step(forward: boolean) {
     const moved = forward ? shift(end, length) : shift(start, -1);
     const last = moved > today ? today : moved;
-    onPick("range" in period ? { range: period.range, end: last } : { start: shift(last, 1 - length), end: last });
+    if ("range" in period) onPick({ range: period.range, end: last });
+    // The 7 days up to today are Today, so stepping back there shows readings again.
+    else if (last === today && length === 7) onPick({ latest: true });
+    else onPick({ start: shift(last, 1 - length), end: last });
   }
 
   return (
