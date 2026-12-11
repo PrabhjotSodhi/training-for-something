@@ -210,6 +210,51 @@ UTC-only sources have known gaps. These include workouts logged while traveling,
 
 Options considered. A `tzdata` package and home zone setting add more than the data needs. Dense packed daily samples are unnecessary because plain rows handle 937k records. A generic key-value table makes queries and tests harder than one parts table with `extras_json`.
 
+### 5.7 Workout streams
+
+A stream is one metric recorded through a workout, often once a second. The workout page draws heart rate, pace, altitude, power, cadence, vertical oscillation, ground contact time, stride length and the route from streams. Laps and splits stay in `session_parts`.
+
+| Source | Streams |
+|---|---|
+| Polar, Coros | A FIT file for each workout |
+| Garmin | An activity file for each workout, format unconfirmed |
+| Apple Health export | Heart rate samples. Running metrics unconfirmed. |
+| Health Auto Export | Heart rate, route with speed and altitude, step count |
+| WHOOP | None. Totals and heart rate zones only. |
+
+FIT is Garmin's open workout file format. TFS reads it with its own reader in `connectors/core/fit.py`, written from Garmin's published protocol. Garmin's FIT SDK allows internal business use only and bars distribution, so TFS does not ship it. Each connector that uses the shared reader includes it in its reader version hash, so a fix rereads those files.
+
+TFS stores streams in one table.
+
+```text
+session_streams
+  record_id   the session's source record
+  metric      time, heart_rate, speed, altitude, power, cadence,
+              vertical_oscillation, ground_contact, stride_length, lat, lon
+  data        one JSON array, null where the device recorded nothing
+  PRIMARY KEY (record_id, metric)
+```
+
+The `time` stream holds seconds from the start, so pauses keep their gaps. All arrays of one session have the same length.
+
+1. Streams arrive as whole files after a workout ends, so TFS processes them in batches, one file at a time.
+2. The connector helper decodes the file outside any transaction.
+3. The session record and its streams commit in one transaction. A reread replaces them by key.
+4. A first sync queues older workouts newest first, at a rate the app allows, and resumes after a restart.
+5. Coach views give the AI one point a minute and never return `lat` or `lon`. The dashboard draws the route on your computer.
+
+One 60 minute run with 10 metrics at one reading a second, stored with the `source_records` schema:
+
+| Option | Per workout | 300 a year | Write | Read all streams | SQL can read it |
+|---|---|---|---|---|---|
+| One row per reading in `source_records` | 17 MB | 5.3 GB | 1,249 ms | 94 ms | Yes |
+| Packed binary arrays with zlib | 80 KB | 25 MB | 14 ms | 1.3 ms | No |
+| JSON array per metric (chosen) | 272 KB | 84 MB | 20 ms | 11 ms | Yes |
+| JSON arrays with zlib | 68 KB | 21 MB | 32 ms | 12 ms | No |
+| Nothing stored, raw file read on open | 0 | 0 | 0 | 24 ms | No |
+
+Options considered. Plain rows suit daily measurements, not per-second streams. Reading the raw file on open also decodes two files when a strap and a watch record the same run. A separate streams database file breaks atomic commits, since SQLite in WAL mode does not commit across attached files atomically.
+
 ## 6. Data in
 
 ![Data coming in, step by step](diagrams/hld-data-in.png)
@@ -717,3 +762,7 @@ Proof tests check a route on a real device or account before code depends on it.
 2. Antigravity's FAQ says that wrapping its CLI in another app is unsupported on consumer plans.
 3. Whether Mi Fitness and Zepp write into Health Connect remains unconfirmed.
 4. Hyrox and lean physique dashboards have no design yet.
+5. Rate limits for downloading workout files from Garmin, Polar and Coros remain unchecked.
+6. How long the FIT reader takes on a real one hour file remains unmeasured.
+7. Whether Apple's Health export includes workout routes and running metrics remains unconfirmed.
+8. The file format of Garmin's activity download remains unconfirmed.
