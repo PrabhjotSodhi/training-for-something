@@ -655,10 +655,13 @@ html button[aria-busy="true"]:disabled { opacity: 1; }
 }
 
 /* A Settings field (.profile-field) holding a text box and a round button, like Log a meal and Your town. */
+/* One line keeps the field at the touch height, and the send button sits the same distance from the bottom and right edges. */
 .log-field.profile-field {
+  --send-gap: calc((var(--touch) - 2px - 36px) / 2);
+  --line-pad: calc((var(--touch) - 2px - 1lh) / 2);
   display: flex;
   align-items: flex-end;
-  padding-right: var(--seam);
+  padding-right: var(--send-gap);
 }
 
 .log-field.profile-field:focus-within { border-color: var(--goal); }
@@ -667,7 +670,7 @@ html button[aria-busy="true"]:disabled { opacity: 1; }
   flex: 1;
   min-width: 0;
   max-height: 120px;
-  padding: var(--space-2) 0;
+  padding: var(--line-pad) 0;
   border: 0;
   background: none;
   color: var(--ink);
@@ -682,7 +685,7 @@ html button[aria-busy="true"]:disabled { opacity: 1; }
   flex: none;
   width: 36px;
   height: 36px;
-  margin-bottom: var(--seam);
+  margin-bottom: var(--send-gap);
 }
 
 .log-round {

@@ -1,3 +1,4 @@
+import { day as dayLabel } from "../charts/ChartFrame";
 import { kcal } from "./MealEditor";
 import type { Totals } from "./types";
 import "./food.css";
@@ -6,6 +7,12 @@ const ENERGY = [
   ["protein_g", 4],
   ["carbs_g", 4],
   ["fat_g", 9],
+] as const;
+
+const MACROS = [
+  ["protein_g", "Protein"],
+  ["carbs_g", "Carbs"],
+  ["fat_g", "Fat"],
 ] as const;
 
 const weekday = (date: string) => new Date(`${date}T00:00`).toLocaleDateString(undefined, { weekday: "short" });
@@ -46,6 +53,13 @@ export function WeekGrid({ days, selected, onPick }: { days: Totals[]; selected:
               ))}
             </span>
             <span className="food-week-name">{weekday(day.date)}</span>
+            {day.kcal !== null && (
+              <span className="hover food-week-hover" aria-hidden="true">
+                <b>{dayLabel(day.date)}</b>
+                <span>Calories<i>{kcal(day.kcal)} kcal</i></span>
+                {MACROS.map(([key, name]) => day[key] != null && <span key={key}>{name}<i>{Math.round(day[key]!)} g</i></span>)}
+              </span>
+            )}
           </button>
         ))}
       </div>

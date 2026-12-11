@@ -108,6 +108,8 @@ function Line({ change }: { change: Change }) {
 /** One change, in a swipe row that drops it. Tap for its details. */
 function Row({ change, onDrop }: { change: Change; onDrop: () => void }) {
   const [open, setOpen] = useState(false);
+  // Drop asks first, like deleting a meal.
+  const [dropping, setDropping] = useState(false);
   const more = details(change);
   const icon = change.kind === "goal" ? Flag : (SPORTS[change.family ?? ""] ?? Activity);
   return (
@@ -127,8 +129,14 @@ function Row({ change, onDrop }: { change: Change; onDrop: () => void }) {
           <Icon of={ChevronDown} size={20} className="coach-chevron" />
         )}
       </button>
-      <button type="button" className="button text coach-drop" aria-label={`Drop ${change.label}`} onClick={onDrop}>Drop</button>
+      {!dropping && <button type="button" className="button text coach-drop" aria-label={`Drop ${change.label}`} onClick={() => setDropping(true)}>Drop</button>}
       </div>
+      {dropping && (
+        <div className="food-actions">
+          <button type="button" className="button" onClick={() => setDropping(false)}>Keep</button>
+          <button type="button" className="button primary" onClick={onDrop}>Drop {change.label}</button>
+        </div>
+      )}
       {open && (
         <dl className="coach-details">
           {more.map(([name, value]) => (

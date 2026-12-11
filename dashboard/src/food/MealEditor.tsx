@@ -107,8 +107,12 @@ export function TimeChip({ value, onChange, caption }: { value: string; onChange
 function MealTime({ value, onPick }: { value: string; onPick: (value: string) => void }) {
   const [date, setDate] = useState(value.slice(0, 10));
   const [time, setTime] = useState(value.slice(11, 16));
-  const nudge = (minutes: number) => {
-    const moved = localInput(new Date(Math.min(Date.parse(`${date}T${time}`) + minutes * 60_000, Date.now())));
+  // A nudge lands on the next quarter hour each way, so 12:07 goes to 12:00 or 12:15.
+  const nudge = (way: -1 | 1) => {
+    const quarter = 15 * 60_000;
+    const at = Date.parse(`${date}T${time}`);
+    const snapped = way < 0 ? Math.ceil(at / quarter) * quarter - quarter : Math.floor(at / quarter) * quarter + quarter;
+    const moved = localInput(new Date(Math.min(snapped, Date.now())));
     setDate(moved.slice(0, 10));
     setTime(moved.slice(11));
   };
@@ -120,9 +124,9 @@ function MealTime({ value, onPick }: { value: string; onPick: (value: string) =>
       <MonthGrid key={date.slice(0, 7)} first="1900-01-01" today={localInput(new Date()).slice(0, 10)} start={date}
         day={(each) => ({ className: each === date ? "is-end" : undefined, pressed: each === date, onClick: () => setDate(each) })} />
       <div className="meal-time">
-        <button type="button" className="metric-arrow" aria-label="15 minutes earlier" onClick={() => nudge(-15)}><Icon of={Minus} size={20} /></button>
+        <button type="button" className="metric-arrow" aria-label="15 minutes earlier" onClick={() => nudge(-1)}><Icon of={Minus} size={20} /></button>
         <input type="time" className="meal-time-input" aria-label="Time eaten" value={time} onChange={(event) => event.target.value && setTime(event.target.value)} />
-        <button type="button" className="metric-arrow" aria-label="15 minutes later" onClick={() => nudge(15)}><Icon of={Plus} size={20} /></button>
+        <button type="button" className="metric-arrow" aria-label="15 minutes later" onClick={() => nudge(1)}><Icon of={Plus} size={20} /></button>
       </div>
       <div className="food-actions">
         <button type="button" className="button primary" onClick={() => onPick(`${date}T${time}`)}>Set {day} at {picked.toLocaleTimeString(undefined, { hour: "numeric", minute: "2-digit" })}</button>

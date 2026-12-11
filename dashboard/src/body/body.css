@@ -58,7 +58,7 @@
   display: block;
 }
 
-.tile-scrub.on::before {
+.tile-scrub.on:not(.bars)::before {
   content: "";
   position: absolute;
   inset: -4px auto -4px var(--x);
@@ -85,6 +85,10 @@
 .body-bars .now {
   background: var(--goal);
 }
+
+/* The bar under the pointer turns solid and the rest step back. */
+.body-bars i.on { background: var(--goal); }
+.body-bars:has(.on) i:not(.on) { opacity: 0.4; }
 
 .body-key {
   display: flex;
@@ -195,15 +199,20 @@
   font: var(--caption);
 }
 
-/* A 32 px fill circle inside a 44 px tap target, like the sheet's close button. */
+/* A 32 px fill circle inside a 44 px tap target, like the sheet's close button.
+   The hover tint stays inside the circle. */
 .metric-arrow {
+  box-sizing: border-box;
   display: grid;
   place-items: center;
   width: 44px;
   height: 44px;
-  padding: 0;
+  --circle-inset: calc((var(--touch) - 32px) / 2);
+  padding: var(--circle-inset);
   border: 0;
+  border-radius: 50%;
   background: none;
+  background-clip: content-box;
   color: var(--ink);
   cursor: pointer;
 }
