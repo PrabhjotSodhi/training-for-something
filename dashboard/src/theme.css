@@ -237,7 +237,7 @@ body {
 
 @media (prefers-reduced-motion: no-preference) {
   .hover {
-    animation: hover-in 400ms var(--ease-punch) 300ms both;
+    animation: hover-in 400ms var(--ease-punch) both;
   }
 }
 

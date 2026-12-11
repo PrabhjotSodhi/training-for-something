@@ -5,7 +5,7 @@ import { RangeChart } from "./RangeChart";
 import { MarkerRow } from "./Reading";
 import { outside, rangeLine, reportDate, reportFile, type History, type Result } from "./types";
 import "../cards/trend.css";
-import { Spinner } from "../ui/Spinner";
+import { Confirm } from "../ui/Confirm";
 
 /** One marker: the latest result large over its trend against the printed range, and every past result. */
 export function MarkerDetail({ name }: { name: string }) {
@@ -29,6 +29,7 @@ export function MarkerDetail({ name }: { name: string }) {
       location.hash = "#labs";
     } catch (reason) {
       setError((reason as Error).message);
+      setDeleting(false);
       setPicked(undefined);
       setBusy(false);
     }
@@ -74,7 +75,7 @@ export function MarkerDetail({ name }: { name: string }) {
         </div>
       )}
       <Sheet open={!!picked} title={picked ? reportDate(picked.collected_on) : ""} onClose={() => { if (!busy) setPicked(undefined); }}>
-        {picked && !deleting && (
+        {picked && (
           <>
             <div className="lab-sheet-value">
               {picked.value_text}
@@ -92,19 +93,10 @@ export function MarkerDetail({ name }: { name: string }) {
             </div>
           </>
         )}
-        {picked && deleting && (
-          <>
-            <p>This removes every result from the report collected on {reportDate(picked.collected_on)}.</p>
-            <div className="food-actions">
-              <button type="button" className="button" disabled={busy} onClick={() => setDeleting(false)}>Keep report</button>
-              <button type="button" className="button primary" disabled={busy} aria-busy={busy} onClick={deleteReport}>
-                {busy && <Spinner />}
-                {busy ? "Deleting…" : "Delete report"}
-              </button>
-            </div>
-          </>
-        )}
       </Sheet>
+      <Confirm open={!!picked && deleting} title={picked ? `Delete the ${reportDate(picked.collected_on)} report?` : ""}
+        body="You can't undo this."
+        action="Delete report" busy={busy ? "Deleting…" : undefined} onConfirm={deleteReport} onCancel={() => setDeleting(false)} />
     </section>
   );
 }

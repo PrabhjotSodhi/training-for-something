@@ -150,12 +150,14 @@ function TileChart({ metric }: { metric: BodyMetric }) {
     const most = Math.max(...values, 1);
     return (
       <Scrub label={label} rows={rows(metric.points)} bars>
-        <div className="body-bars" aria-hidden="true">
-          {metric.points.map((point, index) => (
-            <i key={point.date} className={index === metric.points.length - 1 ? "now" : undefined}
-              style={{ height: `${((point.value ?? 0) / most) * 100}%` }} />
-          ))}
-        </div>
+        {(at) => (
+          <div className="body-bars" aria-hidden="true">
+            {metric.points.map((point, index) => (
+              <i key={point.date} className={[index === metric.points.length - 1 && "now", index === at && "on"].filter(Boolean).join(" ") || undefined}
+                style={{ height: `${((point.value ?? 0) / most) * 100}%` }} />
+            ))}
+          </div>
+        )}
       </Scrub>
     );
   }
@@ -167,21 +169,26 @@ function TileChart({ metric }: { metric: BodyMetric }) {
   );
 }
 
-/** Point at a tile's chart for the day and value under the mouse. A tap opens the full chart instead. */
-function Scrub({ label, rows, bars, children }: { label: string; rows: { date: string; text: string }[]; bars?: boolean; children: ReactNode }) {
+/** Point at a tile's chart for the day and value under the mouse. A line marks the day on a line, and bars light the bar. A tap opens the full chart instead. */
+function Scrub({ label, rows, bars, children }: { label: string; rows: { date: string; text: string }[]; bars?: boolean; children: ReactNode | ((at?: number) => ReactNode) }) {
   const [at, setAt] = useState<number>();
+  const [barX, setBarX] = useState(0);
   const move = (event: PointerEvent<HTMLDivElement>) => {
     if (event.pointerType !== "mouse" || rows.length < 2) return;
     const box = event.currentTarget.getBoundingClientRect();
     const fraction = Math.min(1, Math.max(0, (event.clientX - box.left) / box.width));
-    // Bars share the width evenly. The line runs from 2 to 98 of its 100 wide view box, as Spark draws it.
-    setAt(bars ? Math.min(rows.length - 1, Math.floor(fraction * rows.length)) : Math.round(Math.min(1, Math.max(0, (fraction - 0.02) / 0.96)) * (rows.length - 1)));
+    // The line runs from 2 to 98 of its 100 wide view box, as Spark draws it.
+    const index = bars ? Math.min(rows.length - 1, Math.floor(fraction * rows.length)) : Math.round(Math.min(1, Math.max(0, (fraction - 0.02) / 0.96)) * (rows.length - 1));
+    // Bars have gaps between them, so the tooltip anchors on the bar's own centre.
+    const bar = bars ? event.currentTarget.querySelectorAll<HTMLElement>(".body-bars i")[index]?.getBoundingClientRect() : undefined;
+    if (bar) setBarX(((bar.left + bar.width / 2 - box.left) / box.width) * 100);
+    setAt(index);
   };
   const row = at === undefined ? undefined : rows[at];
-  const x = at === undefined ? 0 : bars ? ((at + 0.5) / rows.length) * 100 : 2 + (at / (rows.length - 1)) * 96;
+  const x = at === undefined ? 0 : bars ? barX : 2 + (at / (rows.length - 1)) * 96;
   return (
-    <div className={row ? "tile-scrub on" : "tile-scrub"} style={{ "--x": `${x}%` } as CSSProperties} onPointerMove={move} onPointerLeave={() => setAt(undefined)}>
-      {children}
+    <div className={`tile-scrub${row ? " on" : ""}${bars ? " bars" : ""}`} style={{ "--x": `${x}%` } as CSSProperties} onPointerMove={move} onPointerLeave={() => setAt(undefined)}>
+      {typeof children === "function" ? children(at) : children}
       {row && (
         <div className="hover tile-hover" role="tooltip">
           <b>{day(row.date)}</b>

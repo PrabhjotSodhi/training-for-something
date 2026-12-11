@@ -4,6 +4,7 @@ import type { Change, Suggestion } from "../suggestions/types";
 import { AppLogo } from "../ui/AppLogo";
 import { SwipeRow } from "../ui/SwipeRow";
 import "../suggestions/suggestions.css";
+import { Confirm } from "../ui/Confirm";
 import { Spinner } from "../ui/Spinner";
 import { Activity, ArrowRight, ChevronDown, Dumbbell, Flag, PersonRunning, Sparkles, type LucideIcon } from "lucide-react";
 import { Icon } from "../ui/Icon";
@@ -108,6 +109,8 @@ function Line({ change }: { change: Change }) {
 /** One change, in a swipe row that drops it. Tap for its details. */
 function Row({ change, onDrop }: { change: Change; onDrop: () => void }) {
   const [open, setOpen] = useState(false);
+  // Drop asks first.
+  const [dropping, setDropping] = useState(false);
   const more = details(change);
   const icon = change.kind === "goal" ? Flag : (SPORTS[change.family ?? ""] ?? Activity);
   return (
@@ -127,8 +130,10 @@ function Row({ change, onDrop }: { change: Change; onDrop: () => void }) {
           <Icon of={ChevronDown} size={20} className="coach-chevron" />
         )}
       </button>
-      <button type="button" className="button text coach-drop" aria-label={`Drop ${change.label}`} onClick={onDrop}>Drop</button>
+      {!dropping && <button type="button" className="button text coach-drop" aria-label={`Drop ${change.label}`} onClick={() => setDropping(true)}>Drop</button>}
       </div>
+      <Confirm open={dropping} title={`Drop ${change.label}?`}
+        action="Drop" onConfirm={() => { setDropping(false); onDrop(); }} onCancel={() => setDropping(false)} />
       {open && (
         <dl className="coach-details">
           {more.map(([name, value]) => (
@@ -193,7 +198,7 @@ export function CoachPopover({ suggestion, onSaved, onGone, onDropAll }: { sugge
   const left = suggestion.changes.map((change, index) => ({ change, index })).filter(({ index }) => !dropped.includes(index));
   return (
     <div ref={popover} id={POPOVER} popover="auto" className="coach-popover glass glass-text" role="dialog" aria-labelledby="coach-title">
-      <h2 id="coach-title">{spark}Coach suggestion</h2>
+      <h2 id="coach-title" className="coach-title">{spark}Coach suggestion</h2>
       {left.length > 0 && (
         <ul className="coach-rows">
           {left.map(({ change, index }) => (

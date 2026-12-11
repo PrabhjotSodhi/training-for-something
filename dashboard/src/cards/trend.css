@@ -66,3 +66,9 @@
     min-width: 44px;
   }
 }
+
+/* What the line, its blue stretches and the grey band mean. */
+.trend-key { margin-top: var(--space-1); }
+.trend-key .key-line { background: var(--ink); }
+.trend-key .key-out { background: var(--goal); }
+.trend-key .key-band { background: var(--band); box-shadow: inset 0 0 0 1px var(--line); }

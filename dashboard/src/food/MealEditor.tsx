@@ -6,6 +6,7 @@ import { SwipeRow } from "../ui/SwipeRow";
 import { grams } from "./MacroBars";
 import type { FoodRow, ManualFood, MealChange } from "./types";
 import "./food.css";
+import { Confirm } from "../ui/Confirm";
 import { Spinner } from "../ui/Spinner";
 import { Notice } from "../ui/Notice";
 import { Check, ChevronRight, Clock, Minus, Plus } from "lucide-react";
@@ -107,8 +108,12 @@ export function TimeChip({ value, onChange, caption }: { value: string; onChange
 function MealTime({ value, onPick }: { value: string; onPick: (value: string) => void }) {
   const [date, setDate] = useState(value.slice(0, 10));
   const [time, setTime] = useState(value.slice(11, 16));
-  const nudge = (minutes: number) => {
-    const moved = localInput(new Date(Math.min(Date.parse(`${date}T${time}`) + minutes * 60_000, Date.now())));
+  // A nudge lands on the next quarter hour each way, so 12:07 goes to 12:00 or 12:15.
+  const nudge = (way: -1 | 1) => {
+    const quarter = 15 * 60_000;
+    const at = Date.parse(`${date}T${time}`);
+    const snapped = way < 0 ? Math.ceil(at / quarter) * quarter - quarter : Math.floor(at / quarter) * quarter + quarter;
+    const moved = localInput(new Date(Math.min(snapped, Date.now())));
     setDate(moved.slice(0, 10));
     setTime(moved.slice(11));
   };
@@ -120,9 +125,9 @@ function MealTime({ value, onPick }: { value: string; onPick: (value: string) =>
       <MonthGrid key={date.slice(0, 7)} first="1900-01-01" today={localInput(new Date()).slice(0, 10)} start={date}
         day={(each) => ({ className: each === date ? "is-end" : undefined, pressed: each === date, onClick: () => setDate(each) })} />
       <div className="meal-time">
-        <button type="button" className="metric-arrow" aria-label="15 minutes earlier" onClick={() => nudge(-15)}><Icon of={Minus} size={20} /></button>
+        <button type="button" className="metric-arrow" aria-label="15 minutes earlier" onClick={() => nudge(-1)}><Icon of={Minus} size={20} /></button>
         <input type="time" className="meal-time-input" aria-label="Time eaten" value={time} onChange={(event) => event.target.value && setTime(event.target.value)} />
-        <button type="button" className="metric-arrow" aria-label="15 minutes later" onClick={() => nudge(15)}><Icon of={Plus} size={20} /></button>
+        <button type="button" className="metric-arrow" aria-label="15 minutes later" onClick={() => nudge(1)}><Icon of={Plus} size={20} /></button>
       </div>
       <div className="food-actions">
         <button type="button" className="button primary" onClick={() => onPick(`${date}T${time}`)}>Set {day} at {picked.toLocaleTimeString(undefined, { hour: "numeric", minute: "2-digit" })}</button>
@@ -162,10 +167,10 @@ export function MealEditor(props: Props) {
   );
   const [open, setOpen] = useState<number | null>(null);
   const [deleting, setDeleting] = useState(false);
-  const warning = useRef<HTMLParagraphElement>(null);
+  // A failed delete closes the question, so its error shows in the meal.
   useEffect(() => {
-    if (deleting) warning.current?.scrollIntoView({ block: "center", behavior: "smooth" });
-  }, [deleting]);
+    if (props.error) setDeleting(false);
+  }, [props.error]);
   const nextKey = useRef(base.length);
   const header = useContext(SheetHeader);
 
@@ -294,21 +299,13 @@ export function MealEditor(props: Props) {
       </button>
 
       {props.error && <Notice>{props.error}</Notice>}
-      {props.onDelete && !deleting && (
-        <button type="button" className="button text meal-delete" disabled={!!props.busy} onClick={() => setDeleting(true)}>
-          Delete meal
-        </button>
-      )}
-      {props.onDelete && deleting && (
+      {props.onDelete && (
         <>
-          <p className="meal-delete" ref={warning}>This removes {props.title} from your food log. You cannot undo it.</p>
-          <div className="food-actions">
-            <button type="button" className="button" disabled={!!props.busy} onClick={() => setDeleting(false)}>Keep meal</button>
-            <button type="button" className="button primary" disabled={!!props.busy} aria-busy={props.busy === "delete"} onClick={props.onDelete}>
-              {props.busy === "delete" && <Spinner />}
-              {props.busy === "delete" ? "Deleting…" : "Delete meal"}
-            </button>
-          </div>
+          <button type="button" className="button text meal-delete" disabled={!!props.busy} onClick={() => setDeleting(true)}>
+            Delete meal
+          </button>
+          <Confirm open={deleting} title={`Delete ${props.title}?`} body="You can't undo this."
+            action="Delete meal" busy={props.busy === "delete" ? "Deleting…" : undefined} onConfirm={props.onDelete} onCancel={() => setDeleting(false)} />
         </>
       )}
     </div>

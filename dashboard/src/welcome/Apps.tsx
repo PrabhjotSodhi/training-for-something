@@ -4,6 +4,7 @@ import { getJson, HttpError, postJson } from "../http";
 import { AppLogo, connectedFirst } from "../ui/AppLogo";
 import { Notice } from "../ui/Notice";
 import { Sheet } from "../ui/Sheet";
+import { Confirm } from "../ui/Confirm";
 import { Spinner } from "../ui/Spinner";
 
 type Connections = components["schemas"]["Settings"];
@@ -155,9 +156,11 @@ function AppSheet({ app, onClose }: { app: App; onClose: () => void }) {
     setError("");
     try {
       const done = await postJson<{ notice?: string | null }>(`/api/apps/${app.name}/disconnect`);
+      setLeaving(false);
       if (done.notice) setNotice(done.notice);
       else onClose();
     } catch (reason) {
+      setLeaving(false);
       setError(problem(reason));
     } finally {
       setBusy(false);
@@ -190,25 +193,14 @@ function AppSheet({ app, onClose }: { app: App; onClose: () => void }) {
         </>
       ) : app.connected ? (
         <>
-          <p className="welcome-sheet-state">
-            {leaving
-              ? `TFS stops syncing with ${app.label} and forgets your ${app.way === "key" ? "key" : "sign-in"}. Your ${app.label} data stays in TFS.`
-              : appState(app)}
-          </p>
+          <p className="welcome-sheet-state">{appState(app)}</p>
           {error && <Notice>{error}</Notice>}
           {canConnect && (
             <div className="food-actions">
-              {leaving ? (
-                <>
-                  <button type="button" className="button" disabled={busy} onClick={() => setLeaving(false)}>Keep {app.label}</button>
-                  <button type="button" className="button primary" disabled={busy} aria-busy={busy} onClick={disconnect}>
-                    {busy && <Spinner />}
-                    {busy ? "Disconnecting…" : "Disconnect"}
-                  </button>
-                </>
-              ) : (
-                <button type="button" className="button" onClick={() => setLeaving(true)}>Disconnect</button>
-              )}
+              <button type="button" className="button" onClick={() => setLeaving(true)}>Disconnect</button>
+              <Confirm open={leaving} title={`Disconnect ${app.label}?`}
+                body="Your data stays in TFS."
+                action="Disconnect" busy={busy ? "Disconnecting…" : undefined} onConfirm={disconnect} onCancel={() => setLeaving(false)} />
             </div>
           )}
         </>

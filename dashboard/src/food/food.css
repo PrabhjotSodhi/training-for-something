@@ -268,6 +268,24 @@
 
 .food-week-day.picked { background: var(--fill); }
 
+/* A pointer over a day shows its calories and macros above it, in the charts' hover. */
+.food-week-day { position: relative; }
+
+.food-week-hover {
+  position: absolute;
+  bottom: calc(100% + var(--space-1));
+  left: 50%;
+  z-index: 2;
+  display: none;
+  translate: -50% 0;
+  text-align: left;
+  pointer-events: none;
+}
+
+@media (hover: hover) {
+  .food-week-day:hover > .food-week-hover { display: block; }
+}
+
 .food-week-kcal { font-weight: 700; }
 
 .food-week-bars {

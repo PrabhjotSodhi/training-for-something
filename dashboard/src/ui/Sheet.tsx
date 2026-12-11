@@ -13,6 +13,8 @@ type Props = {
   saves?: boolean;
   /** Full height, with the last child pinned to the bottom. */
   tall?: boolean;
+  /** An Apple alert: small, centred on every screen and without a close button, since its own buttons close it. */
+  alert?: boolean;
   children: ReactNode;
 };
 
@@ -23,14 +25,14 @@ const phone = () => matchMedia("(max-width: 599px)").matches;
 
 /** A modal panel: a bottom sheet on a phone, a centred panel on wider screens.
     A toolbar of glass buttons (close left, confirm right), then a large title at the top of the content. */
-export function Sheet({ open, title, onClose, saves, tall, children }: Props) {
+export function Sheet({ open, title, onClose, saves, tall, alert, children }: Props) {
   const dialog = useRef<HTMLDialogElement>(null);
   const [header, setHeader] = useState<HTMLElement | null>(null);
   const titleId = useId();
 
   useEffect(() => {
     const element = dialog.current!;
-    const rise = phone()
+    const rise = phone() && !alert
       ? [{ transform: "translateY(100%)" }, { transform: "none" }]
       : [{ opacity: 0, transform: "translateY(24px)" }, { opacity: 1, transform: "none" }];
     const dim = [{ opacity: 0 }, { opacity: 1 }];
@@ -54,7 +56,7 @@ export function Sheet({ open, title, onClose, saves, tall, children }: Props) {
   return (
     <dialog
       ref={dialog}
-      className={["sheet scroll-hover", saves && "saves", tall && "tall"].filter(Boolean).join(" ")}
+      className={["sheet scroll-hover", saves && "saves", tall && "tall", alert && "alert"].filter(Boolean).join(" ")}
       aria-labelledby={titleId}
       onCancel={(event) => {
         // React passes a sheet's cancel up to the sheet it opened from, even through a portal.
@@ -70,11 +72,13 @@ export function Sheet({ open, title, onClose, saves, tall, children }: Props) {
         if (event.target === event.currentTarget) onClose();
       }}
     >
-      <header ref={setHeader} className="sheet-header">
-        <button type="button" className="sheet-close glass" aria-label="Close" onClick={onClose}>
-          <Icon of={X} />
-        </button>
-      </header>
+      {!alert && (
+        <header ref={setHeader} className="sheet-header">
+          <button type="button" className="sheet-close glass" aria-label="Close" onClick={onClose}>
+            <Icon of={X} />
+          </button>
+        </header>
+      )}
       <div className="sheet-body">
         <h2 id={titleId} className="sheet-title">{title}</h2>
         <SheetHeader.Provider value={saves ? header : null}>{children}</SheetHeader.Provider>

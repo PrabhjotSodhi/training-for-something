@@ -127,7 +127,7 @@ export function PeriodSwitch({ period, today, first = shift(today, -730), offerT
   );
 }
 
-/** Dates for Food, one day at a time: Today and Yesterday as quick picks, or any day on the calendar. */
+/** Dates for Food, one day at a time, picked on the calendar. */
 export function DayPicker({ date, today, first = shift(today, -730), onPick, below }: {
   date: string;
   today: string;
@@ -138,7 +138,6 @@ export function DayPicker({ date, today, first = shift(today, -730), onPick, bel
   below?: (date: string) => ReactNode;
 }) {
   const [picking, setPicking] = useState(false);
-  const quick = [today, shift(today, -1)];
   const pick = (day: string) => {
     onPick(day);
     setPicking(false);
@@ -148,7 +147,6 @@ export function DayPicker({ date, today, first = shift(today, -730), onPick, bel
       <DateButton text={dayName(date, today)} earlier={date > first} later={date < today}
         onEarlier={() => onPick(shift(date, -1))} onLater={() => onPick(shift(date, 1))} onOpen={() => setPicking(true)} />
       <Sheet open={picking} title="Pick a day" onClose={() => setPicking(false)}>
-        <QuickPicks picks={[{ name: "Today" }, { name: "Yesterday" }]} pressed={quick.indexOf(date)} onPick={(index) => pick(quick[index])} />
         <div className="calendar">
           <MonthGrid key={date} first={first} today={today} start={date} day={(each) => ({
             className: each === date ? "is-end" : undefined,
