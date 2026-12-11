@@ -333,6 +333,42 @@
   outline-offset: 2px;
 }
 
+/* A search field: an icon and a borderless input in a pill. */
+.search {
+  box-sizing: border-box;
+  display: flex;
+  align-items: center;
+  gap: var(--space-1);
+  min-height: 44px;
+  padding: 0 var(--space-2);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-pill);
+  background: var(--card);
+  color: var(--muted);
+}
+
+.search input {
+  flex: 1;
+  min-width: 0;
+  min-height: 42px;
+  border: 0;
+  background: none;
+  color: var(--ink);
+  font: var(--body);
+  outline: none;
+}
+
+.search:focus-within {
+  outline: 2px solid var(--ink);
+  outline-offset: 2px;
+}
+
+/* A list under a search field. */
+.search + .date-rows,
+.search + .card-note {
+  margin-top: var(--space-2);
+}
+
 /* Grouped rows in a sheet: a card of label and value rows, or picker rows where the pick is bold. */
 .date-rows {
   margin: 0;
