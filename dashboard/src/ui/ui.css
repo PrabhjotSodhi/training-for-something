@@ -102,7 +102,8 @@
 }
 
 /* A child of a saving sheet may swap the title for a field that edits it. */
-.sheet:has(.sheet-title-input) .sheet-title { display: none; }
+/* Only the sheet's own title, so a sheet opened inside it keeps its title. */
+.sheet:has(.sheet-title-input) > .sheet-body > .sheet-title { display: none; }
 
 .sheet .sheet-title-input {
   display: block;

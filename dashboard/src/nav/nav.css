@@ -420,7 +420,8 @@ button.round-button {
   .coach-drop { display: block; }
 }
 
-.coach-popover h2 {
+/* The popover's own heading. A confirm opened from it keeps the sheet title. */
+.coach-title {
   display: flex;
   align-items: center;
   gap: var(--space-1);
@@ -429,7 +430,7 @@ button.round-button {
   font-weight: 700;
 }
 
-.coach-popover h2 svg {
+.coach-title svg {
   color: var(--goal-ink);
 }
 

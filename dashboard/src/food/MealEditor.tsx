@@ -6,6 +6,7 @@ import { SwipeRow } from "../ui/SwipeRow";
 import { grams } from "./MacroBars";
 import type { FoodRow, ManualFood, MealChange } from "./types";
 import "./food.css";
+import { Confirm } from "../ui/Confirm";
 import { Spinner } from "../ui/Spinner";
 import { Notice } from "../ui/Notice";
 import { Check, ChevronRight, Clock, Minus, Plus } from "lucide-react";
@@ -166,10 +167,10 @@ export function MealEditor(props: Props) {
   );
   const [open, setOpen] = useState<number | null>(null);
   const [deleting, setDeleting] = useState(false);
-  const warning = useRef<HTMLParagraphElement>(null);
+  // A failed delete closes the question, so its error shows in the meal.
   useEffect(() => {
-    if (deleting) warning.current?.scrollIntoView({ block: "center", behavior: "smooth" });
-  }, [deleting]);
+    if (props.error) setDeleting(false);
+  }, [props.error]);
   const nextKey = useRef(base.length);
   const header = useContext(SheetHeader);
 
@@ -298,21 +299,13 @@ export function MealEditor(props: Props) {
       </button>
 
       {props.error && <Notice>{props.error}</Notice>}
-      {props.onDelete && !deleting && (
-        <button type="button" className="button text meal-delete" disabled={!!props.busy} onClick={() => setDeleting(true)}>
-          Delete meal
-        </button>
-      )}
-      {props.onDelete && deleting && (
+      {props.onDelete && (
         <>
-          <p className="meal-delete" ref={warning}>This removes {props.title} from your food log. You cannot undo it.</p>
-          <div className="food-actions">
-            <button type="button" className="button" disabled={!!props.busy} onClick={() => setDeleting(false)}>Keep meal</button>
-            <button type="button" className="button primary" disabled={!!props.busy} aria-busy={props.busy === "delete"} onClick={props.onDelete}>
-              {props.busy === "delete" && <Spinner />}
-              {props.busy === "delete" ? "Deleting…" : "Delete meal"}
-            </button>
-          </div>
+          <button type="button" className="button text meal-delete" disabled={!!props.busy} onClick={() => setDeleting(true)}>
+            Delete meal
+          </button>
+          <Confirm open={deleting} title={`Delete ${props.title}?`} body="This removes it from your food log. You cannot undo it."
+            action="Delete meal" busy={props.busy === "delete" ? "Deleting…" : undefined} onConfirm={props.onDelete} onCancel={() => setDeleting(false)} />
         </>
       )}
     </div>
