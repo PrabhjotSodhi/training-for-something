@@ -216,8 +216,9 @@ A stream is one metric recorded through a workout, often once a second. The work
 
 | Source | Streams |
 |---|---|
-| Garmin, Polar, Coros | A FIT file for each workout |
-| Apple Health export | Heart rate and running metrics as samples |
+| Polar, Coros | A FIT file for each workout |
+| Garmin | An activity file for each workout, format unconfirmed |
+| Apple Health export | Heart rate samples. Running metrics unconfirmed. |
 | Health Auto Export | Heart rate, route with speed and altitude, step count |
 | WHOOP | None. Totals and heart rate zones only. |
 
@@ -242,7 +243,7 @@ The `time` stream holds seconds from the start, so pauses keep their gaps. All a
 4. A first sync queues older workouts newest first, at a rate the app allows, and resumes after a restart.
 5. Coach views give the AI one point a minute and never return `lat` or `lon`. The dashboard draws the route on your computer.
 
-One 60 minute run with 10 metrics at one reading a second, stored on this schema:
+One 60 minute run with 10 metrics at one reading a second, stored with the `source_records` schema:
 
 | Option | Per workout | 300 a year | Write | Read all streams | SQL can read it |
 |---|---|---|---|---|---|
@@ -252,7 +253,7 @@ One 60 minute run with 10 metrics at one reading a second, stored on this schema
 | JSON arrays with zlib | 68 KB | 21 MB | 32 ms | 12 ms | No |
 | Nothing stored, raw file read on open | 0 | 0 | 0 | 24 ms | No |
 
-Options considered. One row per reading holds the write lock for over a second and fills gigabytes a year. Plain rows suit daily measurements, not per-second streams. Packed or compressed arrays save space, but coach views cannot read them in SQL. Reading the raw file on open hides streams from the AI and decodes two files when a strap and a watch record the same run. A separate streams database file breaks atomic commits, since SQLite in WAL mode does not commit across attached files atomically.
+Options considered. Plain rows suit daily measurements, not per-second streams. Reading the raw file on open also decodes two files when a strap and a watch record the same run. A separate streams database file breaks atomic commits, since SQLite in WAL mode does not commit across attached files atomically.
 
 ## 6. Data in
 
@@ -763,4 +764,5 @@ Proof tests check a route on a real device or account before code depends on it.
 4. Hyrox and lean physique dashboards have no design yet.
 5. Rate limits for downloading workout files from Garmin, Polar and Coros remain unchecked.
 6. How long the FIT reader takes on a real one hour file remains unmeasured.
-7. Whether Apple's Health export includes workout routes remains unconfirmed.
+7. Whether Apple's Health export includes workout routes and running metrics remains unconfirmed.
+8. The file format of Garmin's activity download remains unconfirmed.
