@@ -94,8 +94,8 @@ export function MarkerDetail({ name }: { name: string }) {
           </>
         )}
       </Sheet>
-      <Confirm open={!!picked && deleting} title="Delete this report?"
-        body={picked ? `This removes every result from the report collected on ${reportDate(picked.collected_on)}.` : ""}
+      <Confirm open={!!picked && deleting} title={picked ? `Delete the ${reportDate(picked.collected_on)} report?` : ""}
+        body="You can't undo this."
         action="Delete report" busy={busy ? "Deleting…" : undefined} onConfirm={deleteReport} onCancel={() => setDeleting(false)} />
     </section>
   );

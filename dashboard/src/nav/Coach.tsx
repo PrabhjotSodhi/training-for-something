@@ -132,7 +132,7 @@ function Row({ change, onDrop }: { change: Change; onDrop: () => void }) {
       </button>
       {!dropping && <button type="button" className="button text coach-drop" aria-label={`Drop ${change.label}`} onClick={() => setDropping(true)}>Drop</button>}
       </div>
-      <Confirm open={dropping} title={`Drop ${change.label}?`} body="This change comes out of the coach suggestion."
+      <Confirm open={dropping} title={`Drop ${change.label}?`}
         action="Drop" onConfirm={() => { setDropping(false); onDrop(); }} onCancel={() => setDropping(false)} />
       {open && (
         <dl className="coach-details">

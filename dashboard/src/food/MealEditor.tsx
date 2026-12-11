@@ -304,7 +304,7 @@ export function MealEditor(props: Props) {
           <button type="button" className="button text meal-delete" disabled={!!props.busy} onClick={() => setDeleting(true)}>
             Delete meal
           </button>
-          <Confirm open={deleting} title={`Delete ${props.title}?`} body="This removes it from your food log. You cannot undo it."
+          <Confirm open={deleting} title={`Delete ${props.title}?`} body="You can't undo this."
             action="Delete meal" busy={props.busy === "delete" ? "Deleting…" : undefined} onConfirm={props.onDelete} onCancel={() => setDeleting(false)} />
         </>
       )}

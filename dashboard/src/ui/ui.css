@@ -146,6 +146,21 @@
   flex-direction: column;
 }
 
+/* An alert: small and centred on every screen, with a headline title. */
+.sheet.alert[open] {
+  width: min(320px, 100% - 48px);
+  margin: auto;
+  border-radius: var(--radius-card);
+}
+
+.sheet.alert .sheet-body { padding: var(--space-3); }
+
+.sheet.alert .sheet-title {
+  margin-bottom: var(--space-1);
+  font: var(--title);
+  font-weight: 700;
+}
+
 @media (max-width: 599px) {
   .sheet {
     width: 100%;

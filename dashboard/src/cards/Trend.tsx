@@ -51,12 +51,13 @@ export function Trend({ trend }: { trend: TrendProps }) {
         name={part.name}
         format={format}
         unit={isLoad ? undefined : (trend.unit ?? undefined)}
+        usual={isLoad ? 1 : undefined}
       />
       {part.points.some((point) => point.low != null) && (
         <ul className="body-key trend-key">
           <li><i className="key-line" />{part.name}</li>
-          <li><i className="key-out" />Outside your usual</li>
-          <li><i className="key-band" />Your usual</li>
+          <li><i className="key-out" />Outside usual</li>
+          <li><i className="key-band" />Usual range</li>
         </ul>
       )}
     </div>

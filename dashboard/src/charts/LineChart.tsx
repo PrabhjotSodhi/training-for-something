@@ -1,4 +1,4 @@
-import { Area, ComposedChart, Line, ReferenceDot, Tooltip, XAxis, YAxis } from "recharts";
+import { Area, ComposedChart, Line, ReferenceDot, ReferenceLine, Tooltip, XAxis, YAxis } from "recharts";
 import { ChartFrame, day, gutter, HEIGHT, MARGIN } from "./ChartFrame";
 
 const DAY = 86_400_000;
@@ -18,12 +18,14 @@ type LineChartProps = {
   unit?: string;
   height?: number;
   endLabel?: string;
+  /** A dashed line labelled Usual at this value. The gutter then labels it and the highest and lowest readings. */
+  usual?: number;
 };
 
 const time = (date: string) => Date.parse(`${date}T00:00`);
 
 /** The line every card uses: an optional normal band, goal colour outside it and a halo on the latest reading. */
-export function LineChart({ points, start, end, joinDays, name, format, unit, height = HEIGHT, endLabel }: LineChartProps) {
+export function LineChart({ points, start, end, joinDays, name, format, unit, height = HEIGHT, endLabel, usual }: LineChartProps) {
   // Same-day readings get a 1 ms nudge so each keeps its own point on the time axis.
   const rows = points.map((point, index) => ({
     ...point,
@@ -58,11 +60,19 @@ export function LineChart({ points, start, end, joinDays, name, format, unit, he
   const span = Math.max(...values) - Math.min(...values) || 1;
   const bottom = Math.min(...values) - span * 0.35;
   const top = Math.max(...values) + span * 0.35;
+  const at = (value: number) => MARGIN + ((top - value) / (top - bottom)) * (height - MARGIN * 2);
+  const shown = readings.map((row) => row.value!);
   const labels = !last
     ? []
-    : banded
-      ? gutter(banded.high!, banded.low!, bottom, top, format, height)
-      : gutter(Math.max(...values), Math.min(...values), bottom, top, format, height);
+    : usual !== undefined
+      ? [
+          { text: format(Math.max(...shown)), top: at(Math.max(...shown)) - 8 },
+          { text: "Usual", top: at(usual) - 8 },
+          { text: format(Math.min(...shown)), top: at(Math.min(...shown)) - 8 },
+        ].filter((label, index, all) => index === 1 || Math.abs(label.top - all[1].top) >= 16)
+      : banded
+        ? gutter(banded.high!, banded.low!, bottom, top, format, height)
+        : gutter(Math.max(...values), Math.min(...values), bottom, top, format, height);
   const hasDot = (index: number) =>
     joinDays > 1 || (segments[index - 1] !== segments[index] && segments[index + 1] !== segments[index]);
   const withUnit = (value: number) => (unit ? `${format(value)} ${unit}` : format(value));
@@ -81,6 +91,7 @@ export function LineChart({ points, start, end, joinDays, name, format, unit, he
           isAnimationActive={false}
           activeDot={false}
         />
+        {usual !== undefined && <ReferenceLine y={usual} stroke="var(--faint)" strokeDasharray="3 3" />}
         <Tooltip
           isAnimationActive={false}
           cursor={{ stroke: "var(--faint)", strokeWidth: 1 }}

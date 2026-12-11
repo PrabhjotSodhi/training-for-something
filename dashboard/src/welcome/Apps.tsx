@@ -199,7 +199,7 @@ function AppSheet({ app, onClose }: { app: App; onClose: () => void }) {
             <div className="food-actions">
               <button type="button" className="button" onClick={() => setLeaving(true)}>Disconnect</button>
               <Confirm open={leaving} title={`Disconnect ${app.label}?`}
-                body={`TFS stops syncing with ${app.label} and forgets your ${app.way === "key" ? "key" : "sign-in"}. Your ${app.label} data stays in TFS.`}
+                body="Your data stays in TFS."
                 action="Disconnect" busy={busy ? "Disconnecting…" : undefined} onConfirm={disconnect} onCancel={() => setLeaving(false)} />
             </div>
           )}
