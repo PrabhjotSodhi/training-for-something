@@ -3,7 +3,7 @@ import { STAGES } from "../cards/Sleep";
 import { day } from "../charts/ChartFrame";
 import { LineChart } from "../charts/LineChart";
 import { getJson } from "../http";
-import { datesOf, PeriodSwitch, RANGE_NAMES, usePeriod, type Period } from "../ui/Period";
+import { datesOf, PeriodSwitch, spanName, usePeriod, type Period } from "../ui/Period";
 import { Bars } from "./Bars";
 import { hm, METRICS, number, spanDays, unitOf, type BodyChart, type BodyPoint } from "./groups";
 import { About, Compare, LastNight, NightVitals, Weekday } from "./MetricCards";
@@ -17,7 +17,9 @@ const STAGE_NAMES: Record<string, string> = { deep: "Deep", core: "Core", rem: "
 export function Metric() {
   const key = location.hash.slice("#body/".length);
   const info = METRICS[key];
-  const [chart, setChart] = useState<BodyChart>();
+  // The chart keeps the dates it answers, so the page knows while the next one loads.
+  const [answer, setAnswer] = useState<{ chart: BodyChart; dates: string }>();
+  const chart = answer?.chart;
   const [error, setError] = useState("");
   // The period picked on Body carries over, so opening a tile keeps its range.
   const [picked, setPeriod] = usePeriod();
@@ -31,7 +33,7 @@ export function Metric() {
     const abort = new AbortController();
     const query = new URLSearchParams({ start, end });
     getJson<BodyChart>(`/api/body/${key}?${query}`, { signal: abort.signal }).then(
-      (fresh) => { setChart(fresh); setError(""); },
+      (fresh) => { setAnswer({ chart: fresh, dates: `${start} ${end}` }); setError(""); },
       (reason: Error) => { if (!abort.signal.aborted) setError(reason.message); },
     );
     return () => abort.abort();
@@ -43,6 +45,7 @@ export function Metric() {
   const shown = chart?.points.filter((point) => point.value != null) ?? [];
   const length = chart ? spanDays(chart.start, chart.end) : 0;
   const endLabel = chart && chart.end !== chart.today ? day(chart.end) : undefined;
+  const refreshing = answer?.dates !== `${start} ${end}`;
 
   return (
     <section className="metric">
@@ -52,7 +55,7 @@ export function Metric() {
       </header>
       {error && <p className="error">The page cannot reach TFS: {error}</p>}
       {chart && (
-        <div className="metric-layout">
+        <div className={`metric-layout${refreshing ? " refreshing" : ""}`} aria-busy={refreshing}>
           <div className="metric-column">
             <div className="metric-hero">
               <div>
@@ -98,8 +101,8 @@ export function Metric() {
             )}
           </div>
           <div className="metric-column">
-            {chart.previous.value != null && chart.average.value != null && (
-              <Compare chart={chart} before={"range" in period ? RANGE_NAMES[period.range].toLowerCase() : `${length} days`} format={format} unit={unit} />
+            {chart.average.value != null && (
+              <Compare chart={chart} before={spanName(length)} format={format} unit={unit} />
             )}
             {/* Under two weeks, each weekday is a single day the chart already shows. */}
             {chart.weekdays && chart.average.value != null && length >= 14 && <Weekday chart={chart} unit={unit} />}

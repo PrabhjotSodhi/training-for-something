@@ -399,6 +399,9 @@
   color: var(--goal-ink);
 }
 
+/* Content waiting on new data dims, but only after a short wait, so a fast answer never flickers. */
+.refreshing { opacity: 0.5; transition: opacity 200ms var(--ease-standard) 150ms; }
+
 /* Rows listed in a card, parted by a line. A tappable row reaches past the text on both sides, so its hover has room, like Labs rows. */
 .rows { margin: var(--space-2) 0 0; padding: 0; list-style: none; }
 .rows > li + li { border-top: 1px solid var(--line); }

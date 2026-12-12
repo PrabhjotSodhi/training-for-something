@@ -105,6 +105,7 @@ export function Compare({ chart, before, format, unit }: { chart: BodyChart; bef
   return (
     <div className="card metric-card">
       <Head title={`Against the ${before} before`} />
+      {chart.previous.value == null && <p className="card-note">No {METRICS[chart.key].label.toLowerCase()} before {day(chart.first)}.</p>}
       {rows.flatMap(([label, now, then]) =>
         now == null || then == null
           ? []
