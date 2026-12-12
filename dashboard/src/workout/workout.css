@@ -1,0 +1,15 @@
+.workout-route svg {
+  display: block;
+  width: 100%;
+  max-height: 360px;
+  margin-top: var(--space-2);
+}
+
+.workout-route polyline {
+  fill: none;
+  stroke: var(--goal);
+  stroke-width: 2.25;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  vector-effect: non-scaling-stroke;
+}

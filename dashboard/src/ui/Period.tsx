@@ -14,6 +14,12 @@ export type Range = (typeof RANGES)[number];
 export const RANGE_NAMES: Record<Range, string> = { "1M": "Month", "3M": "3 months", "6M": "6 months", "1Y": "Year" };
 const RANGE_DAYS: Record<Range, number> = { "1M": 30, "3M": 91, "6M": 182, "1Y": 364 };
 
+/** "year" when a span of days is a quick pick's length, else "40 days". */
+export function spanName(days: number) {
+  const range = RANGES.find((name) => RANGE_DAYS[name] === days);
+  return range ? RANGE_NAMES[range].toLowerCase() : `${days} days`;
+}
+
 /** Today's latest readings, a range ending on a day (today when missing), or picked dates. */
 export type Period = { latest: true } | { range: Range; end?: string } | { start: string; end: string };
 

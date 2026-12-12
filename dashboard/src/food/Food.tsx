@@ -138,13 +138,13 @@ export function Food() {
       </div>
 
       {!day || !trend ? (
-        <div className="cards">
+        <div className="grid cards">
           <div className="card" />
           <div className="card" />
           <div className="card full" />
         </div>
       ) : (
-        <div className="cards">
+        <div className="grid cards">
           <div className="card food-day-card">
             <DayTotals day={day} counting={counting} glucose={day.glucose_mmol} />
           </div>

@@ -13,12 +13,11 @@
 
 /* Two columns that stack on their own, so a short group never leaves a hole beside a tall one. */
 .settings-groups {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: var(--space-3);
+  --columns: 2;
   align-items: start;
 }
 
+/* Titled sections sit apart like Body's groups. */
 .settings-column {
   display: grid;
   gap: var(--space-3);

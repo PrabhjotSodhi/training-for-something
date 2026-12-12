@@ -7,6 +7,7 @@ import { Metric } from "./body/Metric";
 import { Body } from "./pages/Body";
 import { Today } from "./pages/Today";
 import { Training } from "./pages/Training";
+import { Workout } from "./workout/Workout";
 import { Settings } from "./Settings";
 import { Welcome } from "./welcome/Welcome";
 
@@ -17,15 +18,15 @@ import { Welcome } from "./welcome/Welcome";
 type Back = { hash: string; label: string };
 type Route = { page: ComponentType; tab?: Tab | "Settings"; pushed?: boolean; back?: Back; bare?: boolean };
 
-/** Where the back button goes. A marker opened from Labs goes back to Labs. A metric goes back to Body. */
+/** Where the back button goes. A marker opened from Labs goes back to Labs. A metric goes back to Body, a workout to Training. */
 export function backOf(hash: string): Back | undefined {
   return hash.startsWith("#labs/") ? { hash: "#labs", label: "Labs" } : resolveRoute(hash).back;
 }
 
-/** Resolve a report, marker or metric below its page. Unknown hashes open Today. */
+/** Resolve a report, marker, metric or workout below its page. Unknown hashes open Today. */
 export function resolveRoute(hash: string): Route {
   const root = hash.split("/")[0];
-  if (root === "#body" && hash !== root) return routes["#body/"];
+  if ((root === "#body" || root === "#training") && hash !== root) return routes[`${root}/`];
   return routes[hash] ?? (root === "#labs" || root === "#lab-review" ? routes[root] : routes[""]);
 }
 
@@ -34,6 +35,7 @@ export const routes: Record<string, Route> = {
   "": { page: Today, tab: "Today" },
   "#today": { page: Today, tab: "Today" },
   "#training": { page: Training, tab: "Training" },
+  "#training/": { page: Workout, tab: "Training", pushed: true, back: { hash: "#training", label: "Training" } },
   "#body": { page: Body, tab: "Body" },
   "#body/": { page: Metric, tab: "Body", pushed: true, back: { hash: "#body", label: "Body" } },
   "#food": { page: Food, tab: "Food" },

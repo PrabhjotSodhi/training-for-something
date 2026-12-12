@@ -8,7 +8,7 @@ from unittest import mock
 
 from tests.test_proposals import ADD, NOW, proposal
 from tfs import config, password_store
-from tfs.cli import main
+from tfs.cli import main, terminal_command
 from tfs.cli.connect import disconnect_source
 from tfs.persistence import sqlite
 from tfs.proposals.apply import preview, save
@@ -49,7 +49,11 @@ class ConnectTest(unittest.TestCase):
         code, out, err = self.connect("fake_connector", "--module", MODULE)
         self.assertEqual(
             (code, out, err),
-            (0, "Connected Fake connect. Run python -m tfs sync to fetch your data.\n", ""),
+            (
+                0,
+                f"Connected Fake connect. Run {terminal_command('sync')} to fetch your data.\n",
+                "",
+            ),
         )
         self.assertEqual(password_store.get("fake_connector:api_key"), SECRET)
         self.assertIsNone(password_store.get("fake_connector:region"))

@@ -219,7 +219,7 @@ A stream is one metric recorded through a workout, often once a second. The work
 | Polar, Coros | A FIT file for each workout |
 | Garmin | Each workout's file in its original format, zipped. Watch recordings are FIT. |
 | Apple Health export | Heart rate samples. Running metrics unconfirmed. |
-| Health Auto Export | Heart rate, route with speed and altitude, step count |
+| Health Auto Export | Heart rate about every 5 s, the route each second with speed and altitude, distance and step samples. Speed comes from distance samples when a workout has no route. |
 | WHOOP | None. Totals and heart rate zones only. |
 
 Polar and Garmin save each new workout as a zip of the app's summary and the FIT file, named by the workout's ID, because TFS renames raw files by their hash. `fit.save_workout` writes it and `fit.open_workout` reads it. FIT is Garmin's open workout file format. TFS reads it with its own reader in `connectors/core/fit.py`, written from Garmin's published protocol. Garmin's FIT SDK allows internal business use only and bars distribution, so TFS does not ship it. Each connector that uses the shared reader includes it in its reader version hash, so a fix rereads those files.
@@ -243,6 +243,7 @@ A session record carries them as `streams`, a map from metric to list. The `time
 3. The session record and its streams commit in one transaction. A reread replaces them by key.
 4. A first sync queues older workouts newest first, at a rate the app allows, and resumes after a restart. Polar sends its limits and usage in `RateLimit-*` headers on every response. Coros returns at most 10 FIT files a call. Garmin publishes no limit, so after an error its connector returns `wait_until` and TFS pauses.
 5. `coach_v1_workout_minutes` gives the AI one row a minute and never returns `lat` or `lon`. A Python function averages one workout's lists in about 15 ms, because nested SQL groups would unpack every stored workout to answer for one. The dashboard draws the route on your computer.
+6. The workout page reads `GET /api/training/workouts/{id}`. It thins each stream to 120 averages, works out km splits from speed and time, and names the parts a missing app would add, sets from a lifting app or running form from a watch. The page shows those as a blurred invented sample under the apps that fill them.
 
 One 60 minute run with 10 metrics at one reading a second, stored with the `source_records` schema:
 

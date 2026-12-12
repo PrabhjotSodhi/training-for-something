@@ -20,7 +20,7 @@ const signed = (value: number, format: (value: number) => string) =>
   `${value > 0 ? "+" : value < 0 ? "−" : ""}${format(Math.abs(value))}`;
 const minutes = (hours: number) => `${Math.round(hours * 60)} min`;
 
-function Head({ title, note }: { title: string; note?: string }) {
+export function Head({ title, note }: { title: string; note?: string }) {
   return (
     <div className="metric-card-head">
       <h2 className="card-title">{title}</h2>
@@ -105,6 +105,7 @@ export function Compare({ chart, before, format, unit }: { chart: BodyChart; bef
   return (
     <div className="card metric-card">
       <Head title={`Against the ${before} before`} />
+      {chart.previous.value == null && <p className="card-note">No {METRICS[chart.key].label.toLowerCase()} before {day(chart.first)}.</p>}
       {rows.flatMap(([label, now, then]) =>
         now == null || then == null
           ? []

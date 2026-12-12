@@ -232,6 +232,7 @@
   color: var(--ink);
   font: var(--body);
   font-weight: 700;
+  text-decoration: none;
   cursor: pointer;
 }
 
@@ -374,12 +375,42 @@
   color: var(--ink);
   font: var(--body);
   text-align: left;
+  text-decoration: none;
 }
 
 :is(button, a).row { cursor: pointer; }
 
 .row > :last-child:not(:first-child) { color: var(--muted); text-align: right; }
 .row[aria-current] > :first-child { font-weight: 700; color: var(--goal-ink); }
+
+/* A row with a line under its title is 60 tall, like Apple's subtitle rows. An icon or picture comes first. */
+.row:has(> .row-text) { min-height: var(--row-tall); padding-block: var(--space-2); }
+.row-text { display: grid; flex: 1; min-width: 0; }
+.row-text > :first-child { font-weight: 700; }
+.row-text > :last-child:not(:first-child) { color: var(--muted); font: var(--caption); }
+.row-icon {
+  display: grid;
+  flex: none;
+  width: 36px;
+  height: 36px;
+  place-items: center;
+  border-radius: var(--radius-pill);
+  background: var(--goal-tint);
+  color: var(--goal-ink);
+}
+
+/* Content waiting on new data dims, but only after a short wait, so a fast answer never flickers. */
+.refreshing { opacity: 0.5; transition: opacity 200ms var(--ease-standard) 150ms; }
+
+/* Rows listed in a card, parted by a line. A tappable row reaches past the text on both sides, so its hover has room, like Labs rows. */
+.rows { margin: var(--space-2) 0 0; padding: 0; list-style: none; }
+.rows > li + li { border-top: 1px solid var(--line); }
+.rows :is(a, button).row {
+  width: calc(100% + 2 * var(--space-2));
+  margin-inline: calc(var(--space-2) * -1);
+  padding-inline: var(--space-2);
+  border-radius: var(--radius-card);
+}
 
 .session-app { display: flex; align-items: center; gap: var(--space-1); margin: var(--space-3) 0 var(--space-1); font: var(--body); font-weight: 700; }
 
@@ -805,3 +836,42 @@ html button[aria-busy="true"]:disabled { opacity: 1; }
 @keyframes toast-check { from { stroke-dashoffset: 24; } }
 
 .confetti { position: fixed; inset: 0; width: 100vw; height: 100vh; margin: 0; padding: 0; border: 0; background: none; pointer-events: none; }
+
+/* A blurred sample of what an app would add, under its connect note. */
+.locked {
+  display: grid;
+}
+
+.locked > * {
+  grid-area: 1 / 1;
+}
+
+.locked-sample {
+  filter: blur(10px);
+  opacity: 0.5;
+  pointer-events: none;
+  user-select: none;
+}
+
+/* The blurred sample paints as its own layer, so the cover needs one above it. */
+.locked-cover {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-1);
+  padding: var(--space-3);
+  text-align: center;
+}
+
+.locked-logos {
+  --logo-size: 36px;
+  display: flex;
+  gap: var(--space-1);
+  margin-bottom: var(--space-1);
+}
+
+.locked-cover .button {
+  margin-top: var(--space-2);
+}

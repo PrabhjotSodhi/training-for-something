@@ -3,8 +3,10 @@ import unittest
 from datetime import date
 from pathlib import Path
 
-from tests.helpers import insert_file, insert_workout, open_database
-from tfs.web.training import read_training
+from fastapi import HTTPException
+
+from tests.helpers import insert_file, insert_measurement, insert_workout, open_database
+from tfs.web.training import read_training, read_workout
 
 TODAY = date(2026, 11, 26)  # Thursday
 
@@ -86,6 +88,117 @@ class TrainingTest(unittest.TestCase):
     def test_nothing_synced_gives_empty_weeks(self) -> None:
         training = read_training(self.path, TODAY)
         self.assertEqual((training.run_km, training.workouts), ([0.0] * 12, []))
+
+    def test_a_workout_page_thins_its_readings_and_counts_splits_and_climb(self) -> None:
+        # GIVEN a 10 minute run at 3 m/s, 150 bpm, climbing 0.1 m a second, in one place
+        self.workout("a", "2026-11-24", "run", 10, 1.8)
+        seconds = range(600)
+        streams = {
+            "time": list(seconds),
+            "speed": [3.0] * 600,
+            "heart_rate": [150] * 600,
+            "altitude": [second / 10 for second in seconds],
+            "lat": [-36.85] * 600,
+            "lon": [174.76] * 600,
+        }
+        self.conn.executemany(
+            "INSERT INTO session_streams VALUES ('a', ?, ?)",
+            [(metric, json.dumps(data)) for metric, data in streams.items()],
+        )
+        self.conn.commit()
+
+        workout = read_workout(self.path, "a")
+
+        # THEN 1 km took 334 s, readings are 120 averages and the route keeps every second point
+        self.assertEqual([(s.km, s.seconds, s.hr) for s in workout.splits], [(1, 334, 150)])
+        self.assertEqual(sorted(workout.streams), ["altitude", "heart_rate", "speed", "time"])
+        self.assertEqual(workout.streams["time"][:3], [0, 5, 10])
+        self.assertEqual(workout.streams["altitude"][:2], [0.2, 0.7])
+        self.assertAlmostEqual(workout.ascent_m, 59.5)
+        self.assertEqual((len(workout.route), workout.route[0]), (300, (-36.85, 174.76)))
+        with self.assertRaises(HTTPException):
+            read_workout(self.path, "missing")
+
+    def test_a_workout_page_splits_heart_rate_into_zones_from_that_days_load(self) -> None:
+        # GIVEN resting 50 and max 190 from that day's cardio load, and readings every 10 s
+        # that sit in zone 1, then zone 5, with one long gap
+        self.workout("z", "2026-11-24", "hiit", 5)
+        self.conn.execute(
+            "INSERT INTO scores VALUES ('2026-11-24', 'load_cardio', 1, NULL, NULL, ?, 'v')",
+            (json.dumps({"resting_hr": 50, "max_hr": 190}),),
+        )
+        time = [0, 10, 20, 30, 200, 210]
+        streams = {"time": time, "heart_rate": [100, 100, 180, 180, 180, 180]}
+        self.conn.executemany(
+            "INSERT INTO session_streams VALUES ('z', ?, ?)",
+            [(metric, json.dumps(data)) for metric, data in streams.items()],
+        )
+        self.conn.commit()
+
+        zones = read_workout(self.path, "z").zones
+
+        # THEN zones start at 60, 70, 80 and 90% of reserve and the gap counts nowhere
+        self.assertEqual([(z.low, z.high) for z in zones][1:3], [(134, 148), (148, 162)])
+        self.assertEqual([z.seconds for z in zones], [20, 0, 0, 0, 20])
+        # AND a day without a cardio load has no zones
+        self.workout("bare", "2026-11-25", "hiit", 5)
+        self.assertEqual(read_workout(self.path, "bare").zones, [])
+
+    def test_running_form_measurements_join_the_run_they_fall_in(self) -> None:
+        # GIVEN a 10 minute run with heart rate every 60 s, and power and oscillation readings
+        # inside it, plus a power reading after it ends
+        self.workout("r", "2026-11-24", "run", 10, 2)
+        streams = {"time": list(range(0, 601, 60)), "heart_rate": [150] * 11}
+        self.conn.executemany(
+            "INSERT INTO session_streams VALUES ('r', ?, ?)",
+            [(metric, json.dumps(data)) for metric, data in streams.items()],
+        )
+        readings = [
+            ("running_power", "07:01:05", 250),
+            ("running_power", "07:02:50", 270),
+            ("running_vertical_oscillation", "07:01:00", 8.5),
+            ("running_power", "07:20:00", 999),
+        ]
+        for index, (metric, clock, value) in enumerate(readings):
+            insert_measurement(
+                self.conn, f"k{index}", "invented", metric, f"2026-11-24T{clock}Z", {"value": value}
+            )
+        self.conn.commit()
+
+        workout = read_workout(self.path, "r")
+
+        # THEN each reading sits at the nearest minute, oscillation turns into mm,
+        # the late reading is left out, and running form is no longer locked
+        self.assertEqual(workout.streams["power"][:4], [None, 250, None, 270])
+        self.assertEqual(workout.streams["vertical_oscillation"][1], 85)
+        self.assertNotIn(999, workout.streams["power"])
+        self.assertEqual(workout.locked, [])
+
+    def test_a_workout_page_lists_sets_and_locks_what_a_missing_app_would_add(self) -> None:
+        # GIVEN a lifting session with a warmup and two different working sets, one without sets, and a run
+        self.workout("lift", "2026-11-24", "strength", 40)
+        self.workout("bare", "2026-11-24", "strength", 30)
+        self.workout("run", "2026-11-25", "run", 30, 5)
+        self.conn.executemany(
+            "INSERT INTO session_parts (record_id, seq, part_kind, label, reps, weight_kg, extras_json)"
+            " VALUES ('lift', ?, 'set', 'Squat', ?, ?, ?)",
+            [(1, 10, 40, '{"set_type": "warmup"}'), (2, 5, 100, None), (3, 3, 110, None)],
+        )
+        self.conn.commit()
+
+        # THEN working sets fold into one row that still counts every set's volume,
+        # and only missing apps lock a part
+        lift, bare, run = (read_workout(self.path, key) for key in ("lift", "bare", "run"))
+        squat = lift.exercises[0]
+        self.assertEqual(
+            (squat.name, squat.sets, squat.reps, squat.weight_kg, squat.volume_kg),
+            ("Squat", 2, None, None, 830),
+        )
+        self.assertEqual((lift.locked, bare.locked, run.locked), ([], ["sets"], ["form"]))
+        # AND a connected watch unlocks running form
+        self.conn.execute("INSERT INTO sources (connector, enabled) VALUES ('polar', 1)")
+        self.conn.commit()
+        self.assertEqual(read_workout(self.path, "run").locked, [])
 
 
 if __name__ == "__main__":

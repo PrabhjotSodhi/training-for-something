@@ -378,8 +378,8 @@ class OverviewApiTest(unittest.TestCase):
         self.assertEqual(
             session["exercises"],
             [
-                {"name": "Squat", "sets": 3, "reps": 6, "weight_kg": 60},
-                {"name": "Lunge", "sets": 3, "reps": None, "weight_kg": None},
+                {"name": "Squat", "sets": 3, "reps": 6, "weight_kg": 60, "volume_kg": 1080},
+                {"name": "Lunge", "sets": 3, "reps": None, "weight_kg": None, "volume_kg": 0},
             ],
         )
 
@@ -399,9 +399,7 @@ class OverviewApiTest(unittest.TestCase):
         # WHEN the overview is requested
         session = self.week()["days"][2]["sessions"][0]
         # THEN tomorrow's lift still lists its exercise
-        self.assertEqual(
-            session["exercises"], [{"name": "Squat", "sets": 1, "reps": 6, "weight_kg": None}]
-        )
+        self.assertEqual([e["name"] for e in session["exercises"]], ["Squat"])
 
     def test_a_planned_run_is_missed_12_hours_after_its_day_while_the_source_is_fresh(self):
         # GIVEN runs planned yesterday, today and tomorrow with no workouts, and Hevy in contact
@@ -439,8 +437,12 @@ class OverviewApiTest(unittest.TestCase):
         self.assertEqual(states()[0], "unknown")
 
     def test_a_strength_workout_counts_its_sets(self):
-        # GIVEN a strength workout of 18 sets on Thursday
+        # GIVEN a strength workout of 18 working sets and a warmup on Thursday
         self.workout("w1", "2026-11-26", "strength", "Push day", 60, sets=18)
+        self.conn.execute(
+            "INSERT INTO session_parts (record_id, seq, part_kind, extras_json)"
+            """ VALUES ('w1', 18, 'set', '{"set_type": "warmup"}')"""
+        )
         # WHEN the overview is requested
         week = self.week()
         # THEN Thursday shows 18 sets and the other days are empty

@@ -11,6 +11,7 @@ from importlib.util import find_spec
 from pathlib import Path
 
 from tfs import browser_sign_in, config, password_store
+from tfs.cli import terminal_command
 from tfs.connectors.core import runner
 from tfs.connectors.core.contract import load_manifest, load_manifests, to_utc_text
 from tfs.persistence import sqlite
@@ -51,7 +52,7 @@ def run(args: argparse.Namespace) -> int:
     ) as error:
         print(error, file=sys.stderr)
         return 1
-    print(f"Connected {manifest['label']}. Run python -m tfs sync to fetch your data.")
+    print(f"Connected {manifest['label']}. Run {terminal_command('sync')} to fetch your data.")
     return 0
 
 

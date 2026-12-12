@@ -12,24 +12,12 @@
 
 /* Tiles wrap two to a row. Desktop takes its column count from the group size. Tiles on a short last row grow to fill it. */
 .body-grid {
-  --columns: 2;
-  display: flex;
-  flex-wrap: wrap;
-  gap: var(--space-2);
-}
-
-.body-grid > * {
-  flex: 1 1 calc((100% - (var(--columns) - 1) * var(--space-2)) / var(--columns));
+  --narrow-columns: 2;
+  --columns: var(--desktop-columns, 4);
 }
 
 .body-grid > .body-wide {
-  flex-basis: calc((100% - (var(--columns) - 1) * var(--space-2)) / var(--columns) * 2 + var(--space-2));
-}
-
-@media (min-width: 900px) {
-  .body-grid {
-    --columns: var(--desktop-columns, 4);
-  }
+  grid-column: span 2;
 }
 
 .body-wait {
@@ -236,10 +224,14 @@
   cursor: default;
 }
 
-.metric-layout,
+.metric-layout {
+  --columns: 3;
+  align-items: start;
+}
+
 .metric-column {
   display: grid;
-  gap: var(--space-2);
+  gap: var(--gap);
   align-content: start;
 }
 
@@ -486,14 +478,3 @@
   }
 }
 
-@media (min-width: 900px) {
-  .metric-layout {
-    grid-template-columns: minmax(0, 2fr) minmax(0, 1fr);
-    gap: var(--space-3);
-    align-items: start;
-  }
-
-  .metric-column {
-    gap: var(--space-3);
-  }
-}

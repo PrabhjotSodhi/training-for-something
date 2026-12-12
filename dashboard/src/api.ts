@@ -280,7 +280,7 @@ export interface components {
         };
         /**
          * PlanExercise
-         * @description One exercise of a planned strength session. reps and weight_kg are set when every set shares them.
+         * @description One exercise of a strength session. reps and weight_kg are set when every set shares them.
          */
         PlanExercise: {
             /** Name */
@@ -291,6 +291,11 @@ export interface components {
             reps: number | null;
             /** Weight Kg */
             weight_kg: number | null;
+            /**
+             * Volume Kg
+             * @default 0
+             */
+            volume_kg: number;
         };
         /**
          * PlateData

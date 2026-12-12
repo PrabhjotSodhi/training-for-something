@@ -45,7 +45,7 @@ export function BodyTiles() {
   );
   // The control stays above an error, so a period the server refused can be changed.
   if (error) return <>{tools}<p className="error">The page cannot reach TFS: {error}</p></>;
-  if (!body) return <>{tools}<div className="body-grid"><div className="tile body-wait" /><div className="tile body-wait" /></div></>;
+  if (!body) return <>{tools}<div className="grid body-grid"><div className="tile body-wait" /><div className="tile body-wait" /></div></>;
   const byKey = new Map(body.metrics.map((metric) => [metric.key, metric]));
   return (
     <>
@@ -58,7 +58,7 @@ export function BodyTiles() {
         return (
           <section key={name} className="body-group">
             <h2 className="body-group-name">{name}</h2>
-            <div className="body-grid" style={{ "--desktop-columns": columns(tiles, blood) } as CSSProperties}>
+            <div className="grid body-grid" style={{ "--desktop-columns": columns(tiles, blood) } as CSSProperties}>
               {tiles.map((metric) => <MetricTile key={metric.key} metric={metric} />)}
               {blood && <LabsTile labs={labs} />}
             </div>
@@ -126,7 +126,7 @@ function TileChart({ metric }: { metric: BodyMetric }) {
   const values = kept.map((point) => point.value!);
   const unit = unitOf(metric.unit);
   const rows = (points: typeof metric.points) =>
-    points.map((point) => ({ date: point.date, text: point.value == null ? "No data" : `${number(point.value)}${unit ? ` ${unit}` : ""}` }));
+    points.map((point) => ({ when: day(point.date), text: point.value == null ? "No data" : `${number(point.value)}${unit ? ` ${unit}` : ""}` }));
   if (kind === "stack") {
     const stages = (metric.average ?? metric.latest).stages ?? {};
     const shown = STAGES.filter((name) => stages[name]);
@@ -169,8 +169,8 @@ function TileChart({ metric }: { metric: BodyMetric }) {
   );
 }
 
-/** Point at a tile's chart for the day and value under the mouse. A line marks the day on a line, and bars light the bar. A tap opens the full chart instead. */
-function Scrub({ label, rows, bars, children }: { label: string; rows: { date: string; text: string }[]; bars?: boolean; children: ReactNode | ((at?: number) => ReactNode) }) {
+/** Point at a tile's chart for the time and value under the mouse. A line marks the point on a line, and bars light the bar. A tap opens the full chart instead. */
+export function Scrub({ label, rows, bars, children }: { label: string; rows: { when: string; text: string }[]; bars?: boolean; children: ReactNode | ((at?: number) => ReactNode) }) {
   const [at, setAt] = useState<number>();
   const [barX, setBarX] = useState(0);
   const move = (event: PointerEvent<HTMLDivElement>) => {
@@ -191,7 +191,7 @@ function Scrub({ label, rows, bars, children }: { label: string; rows: { date: s
       {typeof children === "function" ? children(at) : children}
       {row && (
         <div className="hover tile-hover" role="tooltip">
-          <b>{day(row.date)}</b>
+          <b>{row.when}</b>
           <span>{label}<i>{row.text}</i></span>
         </div>
       )}

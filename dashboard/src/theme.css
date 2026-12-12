@@ -50,6 +50,7 @@
   --space-2: 12px;
   --space-3: 24px;
   --space-4: 48px;
+  --gap: var(--space-2);
   --radius-card: 20px;
   --radius-inner: 14px;
   --radius-control: 10px;
@@ -60,6 +61,7 @@
   --input-size: max(16px, 1em);
   --tab-bar-clear: 88px;
   --touch: 44px;
+  --row-tall: 60px;
   /* Hairline seam between touching marks and inside a switch track. Not layout spacing. */
   --seam: 2px;
 
@@ -193,10 +195,26 @@ body {
 }
 
 
-.cards {
+/* One grid for every page. A layout sets only its columns: --columns from 900 px, where the
+   sidebar appears, and --narrow-columns below it (1 unless set). The gap comes from here. */
+.grid {
   display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 20px;
+  grid-template-columns: repeat(var(--narrow-columns, 1), minmax(0, 1fr));
+  gap: var(--gap);
+}
+
+@media (min-width: 900px) {
+  .grid {
+    grid-template-columns: repeat(var(--columns, 1), minmax(0, 1fr));
+  }
+
+  .grid > .span-2 {
+    grid-column: span 2;
+  }
+}
+
+.cards {
+  --columns: 2;
 }
 
 .card {
@@ -302,10 +320,6 @@ body {
 @media (max-width: 699px) {
   .page {
     padding: 16px;
-  }
-
-  .cards {
-    grid-template-columns: minmax(0, 1fr);
   }
 
   .card {

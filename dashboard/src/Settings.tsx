@@ -219,7 +219,7 @@ export function Settings() {
         <h1>Settings</h1>
       </header>
       {error && <p className="error" role="alert">The page cannot reach TFS: {error}</p>}
-      <div className="settings-groups">
+      <div className="grid settings-groups">
         <div className="settings-column">
           <Group title="You">
             <You />

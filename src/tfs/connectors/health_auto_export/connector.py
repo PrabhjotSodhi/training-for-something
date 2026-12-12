@@ -5,6 +5,7 @@ import math
 from collections import Counter
 from collections.abc import Iterator
 from datetime import datetime, timedelta
+from itertools import pairwise
 from pathlib import Path
 
 from tfs.connectors.core.contract import METRICS, RecordError, convert, parse_local_time, utc_fields
@@ -30,6 +31,10 @@ _METRIC_BY_NAME = {
     "vo2_max": "vo2_max",
     "heart_rate_variability": "hrv_sdnn",
     "heart_rate": "heart_rate",
+    "running_power": "running_power",
+    "running_stride_length": "running_stride_length",
+    "running_vertical_oscillation": "running_vertical_oscillation",
+    "running_ground_contact_time": "running_ground_contact_time",
 }
 _NOT_A_NUMBER = "with a value that is not a number"
 _UNREADABLE_TIME = "with a time that TFS cannot read"
@@ -135,6 +140,7 @@ def _session(workout: object) -> dict:
     name = workout.get("name")
     name = name if isinstance(name, str) else None
     start_utc, offset_min, local_date = utc_fields(start)
+    streams = _streams(workout, start)
     return {
         "kind": "session",
         "stream": _WORKOUT_STREAM,
@@ -152,7 +158,69 @@ def _session(workout: object) -> dict:
         "origin_app": None,
         "origin_device": None,
         "plan_ref": None,
+    } | ({"streams": streams} if streams else {})
+
+
+def _streams(workout: dict, start: datetime) -> dict[str, list]:
+    """Heart rate, route, speed and cadence on one list of seconds from the start. A bad sample drops them all."""
+    columns: dict[str, dict[int, float]] = {}
+    try:
+        for second, row in _series(workout, "heartRateData", start):
+            columns.setdefault("heart_rate", {})[second] = _number(row["Avg"], row["units"], "bpm")
+        route = _series(workout, "route", start, "timestamp")
+        for metric, field in _ROUTE_FIELDS:
+            for second, point in route:
+                columns.setdefault(metric, {})[second] = _number(point[field], "m", "m")
+        # Indoor walks and runs have no route, so speed comes from the watch's distance samples.
+        if not route:
+            _per_second(
+                workout,
+                "walkingAndRunningDistance",
+                start,
+                columns.setdefault("speed", {}),
+                lambda row: _number(row["qty"], row["units"], "m"),
+            )
+        if "walkingAndRunningDistance" in workout:
+            _per_second(
+                workout,
+                "stepCount",
+                start,
+                columns.setdefault("cadence", {}),
+                lambda row: _number(row["qty"], "count", "count") * 60,
+            )
+    except (_SkipError, KeyError, TypeError):
+        return {}
+    columns = {metric: column for metric, column in columns.items() if column}
+    time = sorted({second for column in columns.values() for second in column if second >= 0})
+    if not time:
+        return {}
+    return {"time": time} | {
+        metric: [column.get(second) for second in time] for metric, column in columns.items()
     }
+
+
+_ROUTE_FIELDS = (
+    ("lat", "latitude"),
+    ("lon", "longitude"),
+    ("altitude", "altitude"),
+    ("speed", "speed"),
+)
+
+
+def _series(
+    workout: dict, name: str, start: datetime, when: str = "date"
+) -> list[tuple[int, dict]]:
+    return [
+        (round((_local_time(row[when]) - start).total_seconds()), row)
+        for row in workout.get(name) or []
+    ]
+
+
+def _per_second(workout: dict, name: str, start: datetime, column: dict, amount) -> None:
+    # Each sample holds the amount since the sample before it.
+    for (before, _), (second, row) in pairwise(_series(workout, name, start)):
+        if second > before:
+            column[second] = round(amount(row) / (second - before), 3)
 
 
 def _workout_values(workout: dict) -> dict[str, float | None]:
@@ -169,7 +237,33 @@ def _workout_values(workout: dict) -> dict[str, float | None]:
         "max_hr": _workout_quantity(heart_rate.get("max", workout.get("maxHeartRate")), "bpm"),
         "effort_rating": _workout_quantity(workout.get("effortScore"), "effort"),
         "effort_estimate": _workout_quantity(workout.get("estimatedEffortScore"), "effort"),
+        "ascent_m": _ascent(workout.get("elevationUp")),
+        "temperature_c": _workout_quantity(workout.get("temperature"), "°C"),
+        "humidity_pct": _workout_quantity(workout.get("humidity"), "%"),
+        "hr_recovery_bpm": _recovery(workout),
     }
+
+
+def _ascent(raw: object) -> float | None:
+    # TFS keeps feet as cm, so feet turn into metres here.
+    if isinstance(raw, dict) and raw.get("units") == "ft":
+        raw = raw | {"qty": _number(raw.get("qty"), "ft", "cm") / 100, "units": "m"}
+    return _workout_quantity(raw, "m")
+
+
+def _recovery(workout: dict) -> float | None:
+    """How far heart rate fell in the minute after the end: the first reading less the one nearest a minute on."""
+    readings = workout.get("heartRateRecovery") or []
+    try:
+        end = _local_time(workout["end"])
+        timed = [((_local_time(row["date"]) - end).total_seconds(), row) for row in readings]
+        later = min(timed, key=lambda item: abs(item[0] - 60))
+        if len(timed) < 2 or not 45 <= later[0] <= 75:
+            return None
+        bpm = [_number(row.get("Avg"), row.get("units"), "bpm") for row in (timed[0][1], later[1])]
+    except (_SkipError, KeyError, TypeError, ValueError):
+        return None
+    return round(bpm[0] - bpm[1])
 
 
 def _workout_quantity(raw: object, target: str) -> float | None:
