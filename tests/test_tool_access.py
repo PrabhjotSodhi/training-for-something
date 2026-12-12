@@ -171,6 +171,7 @@ class ToolAccessTest(unittest.TestCase):
                 "coach_v1_scores",
                 "coach_v1_workouts",
                 "coach_v1_workout_parts",
+                "coach_v1_workout_minutes",
                 "coach_v1_sets_by_muscle",
                 "coach_v1_sources",
                 "coach_v1_plan_items",
@@ -189,6 +190,28 @@ class ToolAccessTest(unittest.TestCase):
         )
         meaning = result["coach_v1_workouts"]["meaning"]
         self.assertIn("start_utc is UTC and utc_offset_min gives local time", meaning)
+
+    def test_workout_minutes_average_each_minute_and_leave_out_the_route(self) -> None:
+        # The run's watch recorded minutes 0 and 2 and paused through minute 1.
+        writer = connect(self.path)
+        streams = {"time": "[0,30,130]", "heart_rate": "[140,151,160]", "speed": "[3,3.5,null]"}
+        writer.executemany(
+            "INSERT INTO session_streams VALUES ('a', ?, ?)",
+            [*streams.items(), ("lat", "[51.5,51.5,51.5]")],
+        )
+        writer.commit()
+        writer.close()
+
+        result = query(self.reader, "SELECT * FROM coach_v1_workout_minutes")
+
+        self.assertEqual(
+            result["columns"],
+            ["workout_id", "minute", "avg_hr", "speed_kmh", "altitude_m", "power_w", "cadence"],
+        )
+        self.assertEqual(
+            result["rows"],
+            [["a", 0, 146.0, 11.7, None, None, None], ["a", 2, 160.0, None, None, None, None]],
+        )
 
     def test_workouts_have_one_row_per_session_group(self) -> None:
         result = query(self.reader, "SELECT * FROM coach_v1_workouts ORDER BY workout_id")
