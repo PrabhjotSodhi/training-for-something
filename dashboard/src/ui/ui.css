@@ -399,9 +399,15 @@
   color: var(--goal-ink);
 }
 
-/* Rows listed in a card, parted by a line. */
+/* Rows listed in a card, parted by a line. A tappable row reaches past the text on both sides, so its hover has room, like Labs rows. */
 .rows { margin: var(--space-2) 0 0; padding: 0; list-style: none; }
 .rows > li + li { border-top: 1px solid var(--line); }
+.rows :is(a, button).row {
+  width: calc(100% + 2 * var(--space-2));
+  margin-inline: calc(var(--space-2) * -1);
+  padding-inline: var(--space-2);
+  border-radius: var(--radius-card);
+}
 
 .session-app { display: flex; align-items: center; gap: var(--space-1); margin: var(--space-3) 0 var(--space-1); font: var(--body); font-weight: 700; }
 
