@@ -229,13 +229,14 @@ TFS stores streams in one table.
 ```text
 session_streams
   record_id   the session's source record
-  metric      time, heart_rate, speed, altitude, power, cadence,
-              vertical_oscillation, ground_contact, stride_length, lat, lon
-  data        one JSON array, null where the device recorded nothing
+  metric      time (s), heart_rate (bpm), speed (m/s), altitude (m), power (W),
+              cadence (/min), vertical_oscillation (mm), ground_contact (ms),
+              stride_length (m), lat and lon (degrees)
+  data_json   one JSON array, null where the device recorded nothing
   PRIMARY KEY (record_id, metric)
 ```
 
-The `time` stream holds seconds from the start, so pauses keep their gaps. All arrays of one session have the same length.
+A session record carries them as `streams`, a map from metric to list. The `time` stream holds seconds from the start, so pauses keep their gaps. It has no nulls, and every other list has its length.
 
 1. Streams arrive as whole files after a workout ends, so TFS processes them in batches, one file at a time.
 2. The connector helper decodes the file outside any transaction. The FIT reader takes about 150 ms for a one hour file with a reading every second.
