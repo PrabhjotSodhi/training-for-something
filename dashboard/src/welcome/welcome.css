@@ -234,9 +234,8 @@
 /* Goal: big tiles that lean towards the pointer and give a little on press. */
 
 .welcome-tiles {
-  display: grid;
-  grid-template-columns: repeat(4, 1fr);
-  gap: var(--space-2);
+  --columns: 4;
+  --narrow-columns: 2;
   margin-top: var(--space-3);
   perspective: 900px;
 }
@@ -593,10 +592,6 @@
     font-size: var(--lead-size);
   }
 
-  .welcome-tiles {
-    grid-template-columns: repeat(2, 1fr);
-    gap: var(--space-2);
-  }
 
   .welcome-tile {
     aspect-ratio: auto;

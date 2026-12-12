@@ -44,9 +44,9 @@ export function MarkerDetail({ name }: { name: string }) {
         <h1>{name}</h1>
       </header>
       {error && <p className="error" role="alert">{error}</p>}
-      {!latest && !error && <div className="cards"><div className="card" /><div className="card" /></div>}
+      {!latest && !error && <div className="grid cards"><div className="card" /><div className="card" /></div>}
       {latest && history && (
-        <div className="cards">
+        <div className="grid cards">
           <section className={`card lab-trend${outside(latest) ? " outside" : ""}`}>
             <div className="trend-head">
               <div className="card-title">Latest result</div>

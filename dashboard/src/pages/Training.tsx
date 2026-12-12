@@ -4,14 +4,14 @@ import type { Card } from "../catalogue";
 import { ChartEnd, day } from "../charts/ChartFrame";
 import { WeeklyBars } from "../charts/WeeklyBars";
 import { getJson } from "../http";
-import { AppLogo } from "../ui/AppLogo";
+import { Muscles } from "../cards/Muscles";
+import { Locked } from "../ui/Locked";
 import { Icon } from "../ui/Icon";
 import { datesOf, InPeriod, PeriodSwitch, usePeriod } from "../ui/Period";
 import { Cards } from "./Cards";
-import "./training.css";
 import { useOverview } from "./useOverview";
 
-type Workout = { date: string; family: string; label: string | null; minutes: number | null; km: number | null };
+type Workout = { id: string; date: string; family: string; label: string | null; minutes: number | null; km: number | null };
 type Training = {
   today: string;
   weeks: string[];
@@ -23,6 +23,10 @@ type Training = {
 };
 
 const APPS = ["Hevy", "Garmin", "COROS", "Polar"];
+// An invented week behind the blur, so the locked card shows what lifting data looks like.
+const SAMPLE_MUSCLES = {
+  muscles: [{ name: "back", sets: 14 }, { name: "chest", sets: 12 }, { name: "quads", sets: 10 }, { name: "shoulders", sets: 8 }, { name: "hamstrings", sets: 6 }],
+};
 const SPORTS: Record<string, LucideIcon> = { run: PersonRunning, strength: Dumbbell };
 const km = (value: number) => value.toLocaleString(undefined, { maximumFractionDigits: 1 });
 
@@ -47,17 +51,17 @@ function RecentWorkouts({ workouts }: { workouts: Workout[] }) {
   return (
     <div className="recent">
       <div className="card-title">Recent workouts</div>
-      <ul>
-        {workouts.map((workout, index) => (
-          <li key={index}>
-            <span className="recent-icon">
-              <Icon of={SPORTS[workout.family] ?? Activity} size={20} />
-            </span>
-            <span className="recent-name">{workout.label ?? workout.family}</span>
-            <span className="recent-facts">
-              {[workout.minutes != null && `${Math.round(workout.minutes)} min`, workout.km != null && `${km(workout.km)} km`].filter(Boolean).join(" · ")}
-            </span>
-            <span className="recent-date">{day(workout.date)}</span>
+      <ul className="rows">
+        {workouts.map((workout) => (
+          <li key={workout.id}>
+            <a className="row" href={`#training/${encodeURIComponent(workout.id)}`}>
+              <span className="row-icon"><Icon of={SPORTS[workout.family] ?? Activity} size={20} /></span>
+              <span className="row-text">
+                <span>{workout.label ?? workout.family}</span>
+                <span>{[workout.minutes != null && `${Math.round(workout.minutes)} min`, workout.km != null && `${km(workout.km)} km`].filter(Boolean).join(" · ")}</span>
+              </span>
+              <span>{day(workout.date)}</span>
+            </a>
           </li>
         ))}
       </ul>
@@ -106,22 +110,21 @@ export function Training() {
       <PeriodSwitch period={period} today={today} onPick={setPeriod} />
     </div>
     {failed && <p className="error">The page cannot reach TFS: {failed}</p>}
-    <Cards page="training" {...state} overview={overview} more={more}>
-      {empty && (
-        <div className="cards">
-          <div className="card full training-connect">
-            <div className="training-connect-logos">
-              {APPS.map((app) => <AppLogo key={app} label={app} />)}
-            </div>
-            <h2 className="card-title">No workouts yet</h2>
-            <p className="card-note">
-              {waiting.length ? `Waiting for the first workout from ${waiting.join(" and ")}.` : "Your workouts show here once Hevy, Garmin or another app syncs."}
-            </p>
-            <a className="button small" href="#settings">Connect an app</a>
-          </div>
-        </div>
+    <Cards
+      page="training"
+      {...state}
+      overview={overview}
+      more={more}
+      lead={empty && (
+        <Locked
+          apps={APPS}
+          title="No lifts yet"
+          note={waiting.length ? `Waiting for the first workout from ${waiting.join(" and ")}.` : "Your sets and lifts show here once Hevy, Garmin or another app syncs."}
+        >
+          <Muscles muscles={SAMPLE_MUSCLES} />
+        </Locked>
       )}
-    </Cards>
+    />
     </ChartEnd.Provider>
     </InPeriod.Provider>
   );

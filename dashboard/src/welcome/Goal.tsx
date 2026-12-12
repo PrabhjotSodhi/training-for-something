@@ -45,7 +45,7 @@ function settle(event: PointerEvent<HTMLButtonElement>) {
 /** Goal tiles. A tap recolours the plate and moves on to one sentence in the person's own words. */
 export function GoalTiles({ picked, onPick }: { picked?: string; onPick: (tile: Tile) => void }) {
   return (
-    <div className="welcome-tiles" role="radiogroup" aria-label="Goal type">
+    <div className="grid welcome-tiles" role="radiogroup" aria-label="Goal type">
       {tiles.map((tile) => (
         <button key={tile.type} type="button" role="radio" aria-checked={picked === tile.type}
           className="welcome-tile" onPointerMove={tilt} onPointerLeave={settle} onClick={() => onPick(tile)}>

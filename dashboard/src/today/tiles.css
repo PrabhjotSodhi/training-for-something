@@ -18,15 +18,13 @@
   }
 }
 
-/* Tiles wrap two to a row. A tile left alone on the last row grows to fill it. */
 .tiles-2 {
-  display: flex;
-  flex-wrap: wrap;
-  gap: var(--space-2);
+  --narrow-columns: 2;
 }
 
-.tiles-2 > * {
-  flex: 1 1 calc((100% - var(--space-2)) / 2);
+/* A tile left alone on the last row fills it. */
+.tiles-2 > :last-child:nth-child(odd) {
+  grid-column: 1 / -1;
 }
 
 .tile {
@@ -108,24 +106,6 @@ button.tile:focus-visible {
   white-space: nowrap;
 }
 
-.tile-exercises {
-  display: grid;
-  gap: var(--space-1);
-  margin: var(--space-1) 0 0;
-  padding: 0;
-  list-style: none;
-}
-
-.tile-exercises li {
-  display: grid;
-}
-
-.tile-exercises strong {
-  font: var(--body);
-  font-weight: 700;
-}
-
-.tile-exercises span,
 .tile-more {
   color: var(--muted);
   font: var(--body);

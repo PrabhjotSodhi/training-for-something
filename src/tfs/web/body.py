@@ -66,11 +66,15 @@ WHERE kind = 'measurement' AND metric = 'heart_rate' AND deleted_at IS NULL
   AND json_extract(values_json, '$.value') > 0
 ORDER BY local_date DESC, start_utc DESC LIMIT 1
 """
-# The oldest heart rate day, and the newest one on or before a date.
-_HEART_SPAN = """
-SELECT min(local_date), max(CASE WHEN local_date <= ? THEN local_date END) FROM source_records
+# The oldest heart rate day, and the newest one on or before a date. Each walks the
+# metric and day index from one end and stops at the first reading, so neither reads them all.
+_HEART_READING = """
+SELECT local_date FROM source_records
 WHERE kind = 'measurement' AND metric = 'heart_rate' AND deleted_at IS NULL
-  AND json_extract(values_json, '$.value') > 0
+  AND json_extract(values_json, '$.value') > 0 AND local_date <= ?
+"""
+_HEART_SPAN = f"""
+SELECT ({_HEART_READING} ORDER BY local_date LIMIT 1), ({_HEART_READING} ORDER BY local_date DESC LIMIT 1)
 """
 
 
@@ -119,8 +123,9 @@ class BodyChart(BodyMetric):
     night: dict[str, NightVital] | None = None
 
 
-def _days(db_path: Path, since: date) -> dict[str, dict[date, dict]]:
-    """Each metric's days. heart_rate days start at `since`, other metrics hold every day."""
+def _days(db_path: Path, since: date | None) -> dict[str, dict[date, dict]]:
+    """Each metric's days. heart_rate days start at `since`, and without it are not read.
+    Other metrics hold every day."""
     days: dict[str, dict[date, dict]] = defaultdict(dict)
     with closing(open_reader(db_path)) as reader:
         for day, metric, value, _, source in reader.execute(
@@ -133,6 +138,8 @@ def _days(db_path: Path, since: date) -> dict[str, dict[date, dict]]:
             for stage in SLEEP_STAGES
             if day in days[stage]
         }
+    if since is None:
+        return days
     with closing(connect(db_path, "read_only")) as conn:
         for day, low, high, value in conn.execute(_HEART_DAYS, (since.isoformat(),)):
             days["heart_rate"][date.fromisoformat(day)] = {"value": value, "low": low, "high": high}
@@ -295,8 +302,10 @@ def read_chart(
     if metric == "heart_rate":
         # Heart rate days load from a date, so reach back to the last reading in or before the range.
         with closing(connect(db_path, "read_only")) as conn:
-            oldest, shown = conn.execute(_HEART_SPAN, (end.isoformat(),)).fetchone()
-    days = _days(db_path, min(before, date.fromisoformat(shown)) if shown else before)
+            oldest, shown = conn.execute(_HEART_SPAN, ("9999", end.isoformat())).fetchone()
+    # Raw heart rate readings are many, so only the heart rate chart reads them.
+    since = min(before, date.fromisoformat(shown)) if shown else before
+    days = _days(db_path, since if metric == "heart_rate" else None)
     if metric not in SHOWN or not days.get(metric):
         raise HTTPException(404, "TFS has no data for this metric.")
     own = days[metric]

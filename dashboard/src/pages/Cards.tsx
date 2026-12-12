@@ -4,14 +4,14 @@ import { pagesOf, type PageName } from "./pages";
 import type { Overview } from "./useOverview";
 import { useEntrance } from "../ui/motion";
 
-/** One page's cards in the person's layout order, under anything the page puts first and before the page's own half cards (more). */
-export function Cards({ page, overview, reason, children, more = [] }: { page: PageName; overview?: Overview; reason?: string; children?: ReactNode; more?: { type: string; node: ReactNode }[] }) {
+/** One page's cards in the person's layout order, under anything the page puts first, after the page's own full card (lead) and before its half cards (more). */
+export function Cards({ page, overview, reason, children, lead, more = [] }: { page: PageName; overview?: Overview; reason?: string; children?: ReactNode; lead?: ReactNode; more?: { type: string; node: ReactNode }[] }) {
   useEntrance(!!overview && !reason);
   if (reason) return <p className="error">The page cannot reach TFS: {reason}</p>;
 
   if (!overview)
     return (
-      <div className="cards">
+      <div className="grid cards">
         <div className="card full" />
         <div className="card" />
         <div className="card" />
@@ -35,7 +35,8 @@ export function Cards({ page, overview, reason, children, more = [] }: { page: P
   return (
     <>
       {children}
-      <div className="cards" data-page={page}>
+      <div className="grid cards" data-page={page}>
+        {lead && <div className="card full">{lead}</div>}
         {shown.map(({ type, node, full }, index) => (
           <div key={index} className={`card card-${type}${full ? " full" : ""}`}>
             {node}
