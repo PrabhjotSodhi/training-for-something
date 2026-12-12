@@ -113,21 +113,21 @@ export function Training() {
       <PeriodSwitch period={period} today={today} onPick={setPeriod} />
     </div>
     {failed && <p className="error">The page cannot reach TFS: {failed}</p>}
-    <Cards page="training" {...state} overview={overview} more={more}>
-      {empty && (
-        <div className="cards">
-          <div className="card full">
-            <Locked
-              apps={APPS}
-              title="No lifts yet"
-              note={waiting.length ? `Waiting for the first workout from ${waiting.join(" and ")}.` : "Your sets and lifts show here once Hevy, Garmin or another app syncs."}
-            >
-              <Muscles muscles={SAMPLE_MUSCLES} />
-            </Locked>
-          </div>
-        </div>
+    <Cards
+      page="training"
+      {...state}
+      overview={overview}
+      more={more}
+      lead={empty && (
+        <Locked
+          apps={APPS}
+          title="No lifts yet"
+          note={waiting.length ? `Waiting for the first workout from ${waiting.join(" and ")}.` : "Your sets and lifts show here once Hevy, Garmin or another app syncs."}
+        >
+          <Muscles muscles={SAMPLE_MUSCLES} />
+        </Locked>
       )}
-    </Cards>
+    />
     </ChartEnd.Provider>
     </InPeriod.Provider>
   );
