@@ -13,10 +13,10 @@ from dataclasses import dataclass
 from datetime import UTC, datetime, timedelta
 
 _EPOCH = datetime(1989, 12, 31, tzinfo=UTC)
-_SEMICIRCLE = 180 / 2**31
+_SEMICIRCLE = 2**31 / 180
 _TIMESTAMP = 253
 
-# Base type number: (struct code, invalid value). Floats and byte arrays are invalid when every byte is 0xFF.
+# Base type number: (struct code, invalid value).
 _BASE_TYPES = {
     0: ("B", 0xFF),
     1: ("b", 0x7F),
@@ -25,8 +25,6 @@ _BASE_TYPES = {
     4: ("H", 0xFFFF),
     5: ("i", 0x7FFFFFFF),
     6: ("I", 0xFFFFFFFF),
-    8: ("f", None),
-    9: ("d", None),
     10: ("B", 0),
     11: ("H", 0),
     12: ("I", 0),
@@ -35,31 +33,31 @@ _BASE_TYPES = {
     16: ("Q", 0),
 }
 
-# Global message number: {field number: (name, scale, offset)}.
+# Global message number: {field number: (name, scale, offset)}, read as value / scale - offset.
 _SESSION, _LAP, _RECORD = 18, 19, 20
 _FIELDS = {
     _RECORD: {
         0: ("lat", _SEMICIRCLE, 0),
         1: ("lon", _SEMICIRCLE, 0),
-        2: ("altitude", 1 / 5, -500),
+        2: ("altitude", 5, 500),
         3: ("heart_rate", 1, 0),
         4: ("cadence", 1, 0),
-        5: ("distance", 1 / 100, 0),
-        6: ("speed", 1 / 1000, 0),
+        5: ("distance", 100, 0),
+        6: ("speed", 1000, 0),
         7: ("power", 1, 0),
-        39: ("vertical_oscillation", 1 / 10, 0),
-        41: ("stance_time", 1 / 10, 0),
-        53: ("fractional_cadence", 1 / 128, 0),
-        73: ("enhanced_speed", 1 / 1000, 0),
-        78: ("enhanced_altitude", 1 / 5, -500),
-        85: ("step_length", 1 / 10, 0),
+        39: ("vertical_oscillation", 10, 0),
+        41: ("stance_time", 10, 0),
+        53: ("fractional_cadence", 128, 0),
+        73: ("enhanced_speed", 1000, 0),
+        78: ("enhanced_altitude", 5, 500),
+        85: ("step_length", 10, 0),
     },
     _LAP: {
         2: ("start", None, 0),
-        7: ("elapsed", 1 / 1000, 0),
-        8: ("timer", 1 / 1000, 0),
-        9: ("distance", 1 / 100, 0),
-        13: ("speed", 1 / 1000, 0),
+        7: ("elapsed", 1000, 0),
+        8: ("timer", 1000, 0),
+        9: ("distance", 100, 0),
+        13: ("speed", 1000, 0),
         15: ("heart_rate", 1, 0),
         16: ("max_heart_rate", 1, 0),
         21: ("ascent", 1, 0),
@@ -68,9 +66,9 @@ _FIELDS = {
         2: ("start", None, 0),
         5: ("sport", 1, 0),
         6: ("sub_sport", 1, 0),
-        7: ("elapsed", 1 / 1000, 0),
-        8: ("timer", 1 / 1000, 0),
-        9: ("distance", 1 / 100, 0),
+        7: ("elapsed", 1000, 0),
+        8: ("timer", 1000, 0),
+        9: ("distance", 100, 0),
         11: ("kcal", 1, 0),
         16: ("heart_rate", 1, 0),
         17: ("max_heart_rate", 1, 0),
@@ -188,8 +186,6 @@ def _read_values(
         # Arrays and unknown base types hold nothing TFS reads.
         if code is None or struct.calcsize(code) != size:
             continue
-        if invalid is None and raw == b"\xff" * size:
-            continue
         value = struct.unpack(definition.endian + code, raw)[0]
         if value != invalid:
             values[number] = value
@@ -201,9 +197,12 @@ def _keep(message: int, values: dict[int, int | float], time: int | None, found:
     if fields is None:
         return
     item = {}
-    for number, value in values.items():
+    for number, raw in values.items():
         name, scale, offset = fields[number]
-        item[name] = _datetime(value) if scale is None else value * scale + offset
+        if scale is None:
+            item[name] = _datetime(raw)
+        else:
+            item[name] = raw if scale == 1 else raw / scale - offset
     if time is not None:
         item["time"] = _datetime(time)
     if message == _RECORD:

@@ -36,7 +36,6 @@ def fit_file(*records):
 
 class ReadFitTest(unittest.TestCase):
     def test_record_fields_use_profile_units(self):
-        # timestamp, lat, lon, altitude, heart rate, cadence, speed, power, step length
         fields = [
             (253, 4, UINT32),
             (0, 4, SINT32),
@@ -50,7 +49,7 @@ class ReadFitTest(unittest.TestCase):
         ]
         file = fit_file(
             definition(0, 20, fields),
-            data(0, "IiiHBBHHH", START, 2**30, -(2**29), 2700, 150, 85, 3250, 260, 11500),
+            data(0, "IiiHBBHHH", START, 2**30, -(2**29), 2700, 150, 85, 3250, 260, 11503),
         )
 
         record = read_fit(file).records[0]
@@ -66,7 +65,7 @@ class ReadFitTest(unittest.TestCase):
                 "cadence": 85,
                 "speed": 3.25,
                 "power": 260,
-                "step_length": 1150.0,
+                "step_length": 1150.3,
             },
         )
 
@@ -157,11 +156,17 @@ class ReadFitTest(unittest.TestCase):
             "compressed time first": fit_file(
                 definition(0, 20, [(3, 1, UINT8)]), bytes([0x80, 140])
             ),
+            "float timestamp": fit_file(
+                definition(0, 20, [(253, 4, 0x88)]), data(0, "f", 1e9), bytes([0x80])
+            ),
             "field past the end": fit_file(definition(0, 20, [(5, 4, UINT32)]), b"\x00\x01"),
         }
         for name, file in cases.items():
             with self.subTest(name), self.assertRaises(FitError):
                 read_fit(file)
+
+    def test_checksum_matches_the_crc16_check_value(self):
+        self.assertEqual(_crc(b"123456789"), 0xBB3D)
 
     @given(st.binary(max_size=200))
     def test_any_bytes_return_or_raise_fit_error(self, raw):
