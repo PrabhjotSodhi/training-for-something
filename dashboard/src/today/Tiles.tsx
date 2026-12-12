@@ -26,13 +26,13 @@ export function TodayTiles({ cards }: { cards: Card[] }) {
     <div className="today-tiles">
       {week && <SessionTile week={week} />}
       {(night || food?.kcal != null) && (
-        <div className="tiles-2">
+        <div className="grid tiles-2">
           {night && <SleepTile night={night} />}
           {food?.kcal != null && <FoodTile food={food} />}
         </div>
       )}
       {week && <WeekTile week={week} />}
-      {trends.length > 0 && <div className="tiles-2">{trends.map((trend) => <TrendTile key={trend.title} trend={trend} />)}</div>}
+      {trends.length > 0 && <div className="grid tiles-2">{trends.map((trend) => <TrendTile key={trend.title} trend={trend} />)}</div>}
     </div>
   );
 }

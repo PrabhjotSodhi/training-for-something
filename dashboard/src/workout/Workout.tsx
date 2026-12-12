@@ -90,7 +90,7 @@ export function WorkoutView({ workout }: { workout: WorkoutDetail }) {
     ["Pace", Gauge, workout.minutes && workout.km ? clock((workout.minutes * 60) / workout.km) : null, "/km", streams.speed, pace],
     ["Heart rate", Heart, workout.avg_hr == null ? null : whole(workout.avg_hr), "bpm avg", streams.heart_rate, (value) => `${whole(value)} bpm`],
     ["Max heart rate", Heart, workout.max_hr == null ? null : whole(workout.max_hr), "bpm"],
-    ["Recovery", HeartPulse, workout.hr_recovery_bpm == null ? null : `${workout.hr_recovery_bpm > 0 ? "−" : "+"}${whole(Math.abs(workout.hr_recovery_bpm))}`, "bpm after 1 min"],
+    ["1 min recovery", HeartPulse, workout.hr_recovery_bpm == null ? null : `${workout.hr_recovery_bpm > 0 ? "−" : "+"}${whole(Math.abs(workout.hr_recovery_bpm))}`, "bpm"],
     ["Effort", SignalHigh, workout.effort == null ? null : whole(workout.effort), "of 10"],
     ["Active", Flame, workout.kcal == null ? null : whole(workout.kcal), "kcal"],
     ["Climb", Mountain, workout.ascent_m == null ? null : whole(workout.ascent_m), "m", streams.altitude, (value) => `${whole(value)} m`],
@@ -113,9 +113,9 @@ export function WorkoutView({ workout }: { workout: WorkoutDetail }) {
           <p className="metric-key">{when}</p>
         </div>
       </header>
-      <div className="metric-layout">
-        <div className="metric-column">
-          <div className="body-grid">
+      <div className="grid metric-layout">
+        <div className="metric-column span-2">
+          <div className="grid body-grid">
             {tiles.filter(([, , value]) => value != null).map(([name, icon, value, unit, line, format]) => (
               <Tile key={name} name={name} icon={icon} value={value!} unit={unit}>
                 {line && format && <Line name={name} time={time} values={line} format={format} />}
@@ -138,7 +138,7 @@ export function WorkoutView({ workout }: { workout: WorkoutDetail }) {
           {workout.locked.includes("form") && (
             <div className="card metric-card">
               <Locked apps={["Garmin", "Polar", "COROS"]} title="See your running form" note="A Garmin, Polar or COROS watch adds power, vertical oscillation, ground contact and stride length.">
-                <div className="body-grid" style={{ "--desktop-columns": 2 } as CSSProperties}>
+                <div className="grid body-grid" style={{ "--desktop-columns": 2 } as CSSProperties}>
                   {SAMPLE_FORM.map(([name, icon, value, unit], index) => (
                     <Tile key={name} name={name} icon={icon} value={value} unit={unit}>
                       <Spark values={wave(index)} />

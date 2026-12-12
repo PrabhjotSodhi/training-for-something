@@ -45,7 +45,7 @@ export function BodyTiles() {
   );
   // The control stays above an error, so a period the server refused can be changed.
   if (error) return <>{tools}<p className="error">The page cannot reach TFS: {error}</p></>;
-  if (!body) return <>{tools}<div className="body-grid"><div className="tile body-wait" /><div className="tile body-wait" /></div></>;
+  if (!body) return <>{tools}<div className="grid body-grid"><div className="tile body-wait" /><div className="tile body-wait" /></div></>;
   const byKey = new Map(body.metrics.map((metric) => [metric.key, metric]));
   return (
     <>
@@ -58,7 +58,7 @@ export function BodyTiles() {
         return (
           <section key={name} className="body-group">
             <h2 className="body-group-name">{name}</h2>
-            <div className="body-grid" style={{ "--desktop-columns": columns(tiles, blood) } as CSSProperties}>
+            <div className="grid body-grid" style={{ "--desktop-columns": columns(tiles, blood) } as CSSProperties}>
               {tiles.map((metric) => <MetricTile key={metric.key} metric={metric} />)}
               {blood && <LabsTile labs={labs} />}
             </div>

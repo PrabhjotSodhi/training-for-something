@@ -55,8 +55,8 @@ export function Metric() {
       </header>
       {error && <p className="error">The page cannot reach TFS: {error}</p>}
       {chart && (
-        <div className={`metric-layout${refreshing ? " refreshing" : ""}`} aria-busy={refreshing}>
-          <div className="metric-column">
+        <div className={`grid metric-layout${refreshing ? " refreshing" : ""}`} aria-busy={refreshing}>
+          <div className="metric-column span-2">
             <div className="metric-hero">
               <div>
                 <p className="metric-key">{when(chart.latest.date, chart.today, info.kind === "stack")}</p>

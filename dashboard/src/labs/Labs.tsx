@@ -111,7 +111,7 @@ function MarkerList() {
         <button type="button" className="button primary" onClick={() => setAdding(true)}>Add report</button>
       </header>
       {error && <p className="error" role="alert">{error}</p>}
-      {!data && !error && <div className="cards"><div className="card full" /><div className="card full" /></div>}
+      {!data && !error && <div className="grid cards"><div className="card full" /><div className="card full" /></div>}
       {data && !data.markers.length && (
         <div className="card lab-empty">
           <div className="card-title">No lab reports yet</div>
@@ -119,7 +119,7 @@ function MarkerList() {
         </div>
       )}
       {data && data.markers.length > 0 && (
-        <div className="cards">
+        <div className="grid cards">
           <OutsideRange data={data} />
           <AllMarkers data={data} />
         </div>

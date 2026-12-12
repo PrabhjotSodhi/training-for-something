@@ -11,7 +11,7 @@ export function Cards({ page, overview, reason, children, lead, more = [] }: { p
 
   if (!overview)
     return (
-      <div className="cards">
+      <div className="grid cards">
         <div className="card full" />
         <div className="card" />
         <div className="card" />
@@ -35,7 +35,7 @@ export function Cards({ page, overview, reason, children, lead, more = [] }: { p
   return (
     <>
       {children}
-      <div className="cards" data-page={page}>
+      <div className="grid cards" data-page={page}>
         {lead && <div className="card full">{lead}</div>}
         {shown.map(({ type, node, full }, index) => (
           <div key={index} className={`card card-${type}${full ? " full" : ""}`}>
