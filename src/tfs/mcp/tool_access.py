@@ -56,6 +56,11 @@ VIEWS = {
         "The sets, laps or intervals of a workout, in order by seq, from one app."
         " exercise_template_id identifies the exercise. set_type marks warmup and working sets."
     ),
+    "coach_v1_workout_minutes": (
+        "One row per minute of a workout with recorded readings, from one app: the minute's"
+        " average heart rate, speed, altitude, power and cadence. minute counts from zero at"
+        " the start. A metric the device never recorded is null."
+    ),
     "coach_v1_sets_by_muscle": (
         "Working sets per primary muscle for each week, from apps that tag exercises, such as"
         " Hevy. week_start is the Monday. Warmup sets are left out. An exercise with no muscle"
@@ -147,9 +152,29 @@ def _authorize(
     return sqlite3.SQLITE_DENY
 
 
+def _minutes(time_json: str, *streams: str | None) -> str:
+    """Return {minute: [average of each stream]} for a workout's streams, skipping empty minutes."""
+    seconds = json.loads(time_json)
+    lists = [json.loads(data) if data else [None] * len(seconds) for data in streams]
+    found: dict[int, list[list[float]]] = {}
+    for index, second in enumerate(seconds):
+        minute = found.setdefault(int(second // 60), [[] for _ in lists])
+        for values, data in zip(minute, lists, strict=True):
+            if data[index] is not None:
+                values.append(data[index])
+    return json.dumps(
+        {
+            key: [sum(values) / len(values) if values else None for values in row]
+            for key, row in found.items()
+        }
+    )
+
+
 def open_reader(db_path: Path) -> sqlite3.Connection:
     """Open a read-only connection that can read only the coach_v1 views."""
     conn = sqlite.connect(db_path, "read_only")
+    # SQL can't average a list by minute without reading every workout, so Python does it per workout.
+    conn.create_function("tfs_minutes", 6, _minutes, deterministic=True)
     views = resources.files("tfs.mcp").joinpath("views.sql").read_text("utf-8")
     conn.executescript(views.replace("{workout_parts_from}", WORKOUT_PARTS_FROM))
     conn.set_authorizer(_authorize)

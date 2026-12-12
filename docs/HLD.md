@@ -242,7 +242,7 @@ A session record carries them as `streams`, a map from metric to list. The `time
 2. The connector helper decodes the file outside any transaction. The FIT reader takes about 150 ms for a one hour file with a reading every second.
 3. The session record and its streams commit in one transaction. A reread replaces them by key.
 4. A first sync queues older workouts newest first, at a rate the app allows, and resumes after a restart. Polar sends its limits and usage in `RateLimit-*` headers on every response. Coros returns at most 10 FIT files a call. Garmin publishes no limit, so after an error its connector returns `wait_until` and TFS pauses.
-5. Coach views give the AI one point a minute and never return `lat` or `lon`. The dashboard draws the route on your computer.
+5. `coach_v1_workout_minutes` gives the AI one row a minute and never returns `lat` or `lon`. A Python function averages one workout's lists in about 15 ms, because nested SQL groups would unpack every stored workout to answer for one. The dashboard draws the route on your computer.
 
 One 60 minute run with 10 metrics at one reading a second, stored with the `source_records` schema:
 

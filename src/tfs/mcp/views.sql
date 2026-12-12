@@ -71,6 +71,31 @@ SELECT g.id AS workout_id, p.seq, p.part_kind, p.label, p.reps, p.weight_kg,
 {workout_parts_from}
 JOIN main.source_records r ON r.id = p.record_id;
 
+CREATE TEMP VIEW coach_v1_workout_minutes AS
+SELECT w.workout_id, CAST(j.key AS INTEGER) AS minute, round(j.value ->> 0) AS avg_hr,
+  round((j.value ->> 1) * 3.6, 1) AS speed_kmh, round(j.value ->> 2, 1) AS altitude_m,
+  round(j.value ->> 3) AS power_w, round(j.value ->> 4) AS cadence
+FROM (
+  SELECT g.id AS workout_id, tfs_minutes(t.data_json,
+    (SELECT data_json FROM main.session_streams
+      WHERE record_id = t.record_id AND metric = 'heart_rate'),
+    (SELECT data_json FROM main.session_streams
+      WHERE record_id = t.record_id AND metric = 'speed'),
+    (SELECT data_json FROM main.session_streams
+      WHERE record_id = t.record_id AND metric = 'altitude'),
+    (SELECT data_json FROM main.session_streams
+      WHERE record_id = t.record_id AND metric = 'power'),
+    (SELECT data_json FROM main.session_streams
+      WHERE record_id = t.record_id AND metric = 'cadence')) AS minutes
+  FROM main.session_groups g
+  JOIN main.session_streams t ON t.metric = 'time' AND t.record_id = (
+    SELECT m.record_id FROM main.session_group_members m
+    JOIN main.source_records live ON live.id = m.record_id AND live.deleted_at IS NULL
+    JOIN main.session_streams s ON s.record_id = m.record_id AND s.metric = 'time'
+    WHERE m.group_id = g.id ORDER BY m.record_id LIMIT 1)
+) w
+JOIN json_each(w.minutes) j;
+
 CREATE TEMP VIEW coach_v1_sets_by_muscle AS
 SELECT date(g.local_date, '-' || ((strftime('%w', g.local_date) + 6) % 7) || ' days') AS week_start,
   coalesce(m.muscle, 'other') AS muscle, count(*) AS sets
