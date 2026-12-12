@@ -103,6 +103,21 @@ SESSION_VALUES = (
     "effort_estimate",
 )
 
+# Stream metric: unit. `time` counts seconds from the session's start.
+STREAMS = {
+    "time": "s",
+    "heart_rate": "bpm",
+    "speed": "m/s",
+    "altitude": "m",
+    "power": "W",
+    "cadence": "/min",
+    "vertical_oscillation": "mm",
+    "ground_contact": "ms",
+    "stride_length": "m",
+    "lat": "deg",
+    "lon": "deg",
+}
+
 TIMED_KINDS = ("session", "measurement", "event", "document")
 KINDS = (*TIMED_KINDS, "deleted")
 
@@ -342,6 +357,26 @@ def _check_session(rec: dict) -> None:
         if seq in seen:
             raise RecordError(f"parts repeat seq {seq}")
         seen.add(seq)
+    _check_streams(rec.get("streams", {}))
+
+
+def _check_streams(streams: object) -> None:
+    if not isinstance(streams, dict):
+        raise RecordError("streams must be a dict")
+    if not streams:
+        return
+    for name, data in streams.items():
+        if name not in STREAMS:
+            raise RecordError(f"streams.{name} is not a stream metric")
+        if not isinstance(data, list):
+            raise RecordError(f"streams.{name} must be a list")
+        if any(value is not None and not _is_finite_number(value) for value in data):
+            raise RecordError(f"streams.{name} must hold finite numbers or null")
+    time = streams.get("time")
+    if time is None or None in time:
+        raise RecordError("streams need a time list with no nulls")
+    if any(data_length != len(time) for data_length in map(len, streams.values())):
+        raise RecordError("every list in streams must be as long as streams.time")
 
 
 def load_manifest(path: Path | str) -> dict:

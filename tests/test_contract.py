@@ -1,5 +1,6 @@
 import copy
 import hashlib
+import math
 import unittest
 
 from tfs.connectors.core.contract import (
@@ -187,6 +188,32 @@ class ValidateRejectTest(unittest.TestCase):
         for part in ({"seq": 1.5, "part_kind": "set"}, {"seq": 1}, {"seq": 1, "part_kind": 3}):
             with self.subTest(part=part):
                 self.assert_rejected(changed(SESSION, parts=[part]), "parts")
+
+    def test_accepts_streams_of_equal_length_with_gaps(self):
+        streams = {"time": [0, 1, 2], "heart_rate": [120, None, 122.5], "lat": [None] * 3}
+        rec = changed(SESSION, streams=streams)
+        self.assertIs(validate_record(rec), rec)
+
+    def test_rejects_bad_streams(self):
+        no_time = "streams need a time list with no nulls"
+        not_numbers = "must hold finite numbers or null"
+        cases = [
+            ("streams must be a dict", [[0, 1]]),
+            ("streams.pace is not a stream metric", {"time": [0], "pace": [5.0]}),
+            ("streams.heart_rate must be a list", {"time": [0], "heart_rate": 120}),
+            (f"streams.heart_rate {not_numbers}", {"time": [0], "heart_rate": [True]}),
+            (f"streams.power {not_numbers}", {"time": [0], "power": [math.nan]}),
+            (no_time, {"heart_rate": [120]}),
+            (no_time, {"time": [0, None], "heart_rate": [1, 2]}),
+            (
+                "every list in streams must be as long as streams.time",
+                {"time": [0, 1], "power": [200]},
+            ),
+        ]
+        for message, streams in cases:
+            with self.subTest(message), self.assertRaises(RecordError) as caught:
+                validate_record(changed(SESSION, streams=streams))
+            self.assertEqual(str(caught.exception), message)
 
     def test_rejects_parts_that_is_not_a_list(self):
         for bad in (None, 3):

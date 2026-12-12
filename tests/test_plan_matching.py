@@ -296,6 +296,7 @@ class PlanMatchingTest(unittest.TestCase):
         self.conn.execute("DROP TABLE meals")
         self.conn.execute("DROP TABLE uploads")
         self.conn.execute("DROP TABLE coach_runs")
+        self.conn.execute("DROP TABLE session_streams")
         self.conn.execute("ALTER TABLE plan_items DROP COLUMN send_into_json")
         self.conn.execute("PRAGMA user_version=4")
         self.assertEqual(self.conn.execute("SELECT count(*) FROM rebuild_dates").fetchone()[0], 0)

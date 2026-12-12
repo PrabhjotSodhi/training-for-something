@@ -219,6 +219,7 @@ def _store_one(
         changed_dates.add(stored[3])
         # Updating in place keeps the group links, which INSERT OR REPLACE would cascade away.
         conn.execute("DELETE FROM session_parts WHERE record_id = ?", (rid,))
+        conn.execute("DELETE FROM session_streams WHERE record_id = ?", (rid,))
         result.replaced += 1
     else:
         result.inserted += 1
@@ -245,6 +246,13 @@ def _store_one(
     changed_dates.add(local_date)
     if rec["kind"] == "session":
         conn.executemany(_INSERT_PART, [_part_row(rid, part) for part in rec.get("parts", [])])
+        conn.executemany(
+            "INSERT INTO session_streams (record_id, metric, data_json) VALUES (?, ?, ?)",
+            [
+                (rid, metric, json.dumps(data, separators=(",", ":")))
+                for metric, data in rec.get("streams", {}).items()
+            ],
+        )
 
 
 def _part_row(rid: str, part: dict) -> dict:

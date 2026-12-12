@@ -172,6 +172,19 @@ class StoreTest(unittest.TestCase):
         saved = self.conn.execute("SELECT local_date FROM rebuild_dates").fetchall()
         self.assertEqual({row[0] for row in saved}, dates)
 
+    def test_a_session_stores_its_streams_and_a_reread_replaces_them(self):
+        streams = {"time": [0, 1, 3], "heart_rate": [120, None, 131.5]}
+        self.store([changed(SESSION, streams=streams)], arrival=1)
+        reread = changed(SESSION, streams={"time": [0, 1]}, revision_at="2026-10-02T12:00:00.000Z")
+
+        first = self.conn.execute("SELECT metric, data_json FROM session_streams ORDER BY metric")
+        self.assertEqual(
+            [tuple(row) for row in first], [("heart_rate", "[120,null,131.5]"), ("time", "[0,1,3]")]
+        )
+        self.store([reread], arrival=2)
+        second = self.conn.execute("SELECT metric, data_json FROM session_streams").fetchall()
+        self.assertEqual([tuple(row) for row in second], [("time", "[0,1]")])
+
     def test_a_record_with_only_utc_gets_the_local_date_of_each_instant(self):
         utc_only = changed(STEPS, local_date=None, utc_offset_min=None)
         records = [
