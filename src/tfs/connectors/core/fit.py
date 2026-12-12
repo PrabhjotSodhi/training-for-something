@@ -4,7 +4,7 @@ FIT protocol (developer.garmin.com/fit/protocol) and the field numbers of its Gl
 `read_fit(data)` returns plain dicts in these units: `time` and `start` as UTC datetimes,
 `lat` and `lon` in degrees, `altitude`, `distance` and `ascent` in m, `speed` in m/s,
 `heart_rate` in bpm, `cadence` in cycles a minute, `power` in W, `vertical_oscillation`
-and `step_length` in mm, `stance_time` in ms, and `elapsed` and `timer` in s. A field the
+in mm, `ground_contact` in ms, `stride_length` in m, and `elapsed` and `timer` in s. A field the
 device left blank or never wrote is missing from the dict.
 """
 
@@ -46,11 +46,11 @@ _FIELDS = {
         6: ("speed", 1000, 0),
         7: ("power", 1, 0),
         39: ("vertical_oscillation", 10, 0),
-        41: ("stance_time", 10, 0),
+        41: ("ground_contact", 10, 0),
         53: ("fractional_cadence", 128, 0),
         73: ("enhanced_speed", 1000, 0),
         78: ("enhanced_altitude", 5, 500),
-        85: ("step_length", 10, 0),
+        85: ("stride_length", 10_000, 0),
     },
     _LAP: {
         2: ("start", None, 0),
@@ -77,6 +77,20 @@ _FIELDS = {
 }
 
 
+_STREAMS = (
+    "heart_rate",
+    "speed",
+    "altitude",
+    "power",
+    "cadence",
+    "vertical_oscillation",
+    "ground_contact",
+    "stride_length",
+    "lat",
+    "lon",
+)
+
+
 class FitError(ValueError):
     """The bytes are not a whole, valid FIT file."""
 
@@ -94,6 +108,20 @@ class _Definition:
     endian: str
     fields: list[tuple[int, int, int]]
     developer_size: int
+
+
+def streams(records: list[dict]) -> dict[str, list]:
+    """Return the timed records as the `streams` of a session record, leaving out empty metrics."""
+    timed = [record for record in records if "time" in record]
+    if not timed:
+        return {}
+    start = timed[0]["time"]
+    found = {"time": [(record["time"] - start).total_seconds() for record in timed]}
+    for name in _STREAMS:
+        data = [record.get(name) for record in timed]
+        if any(value is not None for value in data):
+            found[name] = data
+    return found
 
 
 def read_fit(data: bytes) -> Fit:

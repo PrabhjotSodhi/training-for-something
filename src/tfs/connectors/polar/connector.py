@@ -2,10 +2,12 @@
 
 import json
 import re
+import zipfile
 from datetime import UTC, datetime, timedelta, timezone
 from pathlib import Path
 
 from tfs.connectors.core.contract import METRICS, parse_iso_time, to_utc_text, utc_fields
+from tfs.connectors.core.fit import read_fit, streams
 
 _API = "https://www.polaraccesslink.com/v3"
 _PATHS = {
@@ -61,11 +63,15 @@ def disconnect(secrets: dict, http) -> dict:
 
 
 def fetch(cursor: dict | None, secrets: dict, out_dir: str, http, now: str) -> dict:
-    """Register the user, then save every nonempty page. Polar serves the last 28 to 30 days."""
+    """Register the user, then save every nonempty page. Polar serves the last 28 to 30 days.
+
+    Each new workout is saved as a zip of its summary and FIT file, both named by its ID.
+    """
     instant = parse_iso_time(now)
     result = {"files": [], "cursor": cursor, "auth_failed": False, "wait_until": None}
     headers = {"Authorization": f"Bearer {secrets['access_token']}", "Accept": "application/json"}
     files = []
+    seen = set((cursor or {}).get("exercises", []))
     try:
         _register(http, headers)
         for fmt, path in _PATHS.items():
@@ -74,7 +80,15 @@ def fetch(cursor: dict | None, secrets: dict, out_dir: str, http, now: str) -> d
                 continue
             if status != 200:
                 raise _StatusError(status, reply_headers)
-            if json.loads(body) not in _EMPTY:
+            if fmt == "exercises":
+                page = json.loads(body)
+                files += [
+                    _save_exercise(http, headers, item, out_dir)
+                    for item in page
+                    if item["id"] not in seen
+                ]
+                result["cursor"] = {"exercises": sorted(item["id"] for item in page)}
+            elif json.loads(body) not in _EMPTY:
                 saved = Path(out_dir) / f"{fmt}.json"
                 saved.write_bytes(body)
                 files.append({"path": str(saved), "fmt": fmt, "ext": "json"})
@@ -89,6 +103,20 @@ def fetch(cursor: dict | None, secrets: dict, out_dir: str, http, now: str) -> d
             return result | {"wait_until": to_utc_text(instant + timedelta(seconds=wait))}
         raise ValueError(f"Polar returned HTTP {stop.status}. Try syncing again later.") from None
     return result | {"files": files}
+
+
+def _save_exercise(http, headers: dict, item: dict, out_dir: str) -> dict:
+    status, reply_headers, fit = http(
+        f"{_API}/exercises/{item['id']}/fit", headers | {"Accept": "*/*"}
+    )
+    if status not in (200, 204, 404):
+        raise _StatusError(status, reply_headers)
+    saved = Path(out_dir) / f"exercise-{item['id']}.zip"
+    with zipfile.ZipFile(saved, "w", zipfile.ZIP_DEFLATED) as archive:
+        archive.writestr(f"{item['id']}.json", json.dumps(item))
+        if status == 200:
+            archive.writestr(f"{item['id']}.fit", fit)
+    return {"path": str(saved), "fmt": "exercise", "ext": "zip"}
 
 
 def _register(http, headers: dict) -> None:
@@ -107,8 +135,11 @@ def _register(http, headers: dict) -> None:
 def read(path: str, fmt: str, out_path: str) -> dict:
     """Write records from one saved Polar page as JSON Lines."""
     try:
-        records = list(_READERS[fmt](json.loads(Path(path).read_bytes())))
-    except (KeyError, TypeError, ValueError, AttributeError):
+        if fmt == "exercise":
+            records = _exercise(path)
+        else:
+            records = list(_READERS[fmt](json.loads(Path(path).read_bytes())))
+    except (KeyError, TypeError, ValueError, AttributeError, zipfile.BadZipFile):
         return {"status": "unreadable", "count": 0, "message": "TFS cannot read this Polar page."}
     Path(out_path).write_text("".join(json.dumps(row) + "\n" for row in records), encoding="utf-8")
     return {"status": "ok", "count": len(records), "message": None}
@@ -179,6 +210,17 @@ def _exercises(page: list):
             family=_FAMILIES.get(label, _FAMILIES.get(item["sport"])),
             values={name: value for name, value in values.items() if value is not None},
         )
+
+
+def _exercise(path: str) -> list[dict]:
+    with zipfile.ZipFile(path) as archive:
+        names = archive.namelist()
+        (summary,) = (name for name in names if name.endswith(".json"))
+        (record,) = _exercises([json.loads(archive.read(summary))])
+        fit = [archive.read(name) for name in names if name.endswith(".fit")]
+    if fit:
+        record["streams"] = streams(read_fit(fit[0]).records)
+    return [record]
 
 
 def _sleep(page: dict):
