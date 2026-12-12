@@ -7,7 +7,7 @@ from datetime import UTC, datetime, timedelta, timezone
 from pathlib import Path
 
 from tfs.connectors.core.contract import METRICS, parse_iso_time, to_utc_text, utc_fields
-from tfs.connectors.core.fit import read_fit, streams
+from tfs.connectors.core.fit import open_workout, save_workout
 
 _API = "https://www.polaraccesslink.com/v3"
 _PATHS = {
@@ -65,7 +65,7 @@ def disconnect(secrets: dict, http) -> dict:
 def fetch(cursor: dict | None, secrets: dict, out_dir: str, http, now: str) -> dict:
     """Register the user, then save every nonempty page. Polar serves the last 28 to 30 days.
 
-    Each new workout is saved as a zip of its summary and FIT file, both named by its ID.
+    Each new workout is saved with its FIT file.
     """
     instant = parse_iso_time(now)
     result = {"files": [], "cursor": cursor, "auth_failed": False, "wait_until": None}
@@ -111,12 +111,7 @@ def _save_exercise(http, headers: dict, item: dict, out_dir: str) -> dict:
     )
     if status not in (200, 204, 404):
         raise _StatusError(status, reply_headers)
-    saved = Path(out_dir) / f"exercise-{item['id']}.zip"
-    with zipfile.ZipFile(saved, "w", zipfile.ZIP_DEFLATED) as archive:
-        archive.writestr(f"{item['id']}.json", json.dumps(item))
-        if status == 200:
-            archive.writestr(f"{item['id']}.fit", fit)
-    return {"path": str(saved), "fmt": "exercise", "ext": "zip"}
+    return save_workout(out_dir, item["id"], item, fit if status == 200 else None)
 
 
 def _register(http, headers: dict) -> None:
@@ -135,8 +130,8 @@ def _register(http, headers: dict) -> None:
 def read(path: str, fmt: str, out_path: str) -> dict:
     """Write records from one saved Polar page as JSON Lines."""
     try:
-        if fmt == "exercise":
-            records = _exercise(path)
+        if fmt == "workout":
+            records = _workout(path)
         else:
             records = list(_READERS[fmt](json.loads(Path(path).read_bytes())))
     except (KeyError, TypeError, ValueError, AttributeError, zipfile.BadZipFile):
@@ -212,15 +207,10 @@ def _exercises(page: list):
         )
 
 
-def _exercise(path: str) -> list[dict]:
-    with zipfile.ZipFile(path) as archive:
-        names = archive.namelist()
-        (summary,) = (name for name in names if name.endswith(".json"))
-        (record,) = _exercises([json.loads(archive.read(summary))])
-        fit = [archive.read(name) for name in names if name.endswith(".fit")]
-    if fit:
-        record["streams"] = streams(read_fit(fit[0]).records)
-    return [record]
+def _workout(path: str) -> list[dict]:
+    summary, found = open_workout(path)
+    (record,) = _exercises([summary])
+    return [record | {"streams": found}]
 
 
 def _sleep(page: dict):
