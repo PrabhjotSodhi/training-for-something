@@ -81,6 +81,41 @@ class HealthAutoExportWorkoutsTest(unittest.TestCase):
         self.assertNotIn("effort_estimate", rated)
         self.assertEqual(records[0]["values"], {"effort_estimate": 6.0})
 
+    def test_weather_climb_and_recovery_are_read_when_present(self) -> None:
+        # GIVEN a workout in feet and Fahrenheit, with heart rate readings after its end
+        path = Path(tempfile.mkdtemp()) / "extras.json"
+        self.addCleanup(shutil.rmtree, path.parent)
+        after = [(1, 150), (30, 138), (62, 121), (110, 112)]
+        workout = {
+            "id": "x1",
+            "start": "2026-10-22 06:00:00 +1300",
+            "end": "2026-10-22 06:30:00 +1300",
+            "elevationUp": {"qty": 100, "units": "ft"},
+            "temperature": {"qty": 68, "units": "degF"},
+            "humidity": {"qty": 79, "units": "%"},
+            "heartRateRecovery": [
+                {
+                    "date": f"2026-10-22 06:{30 + s // 60}:{s % 60:02d} +1300",
+                    "Avg": bpm,
+                    "units": "bpm",
+                }
+                for s, bpm in after
+            ],
+        }
+        broken = workout | {"id": "x2", "heartRateRecovery": [{"Avg": 150}, {"Avg": 120}]}
+        path.write_text(json.dumps({"data": {"workouts": [workout, broken]}}), encoding="utf-8")
+
+        _, records = read_records(self, read, path, "rest_json")
+
+        # THEN climb is in metres, heat in Celsius, and recovery is the fall to the reading
+        # nearest a minute on, while unreadable recovery rows leave the workout intact
+        values = records[0]["values"]
+        self.assertAlmostEqual(values["ascent_m"], 30.48)
+        self.assertAlmostEqual(values["temperature_c"], 20.0)
+        self.assertEqual((values["humidity_pct"], values["hr_recovery_bpm"]), (79.0, 29))
+        self.assertNotIn("hr_recovery_bpm", records[1]["values"])
+        self.assertEqual(records[1]["values"]["humidity_pct"], 79.0)
+
     def test_sport_with_no_family_keeps_its_label(self) -> None:
         record = self.sessions["A1B2C3D4-0000-4000-8000-000000000003"]
 

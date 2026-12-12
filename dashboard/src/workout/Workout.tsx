@@ -1,5 +1,5 @@
 import { useEffect, useState, type CSSProperties, type ReactNode } from "react";
-import { Activity, Flame, Footprints, Gauge, Heart, Mountain, MoveVertical, Ruler, Route, Timer, Zap, type LucideIcon } from "lucide-react";
+import { Activity, Droplets, Flame, Footprints, Gauge, Heart, HeartPulse, Mountain, MoveVertical, Ruler, Route, SignalHigh, Thermometer, Timer, Zap, type LucideIcon } from "lucide-react";
 import { BarRows } from "../cards/BarRows";
 import { Scrub } from "../body/BodyTiles";
 import { Head } from "../body/MetricCards";
@@ -22,7 +22,13 @@ export type WorkoutDetail = {
   km: number | null;
   kcal: number | null;
   avg_hr: number | null;
+  max_hr: number | null;
+  effort: number | null;
+  hr_recovery_bpm: number | null;
+  temperature_c: number | null;
+  humidity_pct: number | null;
   ascent_m: number | null;
+  zones: { zone: number; low: number | null; high: number | null; seconds: number }[];
   streams: Record<string, Readings>;
   route: [number, number][];
   splits: { km: number; seconds: number; hr: number | null }[];
@@ -83,6 +89,9 @@ export function WorkoutView({ workout }: { workout: WorkoutDetail }) {
     ["Distance", Route, workout.km == null ? null : workout.km.toFixed(2), "km"],
     ["Pace", Gauge, workout.minutes && workout.km ? clock((workout.minutes * 60) / workout.km) : null, "/km", streams.speed, pace],
     ["Heart rate", Heart, workout.avg_hr == null ? null : whole(workout.avg_hr), "bpm avg", streams.heart_rate, (value) => `${whole(value)} bpm`],
+    ["Max heart rate", Heart, workout.max_hr == null ? null : whole(workout.max_hr), "bpm"],
+    ["Recovery", HeartPulse, workout.hr_recovery_bpm == null ? null : `${workout.hr_recovery_bpm > 0 ? "−" : "+"}${whole(Math.abs(workout.hr_recovery_bpm))}`, "bpm after 1 min"],
+    ["Effort", SignalHigh, workout.effort == null ? null : whole(workout.effort), "of 10"],
     ["Active", Flame, workout.kcal == null ? null : whole(workout.kcal), "kcal"],
     ["Climb", Mountain, workout.ascent_m == null ? null : whole(workout.ascent_m), "m", streams.altitude, (value) => `${whole(value)} m`],
     ["Power", Zap, ...reading(streams.power, whole, "W")],
@@ -90,7 +99,10 @@ export function WorkoutView({ workout }: { workout: WorkoutDetail }) {
     ["Vertical oscillation", MoveVertical, ...reading(streams.vertical_oscillation, (value) => (value / 10).toFixed(1), "cm")],
     ["Ground contact", Activity, ...reading(streams.ground_contact, whole, "ms")],
     ["Stride length", Ruler, ...reading(streams.stride_length, (value) => value.toFixed(2), "m")],
+    ["Temperature", Thermometer, workout.temperature_c == null ? null : whole(workout.temperature_c), "°C"],
+    ["Humidity", Droplets, workout.humidity_pct == null ? null : whole(workout.humidity_pct), "%"],
   ];
+  const zoneMax = Math.max(...workout.zones.map((zone) => zone.seconds));
   const fastest = Math.min(...workout.splits.map((split) => split.seconds));
 
   return (
@@ -139,6 +151,23 @@ export function WorkoutView({ workout }: { workout: WorkoutDetail }) {
         </div>
         <div className="metric-column">
         {workout.route.length > 1 && <RouteShape route={workout.route} />}
+        {zoneMax > 0 && (
+          <div className="card metric-card">
+            <Head title="Heart rate zones" note="Time in each zone" />
+            <BarRows
+              rows={workout.zones.map((zone) => ({
+                key: String(zone.zone),
+                label: String(zone.zone),
+                value: zone.seconds,
+                text: clock(zone.seconds),
+                hover: <span>Heart rate<i>{zone.low == null ? `Under ${zone.high}` : zone.high == null ? `${zone.low} and up` : `${zone.low} to ${zone.high}`} bpm</i></span>,
+              }))}
+              max={zoneMax}
+              labelWidth={24}
+              valueWidth={44}
+            />
+          </div>
+        )}
         {workout.splits.length > 0 && (
           <div className="card metric-card">
             <Head title="Splits" note="Pace per km" />

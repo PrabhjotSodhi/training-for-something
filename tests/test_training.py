@@ -119,6 +119,31 @@ class TrainingTest(unittest.TestCase):
         with self.assertRaises(HTTPException):
             read_workout(self.path, "missing")
 
+    def test_a_workout_page_splits_heart_rate_into_zones_from_that_days_load(self) -> None:
+        # GIVEN resting 50 and max 190 from that day's cardio load, and readings every 10 s
+        # that sit in zone 1, then zone 5, with one long gap
+        self.workout("z", "2026-11-24", "hiit", 5)
+        self.conn.execute(
+            "INSERT INTO scores VALUES ('2026-11-24', 'load_cardio', 1, NULL, NULL, ?, 'v')",
+            (json.dumps({"resting_hr": 50, "max_hr": 190}),),
+        )
+        time = [0, 10, 20, 30, 200, 210]
+        streams = {"time": time, "heart_rate": [100, 100, 180, 180, 180, 180]}
+        self.conn.executemany(
+            "INSERT INTO session_streams VALUES ('z', ?, ?)",
+            [(metric, json.dumps(data)) for metric, data in streams.items()],
+        )
+        self.conn.commit()
+
+        zones = read_workout(self.path, "z").zones
+
+        # THEN zones start at 60, 70, 80 and 90% of reserve and the gap counts nowhere
+        self.assertEqual([(z.low, z.high) for z in zones][1:3], [(134, 148), (148, 162)])
+        self.assertEqual([z.seconds for z in zones], [20, 0, 0, 0, 20])
+        # AND a day without a cardio load has no zones
+        self.workout("bare", "2026-11-25", "hiit", 5)
+        self.assertEqual(read_workout(self.path, "bare").zones, [])
+
     def test_a_workout_page_lists_sets_and_locks_what_a_missing_app_would_add(self) -> None:
         # GIVEN a lifting session with a warmup and two different working sets, one without sets, and a run
         self.workout("lift", "2026-11-24", "strength", 40)

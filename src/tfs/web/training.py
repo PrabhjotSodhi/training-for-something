@@ -29,6 +29,17 @@ LATEST = 10
 POINTS = 120
 ROUTE_POINTS = 400
 WATCHES = {"garmin", "polar", "coros"}
+# Where zones 2 to 5 start, as shares of heart rate reserve. Zone 1 is everything below.
+ZONE_STARTS = (0.6, 0.7, 0.8, 0.9)
+# A gap between readings longer than this counts as no reading.
+READING_GAP_S = 60
+_EXTRAS = """
+SELECT json_extract(chosen_json, '$.effort_rating.value'),
+  json_extract(chosen_json, '$.effort_estimate.value'), json_extract(chosen_json, '$.ascent_m.value'),
+  json_extract(chosen_json, '$.temperature_c.value'), json_extract(chosen_json, '$.humidity_pct.value'),
+  json_extract(chosen_json, '$.hr_recovery_bpm.value')
+FROM session_groups WHERE id = ?
+"""
 
 # The same app's streams that coach_v1_workout_minutes reads.
 _STREAMS = """
@@ -146,11 +157,22 @@ class Split(BaseModel):
     hr: float | None
 
 
+class Zone(BaseModel):
+    """Seconds spent in one heart rate zone, from low bpm up to the next zone's low."""
+
+    zone: int
+    low: int | None
+    high: int | None
+    seconds: float
+
+
 class WorkoutDetail(BaseModel):
     """A workout's totals and its readings, thinned to about 120 points each on a shared time list.
 
     route holds [lat, lon] pairs. Streams, route and splits are empty when no app sent readings.
     locked names what a not yet connected app would add: sets from a lifting app, running form from a watch.
+    zones use the resting and max heart rate that day's cardio load used, and are empty without them.
+    effort is the person's rating, else the app's estimate. hr_recovery_bpm is the fall in the minute after.
     """
 
     label: str | None
@@ -161,7 +183,13 @@ class WorkoutDetail(BaseModel):
     km: float | None
     kcal: float | None
     avg_hr: float | None
+    max_hr: float | None
+    effort: float | None
+    hr_recovery_bpm: float | None
+    temperature_c: float | None
+    humidity_pct: float | None
     ascent_m: float | None
+    zones: list[Zone]
     streams: dict[str, list[float | None]]
     route: list[tuple[float, float]]
     splits: list[Split]
@@ -173,7 +201,8 @@ def read_workout(db_path: Path, workout_id: str) -> WorkoutDetail:
     with closing(open_reader(db_path)) as connection:
         row = connection.execute(
             "SELECT label, family, start_utc, utc_offset_min, duration_min, distance_km,"
-            " active_energy_kcal, avg_hr FROM coach_v1_workouts WHERE workout_id = ?",
+            " active_energy_kcal, avg_hr, max_hr, local_date FROM coach_v1_workouts"
+            " WHERE workout_id = ?",
             (workout_id,),
         ).fetchone()
         if row is None:
@@ -188,7 +217,14 @@ def read_workout(db_path: Path, workout_id: str) -> WorkoutDetail:
         streams = {
             metric: json.loads(data) for metric, data in connection.execute(_STREAMS, (workout_id,))
         }
-    label, family, start_utc, offset, minutes, km, kcal, avg_hr = row
+        rating, estimate, ascent, temperature, humidity, recovery = connection.execute(
+            _EXTRAS, (workout_id,)
+        ).fetchone()
+        cardio = connection.execute(
+            "SELECT inputs_json FROM scores WHERE score = 'load_cardio' AND local_date = ?",
+            (row[-1],),
+        ).fetchone()
+    label, family, start_utc, offset, minutes, km, kcal, avg_hr, max_hr, _ = row
     thin = _thin(streams)
     route = [
         (lat, lon)
@@ -205,7 +241,15 @@ def read_workout(db_path: Path, workout_id: str) -> WorkoutDetail:
         km=km,
         kcal=kcal,
         avg_hr=avg_hr,
-        ascent_m=sum(max(0, b - a) for a, b in pairwise(altitude)) if altitude else None,
+        max_hr=max_hr,
+        effort=estimate if rating is None else rating,
+        hr_recovery_bpm=recovery,
+        temperature_c=temperature,
+        humidity_pct=humidity,
+        ascent_m=ascent
+        if ascent is not None or not altitude
+        else sum(max(0, b - a) for a, b in pairwise(altitude)),
+        zones=_zones(streams, json.loads(cardio[0]) if cardio else {}),
         streams={metric: data for metric, data in thin.items() if metric not in ("lat", "lon")},
         route=route[:: max(1, -(-len(route) // ROUTE_POINTS))],
         splits=_splits(streams),
@@ -223,6 +267,28 @@ def _locked(family: str | None, sets: bool, streams: dict, apps: set[str]) -> li
     if family == "run" and not any(m in streams for m in form) and not apps & WATCHES:
         locked.append("form")
     return locked
+
+
+def _zones(streams: dict[str, list], bounds: dict) -> list[Zone]:
+    """Seconds in each zone. Each reading lasts until the next one, up to READING_GAP_S."""
+    resting, top = bounds.get("resting_hr"), bounds.get("max_hr")
+    readings = [
+        (second, bpm)
+        for second, bpm in zip(streams.get("time", []), streams.get("heart_rate", []), strict=False)
+        if bpm is not None
+    ]
+    if resting is None or top is None or len(readings) < 2:
+        return []
+    starts = [round(resting + share * (top - resting)) for share in ZONE_STARTS]
+    seconds = [0.0] * (len(starts) + 1)
+    for (second, bpm), (after, _) in pairwise(readings):
+        if after - second <= READING_GAP_S:
+            seconds[sum(bpm >= start for start in starts)] += after - second
+    lows, highs = [None, *starts], [*starts, None]
+    return [
+        Zone(zone=index + 1, low=lows[index], high=highs[index], seconds=seconds[index])
+        for index in range(len(seconds))
+    ]
 
 
 def _thin(streams: dict[str, list]) -> dict[str, list]:

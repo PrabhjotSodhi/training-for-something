@@ -233,7 +233,33 @@ def _workout_values(workout: dict) -> dict[str, float | None]:
         "max_hr": _workout_quantity(heart_rate.get("max", workout.get("maxHeartRate")), "bpm"),
         "effort_rating": _workout_quantity(workout.get("effortScore"), "effort"),
         "effort_estimate": _workout_quantity(workout.get("estimatedEffortScore"), "effort"),
+        "ascent_m": _ascent(workout.get("elevationUp")),
+        "temperature_c": _workout_quantity(workout.get("temperature"), "°C"),
+        "humidity_pct": _workout_quantity(workout.get("humidity"), "%"),
+        "hr_recovery_bpm": _recovery(workout),
     }
+
+
+def _ascent(raw: object) -> float | None:
+    # TFS keeps feet as cm, so feet turn into metres here.
+    if isinstance(raw, dict) and raw.get("units") == "ft":
+        raw = raw | {"qty": _number(raw.get("qty"), "ft", "cm") / 100, "units": "m"}
+    return _workout_quantity(raw, "m")
+
+
+def _recovery(workout: dict) -> float | None:
+    """How far heart rate fell in the minute after the end: the first reading less the one nearest a minute on."""
+    readings = workout.get("heartRateRecovery") or []
+    try:
+        end = _local_time(workout["end"])
+        timed = [((_local_time(row["date"]) - end).total_seconds(), row) for row in readings]
+        later = min(timed, key=lambda item: abs(item[0] - 60))
+        if len(timed) < 2 or not 45 <= later[0] <= 75:
+            return None
+        bpm = [_number(row.get("Avg"), row.get("units"), "bpm") for row in (timed[0][1], later[1])]
+    except (_SkipError, KeyError, TypeError, ValueError):
+        return None
+    return round(bpm[0] - bpm[1])
 
 
 def _workout_quantity(raw: object, target: str) -> float | None:

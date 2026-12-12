@@ -101,6 +101,10 @@ SESSION_VALUES = (
     "max_hr",
     "effort_rating",
     "effort_estimate",
+    "ascent_m",
+    "temperature_c",
+    "humidity_pct",
+    "hr_recovery_bpm",
 )
 
 # Stream metric: unit. `time` counts seconds from the session's start.
