@@ -217,7 +217,7 @@ A stream is one metric recorded through a workout, often once a second. The work
 | Source | Streams |
 |---|---|
 | Polar, Coros | A FIT file for each workout |
-| Garmin | An activity file for each workout, format unconfirmed |
+| Garmin | Each workout's file in its original format, zipped. Watch recordings are FIT. |
 | Apple Health export | Heart rate samples. Running metrics unconfirmed. |
 | Health Auto Export | Heart rate, route with speed and altitude, step count |
 | WHOOP | None. Totals and heart rate zones only. |
@@ -240,7 +240,7 @@ The `time` stream holds seconds from the start, so pauses keep their gaps. All a
 1. Streams arrive as whole files after a workout ends, so TFS processes them in batches, one file at a time.
 2. The connector helper decodes the file outside any transaction.
 3. The session record and its streams commit in one transaction. A reread replaces them by key.
-4. A first sync queues older workouts newest first, at a rate the app allows, and resumes after a restart.
+4. A first sync queues older workouts newest first, at a rate the app allows, and resumes after a restart. Polar sends its limits and usage in `RateLimit-*` headers on every response. Coros returns at most 10 FIT files a call. Garmin publishes no limit, so after an error its connector returns `wait_until` and TFS pauses.
 5. Coach views give the AI one point a minute and never return `lat` or `lon`. The dashboard draws the route on your computer.
 
 One 60 minute run with 10 metrics at one reading a second, stored with the `source_records` schema:
@@ -762,7 +762,5 @@ Proof tests check a route on a real device or account before code depends on it.
 2. Antigravity's FAQ says that wrapping its CLI in another app is unsupported on consumer plans.
 3. Whether Mi Fitness and Zepp write into Health Connect remains unconfirmed.
 4. Hyrox and lean physique dashboards have no design yet.
-5. Rate limits for downloading workout files from Garmin, Polar and Coros remain unchecked.
-6. How long the FIT reader takes on a real one hour file remains unmeasured.
-7. Whether Apple's Health export includes workout routes and running metrics remains unconfirmed.
-8. The file format of Garmin's activity download remains unconfirmed.
+5. How long the FIT reader takes on a real one hour file remains unmeasured.
+6. Whether Apple's Health export includes workout routes and running metrics remains unconfirmed.
