@@ -1,10 +1,13 @@
 """Fetches Garmin Personal API data with a fresh token each run and reads saved pages into records."""
 
+import io
 import json
+import zipfile
 from datetime import UTC, datetime, timedelta
 from pathlib import Path
 
 from tfs.connectors.core.contract import parse_iso_time, to_utc_text
+from tfs.connectors.core.fit import open_workout, save_workout
 
 _ORIGIN_APP = "com.garmin.connect.mobile"
 _API = "https://personal.connectapi.garmin.com"
@@ -14,6 +17,7 @@ _OVERLAP = timedelta(days=1)
 _DEFAULT_WAIT_S = 300
 _PAGE_SIZE = 99
 _RESULT_KEYS = {"hrv": "hrvSummaries", "resting_hr": "data", "weight": "dailyWeightSummaries"}
+_DOWNLOAD = "/download-service/files/activity/{}"
 _ACTIVITIES = (
     "/activitylist-service/activities/search/activities"
     "?startDate={start}&endDate={end}&limit={limit}&start={offset}"
@@ -47,7 +51,10 @@ def connect(answers: dict) -> dict:
 
 
 def fetch(cursor: dict | None, secrets: dict, out_dir: str, http, now: str) -> dict:
-    """Exchange the key for a token, download each data set since the cursor and return the files and next cursor."""
+    """Exchange the key for a token, download each data set since the cursor and return the files and next cursor.
+
+    Each new activity is saved with its FIT file.
+    """
     now_time = parse_iso_time(now)
     earliest = now_time - timedelta(days=_MAX_DAYS)
     since = max(parse_iso_time(cursor["since"]), earliest) if cursor else earliest
@@ -61,6 +68,8 @@ def fetch(cursor: dict | None, secrets: dict, out_dir: str, http, now: str) -> d
     token = body.decode("utf-8").strip()
     headers = {"Authorization": f"Bearer {token}", "accept": "application/json"}
     files = []
+    seen = set((cursor or {}).get("activities", []))
+    listed = []
     offset, more = 0, True
     while more:
         url = _API + _ACTIVITIES.format(**dates, limit=_PAGE_SIZE, offset=offset)
@@ -68,8 +77,17 @@ def fetch(cursor: dict | None, secrets: dict, out_dir: str, http, now: str) -> d
         if status != 200:
             return _stopped(status, reply_headers, cursor, now_time, "activities")
         activities = json.loads(body)
-        if activities != []:
-            files.append(_save(out_dir, "activities", len(files) + 1, body))
+        listed += [str(item["activityId"]) for item in activities]
+        for item in activities:
+            if str(item["activityId"]) in seen:
+                continue
+            status, reply_headers, body = http(
+                _API + _DOWNLOAD.format(item["activityId"]), headers | {"accept": "*/*"}
+            )
+            if status in (401, 403, 429):
+                return _stopped(status, reply_headers, cursor, now_time, "an activity file")
+            fit = _fit_in(body) if status == 200 else None
+            files.append(save_workout(out_dir, str(item["activityId"]), item, fit))
         more = len(activities) == _PAGE_SIZE
         offset += _PAGE_SIZE
     for fmt, path in _PATHS.items():
@@ -78,8 +96,15 @@ def fetch(cursor: dict | None, secrets: dict, out_dir: str, http, now: str) -> d
             return _stopped(status, reply_headers, cursor, now_time, fmt)
         if not _empty_page(fmt, body):
             files.append(_save(out_dir, fmt, len(files) + 1, body))
-    next_cursor = {"since": to_utc_text(now_time - _OVERLAP)}
+    next_cursor = {"since": to_utc_text(now_time - _OVERLAP), "activities": sorted(listed)}
     return {"files": files, "cursor": next_cursor, "auth_failed": False, "wait_until": None}
+
+
+def _fit_in(body: bytes) -> bytes | None:
+    # Garmin zips the file the watch recorded. A manual or imported activity may hold no FIT.
+    with zipfile.ZipFile(io.BytesIO(body)) as archive:
+        names = [name for name in archive.namelist() if name.lower().endswith(".fit")]
+        return archive.read(names[0]) if names else None
 
 
 def _empty_page(fmt: str, body: bytes) -> bool:
@@ -114,10 +139,14 @@ def _stopped(
 def read(path: str, fmt: str, out_path: str) -> dict:
     """Write the records from one saved Garmin page to out_path as JSON Lines and return the result."""
     try:
-        if fmt not in _READERS:
+        if fmt == "workout":
+            summary, found = open_workout(path)
+            records = [_activity(summary) | {"streams": found}]
+        elif fmt not in _READERS:
             raise ValueError(f"unknown format {fmt!r}")
-        records = _READERS[fmt](json.loads(Path(path).read_text(encoding="utf-8")))
-    except (KeyError, TypeError, ValueError) as error:
+        else:
+            records = _READERS[fmt](json.loads(Path(path).read_text(encoding="utf-8")))
+    except (KeyError, TypeError, ValueError, zipfile.BadZipFile) as error:
         return {
             "status": "unreadable",
             "count": 0,

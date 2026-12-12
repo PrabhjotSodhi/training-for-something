@@ -4,10 +4,12 @@ import json
 import os
 import tempfile
 import unittest
+import zipfile
 from pathlib import Path
 from unittest import mock
 
 from tests.helpers import insert_file, insert_workout, open_database
+from tests.test_fit import UINT8, UINT32, data, definition, fit_file
 from tests.test_setup import FakeCommands, FakeQuestionary, run_without_engine
 from tfs import config
 from tfs.cli import main
@@ -30,6 +32,20 @@ ACTIVITY = {
     "maxHR": 171.0,
     "activityType": {"typeKey": "running"},
 }
+FIT = fit_file(
+    definition(0, 20, [(253, 4, UINT32), (3, 1, UINT8)]),
+    data(0, "IB", 1_000_000_000, 140),
+    data(0, "IB", 1_000_000_001, 142),
+)
+
+
+def garmin_zip() -> bytes:
+    reply = io.BytesIO()
+    with zipfile.ZipFile(reply, "w") as archive:
+        archive.writestr("9001_ACTIVITY.fit", FIT)
+    return reply.getvalue()
+
+
 # One invented reply per data endpoint, keyed by a piece of its path.
 REPLIES = {
     "activities/search": [ACTIVITY],
@@ -76,6 +92,7 @@ class FakeGarmin:
         self.headers = headers or {}
         self.exchanges = 0
         self.bearers: list[str] = []
+        self.downloads: list[str] = []
 
     def http(self, url, headers, timeout_s=30, method="GET", body=None):
         if url.endswith("/personal-api-key/token"):
@@ -88,6 +105,9 @@ class FakeGarmin:
         self.bearers.append(headers["Authorization"])
         if self.data_status != 200:
             return self.data_status, self.headers, b""
+        if "/download-service/files/activity/" in url:
+            self.downloads.append(url.rsplit("/", 1)[1])
+            return 200, {}, garmin_zip()
         reply = next(data for path, data in REPLIES.items() if path in url)
         return 200, {}, json.dumps(reply).encode("utf-8")
 
@@ -121,6 +141,22 @@ class GarminFetchTest(unittest.TestCase):
         self.assertEqual(garmin.exchanges, 2)
         self.assertEqual(set(garmin.bearers), {"Bearer token-1", "Bearer token-2"})
         self.assertNotIn("token-", json.dumps([first, second]))
+
+    def test_given_a_new_activity_then_its_fit_is_saved_once_and_read_as_streams(self):
+        # GIVEN a Garmin with one recorded run
+        garmin = FakeGarmin()
+        # WHEN TFS fetches twice and reads the saved activity
+        first = self.fetch(garmin)
+        second = self.fetch(garmin, first["cursor"])
+        (saved,) = (file for file in first["files"] if file["fmt"] == "workout")
+        out_path = Path(self.out_dir) / "out.jsonl"
+        connector.read(saved["path"], saved["fmt"], str(out_path))
+        (record,) = (json.loads(line) for line in out_path.read_text().splitlines())
+        # THEN the file downloads once and the readings ride on the session
+        self.assertEqual(garmin.downloads, ["9001"])
+        self.assertNotIn("workout", [file["fmt"] for file in second["files"]])
+        self.assertEqual((record["key"], record["label"]), ("9001", "Morning Run"))
+        self.assertEqual(record["streams"], {"time": [0.0, 1.0], "heart_rate": [140, 142]})
 
     def test_given_an_expired_key_then_auth_failed_and_the_cursor_stays(self):
         cursor = {"since": "2026-11-19T12:00:00Z"}

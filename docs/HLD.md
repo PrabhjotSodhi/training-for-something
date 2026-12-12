@@ -222,7 +222,7 @@ A stream is one metric recorded through a workout, often once a second. The work
 | Health Auto Export | Heart rate, route with speed and altitude, step count |
 | WHOOP | None. Totals and heart rate zones only. |
 
-Polar saves each workout as a zip of its summary and FIT file, named by the workout's ID, because TFS renames raw files by their hash. FIT is Garmin's open workout file format. TFS reads it with its own reader in `connectors/core/fit.py`, written from Garmin's published protocol. Garmin's FIT SDK allows internal business use only and bars distribution, so TFS does not ship it. Each connector that uses the shared reader includes it in its reader version hash, so a fix rereads those files.
+Polar and Garmin save each new workout as a zip of the app's summary and the FIT file, named by the workout's ID, because TFS renames raw files by their hash. `fit.save_workout` writes it and `fit.open_workout` reads it. FIT is Garmin's open workout file format. TFS reads it with its own reader in `connectors/core/fit.py`, written from Garmin's published protocol. Garmin's FIT SDK allows internal business use only and bars distribution, so TFS does not ship it. Each connector that uses the shared reader includes it in its reader version hash, so a fix rereads those files.
 
 TFS stores streams in one table.
 

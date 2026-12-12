@@ -8,9 +8,12 @@ in mm, `ground_contact` in ms, `stride_length` in m, and `elapsed` and `timer` i
 device left blank or never wrote is missing from the dict.
 """
 
+import json
 import struct
+import zipfile
 from dataclasses import dataclass
 from datetime import UTC, datetime, timedelta
+from pathlib import Path
 
 _EPOCH = datetime(1989, 12, 31, tzinfo=UTC)
 _SEMICIRCLE = 2**31 / 180
@@ -108,6 +111,29 @@ class _Definition:
     endian: str
     fields: list[tuple[int, int, int]]
     developer_size: int
+
+
+def save_workout(folder: str, workout_id: str, summary: dict, fit: bytes | None) -> dict:
+    """Save an app's workout summary and FIT file in one zip and return it as a fetched file.
+
+    Both are named by the workout ID, because TFS renames raw files by their hash.
+    """
+    path = Path(folder) / f"workout-{workout_id}.zip"
+    with zipfile.ZipFile(path, "w", zipfile.ZIP_DEFLATED) as archive:
+        archive.writestr(f"{workout_id}.json", json.dumps(summary))
+        if fit is not None:
+            archive.writestr(f"{workout_id}.fit", fit)
+    return {"path": str(path), "fmt": "workout", "ext": "zip"}
+
+
+def open_workout(path: str) -> tuple[dict, dict[str, list]]:
+    """Return the summary and streams of a zip that `save_workout` wrote."""
+    with zipfile.ZipFile(path) as archive:
+        names = archive.namelist()
+        (summary,) = (name for name in names if name.endswith(".json"))
+        fit = [archive.read(name) for name in names if name.endswith(".fit")]
+        found = json.loads(archive.read(summary))
+    return found, streams(read_fit(fit[0]).records) if fit else {}
 
 
 def streams(records: list[dict]) -> dict[str, list]:
