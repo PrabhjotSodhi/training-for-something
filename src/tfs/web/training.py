@@ -2,6 +2,7 @@
 Each workout also has its own page of totals, readings, route and splits."""
 
 import json
+from bisect import bisect_left
 from collections.abc import Callable
 from contextlib import closing
 from datetime import date, datetime, timedelta
@@ -39,6 +40,21 @@ SELECT json_extract(chosen_json, '$.effort_rating.value'),
   json_extract(chosen_json, '$.temperature_c.value'), json_extract(chosen_json, '$.humidity_pct.value'),
   json_extract(chosen_json, '$.hr_recovery_bpm.value')
 FROM session_groups WHERE id = ?
+"""
+
+# Running form some apps send as measurements, not with the workout: stream name and factor.
+FORM_MEASUREMENTS = {
+    "running_power": ("power", 1),
+    "running_vertical_oscillation": ("vertical_oscillation", 10),
+    "running_ground_contact_time": ("ground_contact", 1),
+    "running_stride_length": ("stride_length", 1),
+}
+_FORM = """
+SELECT metric, start_utc, json_extract(values_json, '$.value') FROM main.source_records
+WHERE kind = 'measurement' AND deleted_at IS NULL AND start_utc BETWEEN ? AND ?
+  AND metric IN ('running_power', 'running_vertical_oscillation', 'running_ground_contact_time',
+    'running_stride_length')
+ORDER BY start_utc
 """
 
 # The same app's streams that coach_v1_workout_minutes reads.
@@ -217,6 +233,9 @@ def read_workout(db_path: Path, workout_id: str) -> WorkoutDetail:
         streams = {
             metric: json.loads(data) for metric, data in connection.execute(_STREAMS, (workout_id,))
         }
+        begin = datetime.fromisoformat(row[2])
+        end = begin + timedelta(minutes=row[4] or 0)
+        form = connection.execute(_FORM, (row[2], end.strftime("%Y-%m-%dT%H:%M:%SZ"))).fetchall()
         rating, estimate, ascent, temperature, humidity, recovery = connection.execute(
             _EXTRAS, (workout_id,)
         ).fetchone()
@@ -225,6 +244,9 @@ def read_workout(db_path: Path, workout_id: str) -> WorkoutDetail:
             (row[-1],),
         ).fetchone()
     label, family, start_utc, offset, minutes, km, kcal, avg_hr, max_hr, _ = row
+    _add_form(
+        streams, [(m, (datetime.fromisoformat(t) - begin).total_seconds(), v) for m, t, v in form]
+    )
     thin = _thin(streams)
     route = [
         (lat, lon)
@@ -267,6 +289,29 @@ def _locked(family: str | None, sets: bool, streams: dict, apps: set[str]) -> li
     if family == "run" and not any(m in streams for m in form) and not apps & WATCHES:
         locked.append("form")
     return locked
+
+
+def _add_form(streams: dict[str, list], readings: list[tuple[str, float, float]]) -> None:
+    """Put each running form reading at the nearest second on the workout's time list.
+
+    Streams the workout already has win. Without a time list, the readings' own seconds become it.
+    """
+    readings = [
+        (FORM_MEASUREMENTS[metric], second, value)
+        for metric, second, value in readings
+        if FORM_MEASUREMENTS[metric][0] not in streams
+    ]
+    if not readings:
+        return
+    if not streams.get("time"):
+        streams["time"] = sorted({round(second) for _, second, _ in readings})
+    time = streams["time"]
+    for (name, factor), second, value in readings:
+        column = streams.setdefault(name, [None] * len(time))
+        at = min(bisect_left(time, second), len(time) - 1)
+        if at and second - time[at - 1] < time[at] - second:
+            at -= 1
+        column[at] = round(value * factor, 3)
 
 
 def _zones(streams: dict[str, list], bounds: dict) -> list[Zone]:

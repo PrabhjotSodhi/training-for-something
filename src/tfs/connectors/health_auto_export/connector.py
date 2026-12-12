@@ -31,6 +31,10 @@ _METRIC_BY_NAME = {
     "vo2_max": "vo2_max",
     "heart_rate_variability": "hrv_sdnn",
     "heart_rate": "heart_rate",
+    "running_power": "running_power",
+    "running_stride_length": "running_stride_length",
+    "running_vertical_oscillation": "running_vertical_oscillation",
+    "running_ground_contact_time": "running_ground_contact_time",
 }
 _NOT_A_NUMBER = "with a value that is not a number"
 _UNREADABLE_TIME = "with a time that TFS cannot read"

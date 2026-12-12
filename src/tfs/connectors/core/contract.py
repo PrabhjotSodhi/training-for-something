@@ -91,6 +91,10 @@ METRICS = {
     "blood_oxygen": Metric("%", "mean", True),
     "wrist_temperature": Metric("°C", "latest", True),
     "breathing_disturbances": Metric("count/h", "latest", False),
+    "running_power": Metric("W", "none", True),
+    "running_stride_length": Metric("m", "none", True),
+    "running_vertical_oscillation": Metric("cm", "none", True),
+    "running_ground_contact_time": Metric("ms", "none", True),
 }
 
 SESSION_VALUES = (
@@ -158,6 +162,7 @@ _UNITS = {
     "bpm": ("bpm", lambda value: value),
     "count": ("count", lambda value: value),
     "ms": ("ms", lambda value: value),
+    "W": ("W", lambda value: value),
     "appleEffortScore": ("effort", lambda value: value),
     "%": ("%", lambda value: value),
     "degC": ("°C", lambda value: value),

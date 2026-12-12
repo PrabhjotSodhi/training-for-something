@@ -116,6 +116,31 @@ class HealthAutoExportWorkoutsTest(unittest.TestCase):
         self.assertNotIn("hr_recovery_bpm", records[1]["values"])
         self.assertEqual(records[1]["values"]["humidity_pct"], 79.0)
 
+    def test_running_form_metrics_are_kept_as_measurements(self) -> None:
+        # GIVEN running power and ground contact readings in a metrics payload
+        path = Path(tempfile.mkdtemp()) / "form.json"
+        self.addCleanup(shutil.rmtree, path.parent)
+        metrics = [
+            {
+                "name": "running_power",
+                "units": "W",
+                "data": [{"date": "2026-10-22 06:01:00 +1300", "qty": 251}],
+            },
+            {
+                "name": "running_ground_contact_time",
+                "units": "ms",
+                "data": [{"date": "2026-10-22 06:01:00 +1300", "qty": 248}],
+            },
+        ]
+        path.write_text(json.dumps({"data": {"metrics": metrics}}), encoding="utf-8")
+
+        _, records = read_records(self, read, path, "rest_json")
+
+        # THEN each becomes its own measurement in watts and milliseconds
+        found = {r["metric"]: r["values"] for r in records}
+        self.assertEqual(found["running_power"], {"value": 251, "unit": "W"})
+        self.assertEqual(found["running_ground_contact_time"], {"value": 248, "unit": "ms"})
+
     def test_sport_with_no_family_keeps_its_label(self) -> None:
         record = self.sessions["A1B2C3D4-0000-4000-8000-000000000003"]
 

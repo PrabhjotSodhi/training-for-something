@@ -5,7 +5,7 @@ from pathlib import Path
 
 from fastapi import HTTPException
 
-from tests.helpers import insert_file, insert_workout, open_database
+from tests.helpers import insert_file, insert_measurement, insert_workout, open_database
 from tfs.web.training import read_training, read_workout
 
 TODAY = date(2026, 11, 26)  # Thursday
@@ -143,6 +143,36 @@ class TrainingTest(unittest.TestCase):
         # AND a day without a cardio load has no zones
         self.workout("bare", "2026-11-25", "hiit", 5)
         self.assertEqual(read_workout(self.path, "bare").zones, [])
+
+    def test_running_form_measurements_join_the_run_they_fall_in(self) -> None:
+        # GIVEN a 10 minute run with heart rate every 60 s, and power and oscillation readings
+        # inside it, plus a power reading after it ends
+        self.workout("r", "2026-11-24", "run", 10, 2)
+        streams = {"time": list(range(0, 601, 60)), "heart_rate": [150] * 11}
+        self.conn.executemany(
+            "INSERT INTO session_streams VALUES ('r', ?, ?)",
+            [(metric, json.dumps(data)) for metric, data in streams.items()],
+        )
+        readings = [
+            ("running_power", "07:01:05", 250),
+            ("running_power", "07:02:50", 270),
+            ("running_vertical_oscillation", "07:01:00", 8.5),
+            ("running_power", "07:20:00", 999),
+        ]
+        for index, (metric, clock, value) in enumerate(readings):
+            insert_measurement(
+                self.conn, f"k{index}", "invented", metric, f"2026-11-24T{clock}Z", {"value": value}
+            )
+        self.conn.commit()
+
+        workout = read_workout(self.path, "r")
+
+        # THEN each reading sits at the nearest minute, oscillation turns into mm,
+        # the late reading is left out, and running form is no longer locked
+        self.assertEqual(workout.streams["power"][:4], [None, 250, None, 270])
+        self.assertEqual(workout.streams["vertical_oscillation"][1], 85)
+        self.assertNotIn(999, workout.streams["power"])
+        self.assertEqual(workout.locked, [])
 
     def test_a_workout_page_lists_sets_and_locks_what_a_missing_app_would_add(self) -> None:
         # GIVEN a lifting session with a warmup and two different working sets, one without sets, and a run
