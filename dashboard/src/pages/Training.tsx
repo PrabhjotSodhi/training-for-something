@@ -9,7 +9,6 @@ import { Locked } from "../ui/Locked";
 import { Icon } from "../ui/Icon";
 import { datesOf, InPeriod, PeriodSwitch, usePeriod } from "../ui/Period";
 import { Cards } from "./Cards";
-import "./training.css";
 import { useOverview } from "./useOverview";
 
 type Workout = { id: string; date: string; family: string; label: string | null; minutes: number | null; km: number | null };
@@ -52,18 +51,16 @@ function RecentWorkouts({ workouts }: { workouts: Workout[] }) {
   return (
     <div className="recent">
       <div className="card-title">Recent workouts</div>
-      <ul>
+      <ul className="rows">
         {workouts.map((workout) => (
           <li key={workout.id}>
-            <a href={`#training/${encodeURIComponent(workout.id)}`}>
-            <span className="recent-icon">
-              <Icon of={SPORTS[workout.family] ?? Activity} size={20} />
-            </span>
-            <span className="recent-name">{workout.label ?? workout.family}</span>
-            <span className="recent-facts">
-              {[workout.minutes != null && `${Math.round(workout.minutes)} min`, workout.km != null && `${km(workout.km)} km`].filter(Boolean).join(" · ")}
-            </span>
-            <span className="recent-date">{day(workout.date)}</span>
+            <a className="row" href={`#training/${encodeURIComponent(workout.id)}`}>
+              <span className="row-icon"><Icon of={SPORTS[workout.family] ?? Activity} size={20} /></span>
+              <span className="row-text">
+                <span>{workout.label ?? workout.family}</span>
+                <span>{[workout.minutes != null && `${Math.round(workout.minutes)} min`, workout.km != null && `${km(workout.km)} km`].filter(Boolean).join(" · ")}</span>
+              </span>
+              <span>{day(workout.date)}</span>
             </a>
           </li>
         ))}

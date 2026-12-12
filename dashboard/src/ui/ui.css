@@ -375,12 +375,33 @@
   color: var(--ink);
   font: var(--body);
   text-align: left;
+  text-decoration: none;
 }
 
 :is(button, a).row { cursor: pointer; }
 
 .row > :last-child:not(:first-child) { color: var(--muted); text-align: right; }
 .row[aria-current] > :first-child { font-weight: 700; color: var(--goal-ink); }
+
+/* A row with a line under its title is 60 tall, like Apple's subtitle rows. An icon or picture comes first. */
+.row:has(> .row-text) { min-height: var(--row-tall); padding-block: var(--space-2); }
+.row-text { display: grid; flex: 1; min-width: 0; }
+.row-text > :first-child { font-weight: 700; }
+.row-text > :last-child:not(:first-child) { color: var(--muted); font: var(--caption); }
+.row-icon {
+  display: grid;
+  flex: none;
+  width: 36px;
+  height: 36px;
+  place-items: center;
+  border-radius: var(--radius-pill);
+  background: var(--goal-tint);
+  color: var(--goal-ink);
+}
+
+/* Rows listed in a card, parted by a line. */
+.rows { margin: var(--space-2) 0 0; padding: 0; list-style: none; }
+.rows > li + li { border-top: 1px solid var(--line); }
 
 .session-app { display: flex; align-items: center; gap: var(--space-1); margin: var(--space-3) 0 var(--space-1); font: var(--body); font-weight: 700; }
 

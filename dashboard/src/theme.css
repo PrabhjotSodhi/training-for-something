@@ -60,6 +60,7 @@
   --input-size: max(16px, 1em);
   --tab-bar-clear: 88px;
   --touch: 44px;
+  --row-tall: 60px;
   /* Hairline seam between touching marks and inside a switch track. Not layout spacing. */
   --seam: 2px;
 

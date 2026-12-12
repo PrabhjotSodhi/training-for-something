@@ -120,22 +120,24 @@ class TrainingTest(unittest.TestCase):
             read_workout(self.path, "missing")
 
     def test_a_workout_page_lists_sets_and_locks_what_a_missing_app_would_add(self) -> None:
-        # GIVEN a lifting session with a warmup and two working sets, one without sets, and a run
+        # GIVEN a lifting session with a warmup and two different working sets, one without sets, and a run
         self.workout("lift", "2026-11-24", "strength", 40)
         self.workout("bare", "2026-11-24", "strength", 30)
         self.workout("run", "2026-11-25", "run", 30, 5)
         self.conn.executemany(
             "INSERT INTO session_parts (record_id, seq, part_kind, label, reps, weight_kg, extras_json)"
             " VALUES ('lift', ?, 'set', 'Squat', ?, ?, ?)",
-            [(1, 10, 40, '{"set_type": "warmup"}'), (2, 5, 100, None), (3, 5, 100, None)],
+            [(1, 10, 40, '{"set_type": "warmup"}'), (2, 5, 100, None), (3, 3, 110, None)],
         )
         self.conn.commit()
 
-        # THEN working sets fold into one row, and only missing apps lock a part
+        # THEN working sets fold into one row that still counts every set's volume,
+        # and only missing apps lock a part
         lift, bare, run = (read_workout(self.path, key) for key in ("lift", "bare", "run"))
         squat = lift.exercises[0]
         self.assertEqual(
-            (squat.name, squat.sets, squat.reps, squat.weight_kg), ("Squat", 2, 5, 100)
+            (squat.name, squat.sets, squat.reps, squat.weight_kg, squat.volume_kg),
+            ("Squat", 2, None, None, 830),
         )
         self.assertEqual((lift.locked, bare.locked, run.locked), ([], ["sets"], ["form"]))
         # AND a connected watch unlocks running form

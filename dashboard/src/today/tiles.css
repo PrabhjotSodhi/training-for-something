@@ -108,24 +108,6 @@ button.tile:focus-visible {
   white-space: nowrap;
 }
 
-.tile-exercises {
-  display: grid;
-  gap: var(--space-1);
-  margin: var(--space-1) 0 0;
-  padding: 0;
-  list-style: none;
-}
-
-.tile-exercises li {
-  display: grid;
-}
-
-.tile-exercises strong {
-  font: var(--body);
-  font-weight: 700;
-}
-
-.tile-exercises span,
 .tile-more {
   color: var(--muted);
   font: var(--body);

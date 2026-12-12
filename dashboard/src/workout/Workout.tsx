@@ -26,16 +26,16 @@ export type WorkoutDetail = {
   streams: Record<string, Readings>;
   route: [number, number][];
   splits: { km: number; seconds: number; hr: number | null }[];
-  exercises: { name: string; sets: number; reps: number | null; weight_kg: number | null }[];
+  exercises: { name: string; sets: number; reps: number | null; weight_kg: number | null; volume_kg: number }[];
   locked: ("sets" | "form")[];
 };
 
 // Invented samples behind the blur of a locked card.
 const SAMPLE_SETS = [
-  { name: "Squat", sets: 4, reps: 6, weight_kg: 100 },
-  { name: "Bench press", sets: 4, reps: 8, weight_kg: 70 },
-  { name: "Barbell row", sets: 3, reps: 10, weight_kg: 60 },
-  { name: "Overhead press", sets: 3, reps: 8, weight_kg: 40 },
+  { name: "Squat", sets: 4, reps: 6, weight_kg: 100, volume_kg: 2400 },
+  { name: "Bench press", sets: 4, reps: 8, weight_kg: 70, volume_kg: 2240 },
+  { name: "Barbell row", sets: 3, reps: 10, weight_kg: 60, volume_kg: 1800 },
+  { name: "Overhead press", sets: 3, reps: 8, weight_kg: 40, volume_kg: 960 },
 ];
 const wave = (phase: number) => Array.from({ length: 24 }, (_, index) => Math.sin(index / 3 + phase));
 const SAMPLE_FORM: [string, LucideIcon, string, string][] = [

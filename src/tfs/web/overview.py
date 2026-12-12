@@ -103,6 +103,7 @@ class PlanExercise(BaseModel):
     sets: int
     reps: int | None
     weight_kg: float | None
+    volume_kg: float = 0
 
 
 class WeekSession(BaseModel):
@@ -548,7 +549,9 @@ def fold_sets(sets: list[list]) -> list[PlanExercise]:
             last.reps = last.reps if last.reps == reps else None
             last.weight_kg = last.weight_kg if last.weight_kg == weight else None
         else:
-            exercises.append(PlanExercise(name=name, sets=1, reps=reps, weight_kg=weight))
+            last = PlanExercise(name=name, sets=1, reps=reps, weight_kg=weight)
+            exercises.append(last)
+        last.volume_kg += (reps or 0) * (weight or 0)
     return exercises
 
 
@@ -592,8 +595,8 @@ def _week_from(connection, now: datetime, monday: date) -> WeekData:
     }
     set_counts = dict(
         rows(
-            "SELECT workout_id, sum(part_kind = 'set') FROM coach_v1_workout_parts"
-            " WHERE workout_id IN ({workouts}) GROUP BY workout_id"
+            "SELECT workout_id, sum(part_kind = 'set' AND coalesce(set_type, '') != 'warmup')"
+            " FROM coach_v1_workout_parts WHERE workout_id IN ({workouts}) GROUP BY workout_id"
         )
     )
     exercises = _plan_exercises(rows)
