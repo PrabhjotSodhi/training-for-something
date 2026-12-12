@@ -232,6 +232,7 @@
   color: var(--ink);
   font: var(--body);
   font-weight: 700;
+  text-decoration: none;
   cursor: pointer;
 }
 
@@ -805,3 +806,42 @@ html button[aria-busy="true"]:disabled { opacity: 1; }
 @keyframes toast-check { from { stroke-dashoffset: 24; } }
 
 .confetti { position: fixed; inset: 0; width: 100vw; height: 100vh; margin: 0; padding: 0; border: 0; background: none; pointer-events: none; }
+
+/* A blurred sample of what an app would add, under its connect note. */
+.locked {
+  display: grid;
+}
+
+.locked > * {
+  grid-area: 1 / 1;
+}
+
+.locked-sample {
+  filter: blur(10px);
+  opacity: 0.5;
+  pointer-events: none;
+  user-select: none;
+}
+
+/* The blurred sample paints as its own layer, so the cover needs one above it. */
+.locked-cover {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-1);
+  padding: var(--space-3);
+  text-align: center;
+}
+
+.locked-logos {
+  --logo-size: 36px;
+  display: flex;
+  gap: var(--space-1);
+  margin-bottom: var(--space-1);
+}
+
+.locked-cover .button {
+  margin-top: var(--space-2);
+}

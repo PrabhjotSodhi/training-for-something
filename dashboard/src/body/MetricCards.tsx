@@ -20,7 +20,7 @@ const signed = (value: number, format: (value: number) => string) =>
   `${value > 0 ? "+" : value < 0 ? "−" : ""}${format(Math.abs(value))}`;
 const minutes = (hours: number) => `${Math.round(hours * 60)} min`;
 
-function Head({ title, note }: { title: string; note?: string }) {
+export function Head({ title, note }: { title: string; note?: string }) {
   return (
     <div className="metric-card-head">
       <h2 className="card-title">{title}</h2>

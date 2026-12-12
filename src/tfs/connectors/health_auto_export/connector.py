@@ -5,6 +5,7 @@ import math
 from collections import Counter
 from collections.abc import Iterator
 from datetime import datetime, timedelta
+from itertools import pairwise
 from pathlib import Path
 
 from tfs.connectors.core.contract import METRICS, RecordError, convert, parse_local_time, utc_fields
@@ -135,6 +136,7 @@ def _session(workout: object) -> dict:
     name = workout.get("name")
     name = name if isinstance(name, str) else None
     start_utc, offset_min, local_date = utc_fields(start)
+    streams = _streams(workout, start)
     return {
         "kind": "session",
         "stream": _WORKOUT_STREAM,
@@ -152,7 +154,69 @@ def _session(workout: object) -> dict:
         "origin_app": None,
         "origin_device": None,
         "plan_ref": None,
+    } | ({"streams": streams} if streams else {})
+
+
+def _streams(workout: dict, start: datetime) -> dict[str, list]:
+    """Heart rate, route, speed and cadence on one list of seconds from the start. A bad sample drops them all."""
+    columns: dict[str, dict[int, float]] = {}
+    try:
+        for second, row in _series(workout, "heartRateData", start):
+            columns.setdefault("heart_rate", {})[second] = _number(row["Avg"], row["units"], "bpm")
+        route = _series(workout, "route", start, "timestamp")
+        for metric, field in _ROUTE_FIELDS:
+            for second, point in route:
+                columns.setdefault(metric, {})[second] = _number(point[field], "m", "m")
+        # Indoor walks and runs have no route, so speed comes from the watch's distance samples.
+        if not route:
+            _per_second(
+                workout,
+                "walkingAndRunningDistance",
+                start,
+                columns.setdefault("speed", {}),
+                lambda row: _number(row["qty"], row["units"], "m"),
+            )
+        if "walkingAndRunningDistance" in workout:
+            _per_second(
+                workout,
+                "stepCount",
+                start,
+                columns.setdefault("cadence", {}),
+                lambda row: _number(row["qty"], "count", "count") * 60,
+            )
+    except (_SkipError, KeyError, TypeError):
+        return {}
+    columns = {metric: column for metric, column in columns.items() if column}
+    time = sorted({second for column in columns.values() for second in column if second >= 0})
+    if not time:
+        return {}
+    return {"time": time} | {
+        metric: [column.get(second) for second in time] for metric, column in columns.items()
     }
+
+
+_ROUTE_FIELDS = (
+    ("lat", "latitude"),
+    ("lon", "longitude"),
+    ("altitude", "altitude"),
+    ("speed", "speed"),
+)
+
+
+def _series(
+    workout: dict, name: str, start: datetime, when: str = "date"
+) -> list[tuple[int, dict]]:
+    return [
+        (round((_local_time(row[when]) - start).total_seconds()), row)
+        for row in workout.get(name) or []
+    ]
+
+
+def _per_second(workout: dict, name: str, start: datetime, column: dict, amount) -> None:
+    # Each sample holds the amount since the sample before it.
+    for (before, _), (second, row) in pairwise(_series(workout, name, start)):
+        if second > before:
+            column[second] = round(amount(row) / (second - before), 3)
 
 
 def _workout_values(workout: dict) -> dict[str, float | None]:

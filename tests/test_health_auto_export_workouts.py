@@ -94,3 +94,56 @@ class HealthAutoExportWorkoutsTest(unittest.TestCase):
             self.result,
             {"status": "partial", "count": 3, "message": "Skipped 1 workout without an id."},
         )
+
+    def workouts(self, *workouts: dict) -> list[dict]:
+        payload = Path(tempfile.mkdtemp()) / "push.json"
+        self.addCleanup(shutil.rmtree, payload.parent)
+        payload.write_text(json.dumps({"data": {"workouts": list(workouts)}}), encoding="utf-8")
+        return read_records(self, read, payload, "rest_json")[1]
+
+    def test_workout_samples_become_streams_on_one_time_list(self) -> None:
+        # GIVEN an indoor run with heart rate every 5 s, distance and steps every 2 s,
+        # an outdoor walk with a route, and a run with an unreadable heart rate sample
+        def at(second: int) -> str:
+            return f"2026-10-22 06:00:{second:02d} +1300"
+
+        start = {"start": at(0), "end": at(30)}
+        indoor = start | {
+            "id": "indoor",
+            "heartRateData": [
+                {"date": at(0), "Avg": 140, "units": "bpm"},
+                {"date": at(5), "Avg": 150, "units": "bpm"},
+            ],
+            "walkingAndRunningDistance": [
+                {"date": at(s), "qty": 0.003, "units": "km"} for s in range(0, 5, 2)
+            ],
+            "stepCount": [{"date": at(s), "qty": 3, "units": "steps"} for s in range(0, 5, 2)],
+        }
+        point = {"latitude": -36.9, "longitude": 174.9, "altitude": 12, "speed": 1.5}
+        outdoor = start | {"id": "outdoor", "route": [point | {"timestamp": at(1)}]}
+        broken = start | {
+            "id": "broken",
+            "heartRateData": [{"date": at(0), "Avg": "fast", "units": "bpm"}],
+        }
+
+        streams = {
+            record["key"]: record.get("streams")
+            for record in self.workouts(indoor, outdoor, broken)
+        }
+
+        # THEN speed and cadence come from the samples since the one before, blank where a metric has none
+        self.assertEqual(
+            streams["indoor"],
+            {
+                "time": [0, 2, 4, 5],
+                "heart_rate": [140.0, None, None, 150.0],
+                "speed": [None, 1.5, 1.5, None],
+                "cadence": [None, 90.0, 90.0, None],
+            },
+        )
+        self.assertEqual(
+            streams["outdoor"],
+            {"time": [1], "lat": [-36.9], "lon": [174.9], "altitude": [12.0], "speed": [1.5]},
+        )
+        # AND a bad sample drops only the streams, never the workout
+        self.assertIsNone(streams["broken"])

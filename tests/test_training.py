@@ -3,8 +3,10 @@ import unittest
 from datetime import date
 from pathlib import Path
 
+from fastapi import HTTPException
+
 from tests.helpers import insert_file, insert_workout, open_database
-from tfs.web.training import read_training
+from tfs.web.training import read_training, read_workout
 
 TODAY = date(2026, 11, 26)  # Thursday
 
@@ -86,6 +88,60 @@ class TrainingTest(unittest.TestCase):
     def test_nothing_synced_gives_empty_weeks(self) -> None:
         training = read_training(self.path, TODAY)
         self.assertEqual((training.run_km, training.workouts), ([0.0] * 12, []))
+
+    def test_a_workout_page_thins_its_readings_and_counts_splits_and_climb(self) -> None:
+        # GIVEN a 10 minute run at 3 m/s, 150 bpm, climbing 0.1 m a second, in one place
+        self.workout("a", "2026-11-24", "run", 10, 1.8)
+        seconds = range(600)
+        streams = {
+            "time": list(seconds),
+            "speed": [3.0] * 600,
+            "heart_rate": [150] * 600,
+            "altitude": [second / 10 for second in seconds],
+            "lat": [-36.85] * 600,
+            "lon": [174.76] * 600,
+        }
+        self.conn.executemany(
+            "INSERT INTO session_streams VALUES ('a', ?, ?)",
+            [(metric, json.dumps(data)) for metric, data in streams.items()],
+        )
+        self.conn.commit()
+
+        workout = read_workout(self.path, "a")
+
+        # THEN 1 km took 334 s, readings are 120 averages and the route keeps every second point
+        self.assertEqual([(s.km, s.seconds, s.hr) for s in workout.splits], [(1, 334, 150)])
+        self.assertEqual(sorted(workout.streams), ["altitude", "heart_rate", "speed", "time"])
+        self.assertEqual(workout.streams["time"][:3], [0, 5, 10])
+        self.assertEqual(workout.streams["altitude"][:2], [0.2, 0.7])
+        self.assertAlmostEqual(workout.ascent_m, 59.5)
+        self.assertEqual((len(workout.route), workout.route[0]), (300, (-36.85, 174.76)))
+        with self.assertRaises(HTTPException):
+            read_workout(self.path, "missing")
+
+    def test_a_workout_page_lists_sets_and_locks_what_a_missing_app_would_add(self) -> None:
+        # GIVEN a lifting session with a warmup and two working sets, one without sets, and a run
+        self.workout("lift", "2026-11-24", "strength", 40)
+        self.workout("bare", "2026-11-24", "strength", 30)
+        self.workout("run", "2026-11-25", "run", 30, 5)
+        self.conn.executemany(
+            "INSERT INTO session_parts (record_id, seq, part_kind, label, reps, weight_kg, extras_json)"
+            " VALUES ('lift', ?, 'set', 'Squat', ?, ?, ?)",
+            [(1, 10, 40, '{"set_type": "warmup"}'), (2, 5, 100, None), (3, 5, 100, None)],
+        )
+        self.conn.commit()
+
+        # THEN working sets fold into one row, and only missing apps lock a part
+        lift, bare, run = (read_workout(self.path, key) for key in ("lift", "bare", "run"))
+        squat = lift.exercises[0]
+        self.assertEqual(
+            (squat.name, squat.sets, squat.reps, squat.weight_kg), ("Squat", 2, 5, 100)
+        )
+        self.assertEqual((lift.locked, bare.locked, run.locked), ([], ["sets"], ["form"]))
+        # AND a connected watch unlocks running form
+        self.conn.execute("INSERT INTO sources (connector, enabled) VALUES ('polar', 1)")
+        self.conn.commit()
+        self.assertEqual(read_workout(self.path, "run").locked, [])
 
 
 if __name__ == "__main__":

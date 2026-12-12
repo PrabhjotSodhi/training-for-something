@@ -97,8 +97,8 @@ function sets({ sets, reps, weight_kg }: Exercise) {
   return weight_kg == null ? size : `${size} at ${number(weight_kg)} kg`;
 }
 
-/** Feed style: totals first, then the first four exercises. */
-function Exercises({ exercises }: { exercises: Exercise[] }) {
+/** Feed style: totals first, then the first `shown` exercises. */
+export function Exercises({ exercises, shown = 4 }: { exercises: Exercise[]; shown?: number }) {
   const volume = exercises.reduce((sum, e) => sum + e.sets * (e.reps ?? 0) * (e.weight_kg ?? 0), 0);
   const stats: [string, string][] = [["Exercises", String(exercises.length)], ["Sets", String(exercises.reduce((sum, e) => sum + e.sets, 0))]];
   if (volume > 0) stats.push(["Volume", `${number(volume)} kg`]);
@@ -108,11 +108,11 @@ function Exercises({ exercises }: { exercises: Exercise[] }) {
         {stats.map(([name, value]) => <div key={name}><dt>{name}</dt><dd>{value}</dd></div>)}
       </dl>
       <ul className="tile-exercises">
-        {exercises.slice(0, 4).map((exercise) => (
+        {exercises.slice(0, shown).map((exercise) => (
           <li key={exercise.name}><strong>{exercise.name}</strong><span>{sets(exercise)}</span></li>
         ))}
       </ul>
-      {exercises.length > 4 && <div className="tile-more">{exercises.length - 4} more</div>}
+      {exercises.length > shown && <div className="tile-more">{exercises.length - shown} more</div>}
     </>
   );
 }

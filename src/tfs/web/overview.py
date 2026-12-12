@@ -97,7 +97,7 @@ class SessionSend(BaseModel):
 
 
 class PlanExercise(BaseModel):
-    """One exercise of a planned strength session. reps and weight_kg are set when every set shares them."""
+    """One exercise of a strength session. reps and weight_kg are set when every set shares them."""
 
     name: str
     sets: int
@@ -528,20 +528,27 @@ def _week_data(connection, now: datetime) -> WeekData:
 
 def _plan_exercises(rows: Callable[[str], list[list]]) -> dict[str, list[PlanExercise]]:
     """Each planned session's exercises, with back to back sets of one exercise folded into one row."""
-    exercises: dict[str, list[PlanExercise]] = {}
-    for item_id, name, reps, weight in rows(
+    sets: dict[str, list[list]] = {}
+    for item_id, *part in rows(
         "SELECT plan_item_id, label, reps, weight_kg FROM coach_v1_plan_parts"
         " WHERE part_kind = 'set' AND label IS NOT NULL AND plan_item_id IN ({week})"
         " ORDER BY plan_item_id, seq"
     ):
-        rows = exercises.setdefault(item_id, [])
-        if rows and rows[-1].name == name:
-            last = rows[-1]
+        sets.setdefault(item_id, []).append(part)
+    return {item_id: fold_sets(parts) for item_id, parts in sets.items()}
+
+
+def fold_sets(sets: list[list]) -> list[PlanExercise]:
+    """Fold back to back [name, reps, weight_kg] sets of one exercise into one row."""
+    exercises: list[PlanExercise] = []
+    for name, reps, weight in sets:
+        if exercises and exercises[-1].name == name:
+            last = exercises[-1]
             last.sets += 1
             last.reps = last.reps if last.reps == reps else None
             last.weight_kg = last.weight_kg if last.weight_kg == weight else None
         else:
-            rows.append(PlanExercise(name=name, sets=1, reps=reps, weight_kg=weight))
+            exercises.append(PlanExercise(name=name, sets=1, reps=reps, weight_kg=weight))
     return exercises
 
 
