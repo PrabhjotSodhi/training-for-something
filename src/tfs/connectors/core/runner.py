@@ -19,6 +19,7 @@ _OPS = ("fetch", "read", "send", "connect", "disconnect")
 _NAME = re.compile(r"[a-z0-9_]+")
 _NOT_CONNECTORS = ("core", "testing")
 _CONTRACT_PATH = Path(__file__).with_name("contract.py")
+_FIT_PATH = Path(__file__).with_name("fit.py")
 _SOURCE_ROOT = Path(__file__).resolve().parents[3]
 _STDERR_LINES = 20
 
@@ -123,7 +124,7 @@ def _request(
 
 
 def reader_version(connector: str | None = None, *, folder: Path | None = None) -> str:
-    """Return 16 hex characters that change when a connector's code or the contract changes."""
+    """Return 16 hex characters that change when a connector's code, the contract or the FIT reader changes."""
     if folder is None:
         if connector is None:
             raise ValueError("give a connector name or a folder")
@@ -140,6 +141,7 @@ def reader_version(connector: str | None = None, *, folder: Path | None = None) 
     for relative, path in files:
         digest.update(f"{relative}\0{hashlib.sha256(path.read_bytes()).hexdigest()}\n".encode())
     digest.update(_CONTRACT_PATH.read_bytes())
+    digest.update(_FIT_PATH.read_bytes())
     return digest.hexdigest()[:16]
 
 

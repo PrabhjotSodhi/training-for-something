@@ -2,12 +2,14 @@ import json
 import os
 import tempfile
 import unittest
+import zipfile
 from pathlib import Path
 from typing import ClassVar
 from unittest.mock import patch
 from urllib.parse import urlsplit
 
 from tests.helpers import open_database
+from tests.test_fit import UINT8, UINT32, data, definition, fit_file
 from tfs.connectors.core import runner
 from tfs.connectors.polar import connector
 from tfs.connectors.testing.contract_checks import ConnectorContract
@@ -129,6 +131,8 @@ class PolarTests(ConnectorContract, unittest.TestCase):
                 self.assertEqual((path, json.loads(body)), ("/v3/users", {"member-id": "tfs"}))
                 registrations.append(path)
                 return 409, {}, b""
+            if path.endswith("/fit"):
+                return 404, {}, b""
             return 200, {}, (FIXTURES / f"{PAGES[path]}.json").read_bytes()
 
         run = runner.run
@@ -152,6 +156,41 @@ class PolarTests(ConnectorContract, unittest.TestCase):
         self.assertIn("12 records stored", first.summary)
         self.assertIsNone(second.needs_you)
         self.assertEqual(conn.execute("SELECT count(*) FROM source_records").fetchone()[0], 12)
+
+    def test_each_new_workout_is_saved_with_its_fit_and_read_with_streams(self):
+        # GIVEN two workouts, one already saved in an earlier sync, and a FIT recording
+        fit = fit_file(
+            definition(0, 20, [(253, 4, UINT32), (3, 1, UINT8)]),
+            data(0, "IB", 1_000_000_000, 140),
+            data(0, "IB", 1_000_000_002, 152),
+        )
+        asked = []
+
+        def http(url, headers, method="GET", body=None):
+            path = urlsplit(url).path
+            asked.append(path)
+            if path == "/v3/exercises":
+                return 200, {}, (FIXTURES / "exercises.json").read_bytes()
+            if path.endswith("/fit"):
+                return 200, {}, fit
+            return (409, {}, b"") if method == "POST" else (204, {}, b"")
+
+        # WHEN Polar is fetched and the saved workout is read
+        with tempfile.TemporaryDirectory() as folder:
+            cursor = {"exercises": ["3XQ9K2B"]}
+            result = connector.fetch(cursor, ACCESS, folder, http, NOW)
+            (saved,) = result["files"]
+            with zipfile.ZipFile(saved["path"]) as archive:
+                names = archive.namelist()
+            (record,) = self._read_records(saved["path"], saved["fmt"])
+        # THEN only the new workout's FIT is downloaded, and its readings ride on the session
+        self.assertEqual(
+            [path for path in asked if path.endswith("/fit")], ["/v3/exercises/7KD20LA/fit"]
+        )
+        self.assertEqual(names, ["7KD20LA.json", "7KD20LA.fit"])
+        self.assertEqual(result["cursor"], {"exercises": ["3XQ9K2B", "7KD20LA"]})
+        self.assertEqual((record["key"], record["label"]), ("7KD20LA", "STRENGTH_TRAINING"))
+        self.assertEqual(record["streams"], {"time": [0.0, 2.0], "heart_rate": [140, 152]})
 
     def test_rate_limit_keeps_the_cursor_and_waits_for_the_short_window(self):
         # GIVEN one page followed by Polar's rate limit reply

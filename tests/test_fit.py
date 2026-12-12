@@ -1,12 +1,12 @@
 import contextlib
 import struct
 import unittest
-from datetime import UTC, datetime
+from datetime import UTC, datetime, timedelta
 
 from hypothesis import given
 from hypothesis import strategies as st
 
-from tfs.connectors.core.fit import FitError, _crc, read_fit
+from tfs.connectors.core.fit import FitError, _crc, read_fit, streams
 
 # FIT counts seconds from 1989-12-31. 1_000_000_000 of them is 2021-09-08T01:46:40Z.
 START = 1_000_000_000
@@ -65,7 +65,7 @@ class ReadFitTest(unittest.TestCase):
                 "cadence": 85,
                 "speed": 3.25,
                 "power": 260,
-                "step_length": 1150.3,
+                "stride_length": 1.1503,
             },
         )
 
@@ -164,6 +164,17 @@ class ReadFitTest(unittest.TestCase):
         for name, file in cases.items():
             with self.subTest(name), self.assertRaises(FitError):
                 read_fit(file)
+
+    def test_streams_count_seconds_from_the_first_reading_and_skip_empty_metrics(self):
+        start = datetime(2026, 10, 25, 18, 5, tzinfo=UTC)
+        records = [
+            {"time": start, "heart_rate": 120},
+            {"heart_rate": 121},
+            {"time": start + timedelta(seconds=3), "heart_rate": None, "power": None},
+        ]
+
+        self.assertEqual(streams(records), {"time": [0.0, 3.0], "heart_rate": [120, None]})
+        self.assertEqual(streams([]), {})
 
     def test_checksum_matches_the_crc16_check_value(self):
         self.assertEqual(_crc(b"123456789"), 0xBB3D)
