@@ -9,6 +9,18 @@
   margin-top: var(--space-2);
 }
 
+/* Without a target line, the longest label and value set the widths for all rows. */
+.bars.fit {
+  display: grid;
+  grid-template-columns: max-content minmax(0, 1fr) max-content;
+  column-gap: var(--gap);
+}
+
+.bars.fit .bars-row {
+  grid-column: 1 / -1;
+  grid-template-columns: subgrid;
+}
+
 .bars.with-target {
   padding-top: var(--space-3);
 }
@@ -81,6 +93,12 @@
 
 .bars.hovering .bars-row:not(.open) .bars-track {
   opacity: 0.45;
+}
+
+@media (pointer: coarse) {
+  .bars-row[tabindex] {
+    min-height: var(--touch);
+  }
 }
 
 .bars-row:focus-visible {

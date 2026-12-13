@@ -55,13 +55,14 @@ export function BodyTiles() {
         const tiles = keys.flatMap((key) => byKey.get(key) ?? []);
         const blood = name === "Blood";
         if (!tiles.length && !blood) return null;
+        const wide = tiles.filter((metric) => METRICS[metric.key].kind === "stack").length;
         return (
           <section key={name} className="body-group">
             <h2 className="body-group-name">{name}</h2>
-            <div className="grid body-grid" style={{ "--desktop-columns": columns(tiles, blood) } as CSSProperties}>
+            <BodyGrid units={tiles.length + Number(blood) + wide}>
               {tiles.map((metric) => <MetricTile key={metric.key} metric={metric} />)}
               {blood && <LabsTile labs={labs} />}
-            </div>
+            </BodyGrid>
           </section>
         );
       })}
@@ -70,10 +71,10 @@ export function BodyTiles() {
   );
 }
 
-/** Desktop columns that split a group into rows of near equal size: 5 tiles sit 3 and 2, never 4 and 1. The sleep tile counts as 2. */
-function columns(tiles: BodyMetric[], blood: boolean) {
-  const units = tiles.length + Number(blood) + tiles.filter((metric) => METRICS[metric.key].kind === "stack").length;
-  return Math.ceil(units / Math.ceil(units / 4));
+/** Balance desktop rows so five tiles sit 3 and 2. Wide tiles count twice. */
+export function BodyGrid({ units, children }: { units: number; children: ReactNode }) {
+  const columns = Math.ceil(units / Math.ceil(units / 4));
+  return <div className="grid body-grid" style={{ "--desktop-columns": columns } as CSSProperties}>{children}</div>;
 }
 
 function MetricTile({ metric }: { metric: BodyMetric }) {
@@ -190,6 +191,7 @@ export function Scrub({ label, rows, bars, touch, children }: { label: string; r
     <div
       className={`tile-scrub${row ? " on" : ""}${bars ? " bars" : ""}`}
       style={{ "--x": `${x}%` } as CSSProperties}
+      data-touch={touch || undefined}
       tabIndex={touch ? -1 : undefined}
       onPointerDown={touch ? (event) => {
         event.currentTarget.focus({ preventScroll: true });

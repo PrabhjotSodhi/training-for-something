@@ -27,21 +27,18 @@ export function gutter(
 }
 
 type ChartFrameProps = {
-  start: string;
   labels: { text: string; top: number }[];
   children: ReactElement;
   height?: number;
-  /** The right edge label when the chart ends before today. */
-  endLabel?: string;
-};
+} & ({ start: string; endLabel?: string } | { timeLabels: string[] });
 
 /** The last day of a picked period that ends before today. Charts inside end there and label its date. */
 export const ChartEnd = createContext<string | undefined>(undefined);
 
-/** The plot, its right gutter labels and the row that runs from the first date to Today. */
-export function ChartFrame({ start, labels, children, height = HEIGHT, endLabel }: ChartFrameProps) {
+/** The plot, its right gutter and the date or elapsed time labels below it. */
+export function ChartFrame({ labels, children, height = HEIGHT, ...axis }: ChartFrameProps) {
   const end = useContext(ChartEnd);
-  endLabel ??= end ? day(end) : "Today";
+  const ticks = "timeLabels" in axis ? axis.timeLabels : [day(axis.start), axis.endLabel ?? (end ? day(end) : "Today")];
   return (
     <>
       <div className="chart-plot" style={{ height }}>
@@ -59,8 +56,7 @@ export function ChartFrame({ start, labels, children, height = HEIGHT, endLabel 
         </div>
       </div>
       <div className="chart-x">
-        <span>{day(start)}</span>
-        <span>{endLabel}</span>
+        {ticks.map((tick, i) => <span key={i}>{tick}</span>)}
       </div>
     </>
   );

@@ -1,11 +1,12 @@
-import { useEffect, useState, type CSSProperties, type ReactNode } from "react";
-import { Activity, Gauge, Heart, MoveVertical, Ruler, Route, Timer, Zap, type LucideIcon } from "lucide-react";
+import { useEffect, useState, type ReactNode } from "react";
+import { Activity, Gauge, Heart, Mountain, MoveVertical, Ruler, Route, Timer, Zap, type LucideIcon } from "lucide-react";
 import { BarRows } from "../cards/BarRows";
-import { Scrub } from "../body/BodyTiles";
-import { Head } from "../body/MetricCards";
+import { BodyGrid, ICONS, Scrub } from "../body/BodyTiles";
+import { Head, signed } from "../body/MetricCards";
 import { day } from "../charts/ChartFrame";
+import { LineChart } from "../charts/LineChart";
 import { getJson } from "../http";
-import { Exercises, Label, Spark } from "../today/Tiles";
+import { Exercises, Spark, TileReading, TileStats } from "../today/Tiles";
 import { Locked } from "../ui/Locked";
 import "../body/body.css";
 import "../today/tiles.css";
@@ -75,7 +76,7 @@ export function Workout() {
     });
     return () => abort.abort();
   }, [id]);
-  if (error) return <p className="error">The page cannot reach TFS: {error}</p>;
+  if (error) return <p className="error">{error}</p>;
   return workout ? <WorkoutView workout={workout} /> : null;
 }
 
@@ -88,12 +89,26 @@ export function WorkoutView({ workout }: { workout: WorkoutDetail }) {
   const start = new Date(Date.parse(workout.start_utc) + (workout.utc_offset_min ?? 0) * 60_000);
   const when = `${day(start.toISOString().slice(0, 10))} · ${start.toISOString().slice(11, 16)}`;
 
-  // Name, icon, shown value, unit, then the line's readings and how one reads in the hover.
-  const tiles: [string, LucideIcon, string | null, string, Readings?, ((value: number) => string)?][] = [
-    ["Workout time", Timer, workout.minutes == null ? null : clock(workout.minutes * 60), ""],
+  const elapsed = workout.elapsed_s == null ? null : clock(workout.elapsed_s);
+  const total = workout.total_kcal == null ? null : whole(workout.total_kcal);
+  const humidity = workout.humidity_pct == null ? null : whole(workout.humidity_pct);
+  const tiles: [string, LucideIcon, string | null, string, ReactNode?][] = [
+    workout.minutes == null
+      ? ["Elapsed time", Timer, elapsed, ""]
+      : ["Workout time", Timer, clock(workout.minutes * 60), "", elapsed && <span className="card-note">{elapsed} elapsed</span>],
     ["Distance", Route, workout.km == null ? null : workout.km.toFixed(2), "km"],
-    ["Average pace", Gauge, workout.minutes && workout.km ? clock((workout.minutes * 60) / workout.km) : null, "/km", streams.speed, pace],
-    ["Heart rate", Heart, workout.avg_hr == null ? null : whole(workout.avg_hr), "bpm avg", streams.heart_rate, (value) => `${whole(value)} bpm`],
+    ["Average pace", Gauge, workout.minutes && workout.km ? clock((workout.minutes * 60) / workout.km) : null, "/km",
+      streams.speed && <Line name="Average pace" time={time} values={streams.speed} format={pace} />],
+    ["Heart rate", Heart, workout.avg_hr == null ? null : whole(workout.avg_hr), "bpm avg",
+      streams.heart_rate && <Line name="Heart rate" time={time} values={streams.heart_rate} format={(value) => `${whole(value)} bpm`} />],
+    workout.kcal == null
+      ? ["Total calories", ICONS.flame, total, "kcal"]
+      : ["Active calories", ICONS.flame, whole(workout.kcal), "kcal", total && <span className="card-note">{total} kcal total</span>],
+    ["Elevation gain", Mountain, workout.ascent_m == null ? null : whole(workout.ascent_m), "m"],
+    ["Effort", Activity, workout.effort == null ? null : whole(workout.effort), "of 10"],
+    workout.temperature_c == null
+      ? ["Humidity", ICONS.drop, humidity, "%"]
+      : ["Temperature", ICONS.thermo, whole(workout.temperature_c), "°C", humidity && <span className="card-note">{humidity}% humidity</span>],
   ];
   const visible = tiles.filter(([, , value]) => value != null);
   const form: [string, ...ReturnType<typeof reading>][] = [
@@ -103,17 +118,11 @@ export function WorkoutView({ workout }: { workout: WorkoutDetail }) {
     ["Ground contact time", ...reading(streams.ground_contact, whole, "ms")],
     ["Stride length", ...reading(streams.stride_length, (value) => value.toFixed(2), "m")],
   ];
-  const details: [string, number | string | null, string][] = [
-    ["Elapsed time", workout.elapsed_s == null ? null : clock(workout.elapsed_s), ""],
-    ["Active calories", workout.kcal, "kcal"],
-    ["Total calories", workout.total_kcal ?? null, "kcal"],
-    ["Effort", workout.effort, "of 10"],
-    ["Elevation gain", workout.ascent_m, "m"],
-    ["Temperature", workout.temperature_c, "°C"],
-    ["Humidity", workout.humidity_pct, "%"],
-  ];
-  const recovery = workout.hr_recovery_bpm;
-  const altitude = (streams.altitude ?? []).filter((v): v is number => v != null);
+  const heart: [string, string, string][] = [];
+  if (workout.max_hr != null) heart.push(["Peak", whole(workout.max_hr), "bpm"]);
+  // Recovery is recorded as a drop. Change is the later reading minus the first.
+  if (workout.hr_recovery_bpm != null) heart.push(["Change after 1 min", signed(-workout.hr_recovery_bpm, whole), "bpm"]);
+  const duration = Math.max(workout.elapsed_s ?? (workout.minutes ?? 0) * 60, time.at(-1) ?? 0);
   const zoneMax = Math.max(...workout.zones.map((zone) => zone.seconds));
   const fastest = Math.min(...workout.splits.map((split) => split.seconds));
   const hasRoute = workout.route.length > 1;
@@ -129,8 +138,6 @@ export function WorkoutView({ workout }: { workout: WorkoutDetail }) {
           hover: split.hr == null ? undefined : <span>Heart rate<i>{split.hr} bpm</i></span>,
         }))}
         max={1000 / fastest}
-        labelWidth={24}
-        valueWidth={44}
         highlight={String(workout.splits.find((split) => split.seconds === fastest)?.km)}
       />
     </div>
@@ -144,15 +151,16 @@ export function WorkoutView({ workout }: { workout: WorkoutDetail }) {
           <p className="metric-key">{when}</p>
         </div>
       </header>
-      <div className="grid metric-layout workout">
-        <div className="metric-column span-2 workout-details">
-          {visible.length > 0 && <div className="grid body-grid" style={{ "--desktop-columns": visible.length } as CSSProperties}>
-            {visible.map(([name, icon, value, unit, line, format]) => (
-              <Tile key={name} name={name} icon={icon} value={value!} unit={unit}>
-                {line && format && <Line name={name} time={time} values={line} format={format} />}
-              </Tile>
+      <div className="grid metric-layout">
+        <div className="metric-column span-2">
+          {visible.length > 0 && <BodyGrid units={visible.length}>
+            {visible.map(([name, icon, value, unit, extra]) => (
+              <div className="tile" key={name}>
+                <TileReading icon={icon} name={name} value={value!} unit={unit} />
+                {extra}
+              </div>
             ))}
-          </div>}
+          </BodyGrid>}
           {workout.exercises.length > 0 && (
             <div className="card metric-card">
               <Head title="Exercises" />
@@ -161,28 +169,29 @@ export function WorkoutView({ workout }: { workout: WorkoutDetail }) {
           )}
           {workout.locked.includes("sets") && (
             <div className="card metric-card">
-              <Locked apps={["Hevy"]} title="See every set" note="Hevy adds each exercise with its sets, reps and weight.">
+              <Locked apps={["Hevy"]} title="Exercise sets" note="Hevy · Sets, reps, weight">
                 <Exercises exercises={SAMPLE_SETS} />
               </Locked>
             </div>
           )}
           {workout.locked.includes("form") && (
             <div className="card metric-card">
-              <Locked apps={["Health Auto Export", "Garmin", "Polar", "COROS"]} title="See your running form" note="Connect Health Auto Export, Garmin, Polar or COROS to see power, vertical oscillation, ground contact and stride length.">
-                <div className="grid body-grid" style={{ "--desktop-columns": 2 } as CSSProperties}>
+              <Locked apps={["Health Auto Export", "Garmin", "Polar", "COROS"]} title="Running form" note="Power, vertical oscillation, ground contact, stride length">
+                <BodyGrid units={2}>
                   {SAMPLE_FORM.map(([name, icon, value, unit], index) => (
-                    <Tile key={name} name={name} icon={icon} value={value} unit={unit}>
+                    <div className="tile" key={name}>
+                      <TileReading icon={icon} name={name} value={value} unit={unit} />
                       <Spark values={wave(index)} />
-                    </Tile>
+                    </div>
                   ))}
-                </div>
+                </BodyGrid>
               </Locked>
             </div>
           )}
           {form.some(([, value]) => value != null) && (
             <div className="card metric-card">
               <Head title={workout.family === "run" ? "Running form" : "Movement"} note="Averages" />
-              <dl className="metric-vitals workout-form">
+              <dl className="metric-vitals">
                 {form.map(([name, value, unit, line, format]) => value != null && line && format && (
                   <div key={name}>
                     <dt>{name}</dt>
@@ -194,46 +203,31 @@ export function WorkoutView({ workout }: { workout: WorkoutDetail }) {
             </div>
           )}
           {hasRoute && splits}
-          {details.some(([, value]) => value != null) && (
-            <div className="card metric-card">
-              <Head title="Workout details" />
-              <dl className="metric-stats metric-stages workout-facts">
-                {details.map(([label, value, unit]) => value != null && (
-                  <div key={label}><dt>{label}</dt><dd>{typeof value === "number" ? whole(value) : value}<span> {unit}</span></dd></div>
-                ))}
-              </dl>
-            </div>
-          )}
         </div>
         <div className="metric-column">
           {hasRoute && <RouteShape route={workout.route} />}
-          {(zoneMax > 0 || workout.max_hr != null || recovery != null) && (
+          {(zoneMax > 0 || heart.length > 0) && (
             <div className="card metric-card">
-              <Head title="Heart rate" note={workout.max_hr == null ? undefined : `Peak ${whole(workout.max_hr)} bpm`} />
-              {zoneMax > 0 && <>
-                <p className="card-note">Time in each zone</p>
+              <Head title="Heart rate" />
+              {heart.length > 0 && <TileStats stats={heart} />}
+              {zoneMax > 0 && (
                 <BarRows
                   rows={workout.zones.map((zone) => ({
                     key: String(zone.zone),
-                    label: String(zone.zone),
+                    label: `Zone ${zone.zone}`,
                     value: zone.seconds,
                     text: clock(zone.seconds),
                     hover: <span>Heart rate<i>{zone.low == null ? `Under ${zone.high}` : zone.high == null ? `${zone.low} and up` : `${zone.low} to ${zone.high}`} bpm</i></span>,
                   }))}
                   max={zoneMax}
-                  labelWidth={24}
-                  valueWidth={44}
                 />
-              </>}
-              {recovery != null && (
-                <p className="workout-recovery">About a minute after you stopped, your heart rate was {recovery === 0 ? "the same as" : `${whole(Math.abs(recovery))} bpm ${recovery > 0 ? "lower" : "higher"} than`} the first reading after the workout.</p>
               )}
             </div>
           )}
-          {altitude.length > 0 && (
+          {duration > 0 && streams.altitude?.some((value) => value != null) && (
             <div className="card metric-card">
-              <Head title="Altitude" note={`${whole(Math.min(...altitude))} to ${whole(Math.max(...altitude))} m`} />
-              <Line name="Altitude" time={time} values={streams.altitude} format={(value) => `${whole(value)} m`} />
+              <Head title="Altitude" />
+              <LineChart name="Altitude" seconds={time} values={streams.altitude} duration={duration} clock={clock} format={whole} unit="m" />
             </div>
           )}
           {!hasRoute && splits}
@@ -247,16 +241,6 @@ export function WorkoutView({ workout }: { workout: WorkoutDetail }) {
 function reading(values: Readings | undefined, format: (value: number) => string, unit: string): [string | null, string, Readings?, ((value: number) => string)?] {
   const mean = values && average(values);
   return mean == null ? [null, unit] : [format(mean), unit, values, (value) => `${format(value)} ${unit}`];
-}
-
-function Tile({ name, icon, value, unit, children }: { name: string; icon: LucideIcon; value: string; unit: string; children?: ReactNode }) {
-  return (
-    <div className="tile">
-      <Label icon={icon}>{name}</Label>
-      <div className="tile-value">{value}{unit && <span> {unit}</span>}</div>
-      {children}
-    </div>
-  );
 }
 
 function Line({ name, time, values, format }: { name: string; time: number[]; values: Readings; format: (value: number) => string }) {
