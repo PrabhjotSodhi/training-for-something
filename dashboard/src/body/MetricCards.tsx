@@ -1,9 +1,10 @@
+import { BarRows } from "../cards/BarRows";
 import { STAGES } from "../cards/Sleep";
 import { day } from "../charts/ChartFrame";
 import { Duration } from "./BodyTiles";
 import { periodLabel } from "../ui/Period";
 import { RangeBand } from "../charts/RangeBand";
-import { hm, METRICS, number, shiftDate, spanDays, type BodyChart } from "./groups";
+import { hm, METRICS, number, shiftDate, type BodyChart } from "./groups";
 
 const STAGE_NAMES: Record<string, string> = { deep: "Deep", core: "Core", rem: "REM", awake: "Awake" };
 const VITALS = [
@@ -86,7 +87,7 @@ export function NightVitals({ chart }: { chart: BodyChart }) {
   );
 }
 
-/** This range against the one before it: both averages and the change, each its own stat. */
+/** Use the same scale for total sleep and its stages. */
 export function Compare({ chart, before, format, unit }: { chart: BodyChart; before: string; format: (value: number) => string; unit?: string }) {
   const sleep = chart.key === "sleep_asleep";
   const rows: [string, number | null | undefined, number | null | undefined][] = sleep
@@ -96,9 +97,6 @@ export function Compare({ chart, before, format, unit }: { chart: BodyChart; bef
         ["REM", chart.average.stages?.rem, chart.previous.stages?.rem],
       ]
     : [[METRICS[chart.key].label, chart.average.value, chart.previous.value]];
-  const length = spanDays(chart.start, chart.end);
-  const current = periodLabel(chart.start, chart.end, chart.today);
-  const previous = periodLabel(shiftDate(chart.start, -length), shiftDate(chart.start, -1), chart.today);
   const value = (amount: number) => (sleep ? <Duration hours={amount} /> : <>{format(amount)}{unit && <span> {unit}</span>}</>);
   const change = (amount: number) => (sleep ? signed(amount, minutes) : <>{signed(amount, format)}{unit && <span> {unit}</span>}</>);
   if (chart.previous.value == null) {
@@ -115,19 +113,31 @@ export function Compare({ chart, before, format, unit }: { chart: BodyChart; bef
       </div>
     );
   }
+  const current = periodLabel(chart.start, chart.end, chart.today);
+  const priorStart = chart.previous.date < chart.first ? chart.first : chart.previous.date;
+  const previous = periodLabel(priorStart, shiftDate(chart.start, -1), chart.today);
+  const max = Math.max(...rows.flatMap(([, now, then]) => [now ?? 0, then ?? 0])) || 1;
   return (
-    <div className="card metric-card">
-      <Head title={`Against the ${before} before`} />
+    <div className="card metric-card metric-averages">
+      <Head title="Averages" />
       {rows.map(([label, now, then]) => now != null && (
         <div key={label} className="metric-compare">
-          {sleep && <h3>{label}</h3>}
-          <dl className="metric-stats">
-            <div><dt title={current}>Current</dt><dd>{value(now)}</dd></div>
-            <div><dt title={previous}>Prior</dt><dd>{then == null ? "—" : value(then)}</dd></div>
-            <div><dt>Change</dt><dd>{then == null ? "—" : change(now - then)}</dd></div>
-          </dl>
+          <h3>{label}{then != null && <span>{change(now - then)}</span>}</h3>
+          <BarRows
+            max={max}
+            highlight="current"
+            missing="—"
+            rows={[
+              { key: "current", label: current, value: Math.max(0, now), text: value(now) },
+              { key: "previous", label: previous, value: then == null ? null : Math.max(0, then), text: then == null ? null : value(then) },
+            ]}
+          />
         </div>
       ))}
+      <ul className="metric-key">
+        <li><i className="key-now" />{current}</li>
+        <li><i className="key-past" />{previous}</li>
+      </ul>
     </div>
   );
 }

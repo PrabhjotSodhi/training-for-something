@@ -5,7 +5,7 @@ export type BarRow = {
   key: string;
   label: string;
   value: number | null;
-  text: string;
+  text: ReactNode;
   parts?: { name: string; value: number }[];
   hover?: ReactNode;
 };
