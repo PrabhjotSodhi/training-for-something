@@ -69,7 +69,7 @@
 .lift-menu > div { display: contents; }
 
 .lift-menu .rows {
-  max-height: min(40dvh, calc(6 * var(--touch)));
+  max-height: min(40dvh, calc(5 * var(--row-tall)));
   overflow-y: auto;
   padding-inline: var(--space-2);
   margin-inline: calc(-1 * var(--space-1));

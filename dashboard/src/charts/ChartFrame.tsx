@@ -8,7 +8,7 @@ export const MARGIN = 12;
 export const day = (date: string) =>
   new Date(`${date}T00:00`).toLocaleDateString(undefined, { day: "numeric", month: "short" });
 
-/** Two gutter labels at their values' heights, kept at least 16 px apart so they never overlap. */
+/** One label for a flat series. Distinct limits stay at least 16 px apart. */
 export function gutter(
   high: number,
   low: number,
@@ -19,6 +19,7 @@ export function gutter(
 ) {
   const at = (value: number) => MARGIN + ((top - value) / (top - bottom)) * (height - MARGIN * 2);
   const middle = (at(high) + at(low)) / 2;
+  if (format(high) === format(low)) return [{ text: format(high), top: middle }];
   const half = Math.max(8, (at(low) - at(high)) / 2);
   return [
     { text: format(high), top: middle - half },

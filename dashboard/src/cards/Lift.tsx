@@ -81,7 +81,12 @@ export function Lift({ lift }: { lift: LiftData }) {
             <li key={item.id}>
               <button type="button" className="row" aria-current={item.id === exercise.id ? "true" : undefined}
                 onClick={() => { setSelected(item.id); close(); }}>
-                <span>{item.name}</span>
+                <span className="row-text">
+                  <span>{item.name}</span>
+                  {item.sessions.length > 0 && (
+                    <span>{day(item.sessions.at(-1)!.date)} · Best {number(Math.max(...item.sessions.map((session) => session.kg)))} kg</span>
+                  )}
+                </span>
                 {item.id === exercise.id && <Icon of={Check} />}
               </button>
             </li>
