@@ -205,3 +205,14 @@ button.tile:focus-visible {
   margin-top: auto;
   color: var(--goal);
 }
+
+.exercise-sets {
+  border-collapse: collapse;
+  margin-top: var(--space-1);
+  text-align: right;
+}
+
+.exercise-sets caption { text-align: left; }
+.exercise-sets :is(th, td) { padding: var(--space-1) 0; }
+.exercise-sets :is(th, td):first-child { text-align: left; }
+.exercise-sets td { color: var(--ink); font: var(--body); font-variant-numeric: tabular-nums; }
