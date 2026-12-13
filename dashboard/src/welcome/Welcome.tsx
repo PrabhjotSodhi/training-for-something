@@ -1,4 +1,4 @@
-import { useEffect, useLayoutEffect, useRef, useState, type FormEvent } from "react";
+import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { PlateShell } from "../cards/Plate";
 import type { Profile, Town } from "../greeting/types";
 import { getJson, postJson } from "../http";
@@ -22,34 +22,35 @@ const DOTS: Step[] = ["you", "goal", "apps", "plan"];
 /** The city part of the time zone, such as Auckland for Pacific/Auckland. A guess the person can change. */
 const zoneCity = () => Intl.DateTimeFormat().resolvedOptions().timeZone.split("/").pop()?.replaceAll("_", " ") ?? "";
 
-function You({ onNext }: { onNext: () => void }) {
-  const [name, setName] = useState("");
-  const [town, setTown] = useState(zoneCity);
-  const [busy, setBusy] = useState(false);
+type Details = { name: string; town: string };
+
+function You({ initial, onNext }: { initial: Details; onNext: (details: Details) => void }) {
+  const [name, setName] = useState(initial.name);
+  const [town, setTown] = useState(initial.town);
+  const [busy, setBusy] = useState<"weather" | "save">();
   const [error, setError] = useState("");
 
-  async function next(event: FormEvent) {
-    event.preventDefault();
-    setBusy(true);
+  async function next(weather: boolean) {
+    if (busy) return;
+    setBusy(weather ? "weather" : "save");
     setError("");
     try {
-      // Weather is on whenever a town is given. Settings can turn it off.
       let found: Town | undefined;
-      if (town.trim()) {
+      if (weather) {
         [found] = await postJson<Town[]>("/api/profile/find-town", { town: town.trim() });
         if (!found) throw new Error("TFS could not find that town. Check the spelling, or leave it empty.");
       }
       const profile: Profile = { first_name: name.trim() || null, place: null, latitude: null, longitude: null, weather: !!found, ...found };
       await postJson("/api/profile", profile);
-      onNext();
+      onNext({ name, town });
     } catch (reason) {
       setError((reason as Error).message);
-      setBusy(false);
+      setBusy(undefined);
     }
   }
 
   return (
-    <form onSubmit={next}>
+    <form onSubmit={(event) => { event.preventDefault(); void next(false); }}>
       <div className="welcome-fields">
         <label className="welcome-field">
           <span>Name</span>
@@ -62,9 +63,16 @@ function You({ onNext }: { onNext: () => void }) {
       </div>
       {error && <Notice>{error}</Notice>}
       <div className="welcome-actions">
-        <button className="button primary large" disabled={busy} aria-busy={busy}>
-          {busy && <Spinner />}
-          {busy ? "Finding your town…" : "Continue"}
+        {town.trim() && (
+          <button type="button" className="button primary large" disabled={!!busy} aria-busy={busy === "weather"}
+            onClick={() => next(true)}>
+            {busy === "weather" && <Spinner />}
+            Use local weather
+          </button>
+        )}
+        <button type="submit" className={town.trim() ? "button text" : "button primary large"} disabled={!!busy} aria-busy={busy === "save"}>
+          {busy === "save" && <Spinner />}
+          {town.trim() ? "Continue without weather" : "Continue"}
         </button>
       </div>
     </form>
@@ -77,12 +85,13 @@ const TITLES: Partial<Record<Step, string>> = {
   apps: "Connect your apps",
 };
 const TEXTS: Partial<Record<Step, string>> = {
-  you: "Add your town for local weather.",
+  you: "Local weather shares your town and approximate location with Open-Meteo.",
   apps: "TFS reads them on this computer, and your AI tool plans from the same data. Skip any you do not use.",
 };
 
 /** The first-run welcome on the goal plate: hello, you, goal, apps, then the first plan. Opens once per device. */
 export function Welcome() {
+  const [details, setDetails] = useState(() => ({ name: "", town: zoneCity() }));
   const [step, setStep] = useState<Step>("hello");
   const [colour, setColour] = useState<Colour>("orange");
   const [type, setType] = useState<string>();
@@ -159,7 +168,7 @@ export function Welcome() {
           {step === "hello" && <Hello onStart={() => go("you")} />}
           {TITLES[step] && <h1 className="welcome-title">{TITLES[step]}</h1>}
           {TEXTS[step] && <p className="welcome-text">{TEXTS[step]}</p>}
-          {step === "you" && <You onNext={() => go("goal")} />}
+          {step === "you" && <You initial={details} onNext={(next) => { setDetails(next); go("goal"); }} />}
           {step === "goal" && (
             <GoalTiles picked={type} onPick={(picked) => {
               setType(picked.type);
