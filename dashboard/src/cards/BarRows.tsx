@@ -13,12 +13,12 @@ export type BarRow = {
 type BarRowsProps = {
   rows: BarRow[];
   max: number;
-  labelWidth: number;
-  valueWidth: number;
-  target?: { value: number; label: string } | null;
   highlight?: string;
   missing?: string;
-};
+} & (
+  | { labelWidth?: never; valueWidth?: never; target?: never }
+  | { labelWidth: number; valueWidth: number; target?: { value: number; label: string } | null }
+);
 
 const width = (value: number, max: number) => `${(value / max) * 100}%`;
 
@@ -38,8 +38,8 @@ function Bar({ row, max }: { row: BarRow; max: number }) {
 
 export function BarRows({ rows, max, labelWidth, valueWidth, target, highlight, missing }: BarRowsProps) {
   const [open, setOpen] = useState<string | null>(null);
-  const style = { "--label": `${labelWidth}px`, "--value": `${valueWidth}px` } as React.CSSProperties;
-  const className = ["bars", target && "with-target", open && "hovering"].filter(Boolean).join(" ");
+  const style = labelWidth == null ? undefined : { "--label": `${labelWidth}px`, "--value": `${valueWidth}px` } as React.CSSProperties;
+  const className = ["bars", !style && "fit", target && "with-target", open && "hovering"].filter(Boolean).join(" ");
   return (
     <div className={className} style={style} onMouseLeave={() => setOpen(null)}>
       {target && (

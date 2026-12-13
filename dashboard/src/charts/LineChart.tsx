@@ -3,21 +3,33 @@ import { ChartFrame, day, gutter, HEIGHT, MARGIN } from "./ChartFrame";
 
 const DAY = 86_400_000;
 
-export type LinePoint = { date: string; value: number | null; low?: number | null; high?: number | null };
+type Reading = { value: number | null; low?: number | null; high?: number | null };
 
-type LineChartProps = {
+export type LinePoint = Reading & { date: string };
+
+type DateSeries = {
   points: LinePoint[];
   /** The left and right edge dates. The right edge is labelled Today. */
   start: string;
   end: string;
   /** Readings up to this many days apart are joined by a line. */
   joinDays: number;
+  endLabel?: string;
+};
+
+type ElapsedSeries = {
+  seconds: number[];
+  values: (number | null)[];
+  duration: number;
+  clock: (second: number) => string;
+};
+
+type LineChartProps = (DateSeries | ElapsedSeries) & {
   /** The reading's name in the hover, like "Resting HR". */
   name: string;
   format: (value: number) => string;
   unit?: string;
   height?: number;
-  endLabel?: string;
   /** A dashed line labelled Usual at this value. The gutter then labels it and the highest and lowest readings. */
   usual?: number;
 };
@@ -25,20 +37,29 @@ type LineChartProps = {
 const time = (date: string) => Date.parse(`${date}T00:00`);
 
 /** The line every card uses: an optional normal band, goal colour outside it and a halo on the latest reading. */
-export function LineChart({ points, start, end, joinDays, name, format, unit, height = HEIGHT, endLabel, usual }: LineChartProps) {
-  // Same-day readings get a 1 ms nudge so each keeps its own point on the time axis.
+export function LineChart({ name, format, unit, height = HEIGHT, usual, ...series }: LineChartProps) {
+  const elapsed = "seconds" in series;
+  const axis = elapsed
+    ? { timeLabels: [0, series.duration / 2, series.duration].map(series.clock) }
+    : { start: series.start, endLabel: series.endLabel };
+  // Same-day readings get a 1 ms nudge. Workout readings use their recorded seconds.
+  const points: (Reading & { x: number; date?: string })[] = elapsed
+    ? series.seconds.map((x, index) => ({ x, value: series.values[index] ?? null }))
+    : series.points.map((point, index) => ({ ...point, x: time(point.date) + index }));
+  const domain = elapsed ? [0, series.duration] : [time(series.start), time(series.end) + points.length];
   const rows = points.map((point, index) => ({
     ...point,
     index,
-    x: time(point.date) + index,
     band: point.low == null || point.high == null ? null : [point.low, point.high],
   }));
   const readings = rows.filter((row) => row.value !== null);
   const segments: number[] = [];
   let group = -1;
   readings.forEach((row, position) => {
-    const gap = position && (time(row.date) - time(readings[position - 1].date)) / DAY;
-    if (!position || gap > joinDays) group += 1;
+    const prev = readings[position - 1];
+    if (!prev || (elapsed
+      ? row.index > prev.index + 1
+      : time(row.date!) - time(prev.date!) > series.joinDays * DAY)) group += 1;
     segments[row.index] = group;
   });
   const groups = Array.from({ length: group + 1 }, (_, number) => number);
@@ -74,14 +95,20 @@ export function LineChart({ points, start, end, joinDays, name, format, unit, he
         ? gutter(banded.high!, banded.low!, bottom, top, format, height)
         : gutter(Math.max(...values), Math.min(...values), bottom, top, format, height);
   const hasDot = (index: number) =>
-    joinDays > 1 || (segments[index - 1] !== segments[index] && segments[index + 1] !== segments[index]);
+    (!elapsed && series.joinDays > 1) || (segments[index - 1] !== segments[index] && segments[index + 1] !== segments[index]);
   const withUnit = (value: number) => (unit ? `${format(value)} ${unit}` : format(value));
 
+  const low = Math.min(...shown);
+  const high = Math.max(...shown);
+  const levels = !elapsed || !last ? [] : [high, (high + low) / 2, low]
+    .filter((value, i, all) => !i || format(value) !== format(all[i - 1]));
+
   return (
-    <ChartFrame start={start} labels={labels} height={height} endLabel={endLabel}>
+    <ChartFrame {...axis} labels={elapsed ? levels.map((value) => ({ text: withUnit(value), top: at(value) })) : labels} height={height}>
       <ComposedChart data={withSegments} margin={{ top: MARGIN, right: 0, bottom: MARGIN, left: 0 }}>
-        <XAxis dataKey="x" type="number" domain={[time(start), time(end) + rows.length]} hide />
+        <XAxis dataKey="x" type="number" domain={domain} hide />
         <YAxis domain={[bottom, top]} hide />
+        {levels.map((value) => <ReferenceLine key={value} y={value} stroke="var(--line)" strokeDasharray="3 3" />)}
         <Area
           dataKey="band"
           type="monotone"
@@ -100,7 +127,7 @@ export function LineChart({ points, start, end, joinDays, name, format, unit, he
             if (!active || !row) return null;
             return (
               <div className="hover" role="tooltip">
-                <b>{day(row.date)}</b>
+                <b>{elapsed ? series.clock(row.x) : day(row.date!)}</b>
                 <span>
                   {name}
                   <i>{row.value === null ? "No data" : withUnit(row.value)}</i>
@@ -116,7 +143,7 @@ export function LineChart({ points, start, end, joinDays, name, format, unit, he
             key={`in${each}`}
             dataKey={`in${each}`}
             type="monotone"
-            stroke="var(--ink)"
+            stroke={elapsed ? "var(--goal)" : "var(--ink)"}
             strokeWidth={2.25}
             strokeLinecap="round"
             connectNulls

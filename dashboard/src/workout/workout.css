@@ -1,41 +1,7 @@
-.workout-details {
-  container-type: inline-size;
-}
-
-@container (max-width: 700px) {
-  .workout-details .body-grid {
-    --desktop-columns: 2;
-  }
-}
-
-.workout-details .tile-label {
-  white-space: normal;
-}
-
-.workout-details .tile-scrub {
-  touch-action: pan-y pinch-zoom;
-}
-
-@media (pointer: coarse) {
-  .workout-details .tile-hover {
-    min-width: 0;
-    width: max-content;
-    max-width: 100%;
-    box-sizing: border-box;
-    white-space: normal;
-  }
-
-  .workout-details .tile-hover span {
-    flex-direction: column;
-    gap: var(--space-1);
-  }
-}
-
 .workout-route svg {
   display: block;
   width: 100%;
   max-height: 360px;
-  margin-top: var(--space-2);
 }
 
 .workout-route polyline {

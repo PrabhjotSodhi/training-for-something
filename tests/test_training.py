@@ -35,6 +35,27 @@ class TrainingTest(unittest.TestCase):
         self.conn.execute("INSERT INTO session_group_members VALUES (?, ?)", (key, key))
         self.conn.commit()
 
+    def test_elapsed_time_includes_pauses_and_total_energy_is_separate(self) -> None:
+        self.workout("paused", "2026-11-24", "run", 601 / 60, 2)
+        self.conn.execute(
+            "UPDATE source_records SET end_utc='2026-11-24T07:12:00Z' WHERE id='paused'"
+        )
+        chosen = json.loads(
+            self.conn.execute("SELECT chosen_json FROM session_groups").fetchone()[0]
+        )
+        chosen["total_energy_kcal"] = {"value": 99, "record_id": "paused"}
+        chosen["active_energy_kcal"] = {"value": 81, "record_id": "paused"}
+        self.conn.execute("UPDATE session_groups SET chosen_json = ?", (json.dumps(chosen),))
+        self.conn.commit()
+        workout = read_workout(self.path, "paused")
+        self.assertEqual((workout.minutes, workout.elapsed_s), (601 / 60, 720))
+        self.assertEqual((workout.kcal, workout.total_kcal), (81, 99))
+
+        self.workout("bare", "2026-11-25", "run", 10, 2)
+        bare = read_workout(self.path, "bare")
+        self.assertIsNone(bare.elapsed_s)
+        self.assertIsNone(bare.total_kcal)
+
     def test_runs_add_up_by_week_and_workouts_list_newest_first(self) -> None:
         self.workout("a", "2026-11-24", "run", 30, 5)
         self.workout("b", "2026-11-25", "run", 50, 8.5)

@@ -16,6 +16,7 @@ CHOSEN_FIELDS = (
     "family",
     *PACE_FIELDS,
     "active_energy_kcal",
+    "total_energy_kcal",
     "avg_hr",
     "max_hr",
     "effort_rating",

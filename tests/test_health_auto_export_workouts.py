@@ -34,6 +34,7 @@ class HealthAutoExportWorkoutsTest(unittest.TestCase):
                     "duration_s": 2460.0,
                     "distance_m": 8020.0,
                     "active_energy_kcal": 512.3,
+                    "total_energy_kcal": 557.0,
                     "avg_hr": 151.2,
                     "max_hr": 176.0,
                 },

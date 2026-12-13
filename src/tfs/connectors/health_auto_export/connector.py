@@ -229,7 +229,12 @@ def _workout_values(workout: dict) -> dict[str, float | None]:
         heart_rate = {}
     elif not isinstance(heart_rate, dict):
         raise _SkipError(_NOT_A_NUMBER)
+    try:
+        total = _workout_quantity(workout.get("totalEnergy"), "kcal")
+    except _SkipError:
+        total = None
     return {
+        "total_energy_kcal": total,
         "duration_s": _workout_number(workout.get("duration"), "s", "s"),
         "distance_m": _workout_quantity(workout.get("distance"), "m"),
         "active_energy_kcal": _workout_quantity(workout.get("activeEnergyBurned"), "kcal"),

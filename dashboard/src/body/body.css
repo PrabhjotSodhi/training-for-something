@@ -33,6 +33,7 @@
 }
 
 /* A long unit such as mL/kg/min drops under its number on a narrow tile instead of running past the edge. */
+.body-grid .tile-label,
 .body-grid .tile-value {
   white-space: normal;
 }
@@ -40,6 +41,29 @@
 .tile-scrub {
   position: relative;
   margin-top: auto;
+}
+
+.tile-scrub[data-touch] {
+  touch-action: pan-y pinch-zoom;
+}
+
+@media (pointer: coarse) {
+  .tile-scrub[data-touch] .tile-spark {
+    height: var(--touch);
+  }
+
+  .tile-scrub[data-touch] .tile-hover {
+    min-width: 0;
+    width: max-content;
+    max-width: 100%;
+    box-sizing: border-box;
+    white-space: normal;
+  }
+
+  .tile-scrub[data-touch] .tile-hover span {
+    flex-direction: column;
+    gap: var(--space-1);
+  }
 }
 
 .tile-scrub > svg {
@@ -229,6 +253,16 @@
   align-items: start;
 }
 
+.metric-column:has(> .body-grid) {
+  container-type: inline-size;
+}
+
+@container (max-width: 599px) {
+  .body-grid {
+    --columns: var(--narrow-columns);
+  }
+}
+
 .metric-column {
   display: grid;
   gap: var(--gap);
@@ -263,16 +297,17 @@
 
 .metric-vitals {
   display: grid;
-  row-gap: var(--space-2);
+  grid-template-columns: max-content minmax(0, 1fr) max-content;
+  gap: var(--gap);
   margin: 0;
 }
 
 .metric-vitals > div {
   display: grid;
-  grid-template-columns: 120px minmax(0, 1fr) 96px;
+  grid-column: 1 / -1;
+  grid-template-columns: subgrid;
   grid-template-areas: "name strip value";
   align-items: center;
-  gap: var(--space-2);
   min-height: 32px;
 }
 
@@ -301,8 +336,10 @@
   font: var(--caption);
 }
 
-.metric-vitals .range-band {
+.metric-vitals .range-band,
+.metric-vitals .tile-scrub {
   grid-area: strip;
+  margin-block: auto;
 }
 
 .metric-key {
@@ -373,6 +410,7 @@
 }
 
 .metric-compare .metric-stats {
+  grid-template-columns: repeat(3, 1fr);
   max-width: none;
 }
 
@@ -470,11 +508,14 @@
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 
-  .metric-vitals > div {
+  .metric-vitals {
     grid-template-columns: minmax(0, 1fr) auto;
+  }
+
+  .metric-vitals > div {
     grid-template-areas: "name value" "strip strip";
     row-gap: var(--space-1);
-    min-height: 44px;
+    min-height: var(--touch);
   }
 }
 

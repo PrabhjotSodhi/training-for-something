@@ -100,13 +100,11 @@ function sets({ sets, reps, weight_kg }: Exercise) {
 /** Feed style: totals first, then the first `shown` exercises. */
 export function Exercises({ exercises, shown = 4 }: { exercises: Exercise[]; shown?: number }) {
   const volume = exercises.reduce((sum, e) => sum + (e.volume_kg ?? 0), 0);
-  const stats: [string, string][] = [["Exercises", String(exercises.length)], ["Sets", String(exercises.reduce((sum, e) => sum + e.sets, 0))]];
-  if (volume > 0) stats.push(["Volume", `${number(volume)} kg`]);
+  const stats: [string, string, string?][] = [["Exercises", String(exercises.length)], ["Sets", String(exercises.reduce((sum, e) => sum + e.sets, 0))]];
+  if (volume > 0) stats.push(["Volume", number(volume), "kg"]);
   return (
     <>
-      <dl className="tile-stats">
-        {stats.map(([name, value]) => <div key={name}><dt>{name}</dt><dd>{value}</dd></div>)}
-      </dl>
+      <TileStats stats={stats} />
       <ul className="rows">
         {exercises.slice(0, shown).map((exercise) => (
           <li key={exercise.name} className="row">
@@ -116,6 +114,16 @@ export function Exercises({ exercises, shown = 4 }: { exercises: Exercise[]; sho
       </ul>
       {exercises.length > shown && <div className="tile-more">{exercises.length - shown} more</div>}
     </>
+  );
+}
+
+export function TileStats({ stats }: { stats: [string, string, string?][] }) {
+  return (
+    <dl className="tile-stats">
+      {stats.map(([name, value, unit]) => (
+        <div key={name}><dt>{name}</dt><dd>{value}{unit && <span> {unit}</span>}</dd></div>
+      ))}
+    </dl>
   );
 }
 
@@ -199,13 +207,21 @@ function WeekTile({ week }: { week: WeekProps }) {
   );
 }
 
+export function TileReading({ icon, name, value, unit }: { icon: LucideIcon; name: string; value: string; unit?: string | null }) {
+  return (
+    <>
+      <Label icon={icon}>{name}</Label>
+      <Value value={value} unit={unit} />
+    </>
+  );
+}
+
 function TrendTile({ trend }: { trend: TrendProps }) {
   const part = trend.parts[0];
   const values = part.points.flatMap((point) => (point.value == null ? [] : [point.value]));
   return (
     <a className="tile" href="#body">
-      <Label icon={TREND_ICONS[trend.title] ?? icons.wave}>{trend.title}</Label>
-      <Value value={number(part.value ?? 0)} unit={trend.unit} />
+      <TileReading icon={TREND_ICONS[trend.title] ?? icons.wave} name={trend.title} value={number(part.value ?? 0)} unit={trend.unit} />
       <Spark values={values} />
     </a>
   );

@@ -27,7 +27,6 @@ export function Week({ week }: { week: WeekProps }) {
   return (
     <div className="week">
       <div className="card-title">{week.next_week ? "Next week" : "This week"}</div>
-      {week.next_week && <div className="card-note">No sessions left this week.</div>}
       <div className="week-body">
         <div className="week-days">
           {week.days.map((day) => {
