@@ -1,5 +1,5 @@
-import { useRef, useState, type PointerEvent } from "react";
-import type { Colour, GoalWords } from "./types";
+import { useRef, type PointerEvent } from "react";
+import type { Colour } from "./types";
 import { Dumbbell, Flag, Heart, PersonStanding, Scale, Star, Waves, Zap, type LucideIcon } from "lucide-react";
 import { Icon } from "../ui/Icon";
 
@@ -58,18 +58,21 @@ export function GoalTiles({ picked, onPick }: { picked?: string; onPick: (tile: 
 }
 
 /** One optional sentence about the goal. The AI looks up dates and targets from it. */
-export function GoalSentence({ type, onDone }: { type: string; onDone: (words: GoalWords) => void }) {
-  const tile = tiles.find((option) => option.type === type)!;
-  const [sentence, setSentence] = useState("");
+export function GoalSentence({ tile, sentence, onChange, onDone }: {
+  tile: Tile;
+  sentence: string;
+  onChange: (sentence: string) => void;
+  onDone: () => void;
+}) {
   const field = useRef<HTMLTextAreaElement>(null);
   return (
     <form className="welcome-sentence" onSubmit={(event) => {
       event.preventDefault();
-      onDone({ type, sentence: sentence.trim(), colour: tile.colour });
+      onDone();
     }}>
       <label className="welcome-visually-hidden" htmlFor="goal-sentence">{tile.ask}</label>
       <textarea id="goal-sentence" ref={field} className="welcome-words" rows={2} maxLength={200}
-        value={sentence} placeholder={tile.example} onChange={(event) => setSentence(event.target.value)}
+        value={sentence} placeholder={tile.example} onChange={(event) => onChange(event.target.value)}
         onKeyDown={(event) => {
           if (event.key === "Enter" && !event.shiftKey) {
             event.preventDefault();

@@ -54,7 +54,11 @@ function usePlan(words: GoalWords) {
         if (status.status === "ready" && status.plan) setState({ name: "ready", run: state.run, plan: status.plan });
         else if (status.status === "failed") setState({ name: "failed", message: status.message ?? "" });
         else setState({ ...state });
-      }, () => setState({ ...state }));
+      }, (reason) => {
+        // A missing run will never finish. Keep retrying temporary connection errors.
+        if (reason instanceof HttpError && reason.status === 404) setState({ name: "failed", message: "" });
+        else setState({ ...state });
+      });
     }, POLL_MS);
     return () => clearTimeout(timer);
   }, [state]);

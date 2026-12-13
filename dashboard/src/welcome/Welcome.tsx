@@ -8,7 +8,7 @@ import { Hello } from "./Hello";
 import { GoalSentence, GoalTiles, tiles } from "./Goal";
 import { Plan } from "./Plan";
 import { markSeen } from "./seen";
-import type { Colour, GoalWords, WelcomeInfo } from "./types";
+import type { GoalWords, WelcomeInfo } from "./types";
 import "./welcome.css";
 import { Spinner } from "../ui/Spinner";
 import { Notice } from "../ui/Notice";
@@ -84,9 +84,8 @@ const TEXTS: Partial<Record<Step, string>> = {
 /** The first-run welcome on the goal plate: hello, you, goal, apps, then the first plan. Opens once per device. */
 export function Welcome() {
   const [step, setStep] = useState<Step>("hello");
-  const [colour, setColour] = useState<Colour>("orange");
-  const [type, setType] = useState<string>();
   const [words, setWords] = useState<GoalWords>();
+  const colour = words?.colour ?? "orange";
   const [info, setInfo] = useState<WelcomeInfo>();
   const body = useRef<HTMLDivElement>(null);
   const direction = useRef(1);
@@ -131,13 +130,16 @@ export function Welcome() {
     direction.current = ORDER.indexOf(next) > ORDER.indexOf(step) ? 1 : -1;
     setStep(next);
   };
-  const back = () => go(step === "apps" && !type ? "goal" : ORDER[ORDER.indexOf(step) - 1]);
+  const back = () => go(step === "apps" && !words ? "goal" : ORDER[ORDER.indexOf(step) - 1]);
   const leave = () => {
     location.hash = "";
   };
   const dot = DOTS.indexOf(step === "words" ? "goal" : step);
-  const skip: Partial<Record<Step, () => void>> = { you: () => go("goal"), goal: () => go("apps") };
-  const tile = tiles.find((option) => option.type === type);
+  const skip: Partial<Record<Step, () => void>> = {
+    you: () => go("goal"),
+    goal: () => { setWords(undefined); go("apps"); },
+  };
+  const tile = tiles.find((option) => option.type === words?.type);
 
   return (
     <div className="welcome">
@@ -161,23 +163,24 @@ export function Welcome() {
           {TEXTS[step] && <p className="welcome-text">{TEXTS[step]}</p>}
           {step === "you" && <You onNext={() => go("goal")} />}
           {step === "goal" && (
-            <GoalTiles picked={type} onPick={(picked) => {
-              setType(picked.type);
-              setColour(picked.colour);
+            <GoalTiles picked={words?.type} onPick={(picked) => {
+              if (picked.type !== words?.type) setWords({ type: picked.type, colour: picked.colour, sentence: "" });
               go("words");
             }} />
           )}
-          {step === "words" && tile && (
+          {step === "words" && tile && words && (
             <>
               <div className="welcome-picked">
                 <Icon of={tile.icon} size={20} />
                 {tile.type}
               </div>
               <h1 className="welcome-title">{tile.ask}</h1>
-              <GoalSentence type={tile.type} onDone={(next) => {
-                setWords(next);
-                go("apps");
-              }} />
+              <GoalSentence tile={tile} sentence={words.sentence}
+                onChange={(sentence) => setWords({ ...words, sentence })}
+                onDone={() => {
+                  setWords({ ...words, sentence: words.sentence.trim() });
+                  go("apps");
+                }} />
             </>
           )}
           {step === "apps" && (
