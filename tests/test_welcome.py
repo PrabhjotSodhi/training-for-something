@@ -184,6 +184,40 @@ class WelcomeApiTest(unittest.TestCase):
         self.assertNotEqual(first, second)
         self.assertEqual(self.conn.execute("SELECT count(*) FROM plan_items").fetchone()[0], 0)
 
+    def test_history_counts_local_days_without_overriding_availability(self) -> None:
+        self.answer(self.first_plan())
+        brief = MARATHON | {"sentence": "No Fridays. Up to 30 minutes on Wednesdays."}
+        first, _ = self.plan(brief)
+        for key, day, minutes in [
+            ("old", "2026-10-23", 100),
+            ("run", "2026-11-27", 20),
+            ("lift", "2026-11-27", 60),
+            ("other", "2026-12-04", 40),
+            ("today", "2026-12-05", 200),
+            ("future", "2026-12-06", 200),
+        ]:
+            chosen = {"duration_s": {"value": minutes * 60}, "label": {"value": "Hidden title"}}
+            self.conn.execute(
+                "INSERT INTO session_groups VALUES (?, ?, 'run', ?, ?)",
+                (key, day, f"{day}T08:00:00Z", json.dumps(chosen)),
+            )
+        self.conn.commit()
+
+        run, _ = self.plan(brief)
+        self.assertNotEqual(run, first)
+        question = self.conn.execute(
+            "SELECT question FROM coach_runs WHERE id=?", (run,)
+        ).fetchone()[0]
+        self.assertIn("Friday: 2", question)
+        self.assertIn("median session 40 min", question)
+        self.assertIn(brief["sentence"], question)
+        self.assertIn("take priority over history", question)
+        self.assertNotIn("Hidden title", question)
+        self.assertNotIn("Saturday:", question)
+        self.assertNotIn("Sunday:", question)
+        self.assertEqual(self.plan(brief)[0], run)
+        self.assertIsNone(self.conn.execute("SELECT 1 FROM plan_items").fetchone())
+
     def test_preferred_days_go_to_the_planner_and_change_the_draft(self) -> None:
         self.answer(self.first_plan())
         first, _ = self.plan()
