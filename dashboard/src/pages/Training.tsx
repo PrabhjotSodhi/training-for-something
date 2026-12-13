@@ -79,7 +79,7 @@ export function Training() {
   const today = answer?.training.today ?? new Date().toLocaleDateString("en-CA");
   const dates = datesOf(period, today);
   const query = dates.latest ? "" : `?start=${dates.start}&end=${dates.end}`;
-  // Read again with each fresh overview, so a sync shows here too. A slower older answer never wins.
+  // Start both reads together. Refresh on a sync or date change, not when Overview finishes.
   useEffect(() => {
     setFailed("");
     const abort = new AbortController();
@@ -88,7 +88,7 @@ export function Training() {
       (reason: Error) => { if (!abort.signal.aborted) setFailed(reason.message); },
     );
     return () => abort.abort();
-  }, [state.overview, query]);
+  }, [state.refresh, query]);
   const training = answer?.training;
   const latest = !answer?.query;
   const refreshing = !failed && answer?.query !== query;

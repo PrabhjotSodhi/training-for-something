@@ -59,5 +59,5 @@ export function useOverview(loads = 0) {
       clearTimeout(timer);
     };
   }, [loads, again]);
-  return { overview, reason };
+  return { overview, reason, refresh: again };
 }
