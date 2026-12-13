@@ -174,6 +174,30 @@ class TrainingTest(unittest.TestCase):
         self.assertNotIn(999, workout.streams["power"])
         self.assertEqual(workout.locked, [])
 
+    def test_workout_preserves_working_sets_and_only_recorded_effort(self) -> None:
+        self.workout("lift", "2026-11-24", "strength", 40)
+        self.conn.executemany(
+            "INSERT INTO session_parts (record_id, seq, part_kind, label, reps, weight_kg, extras_json)"
+            " VALUES ('lift', ?, 'set', ?, ?, ?, ?)",
+            [
+                (1, "Squat", 10, 40, '{"set_type":"warmup","rpe":3}'),
+                (2, "Squat", 5, 100, '{"rpe":7.5}'),
+                (3, "Squat", 3, 110, None),
+                (4, "Press", 8, 30, None),
+                (5, "Squat", 6, 90, '{"rpe":9}'),
+            ],
+        )
+        self.conn.commit()
+
+        squat, press, final = read_workout(self.path, "lift").exercises
+        self.assertEqual(squat.volume_kg, 830)
+        self.assertEqual(
+            [(entry.reps, entry.weight_kg, entry.rpe) for entry in squat.entries],
+            [(5, 100, 7.5), (3, 110, None)],
+        )
+        self.assertIsNone(press.entries[0].rpe)
+        self.assertEqual(final.entries[0].rpe, 9)
+
     def test_a_workout_page_lists_sets_and_locks_what_a_missing_app_would_add(self) -> None:
         # GIVEN a lifting session with a warmup and two different working sets, one without sets, and a run
         self.workout("lift", "2026-11-24", "strength", 40)
