@@ -148,7 +148,9 @@ def start_plan(
         f"{preferred} My connected apps: {apps}."
         " Use my own words for the goal, availability and time limits. Keep unavailable days free."
         " Use recent training when available. Do not assume a missing workout was a rest day."
-        " Look up what you need, such as the date of a named event. Plan my first week of"
+        " For a named event, verify the date against the official schedule for that year."
+        " Include its URL in sources and do not guess a date. Flag conflicts with a saved goal"
+        " in why without changing that goal. Plan my first week of"
         " training. Return one proposal in a fenced JSON block with plan_version (read"
         " coach_v1_plan_state), why, sources and actions. If I have no goal yet, start with one"
         ' set_goal action: "action", "item" (a new id), "type", "date" (a future YYYY-MM-DD) and'

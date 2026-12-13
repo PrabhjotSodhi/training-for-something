@@ -5,75 +5,78 @@ import { postJson } from "../http";
 import { ease, play } from "../ui/motion";
 import { Apps, useConnections } from "./Apps";
 import { Hello } from "./Hello";
-import { Goal } from "./Goal";
+import { GoalSentence, GoalTiles } from "./Goal";
 import { Plan } from "./Plan";
 import { markSeen } from "./seen";
 import type { GoalWords } from "./types";
+import "../greeting/profile.css";
 import "./welcome.css";
 import { Spinner } from "../ui/Spinner";
 import { Notice } from "../ui/Notice";
 import { ChevronLeft } from "lucide-react";
 import { Icon } from "../ui/Icon";
 
-type Step = "hello" | "you" | "goal" | "tools" | "apps" | "plan";
-const ORDER: Step[] = ["hello", "you", "goal", "tools", "apps", "plan"];
+type Step = "hello" | "you" | "goal" | "words" | "tools" | "apps" | "plan";
+const ORDER: Step[] = ["hello", "you", "goal", "words", "tools", "apps", "plan"];
 const DOTS = ORDER.slice(1);
 
 /** The city part of the time zone, such as Auckland for Pacific/Auckland. A guess the person can change. */
 const zoneCity = () => Intl.DateTimeFormat().resolvedOptions().timeZone.split("/").pop()?.replaceAll("_", " ") ?? "";
 
-type Details = { name: string; town: string };
+type Details = { name: string; town: string; weather: boolean };
 
 function You({ initial, onNext }: { initial: Details; onNext: (details: Details) => void }) {
   const [name, setName] = useState(initial.name);
   const [town, setTown] = useState(initial.town);
-  const [busy, setBusy] = useState<"weather" | "save">();
+  const [weather, setWeather] = useState(initial.weather);
+  const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
 
-  async function next(weather: boolean) {
+  async function next() {
     if (busy) return;
-    setBusy(weather ? "weather" : "save");
+    setBusy(true);
     setError("");
     try {
       let found: Town | undefined;
       if (weather) {
         [found] = await postJson<Town[]>("/api/profile/find-town", { town: town.trim() });
-        if (!found) throw new Error("TFS could not find that town. Check the spelling, or leave it empty.");
+        if (!found) throw new Error("TFS could not find that town. Check the spelling or turn off weather.");
       }
       const profile: Profile = { first_name: name.trim() || null, place: null, latitude: null, longitude: null, weather: !!found, ...found };
       await postJson("/api/profile", profile);
-      onNext({ name, town });
+      onNext({ name, town, weather });
     } catch (reason) {
       setError((reason as Error).message);
-      setBusy(undefined);
+      setBusy(false);
     }
   }
 
   return (
-    <form onSubmit={(event) => { event.preventDefault(); void next(false); }}>
+    <form onSubmit={(event) => { event.preventDefault(); void next(); }}>
       <div className="welcome-fields">
         <label className="welcome-field">
           <span>Name</span>
           <input value={name} maxLength={40} autoComplete="given-name" placeholder="Optional" onChange={(event) => setName(event.target.value)} />
         </label>
-        <label className="welcome-field">
-          <span>Town</span>
-          <input value={town} maxLength={80} autoComplete="address-level2" placeholder="Optional" onChange={(event) => setTown(event.target.value)} />
+        <label className="welcome-weather">
+          Weather
+          <button type="button" role="switch" className="you-switch" aria-checked={weather}
+            disabled={busy} onClick={() => { setWeather(!weather); setError(""); }} />
         </label>
+        {weather && (
+          <label className="welcome-field">
+            <span>Town</span>
+            <input value={town} required maxLength={80} autoComplete="address-level2"
+              onChange={(event) => { setTown(event.target.value); setError(""); }} />
+          </label>
+        )}
       </div>
-      {town.trim() && <p className="welcome-caption">Local weather shares your town and approximate location with Open-Meteo.</p>}
+      {weather && <p className="welcome-caption">Open-Meteo receives your town and approximate location.</p>}
       {error && <Notice>{error}</Notice>}
       <div className="welcome-actions">
-        {town.trim() && (
-          <button type="button" className="button primary large" disabled={!!busy} aria-busy={busy === "weather"}
-            onClick={() => next(true)}>
-            {busy === "weather" && <Spinner />}
-            Use local weather
-          </button>
-        )}
-        <button type="submit" className={town.trim() ? "button text" : "button primary large"} disabled={!!busy} aria-busy={busy === "save"}>
-          {busy === "save" && <Spinner />}
-          {town.trim() ? "Continue without weather" : "Continue"}
+        <button type="submit" className="button primary large" disabled={busy || (weather && !town.trim())} aria-busy={busy}>
+          {busy && <Spinner />}
+          Continue
         </button>
       </div>
     </form>
@@ -82,6 +85,7 @@ function You({ initial, onNext }: { initial: Details; onNext: (details: Details)
 
 const TITLES: Partial<Record<Step, string>> = {
   you: "What should we call you?",
+  goal: "What are you training for?",
   tools: "Connect your AI tools",
   apps: "Connect your apps",
 };
@@ -92,7 +96,7 @@ const TEXTS: Partial<Record<Step, string>> = {
 
 /** The first-run welcome on the goal plate: hello, you, goal, tools, apps, then the first plan. Opens once per device. */
 export function Welcome() {
-  const [details, setDetails] = useState(() => ({ name: "", town: zoneCity() }));
+  const [details, setDetails] = useState(() => ({ name: "", town: zoneCity(), weather: false }));
   const [step, setStep] = useState<Step>("hello");
   const [words, setWords] = useState<GoalWords>();
   const colour = words?.colour ?? "orange";
@@ -134,7 +138,7 @@ export function Welcome() {
     direction.current = ORDER.indexOf(next) > ORDER.indexOf(step) ? 1 : -1;
     setStep(next);
   };
-  const back = () => go(ORDER[ORDER.indexOf(step) - 1]);
+  const back = () => go(step === "tools" && !words ? "goal" : ORDER[ORDER.indexOf(step) - 1]);
   const leave = () => {
     location.hash = "";
   };
@@ -143,7 +147,6 @@ export function Welcome() {
     you: () => go("goal"),
     goal: () => { setWords(undefined); go("tools"); },
   };
-  const name = details.name.trim();
 
   return (
     <div className="welcome">
@@ -168,10 +171,13 @@ export function Welcome() {
           {TEXTS[step] && <p className="welcome-text">{TEXTS[step]}</p>}
           {step === "you" && <You initial={details} onNext={(next) => { setDetails(next); go("goal"); }} />}
           {step === "goal" && (
-            <>
-              <h1 className="welcome-title">{name ? `${name}, what are you training for?` : "What are you training for?"}</h1>
-              <Goal words={words} onChange={setWords} onDone={() => go("tools")} />
-            </>
+            <GoalTiles picked={words?.type} onPick={({ type, colour }) => {
+              setWords({ type, colour, sentence: type === words?.type ? words.sentence : "" });
+              go("words");
+            }} />
+          )}
+          {step === "words" && words && (
+            <GoalSentence words={words} onChange={setWords} onDone={() => go("tools")} />
           )}
           {(step === "tools" || step === "apps") && (
             <>

@@ -3,17 +3,25 @@ import type { Colour, GoalWords } from "./types";
 import { Dumbbell, Flag, Heart, PersonStanding, Scale, Star, Waves, Zap, type LucideIcon } from "lucide-react";
 import { Icon } from "../ui/Icon";
 
-type Tile = { type: string; colour: Colour; ask: string; icon: LucideIcon };
+type Tile = { type: string; colour: Colour; ask: string; example: string; icon: LucideIcon };
 
 const tiles: Tile[] = [
-  { type: "Race", colour: "orange", ask: "Which race, and when?", icon: Flag },
-  { type: "Strength", colour: "purple", ask: "What do you want to lift?", icon: Dumbbell },
-  { type: "Hyrox", colour: "orange", ask: "Which event, and when?", icon: Zap },
-  { type: "Triathlon", colour: "blue", ask: "Which distance, and when?", icon: Waves },
-  { type: "Physique", colour: "purple", ask: "What change do you want to see?", icon: PersonStanding },
-  { type: "Weight", colour: "blue", ask: "Where do you want to get to?", icon: Scale },
-  { type: "Health", colour: "green", ask: "What would feel better?", icon: Heart },
-  { type: "Something else", colour: "green", ask: "What are you training for?", icon: Star },
+  { type: "Race", colour: "orange", ask: "Which race, and when?", example: "My first 10K in June",
+    icon: Flag },
+  { type: "Strength", colour: "purple", ask: "What do you want to lift?", example: "Squat 100 kg by winter",
+    icon: Dumbbell },
+  { type: "Hyrox", colour: "orange", ask: "Which event, and when?", example: "My first Hyrox in March",
+    icon: Zap },
+  { type: "Triathlon", colour: "blue", ask: "Which distance, and when?", example: "A sprint triathlon next summer",
+    icon: Waves },
+  { type: "Physique", colour: "purple", ask: "What change do you want to see?", example: "Leaner and stronger by spring",
+    icon: PersonStanding },
+  { type: "Weight", colour: "blue", ask: "Where do you want to get to?", example: "Reach 75 kg by the end of May",
+    icon: Scale },
+  { type: "Health", colour: "green", ask: "What would feel better?", example: "Sleep well and walk every day",
+    icon: Heart },
+  { type: "Something else", colour: "green", ask: "What are you training for?", example: "Hiking the Tongariro Crossing",
+    icon: Star },
 ];
 
 const TILT_DEG = 7;
@@ -34,39 +42,53 @@ function settle(event: PointerEvent<HTMLButtonElement>) {
   event.currentTarget.style.removeProperty("--tilt-y");
 }
 
-/** Keep the schedule when the person changes the goal. */
-export function Goal({ words, onChange, onDone }: {
-  words?: GoalWords;
+/** Goal tiles. A tap recolours the plate and moves on to one sentence in the person's own words. */
+export function GoalTiles({ picked, onPick }: { picked?: string; onPick: (tile: Tile) => void }) {
+  return (
+    <div className="grid welcome-tiles" role="group" aria-label="Goal type">
+      {tiles.map((tile) => (
+        <button key={tile.type} type="button" aria-pressed={picked === tile.type}
+          className="welcome-tile" onPointerMove={tilt} onPointerLeave={settle} onClick={() => onPick(tile)}>
+          <Icon of={tile.icon} size={24} />
+          {tile.type}
+        </button>
+      ))}
+    </div>
+  );
+}
+
+/** Keep the detail when the person goes back to the same goal. */
+export function GoalSentence({ words, onChange, onDone }: {
+  words: GoalWords;
   onChange: (words: GoalWords) => void;
   onDone: () => void;
 }) {
-  const picked = tiles.find((tile) => tile.type === words?.type);
+  const tile = tiles.find((option) => option.type === words.type)!;
   return (
-    <form onSubmit={(event) => {
-      event.preventDefault();
-      if (picked && words) onDone();
-    }}>
-      <div className="grid welcome-tiles" role="group" aria-label="Goal">
-        {tiles.map((tile) => (
-          <button key={tile.type} type="button" aria-pressed={picked === tile}
-            className="welcome-tile" onPointerMove={tilt} onPointerLeave={settle}
-            onClick={() => onChange({ type: tile.type, colour: tile.colour, sentence: words?.sentence ?? "" })}>
-            <Icon of={tile.icon} size={24} />
-            {tile.type}
-          </button>
-        ))}
+    <>
+      <div className="welcome-picked">
+        <Icon of={tile.icon} size={20} />
+        {tile.type}
       </div>
-      <div className="welcome-sentence">
-        <label className="welcome-visually-hidden" htmlFor="goal-sentence">Goal and schedule (optional)</label>
-        <textarea id="goal-sentence" className="welcome-words" rows={3} maxLength={200}
-          value={words?.sentence ?? ""} placeholder={picked ? `${picked.ask} What days work for you? (Optional)` : "Add a target or schedule (optional)"}
-          onChange={(event) => onChange({
-            type: words?.type ?? "", colour: words?.colour ?? "orange", sentence: event.target.value,
-          })} />
-      </div>
-      <div className="welcome-actions">
-        <button className="button primary large" disabled={!picked}>Continue</button>
-      </div>
-    </form>
+      <h1 className="welcome-title">{tile.ask}</h1>
+      <form className="welcome-sentence" onSubmit={(event) => {
+        event.preventDefault();
+        onDone();
+      }}>
+        <label className="welcome-visually-hidden" htmlFor="goal-sentence">{tile.ask}</label>
+        <textarea id="goal-sentence" className="welcome-words" rows={2} maxLength={200}
+          value={words.sentence} placeholder={tile.example}
+          onChange={(event) => onChange({ ...words, sentence: event.target.value })}
+          onKeyDown={(event) => {
+            if (event.key === "Enter" && !event.shiftKey && !event.nativeEvent.isComposing) {
+              event.preventDefault();
+              event.currentTarget.form?.requestSubmit();
+            }
+          }} />
+        <div className="welcome-actions">
+          <button className="button primary large">Continue</button>
+        </div>
+      </form>
+    </>
   );
 }

@@ -79,6 +79,7 @@ const message = (info: WelcomeInfo | undefined, words: GoalWords) =>
     info?.plan_message ?? "Use TFS to build my first week of training.",
     `I am training for: ${words.type}.`,
     words.sentence,
+    "For an event, verify the date against the official schedule for that year and include the link.",
   ].filter(Boolean).join(" ");
 
 function CopyMessage({ text }: { text: string }) {

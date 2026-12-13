@@ -20,7 +20,7 @@ const appState = (app: App) =>
     : { key: "Add your API key", sign_in: "Signs in on this computer", phone: "Needs the iPhone app", file: "Export from your iPhone" }[app.way];
 
 const toolState = (tool: Tool) =>
-  tool.status === "Connected" ? "Connected" : tool.status === "Not installed" ? "Not on this computer" : tool.status ? "" : "Checking…";
+  tool.status === "Connected" ? "Connected" : tool.status === "Not installed" ? "Not on this computer" : tool.status ? "Not connected" : "Checking…";
 
 /** Start the slow tool check while the person chooses a goal. Poll apps only on their step. */
 export function useConnections(started: boolean, polling: boolean) {
@@ -285,11 +285,11 @@ function ToolSheet({ tool, onClose, onConnected }: { tool: Tool; onClose: () => 
         <p className="welcome-sheet-state">Install {tool.label} on this computer first, then come back here.</p>
       ) : (
         <>
-          <p className="welcome-sheet-state">TFS adds itself to {tool.label}, so it can read your data and suggest changes. Nothing changes until you tap Save.</p>
+          <p className="welcome-sheet-state">TFS connects to {tool.label} and checks the connection. Planning starts when you choose Build my week.</p>
           {error && <Notice>{error}</Notice>}
           <button type="button" className="button primary welcome-connect-button" disabled={busy} aria-busy={busy} onClick={connect}>
             {busy && <Spinner />}
-            {busy ? "Connecting…" : "Connect"}
+            {busy ? `Connecting to ${tool.label}…` : "Connect"}
           </button>
         </>
       )}

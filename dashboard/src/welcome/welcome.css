@@ -123,28 +123,10 @@ html:has(.welcome) { scrollbar-gutter: auto; }
   animation-delay: 180ms;
 }
 
-.welcome-start > span {
-  display: flex;
-  overflow: hidden;
-  line-height: 1.5;
-}
+/* Use the shared hover tint against the light button face. */
+.welcome .button.primary:not(.sheet *) { --ink: var(--deep); }
 
 @media (prefers-reduced-motion: no-preference) {
-  .welcome-start > span > span {
-    text-shadow: 0 1.5em currentColor;
-    transition: transform 300ms var(--ease-punch);
-  }
-
-  .welcome-start:focus-visible > span > span {
-    transform: translateY(-100%);
-  }
-
-  @media (hover: hover) and (pointer: fine) {
-    .welcome-start:hover > span > span {
-      transform: translateY(-100%);
-    }
-  }
-
   .welcome-intro {
     animation: welcome-open 420ms var(--ease-punch);
   }
@@ -233,6 +215,15 @@ html:has(.welcome) { scrollbar-gutter: auto; }
 
 /* You: two plain fields. Only the one being edited lights up. */
 
+.welcome-weather {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  min-height: var(--touch);
+  padding-inline: var(--space-1);
+  cursor: pointer;
+}
+
 .welcome-fields {
   display: grid;
   gap: var(--space-2);
@@ -282,7 +273,7 @@ html:has(.welcome) { scrollbar-gutter: auto; }
 .welcome-tiles {
   --columns: 4;
   --narrow-columns: 2;
-  margin-block: var(--space-3) var(--space-2);
+  margin-top: var(--space-3);
   perspective: 900px;
 }
 
@@ -293,8 +284,8 @@ html:has(.welcome) { scrollbar-gutter: auto; }
   flex-direction: column;
   align-items: flex-start;
   justify-content: space-between;
-  gap: var(--space-2);
-  min-height: var(--touch);
+  gap: var(--space-3);
+  aspect-ratio: 1.15;
   padding: var(--space-2);
   border: 0;
   border-radius: var(--radius-card);
@@ -315,12 +306,24 @@ html:has(.welcome) { scrollbar-gutter: auto; }
   color: var(--deep);
 }
 
+.welcome-picked {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+  margin-bottom: var(--space-2);
+  padding: var(--space-1) var(--space-2) var(--space-1) var(--space-2);
+  border-radius: var(--radius-card);
+  background: var(--paper-glass);
+  font-weight: 700;
+}
+
 .welcome-sentence {
-  max-width: 100%;
+  max-width: 520px;
   margin-inline: auto;
 }
 
 .welcome-sentence .welcome-text { display: block; }
+.welcome-picked ~ .welcome-sentence .welcome-words { text-align: center; }
 
 .welcome-words {
   box-sizing: border-box;
@@ -592,6 +595,7 @@ html:has(.welcome) { scrollbar-gutter: auto; }
 
 @media (prefers-reduced-motion: reduce) {
   .welcome-steps span { transition: none; }
+  .welcome-tile { transform: none; }
   .welcome-mask > span,
   .welcome-reel,
   .welcome-rise {
@@ -606,20 +610,11 @@ html:has(.welcome) { scrollbar-gutter: auto; }
 }
 
 @media (max-width: 699px) {
-  .welcome-tiles {
-    gap: var(--space-1);
-  }
-
   .welcome-tile {
-    flex-direction: row;
-    justify-content: flex-start;
-    align-items: center;
-    gap: var(--space-1);
-    font: var(--caption);
-    font-weight: 700;
+    aspect-ratio: auto;
+    min-height: 104px;
+    gap: var(--space-2);
   }
-
-  .welcome-tile svg { flex: none; }
 
   .welcome-hello {
     font-size: var(--lead-size);
