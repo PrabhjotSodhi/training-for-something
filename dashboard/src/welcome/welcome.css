@@ -299,6 +299,32 @@
   color: var(--paper-muted);
 }
 
+.welcome-sentence { container-type: inline-size; }
+
+.welcome-days {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: var(--space-1);
+  max-width: 520px;
+  margin-inline: auto;
+}
+
+.welcome-days .welcome-caption { flex-basis: 100%; max-width: none; }
+
+.welcome-days .button {
+  min-width: var(--touch);
+  padding-inline: 0;
+  user-select: none;
+  font: var(--caption);
+  font-weight: 700;
+}
+
+/* Keep short rows balanced when seven touch targets do not fit. */
+@container (width < 356px) {
+  .welcome-days { max-width: calc(4 * var(--touch) + 3 * var(--space-1)); }
+}
+
 /* Apps: logo tiles in two groups, each with its live state. */
 
 .welcome-apps {

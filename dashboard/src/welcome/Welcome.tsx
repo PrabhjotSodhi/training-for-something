@@ -164,7 +164,7 @@ export function Welcome() {
           {step === "you" && <You onNext={() => go("goal")} />}
           {step === "goal" && (
             <GoalTiles picked={words?.type} onPick={(picked) => {
-              if (picked.type !== words?.type) setWords({ type: picked.type, colour: picked.colour, sentence: "" });
+              if (picked.type !== words?.type) setWords({ type: picked.type, colour: picked.colour, sentence: "", days: [] });
               go("words");
             }} />
           )}
@@ -175,8 +175,7 @@ export function Welcome() {
                 {tile.type}
               </div>
               <h1 className="welcome-title">{tile.ask}</h1>
-              <GoalSentence tile={tile} sentence={words.sentence}
-                onChange={(sentence) => setWords({ ...words, sentence })}
+              <GoalSentence tile={tile} words={words} onChange={setWords}
                 onDone={() => {
                   setWords({ ...words, sentence: words.sentence.trim() });
                   go("apps");

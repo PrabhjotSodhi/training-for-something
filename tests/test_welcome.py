@@ -176,7 +176,9 @@ class WelcomeApiTest(unittest.TestCase):
         choice = MARATHON | {"days": ["Monday", "Wednesday"]}
         run, _ = self.plan(choice)
         self.assertNotEqual(first, run)
-        question = self.conn.execute("SELECT question FROM coach_runs WHERE id=?", (run,)).fetchone()
+        question = self.conn.execute(
+            "SELECT question FROM coach_runs WHERE id=?", (run,)
+        ).fetchone()
         self.assertIn("Monday, Wednesday", question[0])
         self.assertEqual(run, self.plan(choice)[0])
         self.assertNotEqual(run, self.plan(MARATHON | {"days": ["Friday"]})[0])

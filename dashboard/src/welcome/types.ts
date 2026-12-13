@@ -2,7 +2,7 @@
 export type WelcomeInfo = { plan_message: string; planner: string | null };
 
 /** What the person picked and wrote on the goal step. */
-export type GoalWords = { type: string; sentence: string; colour: Colour };
+export type GoalWords = { type: string; sentence: string; days: string[]; colour: Colour };
 
 /** POST /api/welcome/plan: the run that started, or the apps it waits for first. */
 export type PlanStarted = { run: number | null; waiting_for: string[] };

@@ -1,5 +1,5 @@
-import { useRef, type PointerEvent } from "react";
-import type { Colour } from "./types";
+import type { PointerEvent } from "react";
+import type { Colour, GoalWords } from "./types";
 import { Dumbbell, Flag, Heart, PersonStanding, Scale, Star, Waves, Zap, type LucideIcon } from "lucide-react";
 import { Icon } from "../ui/Icon";
 
@@ -57,29 +57,43 @@ export function GoalTiles({ picked, onPick }: { picked?: string; onPick: (tile: 
   );
 }
 
-/** One optional sentence about the goal. The AI looks up dates and targets from it. */
-export function GoalSentence({ tile, sentence, onChange, onDone }: {
+const DAYS = ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday"];
+
+/** Keep the draft in weekday order so picking the same days reuses the plan. */
+export function GoalSentence({ tile, words, onChange, onDone }: {
   tile: Tile;
-  sentence: string;
-  onChange: (sentence: string) => void;
+  words: GoalWords;
+  onChange: (words: GoalWords) => void;
   onDone: () => void;
 }) {
-  const field = useRef<HTMLTextAreaElement>(null);
+  const toggle = (day: string) => {
+    const days = DAYS.filter((name) => name === day ? !words.days.includes(day) : words.days.includes(name));
+    onChange({ ...words, days });
+  };
   return (
     <form className="welcome-sentence" onSubmit={(event) => {
       event.preventDefault();
       onDone();
     }}>
       <label className="welcome-visually-hidden" htmlFor="goal-sentence">{tile.ask}</label>
-      <textarea id="goal-sentence" ref={field} className="welcome-words" rows={2} maxLength={200}
-        value={sentence} placeholder={tile.example} onChange={(event) => onChange(event.target.value)}
+      <textarea id="goal-sentence" className="welcome-words" rows={2} maxLength={200}
+        value={words.sentence} placeholder={tile.example} onChange={(event) => onChange({ ...words, sentence: event.target.value })}
         onKeyDown={(event) => {
           if (event.key === "Enter" && !event.shiftKey) {
             event.preventDefault();
             event.currentTarget.form?.requestSubmit();
           }
         }} />
-      <p className="welcome-caption">Your AI looks up the date and what it takes. Leave it empty to decide later.</p>
+      <div className="welcome-days" role="group" aria-label="Preferred training days">
+        <p className="welcome-caption">Preferred training days · Optional</p>
+        {DAYS.map((day) => (
+          <button key={day} type="button" className={words.days.includes(day) ? "button primary" : "button"}
+            aria-pressed={words.days.includes(day)}
+            aria-label={day} onClick={() => toggle(day)}>
+            {day.slice(0, 3)}
+          </button>
+        ))}
+      </div>
       <div className="welcome-actions">
         <button className="button primary large">Continue</button>
       </div>

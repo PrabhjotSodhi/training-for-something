@@ -32,6 +32,9 @@ class PlanRequest(BaseModel):
     sentence: str = Field(default="", max_length=200)
     colour: Literal["orange", "blue", "green", "purple"]
     wait_for_data: bool = True
+    days: list[
+        Literal["Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday"]
+    ] = Field(default_factory=list, max_length=7)
 
 
 class Welcome(BaseModel):
@@ -138,9 +141,10 @@ def start_plan(
     now = clock()
     first, last = now.date(), now.date() + timedelta(days=6)
     apps = ", ".join(connected_apps(db_path)) or "none yet"
+    preferred = f" Preferred training days: {', '.join(request.days)}." if request.days else ""
     question = (
         f"I am training for: {request.type}. In my words: {json.dumps(request.sentence.strip())}."
-        f" My connected apps: {apps}."
+        f"{preferred} My connected apps: {apps}."
         " Look up what you need, such as the date of a named event. Plan my first week of"
         " training. Return one proposal in a fenced JSON block with plan_version (read"
         " coach_v1_plan_state), why, sources and actions. If I have no goal yet, start with one"

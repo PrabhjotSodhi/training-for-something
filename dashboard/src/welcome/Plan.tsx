@@ -72,7 +72,12 @@ function usePlan(words: GoalWords) {
 
 /** The message to paste into any AI tool, with the goal in the person's own words. */
 const message = (info: WelcomeInfo | undefined, words: GoalWords) =>
-  [info?.plan_message ?? "", `I am training for: ${words.type}.`, words.sentence].filter(Boolean).join(" ");
+  [
+    info?.plan_message ?? "",
+    `I am training for: ${words.type}.`,
+    words.sentence,
+    words.days.length && `Preferred training days: ${words.days.join(", ")}.`,
+  ].filter(Boolean).join(" ");
 
 function CopyMessage({ text }: { text: string }) {
   const [copied, setCopied] = useState<boolean>();
