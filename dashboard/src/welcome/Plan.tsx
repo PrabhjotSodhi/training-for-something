@@ -30,7 +30,7 @@ function usePlan(words: GoalWords) {
     let stop = false;
     const ask = () =>
       postJson<PlanStarted>("/api/welcome/plan", {
-        type: "Personal goal", sentence: words.sentence.trim(), wait_for_data: !withoutData,
+        ...words, sentence: words.sentence.trim(), wait_for_data: !withoutData,
       }).then(
         (started) => {
           if (stop) return;
@@ -76,7 +76,8 @@ function usePlan(words: GoalWords) {
 /** The message to paste into any AI tool, with the goal in the person's own words. */
 const message = (info: WelcomeInfo | undefined, words: GoalWords) =>
   [
-    info?.plan_message ?? "",
+    info?.plan_message ?? "Use TFS to build my first week of training.",
+    `I am training for: ${words.type}.`,
     words.sentence,
   ].filter(Boolean).join(" ");
 
@@ -137,9 +138,8 @@ function Week({ plan }: { plan: FirstPlan }) {
 }
 
 /** The last step: the plan as it is built, then what it holds, with one Save that opens the Overview. */
-export function Plan({ words, info, onChange, onDone }: {
+export function Plan({ words, onChange, onDone }: {
   words: GoalWords;
-  info?: WelcomeInfo;
   onChange: (words: GoalWords) => void;
   onDone: () => void;
 }) {
@@ -161,7 +161,13 @@ export function Plan({ words, info, onChange, onDone }: {
     }
   }
 
-  const tool = info?.planner ?? "Your AI tool";
+  // The copy prompt is only needed if planning fails. A normal start checks the planner once.
+  const [info, setInfo] = useState<WelcomeInfo>();
+  const needsCopy = state.name === "no-tool" || state.name === "failed";
+  useEffect(() => {
+    if (needsCopy) getJson<WelcomeInfo>("/api/welcome").then(setInfo, () => undefined);
+  }, [needsCopy]);
+
   const overview = <button type="button" className="button text" onClick={onDone}>Open Overview</button>;
 
   if (state.name === "ready") {
@@ -205,7 +211,7 @@ export function Plan({ words, info, onChange, onDone }: {
     );
   }
 
-  if (state.name === "no-tool" || state.name === "failed") {
+  if (needsCopy) {
     return (
       <>
         <h1 className="welcome-title">{state.name === "no-tool" ? "Plan with your AI tool" : "The plan did not come through"}</h1>
@@ -226,7 +232,7 @@ export function Plan({ words, info, onChange, onDone }: {
       <p className="welcome-text">
         {waiting
           ? "Your plan starts from your recent training. The first sync usually takes a few minutes."
-          : `${tool} is reading your goal and your data. This can take a few minutes.`}
+          : "Your AI tool is reading your goal and your data. This can take a few minutes."}
       </p>
       <div className="welcome-progress" role="status" aria-label={waiting ? "Waiting for data" : "Planning"}><span /></div>
       <div className="welcome-actions">

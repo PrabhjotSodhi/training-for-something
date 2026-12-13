@@ -39,7 +39,11 @@ export function Hello({ onStart }: { onStart: () => void }) {
       </h1>
       <p className="welcome-text welcome-rise">Build your first week around your life.</p>
       <div className="welcome-actions welcome-rise">
-        <button type="button" className="button primary large" onClick={onStart}>Start</button>
+        <button type="button" className="button primary large welcome-start" onClick={onStart} aria-label="Start">
+          <span aria-hidden="true">{"Start".split("").map((letter, i) => (
+            <span key={i} style={{ transitionDelay: `${i * 18}ms` }}>{letter}</span>
+          ))}</span>
+        </button>
       </div>
     </div>
   );

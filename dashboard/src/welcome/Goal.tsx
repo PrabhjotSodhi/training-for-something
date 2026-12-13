@@ -1,53 +1,71 @@
-import { useRef } from "react";
-import { Shuffle } from "lucide-react";
+import type { PointerEvent } from "react";
+import type { Colour, GoalWords } from "./types";
+import { Dumbbell, Flag, Heart, PersonStanding, Scale, Star, Waves, Zap, type LucideIcon } from "lucide-react";
 import { Icon } from "../ui/Icon";
-import type { GoalWords } from "./types";
 
-export const examples = [
-  { colour: "orange", text: "My first 10K in June. Short runs before work and a longer one on Sunday." },
-  { colour: "purple", text: "Squat 100 kg by winter. I have 40 minutes after work and no gym on Fridays." },
-  { colour: "orange", text: "My first Hyrox in March. I lift twice a week and run on Sundays." },
-  { colour: "blue", text: "A sprint triathlon next summer. Pool access on Tuesdays and Thursdays." },
-  { colour: "purple", text: "Get stronger by spring. I train at home with dumbbells." },
-  { colour: "blue", text: "Reach 75 kg by May. I walk to work and have weekends free." },
-  { colour: "green", text: "Walk more and sleep better. I work rotating shifts." },
-  { colour: "green", text: "Hike the Tongariro Crossing. Weekends are best for longer walks." },
-] as const;
+type Tile = { type: string; colour: Colour; ask: string; icon: LucideIcon };
 
+const tiles: Tile[] = [
+  { type: "Race", colour: "orange", ask: "Which race, and when?", icon: Flag },
+  { type: "Strength", colour: "purple", ask: "What do you want to lift?", icon: Dumbbell },
+  { type: "Hyrox", colour: "orange", ask: "Which event, and when?", icon: Zap },
+  { type: "Triathlon", colour: "blue", ask: "Which distance, and when?", icon: Waves },
+  { type: "Physique", colour: "purple", ask: "What change do you want to see?", icon: PersonStanding },
+  { type: "Weight", colour: "blue", ask: "Where do you want to get to?", icon: Scale },
+  { type: "Health", colour: "green", ask: "What would feel better?", icon: Heart },
+  { type: "Something else", colour: "green", ask: "What are you training for?", icon: Star },
+];
+
+const TILT_DEG = 7;
+const fine = () => matchMedia("(pointer: fine) and (prefers-reduced-motion: no-preference)").matches;
+
+/** Lean the tile towards the pointer, as a card held in the hand. */
+function tilt(event: PointerEvent<HTMLButtonElement>) {
+  if (!fine()) return;
+  const box = event.currentTarget.getBoundingClientRect();
+  const x = (event.clientX - box.left) / box.width - 0.5;
+  const y = (event.clientY - box.top) / box.height - 0.5;
+  event.currentTarget.style.setProperty("--tilt-x", `${-y * TILT_DEG * 2}deg`);
+  event.currentTarget.style.setProperty("--tilt-y", `${x * TILT_DEG * 2}deg`);
+}
+
+function settle(event: PointerEvent<HTMLButtonElement>) {
+  event.currentTarget.style.removeProperty("--tilt-x");
+  event.currentTarget.style.removeProperty("--tilt-y");
+}
+
+/** Keep the schedule when the person changes the goal. */
 export function Goal({ words, onChange, onDone }: {
   words?: GoalWords;
   onChange: (words: GoalWords) => void;
   onDone: () => void;
 }) {
-  const input = useRef<HTMLTextAreaElement>(null);
-  const index = words?.example ?? 0;
-  const sentence = words?.sentence ?? "";
-  const ready = !!sentence.trim();
+  const picked = tiles.find((tile) => tile.type === words?.type);
   return (
-    <form className="welcome-sentence" onSubmit={(event) => {
+    <form onSubmit={(event) => {
       event.preventDefault();
-      if (ready) onDone();
+      if (picked && words) onDone();
     }}>
-      <label className="welcome-text" htmlFor="goal-sentence">Tell us your goal and what fits into your week.</label>
-      <textarea id="goal-sentence" ref={input} className="welcome-words" rows={4} maxLength={200}
-        value={sentence} placeholder={examples[index].text}
-        onChange={(event) => onChange({ sentence: event.target.value, example: index })} />
+      <div className="grid welcome-tiles" role="group" aria-label="Goal">
+        {tiles.map((tile) => (
+          <button key={tile.type} type="button" aria-pressed={picked === tile}
+            className="welcome-tile" onPointerMove={tilt} onPointerLeave={settle}
+            onClick={() => onChange({ type: tile.type, colour: tile.colour, sentence: words?.sentence ?? "" })}>
+            <Icon of={tile.icon} size={24} />
+            {tile.type}
+          </button>
+        ))}
+      </div>
+      <div className="welcome-sentence">
+        <label className="welcome-visually-hidden" htmlFor="goal-sentence">Goal and schedule (optional)</label>
+        <textarea id="goal-sentence" className="welcome-words" rows={3} maxLength={200}
+          value={words?.sentence ?? ""} placeholder={picked ? `${picked.ask} What days work for you? (Optional)` : "Add a target or schedule (optional)"}
+          onChange={(event) => onChange({
+            type: words?.type ?? "", colour: words?.colour ?? "orange", sentence: event.target.value,
+          })} />
+      </div>
       <div className="welcome-actions">
-        {ready ? (
-          <button className="button primary large">Continue</button>
-        ) : (
-          <>
-            <button type="button" className="button large" onClick={(event) => {
-              event.preventDefault();
-              onChange({ sentence: examples[index].text, example: index });
-              input.current?.focus();
-            }}>Use example</button>
-            <button type="button" className="button text" onClick={() =>
-              onChange({ sentence: "", example: (index + 1) % examples.length })}>
-              <Icon of={Shuffle} size={20} /> Another example
-            </button>
-          </>
-        )}
+        <button className="button primary large" disabled={!picked}>Continue</button>
       </div>
     </form>
   );

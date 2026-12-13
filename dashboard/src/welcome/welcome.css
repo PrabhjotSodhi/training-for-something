@@ -123,6 +123,38 @@ html:has(.welcome) { scrollbar-gutter: auto; }
   animation-delay: 180ms;
 }
 
+.welcome-start > span {
+  display: flex;
+  overflow: hidden;
+  line-height: 1.5;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .welcome-start > span > span {
+    text-shadow: 0 1.5em currentColor;
+    transition: transform 300ms var(--ease-punch);
+  }
+
+  .welcome-start:focus-visible > span > span {
+    transform: translateY(-100%);
+  }
+
+  @media (hover: hover) and (pointer: fine) {
+    .welcome-start:hover > span > span {
+      transform: translateY(-100%);
+    }
+  }
+
+  .welcome-intro {
+    animation: welcome-open 420ms var(--ease-punch);
+  }
+}
+
+@keyframes welcome-open {
+  from { clip-path: inset(0 45% round var(--radius-card)); }
+  to { clip-path: inset(0); }
+}
+
 @keyframes welcome-line {
   from { transform: translateY(110%); }
 }
@@ -247,8 +279,44 @@ html:has(.welcome) { scrollbar-gutter: auto; }
   box-shadow: inset 0 0 0 1px var(--paper-edge);
 }
 
+.welcome-tiles {
+  --columns: 4;
+  --narrow-columns: 2;
+  margin-block: var(--space-3) var(--space-2);
+  perspective: 900px;
+}
+
+.welcome-tile {
+  --tilt-x: 0deg;
+  --tilt-y: 0deg;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: var(--space-2);
+  min-height: var(--touch);
+  padding: var(--space-2);
+  border: 0;
+  border-radius: var(--radius-card);
+  background: var(--paper-glass);
+  color: var(--ink);
+  font: var(--title);
+  text-align: left;
+  cursor: pointer;
+  transform: rotateX(var(--tilt-x)) rotateY(var(--tilt-y));
+  /* The shared press transitions plus the lean towards the pointer. */
+  transition: transform 500ms var(--ease-punch), scale 500ms var(--ease-elastic), --tint 450ms var(--ease-punch), background-color 450ms var(--ease-punch);
+}
+
+.welcome-tile:active { transition: transform 500ms var(--ease-punch), scale 120ms var(--ease-standard), --tint 450ms var(--ease-punch); }
+
+.welcome-tile[aria-pressed="true"] {
+  background: var(--paper);
+  color: var(--deep);
+}
+
 .welcome-sentence {
-  max-width: 520px;
+  max-width: 100%;
   margin-inline: auto;
 }
 
@@ -257,7 +325,7 @@ html:has(.welcome) { scrollbar-gutter: auto; }
 .welcome-words {
   box-sizing: border-box;
   width: 100%;
-  max-width: 520px;
+  max-width: 100%;
   min-height: 96px;
   padding: var(--space-2) var(--space-3);
   border: 0;
@@ -274,21 +342,8 @@ html:has(.welcome) { scrollbar-gutter: auto; }
   color: var(--ink-2);
 }
 
-/* Apps: logo tiles in two groups, each with its live state. */
-
 .welcome-apps {
-  min-height: 200px;
   text-align: left;
-}
-
-.welcome-group {
-  margin: var(--space-3) 0 var(--space-2);
-  color: var(--ink-2);
-  font: var(--caption);
-}
-
-.welcome-group:first-child {
-  margin-top: 0;
 }
 
 .welcome-grid {
@@ -551,6 +606,21 @@ html:has(.welcome) { scrollbar-gutter: auto; }
 }
 
 @media (max-width: 699px) {
+  .welcome-tiles {
+    gap: var(--space-1);
+  }
+
+  .welcome-tile {
+    flex-direction: row;
+    justify-content: flex-start;
+    align-items: center;
+    gap: var(--space-1);
+    font: var(--caption);
+    font-weight: 700;
+  }
+
+  .welcome-tile svg { flex: none; }
+
   .welcome-hello {
     font-size: var(--lead-size);
   }

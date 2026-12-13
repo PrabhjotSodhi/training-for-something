@@ -1,22 +1,22 @@
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { PlateShell } from "../cards/Plate";
 import type { Profile, Town } from "../greeting/types";
-import { getJson, postJson } from "../http";
+import { postJson } from "../http";
 import { ease, play } from "../ui/motion";
-import { Apps } from "./Apps";
+import { Apps, useConnections } from "./Apps";
 import { Hello } from "./Hello";
-import { examples, Goal } from "./Goal";
+import { Goal } from "./Goal";
 import { Plan } from "./Plan";
 import { markSeen } from "./seen";
-import type { GoalWords, WelcomeInfo } from "./types";
+import type { GoalWords } from "./types";
 import "./welcome.css";
 import { Spinner } from "../ui/Spinner";
 import { Notice } from "../ui/Notice";
 import { ChevronLeft } from "lucide-react";
 import { Icon } from "../ui/Icon";
 
-type Step = "hello" | "you" | "goal" | "apps" | "plan";
-const ORDER: Step[] = ["hello", "you", "goal", "apps", "plan"];
+type Step = "hello" | "you" | "goal" | "tools" | "apps" | "plan";
+const ORDER: Step[] = ["hello", "you", "goal", "tools", "apps", "plan"];
 const DOTS = ORDER.slice(1);
 
 /** The city part of the time zone, such as Auckland for Pacific/Auckland. A guess the person can change. */
@@ -82,29 +82,25 @@ function You({ initial, onNext }: { initial: Details; onNext: (details: Details)
 
 const TITLES: Partial<Record<Step, string>> = {
   you: "What should we call you?",
+  tools: "Connect your AI tools",
   apps: "Connect your apps",
 };
 const TEXTS: Partial<Record<Step, string>> = {
-  apps: "Choose the data your AI tool can use for your first week.",
+  tools: "Link a tool you already use.",
+  apps: "Choose which training data to bring in.",
 };
 
-/** The first-run welcome on the goal plate: hello, you, goal, apps, then the first plan. Opens once per device. */
+/** The first-run welcome on the goal plate: hello, you, goal, tools, apps, then the first plan. Opens once per device. */
 export function Welcome() {
   const [details, setDetails] = useState(() => ({ name: "", town: zoneCity() }));
   const [step, setStep] = useState<Step>("hello");
   const [words, setWords] = useState<GoalWords>();
-  const colour = examples[words?.example ?? 0].colour;
-  const [info, setInfo] = useState<WelcomeInfo>();
+  const colour = words?.colour ?? "orange";
+  const connections = useConnections(step !== "hello", step === "apps");
   const body = useRef<HTMLDivElement>(null);
   const direction = useRef(1);
 
   useEffect(() => markSeen(), []);
-
-  // Read again on the plan step, since an AI tool may have been connected on the apps step.
-  const planStep = step === "plan";
-  useEffect(() => {
-    getJson<WelcomeInfo>("/api/welcome").then(setInfo, () => undefined);
-  }, [planStep]);
 
   useEffect(() => {
     document.documentElement.dataset.goal = colour;
@@ -115,7 +111,7 @@ export function Welcome() {
     if (!element) return;
     window.scrollTo(0, 0);
     if (step !== "hello") {
-      const items = ".welcome-words, .welcome-text, .welcome-actions, .welcome-app, .welcome-field, .plan-row";
+      const items = ".welcome-tile, .welcome-words, .welcome-text, .welcome-actions, .welcome-app, .welcome-field, .plan-row";
       const parts = [...element.children].flatMap((child) => {
         const inside = [...child.querySelectorAll(items)];
         return inside.length ? inside : [child];
@@ -123,7 +119,7 @@ export function Welcome() {
       parts.forEach((part, index) => {
         const from = `translateX(${16 * direction.current}px)`;
         play(part, [{ opacity: 0, transform: from }, { opacity: 1, transform: "none" }],
-          { duration: 300, delay: Math.min(index, 6) * 24, easing: ease.punch, fill: "backwards" });
+          { duration: 260, delay: Math.min(index, 6) * 18, easing: ease.punch, fill: "backwards" });
       });
     }
     // Focus lands on the step's heading, so no field starts out selected.
@@ -145,13 +141,14 @@ export function Welcome() {
   const dot = DOTS.indexOf(step);
   const skip: Partial<Record<Step, () => void>> = {
     you: () => go("goal"),
-    goal: () => { setWords(undefined); go("apps"); },
+    goal: () => { setWords(undefined); go("tools"); },
   };
   const name = details.name.trim();
 
   return (
     <div className="welcome">
-      <PlateShell colour={colour}>
+      {/* Limit the full screen mesh workload without reducing text or icon resolution. */}
+      <PlateShell colour={colour} maxPixelCount={1280 * 720}>
         <header className="welcome-top">
           {step !== "hello" ? (
             <button type="button" className="round-button glass" aria-label="Back" onClick={back}>
@@ -173,20 +170,20 @@ export function Welcome() {
           {step === "goal" && (
             <>
               <h1 className="welcome-title">{name ? `${name}, what are you training for?` : "What are you training for?"}</h1>
-              <Goal words={words} onChange={setWords} onDone={() => go("apps")} />
+              <Goal words={words} onChange={setWords} onDone={() => go("tools")} />
             </>
           )}
-          {step === "apps" && (
+          {(step === "tools" || step === "apps") && (
             <>
-              <Apps />
+              <Apps showTools={step === "tools"} connections={connections} />
               <div className="welcome-actions">
-                <button type="button" className="button primary large" onClick={() => (words ? go("plan") : leave())}>
-                  {words ? "Build my week" : "Open Overview"}
+                <button type="button" className="button primary large" onClick={() => step === "tools" ? go("apps") : words ? go("plan") : leave()}>
+                  {step === "tools" ? "Continue" : words ? "Build my week" : "Open Overview"}
                 </button>
               </div>
             </>
           )}
-          {step === "plan" && words && <Plan words={words} info={info} onChange={setWords} onDone={leave} />}
+          {step === "plan" && words && <Plan words={words} onChange={setWords} onDone={leave} />}
         </div>
         {step === "hello" && <p className="welcome-fine">TFS gives no medical advice. See a doctor or physio for advice about your health.</p>}
       </PlateShell>

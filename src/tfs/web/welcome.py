@@ -68,8 +68,9 @@ class PlanRun(BaseModel):
 
 
 def _planner_connected() -> bool:
-    _, connected = providers.detect(Path.home())
-    return any(tool.label == claude_code.LABEL for tool in connected)
+    planner = next(tool for tool in providers.PROVIDERS if tool.label == claude_code.LABEL)
+    program = providers.find(planner)
+    return bool(program and providers.is_connected(program, planner, Path.home()))
 
 
 def _in_background(job: Callable[[], None]) -> None:
