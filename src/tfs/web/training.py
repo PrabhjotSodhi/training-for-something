@@ -38,8 +38,12 @@ _EXTRAS = """
 SELECT json_extract(chosen_json, '$.effort_rating.value'),
   json_extract(chosen_json, '$.effort_estimate.value'), json_extract(chosen_json, '$.ascent_m.value'),
   json_extract(chosen_json, '$.temperature_c.value'), json_extract(chosen_json, '$.humidity_pct.value'),
-  json_extract(chosen_json, '$.hr_recovery_bpm.value')
-FROM session_groups WHERE id = ?
+  json_extract(chosen_json, '$.hr_recovery_bpm.value'),
+  json_extract(chosen_json, '$.total_energy_kcal.value'),
+  unixepoch(r.end_utc) - unixepoch(r.start_utc)
+FROM session_groups g LEFT JOIN source_records r
+  ON r.id = json_extract(g.chosen_json, '$.duration_s.record_id') AND r.deleted_at IS NULL
+WHERE g.id = ?
 """
 
 # Running form some apps send as measurements, not with the workout: stream name and factor.
@@ -198,6 +202,8 @@ class WorkoutDetail(BaseModel):
     minutes: float | None
     km: float | None
     kcal: float | None
+    total_kcal: float | None
+    elapsed_s: int | None
     avg_hr: float | None
     max_hr: float | None
     effort: float | None
@@ -236,9 +242,9 @@ def read_workout(db_path: Path, workout_id: str) -> WorkoutDetail:
         begin = datetime.fromisoformat(row[2])
         end = begin + timedelta(minutes=row[4] or 0)
         form = connection.execute(_FORM, (row[2], end.strftime("%Y-%m-%dT%H:%M:%SZ"))).fetchall()
-        rating, estimate, ascent, temperature, humidity, recovery = connection.execute(
-            _EXTRAS, (workout_id,)
-        ).fetchone()
+        rating, estimate, ascent, temperature, humidity, recovery, total, elapsed = (
+            connection.execute(_EXTRAS, (workout_id,)).fetchone()
+        )
         cardio = connection.execute(
             "SELECT inputs_json FROM scores WHERE score = 'load_cardio' AND local_date = ?",
             (row[-1],),
@@ -262,6 +268,8 @@ def read_workout(db_path: Path, workout_id: str) -> WorkoutDetail:
         minutes=minutes,
         km=km,
         kcal=kcal,
+        total_kcal=total,
+        elapsed_s=elapsed if elapsed and round(elapsed / 60, 1) >= (minutes or 0) else None,
         avg_hr=avg_hr,
         max_hr=max_hr,
         effort=estimate if rating is None else rating,
