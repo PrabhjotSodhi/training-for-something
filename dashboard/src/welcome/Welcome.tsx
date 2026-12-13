@@ -9,7 +9,6 @@ import { GoalSentence, GoalTiles } from "./Goal";
 import { Plan } from "./Plan";
 import { markSeen } from "./seen";
 import type { GoalWords } from "./types";
-import "../greeting/profile.css";
 import "./welcome.css";
 import { Spinner } from "../ui/Spinner";
 import { Notice } from "../ui/Notice";
@@ -23,60 +22,58 @@ const DOTS = ORDER.slice(1);
 /** The city part of the time zone, such as Auckland for Pacific/Auckland. A guess the person can change. */
 const zoneCity = () => Intl.DateTimeFormat().resolvedOptions().timeZone.split("/").pop()?.replaceAll("_", " ") ?? "";
 
-type Details = { name: string; town: string; weather: boolean };
+type Details = { name: string; town: string };
 
 function You({ initial, onNext }: { initial: Details; onNext: (details: Details) => void }) {
   const [name, setName] = useState(initial.name);
   const [town, setTown] = useState(initial.town);
-  const [weather, setWeather] = useState(initial.weather);
-  const [busy, setBusy] = useState(false);
+  const [busy, setBusy] = useState<"weather" | "save">();
   const [error, setError] = useState("");
 
-  async function next() {
+  async function next(weather: boolean) {
     if (busy) return;
-    setBusy(true);
+    setBusy(weather ? "weather" : "save");
     setError("");
     try {
       let found: Town | undefined;
       if (weather) {
         [found] = await postJson<Town[]>("/api/profile/find-town", { town: town.trim() });
-        if (!found) throw new Error("TFS could not find that town. Check the spelling or turn off weather.");
+        if (!found) throw new Error("TFS could not find that town. Check the spelling, or leave it empty.");
       }
       const profile: Profile = { first_name: name.trim() || null, place: null, latitude: null, longitude: null, weather: !!found, ...found };
       await postJson("/api/profile", profile);
-      onNext({ name, town, weather });
+      onNext({ name, town });
     } catch (reason) {
       setError((reason as Error).message);
-      setBusy(false);
+      setBusy(undefined);
     }
   }
 
   return (
-    <form onSubmit={(event) => { event.preventDefault(); void next(); }}>
+    <form onSubmit={(event) => { event.preventDefault(); void next(false); }}>
       <div className="welcome-fields">
         <label className="welcome-field">
           <span>Name</span>
           <input value={name} maxLength={40} autoComplete="given-name" placeholder="Optional" onChange={(event) => setName(event.target.value)} />
         </label>
-        <label className="welcome-weather">
-          Weather
-          <button type="button" role="switch" className="you-switch" aria-checked={weather}
-            disabled={busy} onClick={() => { setWeather(!weather); setError(""); }} />
+        <label className="welcome-field">
+          <span>Town</span>
+          <input value={town} maxLength={80} autoComplete="address-level2" placeholder="Optional" onChange={(event) => setTown(event.target.value)} />
         </label>
-        {weather && (
-          <label className="welcome-field">
-            <span>Town</span>
-            <input value={town} required maxLength={80} autoComplete="address-level2"
-              onChange={(event) => { setTown(event.target.value); setError(""); }} />
-          </label>
-        )}
       </div>
-      {weather && <p className="welcome-caption">Open-Meteo receives your town and approximate location.</p>}
+      {town.trim() && <p className="welcome-caption">Local weather shares your town and approximate location with Open-Meteo.</p>}
       {error && <Notice>{error}</Notice>}
       <div className="welcome-actions">
-        <button type="submit" className="button primary large" disabled={busy || (weather && !town.trim())} aria-busy={busy}>
-          {busy && <Spinner />}
-          Continue
+        {town.trim() && (
+          <button type="button" className="button primary large" disabled={!!busy} aria-busy={busy === "weather"}
+            onClick={() => next(true)}>
+            {busy === "weather" && <Spinner />}
+            Use local weather
+          </button>
+        )}
+        <button type="submit" className={town.trim() ? "button text" : "button primary large"} disabled={!!busy} aria-busy={busy === "save"}>
+          {busy === "save" && <Spinner />}
+          {town.trim() ? "Continue without weather" : "Continue"}
         </button>
       </div>
     </form>
@@ -96,7 +93,7 @@ const TEXTS: Partial<Record<Step, string>> = {
 
 /** The first-run welcome on the goal plate: hello, you, goal, tools, apps, then the first plan. Opens once per device. */
 export function Welcome() {
-  const [details, setDetails] = useState(() => ({ name: "", town: zoneCity(), weather: false }));
+  const [details, setDetails] = useState(() => ({ name: "", town: zoneCity() }));
   const [step, setStep] = useState<Step>("hello");
   const [words, setWords] = useState<GoalWords>();
   const colour = words?.colour ?? "orange";

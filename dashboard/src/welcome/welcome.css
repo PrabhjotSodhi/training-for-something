@@ -216,15 +216,6 @@ html:has(.welcome) { scrollbar-gutter: auto; }
 
 /* You: two plain fields. Only the one being edited lights up. */
 
-.welcome-weather {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  min-height: var(--touch);
-  padding-inline: var(--space-1);
-  cursor: pointer;
-}
-
 .welcome-fields {
   display: grid;
   gap: var(--space-2);
