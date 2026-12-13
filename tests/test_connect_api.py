@@ -160,3 +160,25 @@ class PairPhoneTest(unittest.TestCase):
         self.assertEqual(page.count("com.HealthExport://automation"), 2)
         self.assertIn("upload-token", page)
         self.assertNotIn("press Enter", page)
+
+
+class ToolVerificationTest(unittest.TestCase):
+    def test_provider_must_be_connected_after_install(self) -> None:
+        tool = connect.providers.PROVIDERS[0]
+        with (
+            mock.patch.object(connect.providers, "find", return_value="tool"),
+            mock.patch.object(connect.providers, "connect", return_value=None),
+            mock.patch.object(connect.providers, "is_connected", side_effect=[False, True]),
+        ):
+            self.assertIn("verify", connect.connect_tool(tool.label))
+            self.assertIsNone(connect.connect_tool(tool.label))
+
+    def test_desktop_tool_must_be_connected_after_registration(self) -> None:
+        tool = connect.mcp_tools.TOOLS[0]
+        with (
+            mock.patch.object(connect.mcp_tools, "find", return_value="tool"),
+            mock.patch.object(connect.mcp_tools, "add", return_value=None),
+            mock.patch.object(connect.mcp_tools, "is_connected", side_effect=[False, True]),
+        ):
+            self.assertIn("verify", connect.connect_tool(tool.label))
+            self.assertIsNone(connect.connect_tool(tool.label))
