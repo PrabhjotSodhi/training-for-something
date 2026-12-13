@@ -1,4 +1,5 @@
 .lift-row {
+  container-type: inline-size;
   display: flex;
   flex-wrap: wrap;
   align-items: center;
@@ -21,6 +22,16 @@
   font: var(--caption);
   font-weight: 700;
   cursor: pointer;
+}
+
+@container (max-width: 22rem) {
+  .lift-pick, .lift-row .trend-chips {
+    box-sizing: border-box;
+    width: 100%;
+  }
+
+  .lift-pick { justify-content: space-between; }
+  .lift-row .trend-chip { flex: 1; }
 }
 
 .lift-pick span {
@@ -71,12 +82,17 @@
 .lift-menu .rows {
   max-height: min(40dvh, calc(5 * var(--row-tall)));
   overflow-y: auto;
-  padding-inline: var(--space-2);
-  margin-inline: calc(-1 * var(--space-1));
 }
 
-.lift-menu .row svg { flex: none; }
+.lift-choices .rows { padding-inline: var(--space-2); }
+.lift-choices .row svg { flex: none; }
+
+/* The list clips anything outside the scroll area. Keep the focus ring inside it. */
+.lift-choices .row:focus-visible, .lift-row .trend-chip:focus-visible {
+  outline: var(--seam) solid var(--goal);
+  outline-offset: calc(-1 * var(--seam));
+}
 
 @media (prefers-reduced-motion: no-preference) {
-  .lift-pick svg { transition: rotate 450ms var(--ease-punch); }
+  .lift-pick svg { transition: rotate 180ms var(--ease-punch); }
 }

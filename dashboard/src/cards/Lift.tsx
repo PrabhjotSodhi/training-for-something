@@ -69,7 +69,7 @@ export function Lift({ lift }: { lift: LiftData }) {
     controls[(index + (event.key === "ArrowDown" ? 1 : -1) + controls.length) % controls.length]?.focus();
   };
   const choices = (
-    <div onKeyDown={navigate}>
+    <div className="lift-choices" onKeyDown={navigate}>
       <label className="search">
         <Icon of={Search} />
         <input type="text" inputMode="search" placeholder="Search exercises" aria-label="Search exercises"
@@ -135,6 +135,17 @@ export function Lift({ lift }: { lift: LiftData }) {
               data-glide
               role="tab"
               aria-selected={metric === name}
+              tabIndex={metric === name ? 0 : -1}
+              onKeyDown={(event) => {
+                if (!["ArrowRight", "ArrowLeft", "Home", "End"].includes(event.key)) return;
+                event.preventDefault();
+                const tabs = chips.current!.querySelectorAll<HTMLButtonElement>('[role="tab"]');
+                const step = event.key === "ArrowRight" ? 1 : -1;
+                const next = event.key === "Home" ? 0 : event.key === "End" ? tabs.length - 1
+                  : (METRICS.indexOf(name) + step + tabs.length) % tabs.length;
+                tabs[next].focus();
+                setMetric(METRICS[next]);
+              }}
               className="trend-chip"
               onClick={() => setMetric(name)}
             >

@@ -79,7 +79,7 @@ export function Shell() {
     const enter = route.pushed
       ? [{ opacity: 0, transform: "translateX(24px)" }, { opacity: 1, transform: "none" }]
       : [{ opacity: 0, transform: "translateY(12px)" }, { opacity: 1, transform: "none" }];
-    play(main.current!, enter, route.pushed ? { duration: 400, easing: ease.punch } : { duration: 250, easing: ease.standard, fill: "none" });
+    play(main.current!, enter, route.pushed ? { duration: 220, easing: ease.punch } : { duration: 160, easing: ease.standard, fill: "none" });
   }, [hash, route.pushed]);
 
   return (

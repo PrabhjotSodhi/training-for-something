@@ -39,13 +39,13 @@ export function Sheet({ open, title, onClose, saves, tall, alert, children }: Pr
     if (open && !element.open) {
       // The native modal dialog keeps focus inside, makes the page behind inert and restores focus on close.
       element.showModal();
-      play(element, rise, { duration: 600, easing: ease.open });
-      play(element, dim, { duration: 200, easing: "linear", pseudoElement: "::backdrop" });
+      play(element, rise, { duration: 260, easing: ease.standard });
+      play(element, dim, { duration: 150, easing: "linear", pseudoElement: "::backdrop" });
     } else if (!open && element.open) {
       const leave = { direction: "reverse", easing: ease.exit } as const;
       Promise.all([
-        play(element, rise, { ...leave, duration: 350 }),
-        play(element, dim, { ...leave, duration: 200, pseudoElement: "::backdrop" }),
+        play(element, rise, { ...leave, duration: 180 }),
+        play(element, dim, { ...leave, duration: 150, pseudoElement: "::backdrop" }),
       ]).then(() => {
         element.getAnimations({ subtree: true }).forEach((animation) => animation.cancel());
         element.close();

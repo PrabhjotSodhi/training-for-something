@@ -450,7 +450,7 @@ button.round-button {
   .add-menu,
   .lift-menu,
   .coach-popover {
-    transition: opacity 200ms var(--ease-standard), translate 450ms var(--ease-punch), display 450ms allow-discrete, overlay 450ms allow-discrete;
+    transition: opacity 120ms var(--ease-standard), translate 180ms var(--ease-punch), display 180ms allow-discrete, overlay 180ms allow-discrete;
   }
 
   .add-menu:not(:popover-open) {
