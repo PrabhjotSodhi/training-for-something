@@ -1,5 +1,6 @@
 /* Phone Today tiles. Card fill and a 1 px line like every card, smaller padding. Desktop keeps the full cards. */
 
+.plate-scores,
 .today-tiles {
   display: none;
 }
@@ -11,9 +12,13 @@
     margin: var(--space-2) 0;
   }
 
-  /* The tiles carry these, so the phone does not show them twice. */
+  .plate-scores {
+    display: block;
+  }
+
+  /* Sleep and heart readings already have tiles. */
   .cards[data-page="today"] > :is(.card-week, .card-food),
-  .plate-today {
+  .plate-today:not(.plate-scores) {
     display: none;
   }
 }
