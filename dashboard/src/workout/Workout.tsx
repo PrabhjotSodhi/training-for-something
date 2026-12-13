@@ -93,6 +93,7 @@ export function WorkoutView({ workout }: { workout: WorkoutDetail }) {
     ["Average pace", Gauge, workout.minutes && workout.km ? clock((workout.minutes * 60) / workout.km) : null, "/km", streams.speed, pace],
     ["Heart rate", Heart, workout.avg_hr == null ? null : whole(workout.avg_hr), "bpm avg", streams.heart_rate, (value) => `${whole(value)} bpm`],
   ];
+  const visible = tiles.filter(([, , value]) => value != null);
   const form: [string, ...ReturnType<typeof reading>][] = [
     ["Cadence", ...reading(streams.cadence, whole, "spm")],
     ["Power", ...reading(streams.power, whole, "W")],
@@ -141,13 +142,13 @@ export function WorkoutView({ workout }: { workout: WorkoutDetail }) {
       </header>
       <div className="grid metric-layout workout">
         <div className="metric-column span-2 workout-details">
-          <div className="grid body-grid" style={{ "--desktop-columns": tiles.filter(([, , value]) => value != null).length } as CSSProperties}>
-            {tiles.filter(([, , value]) => value != null).map(([name, icon, value, unit, line, format]) => (
+          {visible.length > 0 && <div className="grid body-grid" style={{ "--desktop-columns": visible.length } as CSSProperties}>
+            {visible.map(([name, icon, value, unit, line, format]) => (
               <Tile key={name} name={name} icon={icon} value={value!} unit={unit}>
                 {line && format && <Line name={name} time={time} values={line} format={format} />}
               </Tile>
             ))}
-          </div>
+          </div>}
           {workout.exercises.length > 0 && (
             <div className="card metric-card">
               <Head title="Exercises" />
