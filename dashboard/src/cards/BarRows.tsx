@@ -1,4 +1,4 @@
-import { useState, type ReactNode } from "react";
+import { useId, useState, type KeyboardEvent, type PointerEvent, type ReactNode } from "react";
 import "./barrows.css";
 
 export type BarRow = {
@@ -36,12 +36,45 @@ function Bar({ row, max }: { row: BarRow; max: number }) {
   );
 }
 
-export function BarRows({ rows, max, labelWidth, valueWidth, target, highlight, missing }: BarRowsProps) {
+/** A reading opens on hover, keyboard focus or a tap. */
+export function useRowHover() {
+  const id = useId();
   const [open, setOpen] = useState<string | null>(null);
+  const close = () => setOpen(null);
+  const bind = (key: string) => ({
+    tabIndex: 0,
+    "data-row-hover": true,
+    "aria-describedby": open === key ? id : undefined,
+    onPointerEnter: (event: PointerEvent) => { if (event.pointerType !== "touch") setOpen(key); },
+    onPointerLeave: (event: PointerEvent) => { if (event.pointerType !== "touch") close(); },
+    onPointerDown: (event: PointerEvent<HTMLElement>) => {
+      if (event.pointerType === "touch") {
+        event.currentTarget.focus({ preventScroll: true });
+        setOpen(key);
+      }
+    },
+    onPointerCancel: close,
+    onFocus: () => setOpen(key),
+    onBlur: close,
+    onKeyDown: (event: KeyboardEvent) => {
+      if (open && event.key === "Escape") {
+        event.preventDefault();
+        close();
+      }
+    },
+  });
+  const tip = (key: string, content: ReactNode) => open === key && (
+    <div id={id} className="hover bars-hover" role="tooltip">{content}</div>
+  );
+  return { open, bind, tip };
+}
+
+export function BarRows({ rows, max, labelWidth, valueWidth, target, highlight, missing }: BarRowsProps) {
+  const { open, bind, tip } = useRowHover();
   const style = labelWidth == null ? undefined : { "--label": `${labelWidth}px`, "--value": `${valueWidth}px` } as React.CSSProperties;
   const className = ["bars", !style && "fit", target && "with-target", open && "hovering"].filter(Boolean).join(" ");
   return (
-    <div className={className} style={style} onMouseLeave={() => setOpen(null)}>
+    <div className={className} style={style}>
       {target && (
         <div
           className="bars-target"
@@ -52,26 +85,14 @@ export function BarRows({ rows, max, labelWidth, valueWidth, target, highlight, 
       )}
       {rows.map((row) => {
         const classes = ["bars-row", row.key === highlight && "now", row.key === open && "open"];
-        const show = row.hover ? () => setOpen(row.key) : undefined;
         return (
-          <div
-            key={row.key}
-            className={classes.filter(Boolean).join(" ")}
-            tabIndex={row.hover ? 0 : undefined}
-            onMouseEnter={show}
-            onFocus={show}
-            onBlur={() => setOpen(null)}
-          >
+          <div key={row.key} className={classes.filter(Boolean).join(" ")} {...(row.hover ? bind(row.key) : {})}>
             <div className="bars-label">{row.label}</div>
             <div className="bars-track">
               {row.value === null ? <span className="bars-missing">{missing}</span> : <Bar row={row} max={max} />}
             </div>
             <div className="bars-value">{row.value === null ? "" : row.text}</div>
-            {row.key === open && (
-              <div className="hover bars-hover" role="tooltip">
-                {row.hover}
-              </div>
-            )}
+            {tip(row.key, row.hover)}
           </div>
         );
       })}

@@ -95,13 +95,15 @@
   opacity: 0.45;
 }
 
+[data-row-hover] { position: relative; }
+
 @media (pointer: coarse) {
-  .bars-row[tabindex] {
+  [data-row-hover][tabindex] {
     min-height: var(--touch);
   }
 }
 
-.bars-row:focus-visible {
+[data-row-hover]:focus-visible {
   outline: 2px solid var(--goal);
   outline-offset: 2px;
   border-radius: var(--radius-chip);
