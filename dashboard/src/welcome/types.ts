@@ -1,8 +1,8 @@
 /** GET /api/welcome: the message to copy, and the AI tool that can plan in the background. */
 export type WelcomeInfo = { plan_message: string; planner: string | null };
 
-/** What the person picked and wrote on the goal step. */
-export type GoalWords = { type: string; sentence: string; days: string[]; colour: Colour };
+/** The written goal and the current example on the goal step. */
+export type GoalWords = { sentence: string; example: number };
 
 /** POST /api/welcome/plan: the run that started, or the apps it waits for first. */
 export type PlanStarted = { run: number | null; waiting_for: string[] };

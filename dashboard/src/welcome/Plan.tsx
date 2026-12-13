@@ -1,3 +1,4 @@
+import { confetti } from "../ui/celebrate";
 import { useEffect, useState } from "react";
 import { getJson, HttpError, postJson } from "../http";
 import type { FirstPlan, GoalWords, PlanRun, PlanSession, PlanStarted, WelcomeInfo } from "./types";
@@ -28,7 +29,9 @@ function usePlan(words: GoalWords) {
     if (state.name !== "starting" && state.name !== "waiting") return;
     let stop = false;
     const ask = () =>
-      postJson<PlanStarted>("/api/welcome/plan", { ...words, wait_for_data: !withoutData }).then(
+      postJson<PlanStarted>("/api/welcome/plan", {
+        type: "Personal goal", sentence: words.sentence.trim(), wait_for_data: !withoutData,
+      }).then(
         (started) => {
           if (stop) return;
           if (started.run !== null) setState({ name: "running", run: started.run });
@@ -67,16 +70,14 @@ function usePlan(words: GoalWords) {
     setWithoutData(true);
     setState({ name: "starting" });
   };
-  return { state, buildWithoutData };
+  return { state, buildWithoutData, rebuild: () => setState({ name: "starting" }) };
 }
 
 /** The message to paste into any AI tool, with the goal in the person's own words. */
 const message = (info: WelcomeInfo | undefined, words: GoalWords) =>
   [
     info?.plan_message ?? "",
-    `I am training for: ${words.type}.`,
     words.sentence,
-    words.days.length && `Preferred training days: ${words.days.join(", ")}.`,
   ].filter(Boolean).join(" ");
 
 function CopyMessage({ text }: { text: string }) {
@@ -126,7 +127,7 @@ function PlanRow({ icon, label, detail, when }: { icon: keyof typeof ICONS; labe
 function Week({ plan }: { plan: FirstPlan }) {
   return (
     <ul className="plan-rows">
-      {plan.goal && <PlanRow icon="race" label={plan.goal} detail="Race day" when={plan.goal_date ? day(plan.goal_date, { day: "numeric", month: "short", year: "numeric" }) : ""} />}
+      {plan.goal && <PlanRow icon="race" label={plan.goal} detail="Goal" when={plan.goal_date ? day(plan.goal_date, { day: "numeric", month: "short", year: "numeric" }) : ""} />}
       {plan.sessions.map((session) => (
         <PlanRow key={`${session.date}-${session.label}`} icon={kind(session)} label={session.label}
           detail={session.minutes ? `${session.minutes} min` : ""} when={short(session.date)} />
@@ -136,8 +137,14 @@ function Week({ plan }: { plan: FirstPlan }) {
 }
 
 /** The last step: the plan as it is built, then what it holds, with one Save that opens the Overview. */
-export function Plan({ words, info, onDone }: { words: GoalWords; info?: WelcomeInfo; onDone: () => void }) {
-  const { state, buildWithoutData } = usePlan(words);
+export function Plan({ words, info, onChange, onDone }: {
+  words: GoalWords;
+  info?: WelcomeInfo;
+  onChange: (words: GoalWords) => void;
+  onDone: () => void;
+}) {
+  const { state, buildWithoutData, rebuild } = usePlan(words);
+  const [edit, setEdit] = useState<string>();
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState("");
 
@@ -147,6 +154,7 @@ export function Plan({ words, info, onDone }: { words: GoalWords; info?: Welcome
     try {
       await postJson(`/api/proposals/${run}/save`);
       onDone();
+      confetti();
     } catch (reason) {
       setError((reason as Error).message);
       setSaving(false);
@@ -158,9 +166,31 @@ export function Plan({ words, info, onDone }: { words: GoalWords; info?: Welcome
 
   if (state.name === "ready") {
     const { plan, run } = state;
+    if (edit !== undefined) {
+      return (
+        <form className="welcome-sentence" onSubmit={(event) => {
+          event.preventDefault();
+          if (!edit.trim() || edit.trim() === words.sentence.trim()) return;
+          onChange({ ...words, sentence: edit.trim() });
+          setEdit(undefined);
+          setError("");
+          rebuild();
+        }}>
+          <h1 className="welcome-title">What needs to change?</h1>
+          <label className="welcome-text" htmlFor="revise-week">Update your goal or schedule for a new draft.</label>
+          <textarea id="revise-week" className="welcome-words" autoFocus rows={4} maxLength={200}
+            placeholder="Keep Friday free. Move my long run to Sunday." value={edit}
+            onChange={(event) => setEdit(event.target.value)} />
+          <div className="welcome-actions">
+            <button className="button primary large" disabled={!edit.trim() || edit.trim() === words.sentence.trim()}>Update draft</button>
+            <button type="button" className="button text" onClick={() => setEdit(undefined)}>Cancel</button>
+          </div>
+        </form>
+      );
+    }
     return (
       <>
-        <h1 className="welcome-title">Your first week is ready</h1>
+        <h1 className="welcome-title">Your first week</h1>
         <p className="welcome-text">{plan.why}</p>
         <Week plan={plan} />
         {error && <Notice>{error}</Notice>}
@@ -169,6 +199,7 @@ export function Plan({ words, info, onDone }: { words: GoalWords; info?: Welcome
             {saving && <Spinner />}
             {saving ? "Saving…" : "Save plan"}
           </button>
+          <button type="button" className="button text" disabled={saving} onClick={() => setEdit(words.sentence)}>Edit goal or schedule</button>
         </div>
       </>
     );
@@ -191,7 +222,7 @@ export function Plan({ words, info, onDone }: { words: GoalWords; info?: Welcome
   const waiting = state.name === "waiting";
   return (
     <>
-      <h1 className="welcome-title">{waiting ? `Waiting for ${state.apps.join(" and ")} data` : "Planning your first week"}</h1>
+      <h1 className="welcome-title">{waiting ? `Waiting for ${state.apps.join(" and ")} data` : "Building your week"}</h1>
       <p className="welcome-text">
         {waiting
           ? "Your plan starts from your recent training. The first sync usually takes a few minutes."

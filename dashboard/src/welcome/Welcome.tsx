@@ -1,11 +1,11 @@
-import { useEffect, useLayoutEffect, useRef, useState, type FormEvent } from "react";
+import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { PlateShell } from "../cards/Plate";
 import type { Profile, Town } from "../greeting/types";
 import { getJson, postJson } from "../http";
 import { ease, play } from "../ui/motion";
 import { Apps } from "./Apps";
 import { Hello } from "./Hello";
-import { GoalSentence, GoalTiles, tiles } from "./Goal";
+import { examples, Goal } from "./Goal";
 import { Plan } from "./Plan";
 import { markSeen } from "./seen";
 import type { GoalWords, WelcomeInfo } from "./types";
@@ -15,41 +15,42 @@ import { Notice } from "../ui/Notice";
 import { ChevronLeft } from "lucide-react";
 import { Icon } from "../ui/Icon";
 
-type Step = "hello" | "you" | "goal" | "words" | "apps" | "plan";
-const ORDER: Step[] = ["hello", "you", "goal", "words", "apps", "plan"];
-const DOTS: Step[] = ["you", "goal", "apps", "plan"];
+type Step = "hello" | "you" | "goal" | "apps" | "plan";
+const ORDER: Step[] = ["hello", "you", "goal", "apps", "plan"];
+const DOTS = ORDER.slice(1);
 
 /** The city part of the time zone, such as Auckland for Pacific/Auckland. A guess the person can change. */
 const zoneCity = () => Intl.DateTimeFormat().resolvedOptions().timeZone.split("/").pop()?.replaceAll("_", " ") ?? "";
 
-function You({ onNext }: { onNext: () => void }) {
-  const [name, setName] = useState("");
-  const [town, setTown] = useState(zoneCity);
-  const [busy, setBusy] = useState(false);
+type Details = { name: string; town: string };
+
+function You({ initial, onNext }: { initial: Details; onNext: (details: Details) => void }) {
+  const [name, setName] = useState(initial.name);
+  const [town, setTown] = useState(initial.town);
+  const [busy, setBusy] = useState<"weather" | "save">();
   const [error, setError] = useState("");
 
-  async function next(event: FormEvent) {
-    event.preventDefault();
-    setBusy(true);
+  async function next(weather: boolean) {
+    if (busy) return;
+    setBusy(weather ? "weather" : "save");
     setError("");
     try {
-      // Weather is on whenever a town is given. Settings can turn it off.
       let found: Town | undefined;
-      if (town.trim()) {
+      if (weather) {
         [found] = await postJson<Town[]>("/api/profile/find-town", { town: town.trim() });
         if (!found) throw new Error("TFS could not find that town. Check the spelling, or leave it empty.");
       }
       const profile: Profile = { first_name: name.trim() || null, place: null, latitude: null, longitude: null, weather: !!found, ...found };
       await postJson("/api/profile", profile);
-      onNext();
+      onNext({ name, town });
     } catch (reason) {
       setError((reason as Error).message);
-      setBusy(false);
+      setBusy(undefined);
     }
   }
 
   return (
-    <form onSubmit={next}>
+    <form onSubmit={(event) => { event.preventDefault(); void next(false); }}>
       <div className="welcome-fields">
         <label className="welcome-field">
           <span>Name</span>
@@ -60,11 +61,19 @@ function You({ onNext }: { onNext: () => void }) {
           <input value={town} maxLength={80} autoComplete="address-level2" placeholder="Optional" onChange={(event) => setTown(event.target.value)} />
         </label>
       </div>
+      {town.trim() && <p className="welcome-caption">Local weather shares your town and approximate location with Open-Meteo.</p>}
       {error && <Notice>{error}</Notice>}
       <div className="welcome-actions">
-        <button className="button primary large" disabled={busy} aria-busy={busy}>
-          {busy && <Spinner />}
-          {busy ? "Finding your town…" : "Continue"}
+        {town.trim() && (
+          <button type="button" className="button primary large" disabled={!!busy} aria-busy={busy === "weather"}
+            onClick={() => next(true)}>
+            {busy === "weather" && <Spinner />}
+            Use local weather
+          </button>
+        )}
+        <button type="submit" className={town.trim() ? "button text" : "button primary large"} disabled={!!busy} aria-busy={busy === "save"}>
+          {busy === "save" && <Spinner />}
+          {town.trim() ? "Continue without weather" : "Continue"}
         </button>
       </div>
     </form>
@@ -72,20 +81,19 @@ function You({ onNext }: { onNext: () => void }) {
 }
 
 const TITLES: Partial<Record<Step, string>> = {
-  you: "About you",
-  goal: "What are you training for?",
+  you: "What should we call you?",
   apps: "Connect your apps",
 };
 const TEXTS: Partial<Record<Step, string>> = {
-  you: "Add your town for local weather.",
-  apps: "TFS reads them on this computer, and your AI tool plans from the same data. Skip any you do not use.",
+  apps: "Choose the data your AI tool can use for your first week.",
 };
 
 /** The first-run welcome on the goal plate: hello, you, goal, apps, then the first plan. Opens once per device. */
 export function Welcome() {
+  const [details, setDetails] = useState(() => ({ name: "", town: zoneCity() }));
   const [step, setStep] = useState<Step>("hello");
   const [words, setWords] = useState<GoalWords>();
-  const colour = words?.colour ?? "orange";
+  const colour = examples[words?.example ?? 0].colour;
   const [info, setInfo] = useState<WelcomeInfo>();
   const body = useRef<HTMLDivElement>(null);
   const direction = useRef(1);
@@ -105,17 +113,17 @@ export function Welcome() {
   useLayoutEffect(() => {
     const element = body.current;
     if (!element) return;
-    // Each part of the new step slides in from the side it came from, a beat after the one above.
+    window.scrollTo(0, 0);
     if (step !== "hello") {
-      const items = ".welcome-tile, .welcome-app, .welcome-field, .plan-row";
+      const items = ".welcome-words, .welcome-text, .welcome-actions, .welcome-app, .welcome-field, .plan-row";
       const parts = [...element.children].flatMap((child) => {
         const inside = [...child.querySelectorAll(items)];
         return inside.length ? inside : [child];
       });
       parts.forEach((part, index) => {
-        const from = `translateX(${48 * direction.current}px)`;
+        const from = `translateX(${16 * direction.current}px)`;
         play(part, [{ opacity: 0, transform: from }, { opacity: 1, transform: "none" }],
-          { duration: 760, delay: Math.min(index, 12) * 45, easing: ease.open, fill: "backwards" });
+          { duration: 300, delay: Math.min(index, 6) * 24, easing: ease.punch, fill: "backwards" });
       });
     }
     // Focus lands on the step's heading, so no field starts out selected.
@@ -130,16 +138,16 @@ export function Welcome() {
     direction.current = ORDER.indexOf(next) > ORDER.indexOf(step) ? 1 : -1;
     setStep(next);
   };
-  const back = () => go(step === "apps" && !words ? "goal" : ORDER[ORDER.indexOf(step) - 1]);
+  const back = () => go(ORDER[ORDER.indexOf(step) - 1]);
   const leave = () => {
     location.hash = "";
   };
-  const dot = DOTS.indexOf(step === "words" ? "goal" : step);
+  const dot = DOTS.indexOf(step);
   const skip: Partial<Record<Step, () => void>> = {
     you: () => go("goal"),
     goal: () => { setWords(undefined); go("apps"); },
   };
-  const tile = tiles.find((option) => option.type === words?.type);
+  const name = details.name.trim();
 
   return (
     <div className="welcome">
@@ -161,25 +169,11 @@ export function Welcome() {
           {step === "hello" && <Hello onStart={() => go("you")} />}
           {TITLES[step] && <h1 className="welcome-title">{TITLES[step]}</h1>}
           {TEXTS[step] && <p className="welcome-text">{TEXTS[step]}</p>}
-          {step === "you" && <You onNext={() => go("goal")} />}
+          {step === "you" && <You initial={details} onNext={(next) => { setDetails(next); go("goal"); }} />}
           {step === "goal" && (
-            <GoalTiles picked={words?.type} onPick={(picked) => {
-              if (picked.type !== words?.type) setWords({ type: picked.type, colour: picked.colour, sentence: "", days: [] });
-              go("words");
-            }} />
-          )}
-          {step === "words" && tile && words && (
             <>
-              <div className="welcome-picked">
-                <Icon of={tile.icon} size={20} />
-                {tile.type}
-              </div>
-              <h1 className="welcome-title">{tile.ask}</h1>
-              <GoalSentence tile={tile} words={words} onChange={setWords}
-                onDone={() => {
-                  setWords({ ...words, sentence: words.sentence.trim() });
-                  go("apps");
-                }} />
+              <h1 className="welcome-title">{name ? `${name}, what are you training for?` : "What are you training for?"}</h1>
+              <Goal words={words} onChange={setWords} onDone={() => go("apps")} />
             </>
           )}
           {step === "apps" && (
@@ -187,12 +181,12 @@ export function Welcome() {
               <Apps />
               <div className="welcome-actions">
                 <button type="button" className="button primary large" onClick={() => (words ? go("plan") : leave())}>
-                  {words ? "Continue" : "Open Overview"}
+                  {words ? "Build my week" : "Open Overview"}
                 </button>
               </div>
             </>
           )}
-          {step === "plan" && words && <Plan words={words} info={info} onDone={leave} />}
+          {step === "plan" && words && <Plan words={words} info={info} onChange={setWords} onDone={leave} />}
         </div>
         {step === "hello" && <p className="welcome-fine">TFS gives no medical advice. See a doctor or physio for advice about your health.</p>}
       </PlateShell>

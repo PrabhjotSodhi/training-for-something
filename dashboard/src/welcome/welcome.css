@@ -1,15 +1,30 @@
 /* The welcome fills the screen with the goal plate. Text sits centred, large and calm. */
 
-.welcome .plate {
-  min-height: calc(100dvh - 48px);
-  margin: 0;
+/* Only setup fills the viewport. Keep dashboard gutters on all other pages. */
+html:has(.welcome) { scrollbar-gutter: auto; }
+
+.shell.bare:has(.welcome),
+.shell.bare > .page:has(.welcome) {
+  max-width: none;
+  padding: 0;
 }
 
+.welcome .plate {
+  min-height: 100dvh;
+  margin: 0;
+  border-radius: 0;
+}
+
+.welcome .plate-field, .welcome .plate-shade { position: fixed; }
+
 .welcome .plate-body {
+  box-sizing: border-box;
+  min-width: 0;
   display: flex;
   flex-direction: column;
   gap: var(--space-3);
-  padding: var(--space-3) var(--space-3) var(--space-3);
+  padding: max(var(--space-3), env(safe-area-inset-top)) max(var(--space-3), env(safe-area-inset-right))
+    max(var(--space-3), env(safe-area-inset-bottom)) max(var(--space-3), env(safe-area-inset-left));
 }
 
 .welcome-top {
@@ -41,7 +56,7 @@
   height: 100%;
   border-radius: var(--radius-chip);
   background: var(--ink);
-  transition: width 700ms var(--ease-open);
+  transition: width 300ms var(--ease-punch);
 }
 
 .welcome-body {
@@ -68,7 +83,7 @@
   letter-spacing: -0.045em;
 }
 
-/* Osmo masked line reveal: each line rises from below its own mask. */
+/* Each line rises through its own mask. */
 .welcome-mask {
   display: block;
   overflow: hidden;
@@ -77,7 +92,7 @@
 
 .welcome-mask > span {
   display: block;
-  animation: welcome-line 900ms var(--ease-punch) 150ms both;
+  animation: welcome-line 520ms var(--ease-punch) both;
 }
 
 .welcome-reel {
@@ -85,7 +100,7 @@
   height: 1.3em;
   margin-top: -0.1em;
   overflow: hidden;
-  animation: welcome-unmask 900ms var(--ease-punch) 260ms both;
+  animation: welcome-unmask 530ms var(--ease-punch) 80ms both;
 }
 
 .welcome-reel-list {
@@ -101,11 +116,11 @@
 }
 
 .welcome-rise {
-  animation: welcome-rise 800ms var(--ease-open) 700ms both;
+  animation: welcome-rise 360ms var(--ease-punch) 130ms both;
 }
 
 .welcome-actions.welcome-rise {
-  animation-delay: 820ms;
+  animation-delay: 180ms;
 }
 
 @keyframes welcome-line {
@@ -122,7 +137,8 @@
 
 .welcome-title {
   margin: 0 auto var(--space-2);
-  max-width: 18ch;
+  max-width: 22ch;
+  overflow-wrap: anywhere;
   font: var(--number);
   letter-spacing: -0.03em;
   text-wrap: balance;
@@ -231,54 +247,12 @@
   box-shadow: inset 0 0 0 1px var(--paper-edge);
 }
 
-/* Goal: big tiles that lean towards the pointer and give a little on press. */
-
-.welcome-tiles {
-  --columns: 4;
-  --narrow-columns: 2;
-  margin-top: var(--space-3);
-  perspective: 900px;
+.welcome-sentence {
+  max-width: 520px;
+  margin-inline: auto;
 }
 
-.welcome-tile {
-  --tilt-x: 0deg;
-  --tilt-y: 0deg;
-  display: flex;
-  flex-direction: column;
-  align-items: flex-start;
-  justify-content: space-between;
-  gap: var(--space-3);
-  aspect-ratio: 1.15;
-  padding: var(--space-2);
-  border: 0;
-  border-radius: var(--radius-card);
-  background: var(--paper-glass);
-  color: var(--ink);
-  font: var(--title);
-  text-align: left;
-  cursor: pointer;
-  transform: rotateX(var(--tilt-x)) rotateY(var(--tilt-y));
-  /* The shared press transitions plus the lean towards the pointer. */
-  transition: transform 500ms var(--ease-punch), scale 500ms var(--ease-elastic), --tint 450ms var(--ease-punch), background-color 450ms var(--ease-punch);
-}
-
-.welcome-tile:active { transition: transform 500ms var(--ease-punch), scale 120ms var(--ease-standard), --tint 450ms var(--ease-punch); }
-
-.welcome-tile[aria-checked="true"] {
-  background: var(--paper);
-  color: var(--deep);
-}
-
-.welcome-picked {
-  display: inline-flex;
-  align-items: center;
-  gap: var(--space-1);
-  margin-bottom: var(--space-2);
-  padding: var(--space-1) var(--space-2) var(--space-1) var(--space-2);
-  border-radius: var(--radius-card);
-  background: var(--paper-glass);
-  font-weight: 700;
-}
+.welcome-sentence .welcome-text { display: block; }
 
 .welcome-words {
   box-sizing: border-box;
@@ -291,38 +265,13 @@
   background: var(--paper-glass);
   color: var(--ink);
   font: var(--title);
-  text-align: center;
-  resize: none;
+  text-align: left;
+  line-height: 1.35;
+  resize: vertical;
 }
 
 .welcome-words::placeholder {
-  color: var(--paper-muted);
-}
-
-.welcome-sentence { container-type: inline-size; }
-
-.welcome-days {
-  display: flex;
-  flex-wrap: wrap;
-  justify-content: center;
-  gap: var(--space-1);
-  max-width: 520px;
-  margin-inline: auto;
-}
-
-.welcome-days .welcome-caption { flex-basis: 100%; max-width: none; }
-
-.welcome-days .button {
-  min-width: var(--touch);
-  padding-inline: 0;
-  user-select: none;
-  font: var(--caption);
-  font-weight: 700;
-}
-
-/* Keep short rows balanced when seven touch targets do not fit. */
-@container (width < 356px) {
-  .welcome-days { max-width: calc(4 * var(--touch) + 3 * var(--space-1)); }
+  color: var(--ink-2);
 }
 
 /* Apps: logo tiles in two groups, each with its live state. */
@@ -587,14 +536,11 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
+  .welcome-steps span { transition: none; }
   .welcome-mask > span,
   .welcome-reel,
   .welcome-rise {
     animation: none;
-  }
-
-  .welcome-tile {
-    transform: none;
   }
 
   .welcome-progress span {
@@ -605,24 +551,13 @@
 }
 
 @media (max-width: 699px) {
-  .welcome .plate {
-    min-height: 100dvh;
-    border-radius: 0;
-  }
-
-  .welcome .plate-body {
-    padding: var(--space-2) var(--space-3) calc(var(--space-3) + env(safe-area-inset-bottom));
-  }
-
   .welcome-hello {
     font-size: var(--lead-size);
   }
 
-
-  .welcome-tile {
-    aspect-ratio: auto;
-    min-height: 104px;
-    gap: var(--space-2);
+  .welcome-words {
+    padding: var(--space-2);
+    font-size: var(--input-size);
   }
 
   .welcome-grid {
