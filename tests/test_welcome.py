@@ -15,7 +15,7 @@ from tfs.providers import claude_code
 from tfs.web.overview import read_overview
 from tfs.web.proposals import list_open, proposals_router
 from tfs.web.server import make_server
-from tfs.web.welcome import welcome_router
+from tfs.web.welcome import _planner_connected, welcome_router
 
 ZONE = timezone(timedelta(hours=13))
 NOW = datetime(2026, 12, 5, 8, 30, tzinfo=ZONE)
@@ -254,3 +254,25 @@ class WelcomeApiTest(unittest.TestCase):
                 self.assertEqual(status["status"], "failed")
                 self.assertTrue(status["message"])
                 self.assertEqual(list_open(self.path), [])
+
+
+class PlannerCheckTest(unittest.TestCase):
+    def test_starting_a_plan_checks_only_the_planner(self) -> None:
+        with (
+            patch("tfs.providers.find", return_value="tool") as find,
+            patch("tfs.providers.is_connected", return_value=True) as check,
+            patch("tfs.providers.detect", side_effect=AssertionError("unrelated tools")),
+        ):
+            self.assertTrue(_planner_connected())
+            find.assert_called_once()
+            self.assertEqual(find.call_args.args[0].label, claude_code.LABEL)
+            check.assert_called_once_with("tool", find.call_args.args[0], Path.home())
+
+    def test_missing_planner_needs_no_connection_check(self) -> None:
+        with (
+            patch("tfs.providers.find", return_value=None),
+            patch("tfs.providers.is_connected") as check,
+            patch("tfs.providers.detect", side_effect=AssertionError("unrelated tools")),
+        ):
+            self.assertFalse(_planner_connected())
+            check.assert_not_called()
