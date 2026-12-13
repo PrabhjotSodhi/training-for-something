@@ -178,6 +178,8 @@ class WelcomeApiTest(unittest.TestCase):
         ).fetchone()[0]
         self.assertIn(brief, question)
         self.assertIn("availability", question)
+        self.assertIn("official schedule", question)
+        self.assertIn("do not guess", question)
         second, _ = self.plan(MARATHON | {"sentence": brief + " Keep Monday free too."})
         self.assertNotEqual(first, second)
         self.assertEqual(self.conn.execute("SELECT count(*) FROM plan_items").fetchone()[0], 0)
