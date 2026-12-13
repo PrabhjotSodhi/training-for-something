@@ -100,17 +100,25 @@ export function Food() {
   useEffect(() => {
     // A slow answer for a day the person has since left must not replace the day they picked.
     let live = true;
-    const failed = (error: Error) => live && setReason(error.message);
     getJson<FoodDay>(`/api/food${date ? `?date=${date}` : ""}`).then((fresh) => {
+      if (!live) return;
       if (fresh.date === fresh.today) lastDay = fresh;
-      if (live) setDay(fresh);
-    }, failed);
-    getJson<FoodTrend>("/api/food/trend?days=30").then((result) => {
-      lastTrend = result.days;
-      if (live) setTrend(result.days);
-    }, failed);
+      setDay(fresh);
+    }, (error: Error) => live && setReason(error.message));
     return () => { live = false; };
   }, [date, loads]);
+
+  // A new day or a meal change refreshes the trend. Picking another date does not.
+  const today = new Date().toDateString();
+  useEffect(() => {
+    let live = true;
+    getJson<FoodTrend>("/api/food/trend?days=30").then((result) => {
+      if (!live) return;
+      lastTrend = result.days;
+      setTrend(result.days);
+    }, (error: Error) => live && setReason(error.message));
+    return () => { live = false; };
+  }, [today, loads]);
 
   const changed = (message: string, saved: string) => {
     setToast(message);
@@ -152,7 +160,7 @@ export function Food() {
             <div className="card-title">Meals</div>
             <MealRows key={day.date} meals={day.meals} onOpen={setMeal} onLog={day.date === day.today ? () => setLogging(true) : undefined} />
           </div>
-          <div className="card full">
+          <div className="card full food-week">
             <WeekGrid
               days={trend.slice(-7)}
               selected={day.date}
