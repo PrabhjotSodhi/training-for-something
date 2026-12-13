@@ -43,7 +43,7 @@ export function datesOf(period: Period, today: string) {
 }
 
 /** "6 Nov – 5 Dec", with years when the range crosses a year or is not this year. */
-export function periodLabel(start: string, end: string, today: string) {
+function label(start: string, end: string, today: string) {
   const years = start.slice(0, 4) !== end.slice(0, 4) || end.slice(0, 4) !== today.slice(0, 4);
   const day = (date: string) =>
     new Date(`${date}T12:00`).toLocaleDateString(undefined, { day: "numeric", month: "short", ...(years && { year: "numeric" }) });
@@ -122,7 +122,7 @@ export function PeriodSwitch({ period, today, first = shift(today, -730), offerT
 
   return (
     <>
-      <DateButton text={latest ? "Today" : periodLabel(start, end, today)} earlier={start > first} later={end < today}
+      <DateButton text={latest ? "Today" : label(start, end, today)} earlier={start > first} later={end < today}
         onEarlier={() => step(false)} onLater={() => step(true)} onOpen={() => setPicking(true)} />
       <Sheet open={picking} title="Dates" onClose={() => setPicking(false)}>
         <QuickPicks picks={picks} pressed={pressed} onPick={(index) => { onPick(picks[index].period); setPicking(false); }} />

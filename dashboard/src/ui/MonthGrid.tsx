@@ -11,7 +11,8 @@ export const Chevron = ({ next }: { next?: boolean }) => (
 const iso = (year: number, month: number, date: number) => new Date(Date.UTC(year, month, date)).toISOString().slice(0, 10);
 
 /** A date as a short label, like 5 Dec. */
-export const dayLabel = (date: string) => new Date(`${date}T12:00`).toLocaleDateString(undefined, { day: "numeric", month: "short" });
+export const dayLabel = (date: string, withYear = false) =>
+  new Date(`${date}T12:00`).toLocaleDateString(undefined, { day: "numeric", month: "short", year: withYear ? "numeric" : undefined });
 
 type Day = { className?: string; pressed: boolean; onClick: () => void; below?: ReactNode };
 

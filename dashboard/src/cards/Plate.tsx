@@ -1,6 +1,6 @@
 import { MeshGradient } from "@paper-design/shaders-react";
 import type { components } from "../api";
-import { periodLabel } from "../ui/Period";
+import { dayLabel } from "../ui/MonthGrid";
 import "./plate.css";
 
 export type PlateProps = NonNullable<components["schemas"]["Overview"]["plate"]>;
@@ -59,11 +59,7 @@ export function Plate({ plate }: { plate: PlateProps }) {
   if (!data) return null;
   const forecast = data.forecast;
   const progress = data.week && data.weeks ? (data.week / data.weeks) * 100 : 0;
-  const date = new Date(`${data.date}T00:00`).toLocaleDateString(undefined, {
-    day: "numeric",
-    month: "short",
-    year: "numeric",
-  });
+  const date = dayLabel(data.date, true);
 
   return (
     <PlateShell colour={plate.colour}>
@@ -120,7 +116,7 @@ function Readings({ rows, phone }: { rows: components["schemas"]["PlateRow"][]; 
   if (!rows.length) return null;
   const latest = rows.map((row) => row.local_date ?? "").sort().at(-1);
   const year = String(new Date().getFullYear());
-  const stamp = (day: string) => <time dateTime={day}>{periodLabel(day, day, year)}</time>;
+  const stamp = (day: string) => <time dateTime={day}>{dayLabel(day, day.slice(0, 4) !== year)}</time>;
   return (
     <div className={phone ? "plate-today plate-scores" : "plate-today"}>
       <div className="plate-label">{latest ? stamp(latest) : "Latest"}</div>
