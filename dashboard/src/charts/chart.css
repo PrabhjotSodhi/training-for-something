@@ -73,3 +73,40 @@
 .vitals .range-interval { border-radius: var(--radius-control); background: var(--goal-soft); }
 .vitals .range-past { top: 50%; width: 7px; height: 7px; border-radius: 50%; background: var(--faint); transform: translate(-50%, -50%); }
 .vitals .range-dot { width: 14px; height: 14px; background: var(--goal); outline: 3px solid var(--card); }
+
+.vitals .range-hit {
+  position: absolute;
+  top: 50%;
+  translate: 0 -50%;
+  height: var(--space-3);
+  cursor: pointer;
+}
+
+.vitals .range-track i { pointer-events: none; }
+.vitals .range-past:has(+ .range-hit[aria-describedby]) { background: var(--ink); }
+/* Highlight the measured point, not its larger touch area. */
+.vitals .range-hit:focus-visible { outline: none; }
+.vitals i:has(+ .range-hit[aria-describedby]) {
+  z-index: 1;
+  box-shadow: 0 0 0 var(--seam) var(--card), 0 0 0 calc(2 * var(--seam)) var(--goal);
+  outline: none;
+}
+.range-tip { position: absolute; inset: 0; pointer-events: none; }
+.range-tip .bars-hover {
+  left: var(--dot);
+  bottom: calc(100% + var(--space-1));
+  min-width: 0;
+  width: max-content;
+}
+
+@media (max-width: 599px) {
+  .range-tip .bars-hover {
+    top: 50%;
+    bottom: auto;
+    transform: translate(var(--space-3), -50%);
+  }
+
+  .range-tip[data-side="left"] .bars-hover {
+    transform: translate(calc(-100% - var(--space-3)), -50%);
+  }
+}

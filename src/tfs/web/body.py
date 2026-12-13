@@ -96,6 +96,7 @@ class NightVital(BaseModel):
     value: float
     normal: Normal | None
     past: list[float]
+    past_dates: list[str]
 
 
 class BodyMetric(BaseModel):
@@ -218,17 +219,19 @@ def _weekdays(days: dict[date, dict], shift: int) -> list[float | None]:
 def _night(days: dict[str, dict[date, dict]], day: date) -> dict[str, NightVital]:
     """The vitals of one night, their normal and the 7 nights before it, oldest first.
     Wrist temp is the change from the 30 nights before it."""
-    night = {
-        m: NightVital(
-            value=days[m][day]["value"],
-            normal=_normal(m, days[m], day),
-            past=[
-                days[m][d]["value"] for d in sorted(days[m]) if day - timedelta(days=7) <= d < day
-            ],
+    night = {}
+    past = [day - timedelta(days=offset) for offset in range(7, 0, -1)]
+    for metric in NIGHT_VITALS:
+        readings = days.get(metric, {})
+        if day not in readings:
+            continue
+        dates = [d for d in past if d in readings]
+        night[metric] = NightVital(
+            value=readings[day]["value"],
+            normal=_normal(metric, days[metric], day),
+            past=[readings[d]["value"] for d in dates],
+            past_dates=[d.isoformat() for d in dates],
         )
-        for m in NIGHT_VITALS
-        if day in days.get(m, {})
-    }
     if "hrv_sdnn" in night:
         night.pop("hrv_rmssd", None)
     if "wrist_temperature" in night:

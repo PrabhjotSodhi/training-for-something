@@ -311,13 +311,6 @@
   min-height: 32px;
 }
 
-.metric-history {
-  display: block;
-  max-width: 16em;
-  white-space: normal;
-  text-wrap: balance;
-}
-
 .metric-vitals dt {
   grid-area: name;
   display: grid;
