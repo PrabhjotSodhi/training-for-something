@@ -21,6 +21,8 @@ export type WorkoutDetail = {
   minutes: number | null;
   km: number | null;
   kcal: number | null;
+  total_kcal?: number | null;
+  elapsed_s?: number | null;
   avg_hr: number | null;
   max_hr: number | null;
   effort: number | null;
@@ -88,7 +90,7 @@ export function WorkoutView({ workout }: { workout: WorkoutDetail }) {
 
   // Name, icon, shown value, unit, then the line's readings and how one reads in the hover.
   const tiles: [string, LucideIcon, string | null, string, Readings?, ((value: number) => string)?][] = [
-    ["Time", Timer, workout.minutes == null ? null : clock(workout.minutes * 60), ""],
+    ["Workout time", Timer, workout.minutes == null ? null : clock(workout.minutes * 60), ""],
     ["Distance", Route, workout.km == null ? null : workout.km.toFixed(2), "km"],
     ["Average pace", Gauge, workout.minutes && workout.km ? clock((workout.minutes * 60) / workout.km) : null, "/km", streams.speed, pace],
     ["Heart rate", Heart, workout.avg_hr == null ? null : whole(workout.avg_hr), "bpm avg", streams.heart_rate, (value) => `${whole(value)} bpm`],
@@ -101,8 +103,10 @@ export function WorkoutView({ workout }: { workout: WorkoutDetail }) {
     ["Ground contact time", ...reading(streams.ground_contact, whole, "ms")],
     ["Stride length", ...reading(streams.stride_length, (value) => value.toFixed(2), "m")],
   ];
-  const details: [string, number | null, string][] = [
+  const details: [string, number | string | null, string][] = [
+    ["Elapsed time", workout.elapsed_s == null ? null : clock(workout.elapsed_s), ""],
     ["Active calories", workout.kcal, "kcal"],
+    ["Total calories", workout.total_kcal ?? null, "kcal"],
     ["Effort", workout.effort, "of 10"],
     ["Elevation gain", workout.ascent_m, "m"],
     ["Temperature", workout.temperature_c, "°C"],
@@ -195,7 +199,7 @@ export function WorkoutView({ workout }: { workout: WorkoutDetail }) {
               <Head title="Workout details" />
               <dl className="metric-stats metric-stages workout-facts">
                 {details.map(([label, value, unit]) => value != null && (
-                  <div key={label}><dt>{label}</dt><dd>{whole(value)}<span> {unit}</span></dd></div>
+                  <div key={label}><dt>{label}</dt><dd>{typeof value === "number" ? whole(value) : value}<span> {unit}</span></dd></div>
                 ))}
               </dl>
             </div>
