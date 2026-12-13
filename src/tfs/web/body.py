@@ -53,23 +53,24 @@ NIGHT_VITALS = (
     "breathing_disturbances",
 )
 
-# heart_rate has no daily rollup, so each day's low, high and mean come from the readings.
+# Use the index that holds the extracted reading. Otherwise SQLite picks the general
+# metric index and reads and parses the JSON again for every sample in the range.
 _HEART_DAYS = """
 SELECT local_date, min(value), max(value), avg(value) FROM (
-  SELECT local_date, json_extract(values_json, '$.value') AS value FROM source_records
+  SELECT local_date, json_extract(values_json, '$.value') AS value FROM source_records INDEXED BY heart_rate_by_day
   WHERE kind = 'measurement' AND metric = 'heart_rate' AND deleted_at IS NULL AND local_date >= ?
 ) WHERE value > 0 GROUP BY local_date
 """
 _HEART_LATEST = """
-SELECT local_date, json_extract(values_json, '$.value') FROM source_records
+SELECT local_date, json_extract(values_json, '$.value') FROM source_records INDEXED BY heart_rate_by_day
 WHERE kind = 'measurement' AND metric = 'heart_rate' AND deleted_at IS NULL
   AND json_extract(values_json, '$.value') > 0
 ORDER BY local_date DESC, start_utc DESC LIMIT 1
 """
 # The oldest heart rate day, and the newest one on or before a date. Each walks the
-# metric and day index from one end and stops at the first reading, so neither reads them all.
+# heart rate index from one end and stops at the first reading, so neither reads them all.
 _HEART_READING = """
-SELECT local_date FROM source_records
+SELECT local_date FROM source_records INDEXED BY heart_rate_by_day
 WHERE kind = 'measurement' AND metric = 'heart_rate' AND deleted_at IS NULL
   AND json_extract(values_json, '$.value') > 0 AND local_date <= ?
 """
