@@ -176,6 +176,8 @@ export interface components {
             sunset: string | null;
             /** Temperature */
             temperature: number | null;
+            /** Uv Index */
+            uv_index?: number | null;
         };
         /** HTTPValidationError */
         HTTPValidationError: {

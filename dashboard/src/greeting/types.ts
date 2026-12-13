@@ -5,6 +5,7 @@ export type GreetingData = {
   sunrise: string | null;
   sunset: string | null;
   temperature: number | null;
+  uv_index?: number | null;
 };
 
 /** The person's name and town, as GET and POST /api/profile carry them. */

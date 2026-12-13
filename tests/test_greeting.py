@@ -3,6 +3,7 @@ import unittest
 from contextlib import closing
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
+from unittest.mock import Mock
 
 from tfs.persistence.migrations import migrate
 from tfs.persistence.sqlite import connect
@@ -81,14 +82,11 @@ class GreetingTest(unittest.TestCase):
             (12.1, -1, (12, None)),
         ):
             with self.subTest(temperature=temperature, uv=uv):
-                sent = []
-
-                def fetch(url: str) -> dict:
-                    sent.append(url)
-                    return {"current": {"temperature_2m": temperature, "uv_index": uv}}
-
+                fetch = Mock(
+                    return_value={"current": {"temperature_2m": temperature, "uv_index": uv}}
+                )
                 weather = Weather(fetch)
                 for _ in range(2):
                     greeting = read_greeting(self.path, MORNING, weather)
                     self.assertEqual((greeting.temperature, greeting.uv_index), expected)
-                self.assertEqual(len(sent), 1)
+                fetch.assert_called_once()
