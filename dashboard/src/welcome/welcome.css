@@ -1,5 +1,10 @@
 /* The welcome fills the screen with the goal plate. Text sits centred, large and calm. */
 
+:root:active-view-transition-type(open-overview)::view-transition-group(root) {
+  animation-duration: 480ms;
+  animation-timing-function: var(--ease-open);
+}
+
 /* Only setup fills the viewport. Keep dashboard gutters on all other pages. */
 html:has(.welcome) { scrollbar-gutter: auto; }
 
