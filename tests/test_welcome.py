@@ -169,6 +169,20 @@ class WelcomeApiTest(unittest.TestCase):
         # THEN the run starts at once
         self.assertEqual(status["status"], "ready")
 
+    def test_preferred_days_go_to_the_planner_and_change_the_draft(self) -> None:
+        self.answer(self.first_plan())
+        first, _ = self.plan()
+        self.assertEqual(first, self.plan(MARATHON | {"days": []})[0])
+        choice = MARATHON | {"days": ["Monday", "Wednesday"]}
+        run, _ = self.plan(choice)
+        self.assertNotEqual(first, run)
+        question = self.conn.execute("SELECT question FROM coach_runs WHERE id=?", (run,)).fetchone()
+        self.assertIn("Monday, Wednesday", question[0])
+        self.assertEqual(run, self.plan(choice)[0])
+        self.assertNotEqual(run, self.plan(MARATHON | {"days": ["Friday"]})[0])
+        status, _ = self.request("POST", "/api/welcome/plan", MARATHON | {"days": ["invalid"]})
+        self.assertEqual(status, 422)
+
     def test_the_plan_is_kept_until_the_goal_connections_or_data_change(self) -> None:
         # GIVEN a first plan is ready
         self.answer(self.first_plan())
