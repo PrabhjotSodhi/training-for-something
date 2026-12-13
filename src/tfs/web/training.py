@@ -29,7 +29,7 @@ WEEKS = 12
 LATEST = 10
 POINTS = 120
 ROUTE_POINTS = 400
-WATCHES = {"garmin", "polar", "coros"}
+FORM_SOURCES = {"garmin", "polar", "coros", "health_auto_export"}
 # Where zones 2 to 5 start, as shares of heart rate reserve. Zone 1 is everything below.
 ZONE_STARTS = (0.6, 0.7, 0.8, 0.9)
 # A gap between readings longer than this counts as no reading.
@@ -286,7 +286,7 @@ def _locked(family: str | None, sets: bool, streams: dict, apps: set[str]) -> li
     if family == "strength" and not sets and "hevy" not in apps:
         locked.append("sets")
     form = ("power", "vertical_oscillation", "ground_contact", "stride_length")
-    if family == "run" and not any(m in streams for m in form) and not apps & WATCHES:
+    if family == "run" and not any(m in streams for m in form) and not apps & FORM_SOURCES:
         locked.append("form")
     return locked
 

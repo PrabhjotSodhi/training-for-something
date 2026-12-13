@@ -170,11 +170,11 @@ function TileChart({ metric }: { metric: BodyMetric }) {
 }
 
 /** Point at a tile's chart for the time and value under the mouse. A line marks the point on a line, and bars light the bar. A tap opens the full chart instead. */
-export function Scrub({ label, rows, bars, children }: { label: string; rows: { when: string; text: string }[]; bars?: boolean; children: ReactNode | ((at?: number) => ReactNode) }) {
+export function Scrub({ label, rows, bars, touch, children }: { label: string; rows: { when: string; text: string }[]; bars?: boolean; touch?: boolean; children: ReactNode | ((at?: number) => ReactNode) }) {
   const [at, setAt] = useState<number>();
   const [barX, setBarX] = useState(0);
   const move = (event: PointerEvent<HTMLDivElement>) => {
-    if (event.pointerType !== "mouse" || rows.length < 2) return;
+    if ((!touch && event.pointerType !== "mouse") || rows.length < 2) return;
     const box = event.currentTarget.getBoundingClientRect();
     const fraction = Math.min(1, Math.max(0, (event.clientX - box.left) / box.width));
     // The line runs from 2 to 98 of its 100 wide view box, as Spark draws it.
@@ -187,7 +187,19 @@ export function Scrub({ label, rows, bars, children }: { label: string; rows: { 
   const row = at === undefined ? undefined : rows[at];
   const x = at === undefined ? 0 : bars ? barX : 2 + (at / (rows.length - 1)) * 96;
   return (
-    <div className={`tile-scrub${row ? " on" : ""}${bars ? " bars" : ""}`} style={{ "--x": `${x}%` } as CSSProperties} onPointerMove={move} onPointerLeave={() => setAt(undefined)}>
+    <div
+      className={`tile-scrub${row ? " on" : ""}${bars ? " bars" : ""}`}
+      style={{ "--x": `${x}%` } as CSSProperties}
+      tabIndex={touch ? -1 : undefined}
+      onPointerDown={touch ? (event) => {
+        event.currentTarget.focus({ preventScroll: true });
+        move(event);
+      } : undefined}
+      onPointerMove={move}
+      onPointerLeave={(event) => { if (event.pointerType !== "touch") setAt(undefined); }}
+      onPointerCancel={() => setAt(undefined)}
+      onBlur={() => setAt(undefined)}
+    >
       {typeof children === "function" ? children(at) : children}
       {row && (
         <div className="hover tile-hover" role="tooltip">

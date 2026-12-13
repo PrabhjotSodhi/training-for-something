@@ -196,9 +196,14 @@ class TrainingTest(unittest.TestCase):
         )
         self.assertEqual((lift.locked, bare.locked, run.locked), ([], ["sets"], ["form"]))
         # AND a connected watch unlocks running form
-        self.conn.execute("INSERT INTO sources (connector, enabled) VALUES ('polar', 1)")
-        self.conn.commit()
-        self.assertEqual(read_workout(self.path, "run").locked, [])
+        for connector in ("polar", "health_auto_export"):
+            with self.subTest(connector=connector):
+                self.conn.execute(
+                    "INSERT INTO sources (connector, enabled) VALUES (?, 1)", (connector,)
+                )
+                self.conn.commit()
+                self.assertEqual(read_workout(self.path, "run").locked, [])
+                self.conn.execute("DELETE FROM sources WHERE connector = ?", (connector,))
 
 
 if __name__ == "__main__":
