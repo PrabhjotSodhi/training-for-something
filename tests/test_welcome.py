@@ -169,6 +169,19 @@ class WelcomeApiTest(unittest.TestCase):
         # THEN the run starts at once
         self.assertEqual(status["status"], "ready")
 
+    def test_the_first_week_uses_the_full_brief_and_keeps_edits_separate(self) -> None:
+        self.answer(self.first_plan())
+        brief = "First 10K. Short mornings before work. Sundays free, no Fridays."
+        first, _ = self.plan(MARATHON | {"sentence": brief})
+        question = self.conn.execute(
+            "SELECT question FROM coach_runs WHERE id=?", (first,)
+        ).fetchone()[0]
+        self.assertIn(brief, question)
+        self.assertIn("availability", question)
+        second, _ = self.plan(MARATHON | {"sentence": brief + " Keep Monday free too."})
+        self.assertNotEqual(first, second)
+        self.assertEqual(self.conn.execute("SELECT count(*) FROM plan_items").fetchone()[0], 0)
+
     def test_preferred_days_go_to_the_planner_and_change_the_draft(self) -> None:
         self.answer(self.first_plan())
         first, _ = self.plan()
