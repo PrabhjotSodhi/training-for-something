@@ -124,6 +124,28 @@ class AppleHealthReadTest(unittest.TestCase):
         )
         self.assertEqual({r["origin_app"] for r in found.values()}, {"Ana's iPhone"})
 
+    def test_running_form_keeps_the_sample_time_and_workout_units(self) -> None:
+        path = self._export_with(
+            _record("HKQuantityTypeIdentifierRunningPower", "W", "247")
+            + _record("HKQuantityTypeIdentifierRunningStrideLength", "m", "1.12")
+            + _record("HKQuantityTypeIdentifierRunningVerticalOscillation", "cm", "8.7")
+            + _record("HKQuantityTypeIdentifierRunningGroundContactTime", "ms", "235")
+        )
+
+        _, records = self._read(path)
+
+        form = [r for r in records if (r.get("metric") or "").startswith("running_")]
+        self.assertEqual(
+            {r["metric"]: r["values"] for r in form},
+            {
+                "running_power": {"value": 247, "unit": "W"},
+                "running_stride_length": {"value": 1.12, "unit": "m"},
+                "running_vertical_oscillation": {"value": 8.7, "unit": "cm"},
+                "running_ground_contact_time": {"value": 235, "unit": "ms"},
+            },
+        )
+        self.assertEqual({r["start_utc"] for r in form}, {"2026-02-28T20:00:00Z"})
+
     def test_night_vitals_are_read_in_stored_units_and_dated_to_the_morning(self) -> None:
         # GIVEN overnight vitals from a watch and a daytime oxygen reading
         night = (
