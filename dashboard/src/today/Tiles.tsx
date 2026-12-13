@@ -91,10 +91,11 @@ function SessionTile({ week }: { week: WeekProps }) {
 
 type Exercise = NonNullable<WeekProps["days"][number]["sessions"][number]["exercises"]>[number];
 
-/** "4 × 6 at 60 kg", or "4 sets" when the reps differ from set to set. */
-function sets({ sets, reps, weight_kg }: Exercise) {
-  const size = reps == null ? `${sets} sets` : `${sets} × ${reps}`;
-  return weight_kg == null ? size : `${size} at ${number(weight_kg)} kg`;
+/** Show the total when a single rep count and weight cannot describe every set. */
+function sets({ sets, reps, weight_kg, volume_kg }: Exercise) {
+  const size = reps == null ? (sets === 1 ? "1 set" : `${sets} sets`) : `${sets} × ${reps}`;
+  const label = weight_kg == null ? size : `${size} at ${number(weight_kg)} kg`;
+  return (reps == null || weight_kg == null) && volume_kg > 0 ? `${label} · ${number(volume_kg)} kg total` : label;
 }
 
 /** Feed style: totals first, then the first `shown` exercises. */
@@ -108,8 +109,8 @@ export function Exercises({ exercises, shown = 4 }: { exercises: Exercise[]; sho
         {stats.map(([name, value]) => <div key={name}><dt>{name}</dt><dd>{value}</dd></div>)}
       </dl>
       <ul className="rows">
-        {exercises.slice(0, shown).map((exercise) => (
-          <li key={exercise.name} className="row">
+        {exercises.slice(0, shown).map((exercise, index) => (
+          <li key={`${index}-${exercise.name}`} className="row">
             <span className="row-text"><span>{exercise.name}</span><span>{sets(exercise)}</span></span>
           </li>
         ))}

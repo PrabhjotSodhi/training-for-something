@@ -328,6 +328,21 @@ class OverviewApiTest(unittest.TestCase):
             ],
         )
 
+    def test_strength_load_distinguishes_a_rest_day_from_missing_history(self):
+        self.conn.execute("INSERT INTO goals VALUES ('g1', 'hyrox', '2027-04-11', '{}')")
+        layout = {
+            "plate": {"goal_id": "g1", "colour": "green", "rows": ["load_strength"]},
+            "cards": [],
+        }
+        self.conn.execute("INSERT INTO overview_layout VALUES (1, ?)", (json.dumps(layout),))
+
+        self.assertEqual(self.get()["plate"]["data"]["today"][0]["value"], "No data")
+        self.load("load_strength", 2, 3200)
+        self.load("load_strength", -1, 900)
+        self.assertEqual(self.get()["plate"]["data"]["today"][0]["value"], "Last logged 22 Nov")
+        self.load("load_strength", 0, 1200)
+        self.assertEqual(self.get()["plate"]["data"]["today"][0]["value"], "1,200 kg")
+
     def test_a_goal_with_no_forecast_and_no_plan_items_still_shows_its_days(self):
         # GIVEN a goal with no forecast, no plan items and no data today
         self.conn.execute("INSERT INTO goals VALUES ('g1', 'hyrox', '2027-04-11', '{}')")

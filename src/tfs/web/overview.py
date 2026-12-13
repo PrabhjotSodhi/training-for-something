@@ -407,14 +407,25 @@ def _plate_data(connection, plate: dict, today: date) -> PlateData | None:
     )
     todays = {
         name: f"{round(value, 1):g} {unit}".strip()
-        for day, name, value, unit in _rows(
-            connection,
-            "SELECT local_date, metric, value, unit FROM coach_v1_day_facts"
-            " UNION ALL SELECT local_date, score, value, '' FROM coach_v1_scores"
-            " WHERE value IS NOT NULL ORDER BY 1 DESC LIMIT 100",
+        for name, value, unit in connection.execute(
+            "SELECT metric, value, unit FROM coach_v1_day_facts WHERE local_date = ?"
+            " UNION ALL SELECT score, value, '' FROM coach_v1_scores"
+            " WHERE local_date = ? AND value IS NOT NULL",
+            (today.isoformat(), today.isoformat()),
         )
-        if day == today.isoformat()
     }
+    if "load_strength" in plate["rows"]:
+        strength = connection.execute(
+            "SELECT local_date, value FROM coach_v1_scores WHERE score = 'load_strength'"
+            " AND value IS NOT NULL AND local_date <= ? ORDER BY local_date DESC LIMIT 1",
+            (today.isoformat(),),
+        ).fetchone()
+        if strength:
+            logged = date.fromisoformat(strength[0])
+            stamp = f"{logged.day} {logged:%b}" if logged.year == today.year else logged.isoformat()
+            todays["load_strength"] = (
+                f"{strength[1]:,.0f} kg" if logged == today else f"Last logged {stamp}"
+            )
     days_to_go = max(0, (date.fromisoformat(goal_date) - today).days)
     week = weeks = None
     if plan_start:
