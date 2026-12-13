@@ -311,6 +311,13 @@
   min-height: 32px;
 }
 
+.metric-history {
+  display: block;
+  max-width: 16em;
+  white-space: normal;
+  text-wrap: balance;
+}
+
 .metric-vitals dt {
   grid-area: name;
   display: grid;
@@ -479,7 +486,7 @@
   font: var(--caption);
 }
 
-.metric-weekdays b {
+.metric-weekdays li > b {
   color: var(--ink);
   text-align: right;
 }

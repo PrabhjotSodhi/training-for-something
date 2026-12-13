@@ -1,4 +1,4 @@
-import { BarRows } from "../cards/BarRows";
+import { BarRows, useRowHover } from "../cards/BarRows";
 import { STAGES } from "../cards/Sleep";
 import { day } from "../charts/ChartFrame";
 import { Duration } from "./BodyTiles";
@@ -57,23 +57,34 @@ export function LastNight({ chart, title }: { chart: BodyChart; title: string })
 /** What the watch read during the latest night, each on a strip with your normal and the 7 nights before.
  * The state shows only outside normal. */
 export function NightVitals({ chart }: { chart: BodyChart }) {
+  const hover = useRowHover();
+  const date = day(chart.latest.date);
   const vitals = VITALS.filter(([key]) => chart.night?.[key] != null);
   if (!vitals.length) return null;
   return (
     <div className="card metric-card">
-      <Head title="While you slept" note={day(chart.latest.date)} />
+      <Head title="While you slept" note={date} />
       <dl className="metric-vitals">
         {vitals.map(([key, label, unit]) => {
           const { value, normal, past } = chart.night![key];
+          const read = (n: number) => key === "wrist_temperature" ? signed(n, number) : number(n);
           const out = normal && normal.state !== "Normal" ? normal.state : null;
           return (
-            <div key={key}>
+            <div key={key} {...hover.bind(key)}>
               <dt>
                 {label}
                 {out && <span><span aria-hidden="true">{out.startsWith("Below") ? "↓" : "↑"} </span>{out}</span>}
               </dt>
-              <dd>{key === "wrist_temperature" ? signed(value, number) : number(value)}<span> {unit}</span></dd>
+              <dd>{read(value)}<span> {unit}</span></dd>
               <RangeBand value={value} low={normal?.low ?? null} high={normal?.high ?? null} past={past} />
+              {hover.tip(key, <>
+                <b>{label}<i>{read(value)} {unit}</i></b>
+                {normal && <span>Your normal<i>{read(normal.low)} – {read(normal.high)}</i></span>}
+                {past.length ? <>
+                  <span>Past 7 nights</span>
+                  <i className="metric-history">{past.map(read).join(" · ")}</i>
+                </> : <span>{date}</span>}
+              </>)}
             </div>
           );
         })}
@@ -116,6 +127,16 @@ export function Compare({ chart, before, format, unit }: { chart: BodyChart; bef
   const current = periodLabel(chart.start, chart.end, chart.today);
   const priorStart = chart.previous.date < chart.first ? chart.first : chart.previous.date;
   const previous = periodLabel(priorStart, shiftDate(chart.start, -1), chart.today);
+  const reading = (key: string, dates: string, amount: number | null | undefined) => ({
+    key,
+    label: dates,
+    value: amount == null ? null : Math.max(0, amount),
+    text: amount == null ? null : value(amount),
+    hover: amount == null ? null : <>
+      <b>{dates}</b>
+      <span>Average<i>{sleep ? hm(amount) : format(amount)}{!sleep && unit && ` ${unit}`}</i></span>
+    </>,
+  });
   const max = Math.max(...rows.flatMap(([, now, then]) => [now ?? 0, then ?? 0])) || 1;
   return (
     <div className="card metric-card metric-averages">
@@ -127,10 +148,7 @@ export function Compare({ chart, before, format, unit }: { chart: BodyChart; bef
             max={max}
             highlight="current"
             missing="—"
-            rows={[
-              { key: "current", label: current, value: Math.max(0, now), text: value(now) },
-              { key: "previous", label: previous, value: then == null ? null : Math.max(0, then), text: then == null ? null : value(then) },
-            ]}
+            rows={[reading("current", current, now), reading("previous", previous, then)]}
           />
         </div>
       ))}
@@ -144,11 +162,12 @@ export function Compare({ chart, before, format, unit }: { chart: BodyChart; bef
 
 /** Each weekday against the range's average, one row a day. The best day is in goal colour. */
 export function Weekday({ chart, unit }: { chart: BodyChart; unit?: string }) {
+  const hover = useRowHover();
   const average = chart.average.value!;
   const sleep = chart.key === "sleep_asleep";
   const rows = DAYS.map((name, index) => {
     const mean = chart.weekdays![index];
-    return { name, change: mean == null ? null : Math.round((mean - average) * (sleep ? 60 : 1)) };
+    return { name, mean, change: mean == null ? null : Math.round((mean - average) * (sleep ? 60 : 1)) };
   });
   const changes = rows.flatMap((row) => (row.change == null ? [] : [row.change]));
   const best = Math.max(...changes);
@@ -158,8 +177,8 @@ export function Weekday({ chart, unit }: { chart: BodyChart; unit?: string }) {
     <div className="card metric-card">
       <Head title="By weekday" note={`Average ${sleep ? hm(average) : number(average)}${!sleep && unit ? ` ${unit}` : ""}`} />
       <ul className="metric-weekdays">
-        {rows.map(({ name, change }) => (
-          <li key={name}>
+        {rows.map(({ name, mean, change }) => (
+          <li key={name} {...(mean != null ? hover.bind(name) : {})}>
             <span>{name}</span>
             <div className="metric-track">
               {change != null && (
@@ -170,6 +189,10 @@ export function Weekday({ chart, unit }: { chart: BodyChart; unit?: string }) {
               )}
             </div>
             <b>{change == null ? "No data" : label(change)}</b>
+            {mean != null && change != null && hover.tip(name, <>
+              <b>{name}<i>{sleep ? hm(mean) : number(mean)}{!sleep && unit && ` ${unit}`}</i></b>
+              <span>From average<i>{label(change)}{!sleep && unit && ` ${unit}`}</i></span>
+            </>)}
           </li>
         ))}
       </ul>
