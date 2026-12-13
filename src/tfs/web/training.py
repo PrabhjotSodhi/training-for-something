@@ -29,7 +29,7 @@ WEEKS = 12
 LATEST = 10
 POINTS = 120
 ROUTE_POINTS = 400
-WATCHES = {"garmin", "polar", "coros"}
+FORM_SOURCES = {"garmin", "polar", "coros", "health_auto_export"}
 # Where zones 2 to 5 start, as shares of heart rate reserve. Zone 1 is everything below.
 ZONE_STARTS = (0.6, 0.7, 0.8, 0.9)
 # A gap between readings longer than this counts as no reading.
@@ -38,8 +38,13 @@ _EXTRAS = """
 SELECT json_extract(chosen_json, '$.effort_rating.value'),
   json_extract(chosen_json, '$.effort_estimate.value'), json_extract(chosen_json, '$.ascent_m.value'),
   json_extract(chosen_json, '$.temperature_c.value'), json_extract(chosen_json, '$.humidity_pct.value'),
-  json_extract(chosen_json, '$.hr_recovery_bpm.value')
-FROM session_groups WHERE id = ?
+  json_extract(chosen_json, '$.hr_recovery_bpm.value'),
+  json_extract(chosen_json, '$.total_energy_kcal.value'),
+  json_extract(chosen_json, '$.duration_s.value'),
+  unixepoch(r.end_utc) - unixepoch(r.start_utc)
+FROM session_groups g LEFT JOIN source_records r
+  ON r.id = json_extract(g.chosen_json, '$.duration_s.record_id') AND r.deleted_at IS NULL
+WHERE g.id = ?
 """
 
 # Running form some apps send as measurements, not with the workout: stream name and factor.
@@ -198,6 +203,8 @@ class WorkoutDetail(BaseModel):
     minutes: float | None
     km: float | None
     kcal: float | None
+    total_kcal: float | None
+    elapsed_s: int | None
     avg_hr: float | None
     max_hr: float | None
     effort: float | None
@@ -216,7 +223,7 @@ class WorkoutDetail(BaseModel):
 def read_workout(db_path: Path, workout_id: str) -> WorkoutDetail:
     with closing(open_reader(db_path)) as connection:
         row = connection.execute(
-            "SELECT label, family, start_utc, utc_offset_min, duration_min, distance_km,"
+            "SELECT label, family, start_utc, utc_offset_min, distance_km,"
             " active_energy_kcal, avg_hr, max_hr, local_date FROM coach_v1_workouts"
             " WHERE workout_id = ?",
             (workout_id,),
@@ -233,17 +240,19 @@ def read_workout(db_path: Path, workout_id: str) -> WorkoutDetail:
         streams = {
             metric: json.loads(data) for metric, data in connection.execute(_STREAMS, (workout_id,))
         }
+        rating, estimate, ascent, temperature, humidity, recovery, total, duration, elapsed = (
+            connection.execute(_EXTRAS, (workout_id,)).fetchone()
+        )
+        if elapsed is not None and elapsed < max(1, round(duration or 0)):
+            elapsed = None
         begin = datetime.fromisoformat(row[2])
-        end = begin + timedelta(minutes=row[4] or 0)
+        end = begin + timedelta(seconds=elapsed or duration or 0)
         form = connection.execute(_FORM, (row[2], end.strftime("%Y-%m-%dT%H:%M:%SZ"))).fetchall()
-        rating, estimate, ascent, temperature, humidity, recovery = connection.execute(
-            _EXTRAS, (workout_id,)
-        ).fetchone()
         cardio = connection.execute(
             "SELECT inputs_json FROM scores WHERE score = 'load_cardio' AND local_date = ?",
             (row[-1],),
         ).fetchone()
-    label, family, start_utc, offset, minutes, km, kcal, avg_hr, max_hr, _ = row
+    label, family, start_utc, offset, km, kcal, avg_hr, max_hr, _ = row
     _add_form(
         streams, [(m, (datetime.fromisoformat(t) - begin).total_seconds(), v) for m, t, v in form]
     )
@@ -259,9 +268,11 @@ def read_workout(db_path: Path, workout_id: str) -> WorkoutDetail:
         family=family or "other",
         start_utc=start_utc,
         utc_offset_min=offset,
-        minutes=minutes,
+        minutes=duration / 60 if duration is not None else None,
         km=km,
         kcal=kcal,
+        total_kcal=total,
+        elapsed_s=elapsed,
         avg_hr=avg_hr,
         max_hr=max_hr,
         effort=estimate if rating is None else rating,
@@ -286,7 +297,7 @@ def _locked(family: str | None, sets: bool, streams: dict, apps: set[str]) -> li
     if family == "strength" and not sets and "hevy" not in apps:
         locked.append("sets")
     form = ("power", "vertical_oscillation", "ground_contact", "stride_length")
-    if family == "run" and not any(m in streams for m in form) and not apps & WATCHES:
+    if family == "run" and not any(m in streams for m in form) and not apps & FORM_SOURCES:
         locked.append("form")
     return locked
 

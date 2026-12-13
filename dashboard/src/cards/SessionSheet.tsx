@@ -80,8 +80,8 @@ export function SessionSheet({ open, day, onClose }: { open?: Session; day: stri
               ))}
             </ul>
           )}
-          {targets?.length === 0 && <p className="card-note">No {send.label} routines yet. Make one in {send.label}, then sync.</p>}
-          {!working && send.state === "sent" && <Notice done>{`In ${send.label} as ${send.routine ?? "a routine"}.`}</Notice>}
+          {targets?.length === 0 && <p className="card-note">No routines · Create in {send.label} and sync</p>}
+          {!working && send.state === "sent" && <Notice done>{`${send.label} · ${send.routine ?? "Sent"}`}</Notice>}
           {!working && send.state === "needs_you" && send.message && <Notice>{send.message}</Notice>}
           {error && <Notice>{error}</Notice>}
           <div className="food-actions">

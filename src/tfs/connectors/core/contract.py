@@ -101,6 +101,7 @@ SESSION_VALUES = (
     "duration_s",
     "distance_m",
     "active_energy_kcal",
+    "total_energy_kcal",
     "avg_hr",
     "max_hr",
     "effort_rating",

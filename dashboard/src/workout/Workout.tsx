@@ -1,11 +1,12 @@
-import { useEffect, useState, type CSSProperties, type ReactNode } from "react";
-import { Activity, Droplets, Flame, Footprints, Gauge, Heart, HeartPulse, Mountain, MoveVertical, Ruler, Route, SignalHigh, Thermometer, Timer, Zap, type LucideIcon } from "lucide-react";
+import { useEffect, useState, type ReactNode } from "react";
+import { Activity, Gauge, Heart, Mountain, MoveVertical, Ruler, Route, Timer, Zap, type LucideIcon } from "lucide-react";
 import { BarRows } from "../cards/BarRows";
-import { Scrub } from "../body/BodyTiles";
-import { Head } from "../body/MetricCards";
+import { BodyGrid, ICONS, Scrub } from "../body/BodyTiles";
+import { Head, signed } from "../body/MetricCards";
 import { day } from "../charts/ChartFrame";
+import { LineChart } from "../charts/LineChart";
 import { getJson } from "../http";
-import { Exercises, Label, Spark } from "../today/Tiles";
+import { Exercises, Spark, TileReading, TileStats } from "../today/Tiles";
 import { Locked } from "../ui/Locked";
 import "../body/body.css";
 import "../today/tiles.css";
@@ -21,6 +22,8 @@ export type WorkoutDetail = {
   minutes: number | null;
   km: number | null;
   kcal: number | null;
+  total_kcal?: number | null;
+  elapsed_s?: number | null;
   avg_hr: number | null;
   max_hr: number | null;
   effort: number | null;
@@ -51,7 +54,10 @@ const SAMPLE_FORM: [string, LucideIcon, string, string][] = [
   ["Stride length", Ruler, "1.10", "m avg"],
 ];
 
-const clock = (seconds: number) => `${Math.floor(seconds / 60)}:${String(Math.round(seconds % 60)).padStart(2, "0")}`;
+const clock = (seconds: number) => {
+  const total = Math.round(seconds);
+  return `${Math.floor(total / 60)}:${String(total % 60).padStart(2, "0")}`;
+};
 const whole = (value: number) => Math.round(value).toLocaleString();
 const average = (values: Readings) => {
   const shown = values.filter((value): value is number => value != null);
@@ -70,7 +76,7 @@ export function Workout() {
     });
     return () => abort.abort();
   }, [id]);
-  if (error) return <p className="error">The page cannot reach TFS: {error}</p>;
+  if (error) return <p className="error">{error}</p>;
   return workout ? <WorkoutView workout={workout} /> : null;
 }
 
@@ -79,31 +85,63 @@ export function WorkoutView({ workout }: { workout: WorkoutDetail }) {
   const { streams } = workout;
   // The contract keeps time free of gaps.
   const time = (streams.time ?? []) as number[];
-  const pace = (speed: number) => `${clock(1000 / speed)} /km`;
+  const pace = (speed: number) => speed > 0 ? `${clock(1000 / speed)} /km` : "Stopped";
   const start = new Date(Date.parse(workout.start_utc) + (workout.utc_offset_min ?? 0) * 60_000);
   const when = `${day(start.toISOString().slice(0, 10))} · ${start.toISOString().slice(11, 16)}`;
 
-  // Name, icon, shown value, unit, then the line's readings and how one reads in the hover.
-  const tiles: [string, LucideIcon, string | null, string, Readings?, ((value: number) => string)?][] = [
-    ["Time", Timer, workout.minutes == null ? null : clock(workout.minutes * 60), ""],
+  const elapsed = workout.elapsed_s == null ? null : clock(workout.elapsed_s);
+  const total = workout.total_kcal == null ? null : whole(workout.total_kcal);
+  const humidity = workout.humidity_pct == null ? null : whole(workout.humidity_pct);
+  const tiles: [string, LucideIcon, string | null, string, ReactNode?][] = [
+    workout.minutes == null
+      ? ["Elapsed time", Timer, elapsed, ""]
+      : ["Workout time", Timer, clock(workout.minutes * 60), "", elapsed && <span className="card-note">{elapsed} elapsed</span>],
     ["Distance", Route, workout.km == null ? null : workout.km.toFixed(2), "km"],
-    ["Pace", Gauge, workout.minutes && workout.km ? clock((workout.minutes * 60) / workout.km) : null, "/km", streams.speed, pace],
-    ["Heart rate", Heart, workout.avg_hr == null ? null : whole(workout.avg_hr), "bpm avg", streams.heart_rate, (value) => `${whole(value)} bpm`],
-    ["Max heart rate", Heart, workout.max_hr == null ? null : whole(workout.max_hr), "bpm"],
-    ["1 min recovery", HeartPulse, workout.hr_recovery_bpm == null ? null : `${workout.hr_recovery_bpm > 0 ? "−" : "+"}${whole(Math.abs(workout.hr_recovery_bpm))}`, "bpm"],
-    ["Effort", SignalHigh, workout.effort == null ? null : whole(workout.effort), "of 10"],
-    ["Active", Flame, workout.kcal == null ? null : whole(workout.kcal), "kcal"],
-    ["Climb", Mountain, workout.ascent_m == null ? null : whole(workout.ascent_m), "m", streams.altitude, (value) => `${whole(value)} m`],
-    ["Power", Zap, ...reading(streams.power, whole, "W")],
-    ["Cadence", Footprints, ...reading(streams.cadence, whole, "spm")],
-    ["Vertical oscillation", MoveVertical, ...reading(streams.vertical_oscillation, (value) => (value / 10).toFixed(1), "cm")],
-    ["Ground contact", Activity, ...reading(streams.ground_contact, whole, "ms")],
-    ["Stride length", Ruler, ...reading(streams.stride_length, (value) => value.toFixed(2), "m")],
-    ["Temperature", Thermometer, workout.temperature_c == null ? null : whole(workout.temperature_c), "°C"],
-    ["Humidity", Droplets, workout.humidity_pct == null ? null : whole(workout.humidity_pct), "%"],
+    ["Average pace", Gauge, workout.minutes && workout.km ? clock((workout.minutes * 60) / workout.km) : null, "/km",
+      streams.speed && <Line name="Average pace" time={time} values={streams.speed} format={pace} />],
+    ["Heart rate", Heart, workout.avg_hr == null ? null : whole(workout.avg_hr), "bpm avg",
+      streams.heart_rate && <Line name="Heart rate" time={time} values={streams.heart_rate} format={(value) => `${whole(value)} bpm`} />],
+    workout.kcal == null
+      ? ["Total calories", ICONS.flame, total, "kcal"]
+      : ["Active calories", ICONS.flame, whole(workout.kcal), "kcal", total && <span className="card-note">{total} kcal total</span>],
+    ["Elevation gain", Mountain, workout.ascent_m == null ? null : whole(workout.ascent_m), "m"],
+    ["Effort", Activity, workout.effort == null ? null : whole(workout.effort), "of 10"],
+    workout.temperature_c == null
+      ? ["Humidity", ICONS.drop, humidity, "%"]
+      : ["Temperature", ICONS.thermo, whole(workout.temperature_c), "°C", humidity && <span className="card-note">{humidity}% humidity</span>],
   ];
+  const visible = tiles.filter(([, , value]) => value != null);
+  const form: [string, ...ReturnType<typeof reading>][] = [
+    ["Cadence", ...reading(streams.cadence, whole, "spm")],
+    ["Power", ...reading(streams.power, whole, "W")],
+    ["Vertical oscillation", ...reading(streams.vertical_oscillation, (value) => (value / 10).toFixed(1), "cm")],
+    ["Ground contact time", ...reading(streams.ground_contact, whole, "ms")],
+    ["Stride length", ...reading(streams.stride_length, (value) => value.toFixed(2), "m")],
+  ];
+  const heart: [string, string, string][] = [];
+  if (workout.max_hr != null) heart.push(["Peak", whole(workout.max_hr), "bpm"]);
+  // Recovery is recorded as a drop. Change is the later reading minus the first.
+  if (workout.hr_recovery_bpm != null) heart.push(["Change after 1 min", signed(-workout.hr_recovery_bpm, whole), "bpm"]);
+  const duration = Math.max(workout.elapsed_s ?? (workout.minutes ?? 0) * 60, time.at(-1) ?? 0);
   const zoneMax = Math.max(...workout.zones.map((zone) => zone.seconds));
   const fastest = Math.min(...workout.splits.map((split) => split.seconds));
+  const hasRoute = workout.route.length > 1;
+  const splits = workout.splits.length > 0 && (
+    <div className="card metric-card">
+      <Head title="Splits" note="Pace per km" />
+      <BarRows
+        rows={workout.splits.map((split) => ({
+          key: String(split.km),
+          label: String(split.km),
+          value: 1000 / split.seconds,
+          text: clock(split.seconds),
+          hover: split.hr == null ? undefined : <span>Heart rate<i>{split.hr} bpm</i></span>,
+        }))}
+        max={1000 / fastest}
+        highlight={String(workout.splits.find((split) => split.seconds === fastest)?.km)}
+      />
+    </div>
+  );
 
   return (
     <section className="metric">
@@ -115,13 +153,14 @@ export function WorkoutView({ workout }: { workout: WorkoutDetail }) {
       </header>
       <div className="grid metric-layout">
         <div className="metric-column span-2">
-          <div className="grid body-grid">
-            {tiles.filter(([, , value]) => value != null).map(([name, icon, value, unit, line, format]) => (
-              <Tile key={name} name={name} icon={icon} value={value!} unit={unit}>
-                {line && format && <Line name={name} time={time} values={line} format={format} />}
-              </Tile>
+          {visible.length > 0 && <BodyGrid units={visible.length}>
+            {visible.map(([name, icon, value, unit, extra]) => (
+              <div className="tile" key={name}>
+                <TileReading icon={icon} name={name} value={value!} unit={unit} />
+                {extra}
+              </div>
             ))}
-          </div>
+          </BodyGrid>}
           {workout.exercises.length > 0 && (
             <div className="card metric-card">
               <Head title="Exercises" />
@@ -130,62 +169,68 @@ export function WorkoutView({ workout }: { workout: WorkoutDetail }) {
           )}
           {workout.locked.includes("sets") && (
             <div className="card metric-card">
-              <Locked apps={["Hevy"]} title="See every set" note="Hevy adds each exercise with its sets, reps and weight.">
+              <Locked apps={["Hevy"]} title="Exercise sets" note="Hevy · Sets, reps, weight">
                 <Exercises exercises={SAMPLE_SETS} />
               </Locked>
             </div>
           )}
           {workout.locked.includes("form") && (
             <div className="card metric-card">
-              <Locked apps={["Garmin", "Polar", "COROS"]} title="See your running form" note="A Garmin, Polar or COROS watch adds power, vertical oscillation, ground contact and stride length.">
-                <div className="grid body-grid" style={{ "--desktop-columns": 2 } as CSSProperties}>
+              <Locked apps={["Health Auto Export", "Garmin", "Polar", "COROS"]} title="Running form" note="Power, vertical oscillation, ground contact, stride length">
+                <BodyGrid units={2}>
                   {SAMPLE_FORM.map(([name, icon, value, unit], index) => (
-                    <Tile key={name} name={name} icon={icon} value={value} unit={unit}>
+                    <div className="tile" key={name}>
+                      <TileReading icon={icon} name={name} value={value} unit={unit} />
                       <Spark values={wave(index)} />
-                    </Tile>
+                    </div>
                   ))}
-                </div>
+                </BodyGrid>
               </Locked>
             </div>
           )}
+          {form.some(([, value]) => value != null) && (
+            <div className="card metric-card">
+              <Head title={workout.family === "run" ? "Running form" : "Movement"} note="Averages" />
+              <dl className="metric-vitals">
+                {form.map(([name, value, unit, line, format]) => value != null && line && format && (
+                  <div key={name}>
+                    <dt>{name}</dt>
+                    <dd>{value}<span> {unit}</span></dd>
+                    <Line name={name} time={time} values={line} format={format} />
+                  </div>
+                ))}
+              </dl>
+            </div>
+          )}
+          {hasRoute && splits}
         </div>
         <div className="metric-column">
-        {workout.route.length > 1 && <RouteShape route={workout.route} />}
-        {zoneMax > 0 && (
-          <div className="card metric-card">
-            <Head title="Heart rate zones" note="Time in each zone" />
-            <BarRows
-              rows={workout.zones.map((zone) => ({
-                key: String(zone.zone),
-                label: String(zone.zone),
-                value: zone.seconds,
-                text: clock(zone.seconds),
-                hover: <span>Heart rate<i>{zone.low == null ? `Under ${zone.high}` : zone.high == null ? `${zone.low} and up` : `${zone.low} to ${zone.high}`} bpm</i></span>,
-              }))}
-              max={zoneMax}
-              labelWidth={24}
-              valueWidth={44}
-            />
-          </div>
-        )}
-        {workout.splits.length > 0 && (
-          <div className="card metric-card">
-            <Head title="Splits" note="Pace per km" />
-            <BarRows
-              rows={workout.splits.map((split) => ({
-                key: String(split.km),
-                label: String(split.km),
-                value: 1000 / split.seconds,
-                text: clock(split.seconds),
-                hover: split.hr == null ? undefined : <span>Heart rate<i>{split.hr} bpm</i></span>,
-              }))}
-              max={1000 / fastest}
-              labelWidth={24}
-              valueWidth={44}
-              highlight={String(workout.splits.find((split) => split.seconds === fastest)?.km)}
-            />
-          </div>
-        )}
+          {hasRoute && <RouteShape route={workout.route} />}
+          {(zoneMax > 0 || heart.length > 0) && (
+            <div className="card metric-card">
+              <Head title="Heart rate" />
+              {heart.length > 0 && <TileStats stats={heart} />}
+              {zoneMax > 0 && (
+                <BarRows
+                  rows={workout.zones.map((zone) => ({
+                    key: String(zone.zone),
+                    label: `Zone ${zone.zone}`,
+                    value: zone.seconds,
+                    text: clock(zone.seconds),
+                    hover: <span>Heart rate<i>{zone.low == null ? `Under ${zone.high}` : zone.high == null ? `${zone.low} and up` : `${zone.low} to ${zone.high}`} bpm</i></span>,
+                  }))}
+                  max={zoneMax}
+                />
+              )}
+            </div>
+          )}
+          {duration > 0 && streams.altitude?.some((value) => value != null) && (
+            <div className="card metric-card">
+              <Head title="Altitude" />
+              <LineChart name="Altitude" seconds={time} values={streams.altitude} duration={duration} clock={clock} format={whole} unit="m" />
+            </div>
+          )}
+          {!hasRoute && splits}
         </div>
       </div>
     </section>
@@ -195,23 +240,13 @@ export function WorkoutView({ workout }: { workout: WorkoutDetail }) {
 /** A reading's average and its line, or nothing when the device never recorded it. */
 function reading(values: Readings | undefined, format: (value: number) => string, unit: string): [string | null, string, Readings?, ((value: number) => string)?] {
   const mean = values && average(values);
-  return mean == null ? [null, unit] : [format(mean), `${unit} avg`, values, (value) => `${format(value)} ${unit}`];
-}
-
-function Tile({ name, icon, value, unit, children }: { name: string; icon: LucideIcon; value: string; unit: string; children?: ReactNode }) {
-  return (
-    <div className="tile">
-      <Label icon={icon}>{name}</Label>
-      <div className="tile-value">{value}{unit && <span> {unit}</span>}</div>
-      {children}
-    </div>
-  );
+  return mean == null ? [null, unit] : [format(mean), unit, values, (value) => `${format(value)} ${unit}`];
 }
 
 function Line({ name, time, values, format }: { name: string; time: number[]; values: Readings; format: (value: number) => string }) {
   const kept = values.flatMap((value, index) => (value == null ? [] : [{ value, second: time[index] }]));
   return (
-    <Scrub label={name} rows={kept.map((row) => ({ when: clock(row.second), text: format(row.value) }))}>
+    <Scrub touch label={name} rows={kept.map((row) => ({ when: clock(row.second), text: format(row.value) }))}>
       <Spark values={kept.map((row) => row.value)} />
     </Scrub>
   );
@@ -224,12 +259,14 @@ function RouteShape({ route }: { route: [number, number][] }) {
   const squeeze = Math.cos((((Math.min(...lats) + Math.max(...lats)) / 2) * Math.PI) / 180);
   const points = route.map(([lat, lon]) => [lon * squeeze, -lat]);
   const [left, top] = [Math.min(...points.map(([x]) => x)), Math.min(...points.map(([, y]) => y))];
-  const size = Math.max(...points.map(([x, y]) => Math.max(x - left, y - top))) || 1;
+  const width = Math.max(...points.map(([x]) => x)) - left;
+  const height = Math.max(...points.map(([, y]) => y)) - top;
+  const size = Math.max(width, height) || 1;
   const path = points.map(([x, y]) => `${(((x - left) / size) * 100).toFixed(1)},${(((y - top) / size) * 100).toFixed(1)}`);
   return (
     <div className="card metric-card workout-route">
       <Head title="Route" />
-      <svg viewBox="-4 -4 108 108" role="img" aria-label="Route">
+      <svg viewBox={`${50 * width / size - 54} ${50 * height / size - 54} 108 108`} role="img" aria-label="Route">
         <polyline points={path.join(" ")} />
       </svg>
     </div>

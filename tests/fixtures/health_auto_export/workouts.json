@@ -8,6 +8,7 @@
         "end": "2026-10-22 06:41:00 +1300",
         "duration": 2460.0,
         "distance": {"qty": 8.02, "units": "km"},
+        "totalEnergy": {"qty": 557, "units": "kcal"},
         "activeEnergyBurned": {"qty": 512.3, "units": "kcal"},
         "heartRate": {
           "avg": {"qty": 151.2, "units": "bpm"},
