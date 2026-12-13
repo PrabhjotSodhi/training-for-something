@@ -40,6 +40,7 @@ export const ChartEnd = createContext<string | undefined>(undefined);
 export function ChartFrame({ labels, children, height = HEIGHT, ...axis }: ChartFrameProps) {
   const end = useContext(ChartEnd);
   const ticks = "timeLabels" in axis ? axis.timeLabels : [day(axis.start), axis.endLabel ?? (end ? day(end) : "Today")];
+  const single = ticks.length === 2 && ticks[0] === ticks[1];
   return (
     <>
       <div className="chart-plot" style={{ height }}>
@@ -56,8 +57,8 @@ export function ChartFrame({ labels, children, height = HEIGHT, ...axis }: Chart
           ))}
         </div>
       </div>
-      <div className="chart-x">
-        {ticks.map((tick, i) => <span key={i}>{tick}</span>)}
+      <div className="chart-x" style={single ? { justifyContent: "center" } : undefined}>
+        {(single ? ticks.slice(0, 1) : ticks).map((tick, i) => <span key={i}>{tick}</span>)}
       </div>
     </>
   );

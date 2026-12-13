@@ -96,3 +96,12 @@
 @media (prefers-reduced-motion: no-preference) {
   .lift-pick svg { transition: rotate 180ms var(--ease-punch); }
 }
+
+.lift .trend-value { margin-top: var(--space-2); }
+.lift .lift-change {
+  margin-left: var(--space-2);
+  font: var(--caption);
+  font-weight: 700;
+}
+
+.lift .chart-area { touch-action: pan-y pinch-zoom; }

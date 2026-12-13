@@ -46,7 +46,10 @@ export function LineChart({ name, format, unit, height = HEIGHT, usual, ...serie
   const points: (Reading & { x: number; date?: string })[] = elapsed
     ? series.seconds.map((x, index) => ({ x, value: series.values[index] ?? null }))
     : series.points.map((point, index) => ({ ...point, x: time(point.date) + index }));
-  const domain = elapsed ? [0, series.duration] : [time(series.start), time(series.end) + points.length];
+  const domain = elapsed ? [0, series.duration]
+    : series.start === series.end && points.length === 1
+      ? [time(series.start) - 1, time(series.end) + 1]
+      : [time(series.start), time(series.end) + points.length];
   const rows = points.map((point, index) => ({
     ...point,
     index,

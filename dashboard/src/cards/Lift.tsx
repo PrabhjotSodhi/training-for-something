@@ -1,10 +1,9 @@
-import { useContext, useId, useRef, useState, type KeyboardEvent } from "react";
+import { useId, useRef, useState, type KeyboardEvent } from "react";
 import type { components } from "../api";
-import { ChartEnd, day } from "../charts/ChartFrame";
+import { day } from "../charts/ChartFrame";
 import { LineChart } from "../charts/LineChart";
 import { WeeklyBars } from "../charts/WeeklyBars";
 import { useGlide } from "../ui/glide";
-import { InPeriod } from "../ui/Period";
 import { Sheet } from "../ui/Sheet";
 import "./lift.css";
 import "./trend.css";
@@ -12,23 +11,12 @@ import { Check, ChevronDown, Search } from "lucide-react";
 import { Icon } from "../ui/Icon";
 
 type LiftData = components["schemas"]["LiftData"];
-type Exercise = LiftData["exercises"][number];
 
 const METRICS = ["Heaviest", "Volume"];
 // A gap longer than two weeks breaks the line, so a long break shows as a break.
 const JOIN_DAYS = 14;
 
 const number = (kg: number) => kg.toLocaleString(undefined, { maximumFractionDigits: 1 });
-const today = () => new Date().toLocaleDateString("en-CA");
-
-function change(sessions: Exercise["sessions"]) {
-  const [first, last] = [sessions[0], sessions.at(-1)!];
-  if (sessions.length < 2) return `First logged ${day(first.date)}`;
-  const kg = last.kg - first.kg;
-  if (!kg) return `Same as ${day(first.date)}`;
-  return `${kg > 0 ? "+" : "−"}${number(Math.abs(kg))} kg since ${day(first.date)}`;
-}
-
 
 export function Lift({ lift }: { lift: LiftData }) {
   const [selected, setSelected] = useState(lift.selected);
@@ -41,10 +29,11 @@ export function Lift({ lift }: { lift: LiftData }) {
   // A period can leave out the exercise picked before, so fall back like Trend does.
   const exercise = lift.exercises.find((item) => item.id === selected) ?? lift.exercises.find((item) => item.id === lift.selected) ?? lift.exercises[0];
   const volume = metric === "Volume";
-  const end = useContext(ChartEnd) ?? today();
-  const span = useContext(InPeriod) ? "in this period" : "in the last 12 weeks";
-  const lastSession = exercise.sessions.at(-1);
+  const first = exercise.sessions[0];
+  const last = exercise.sessions.at(-1);
   const lastWeek = exercise.weekly_kg.map((kg) => kg != null).lastIndexOf(true);
+  const weight = volume ? exercise.weekly_kg[lastWeek] : last?.kg;
+  const change = !volume && last ? last.kg - first.kg : 0;
   const term = query.trim().toLowerCase();
   const found = lift.exercises.filter((item) => item.name.toLowerCase().includes(term));
   const close = () => {
@@ -154,40 +143,29 @@ export function Lift({ lift }: { lift: LiftData }) {
           ))}
         </div>
       </div>
-      {volume ? (
-        <>
-          <div className="trend-state">
-            {lastWeek < 0 ? `No volume ${span}` : `Week of ${day(lift.weeks[lastWeek])}`}
-          </div>
-          {lastWeek >= 0 && (
-            <div className="trend-value">
-              {number(exercise.weekly_kg[lastWeek]!)}
-              <span>kg lifted</span>
-            </div>
-          )}
-          <WeeklyBars weeks={lift.weeks} values={exercise.weekly_kg} verb="Lifted" unit="kg" format={number} />
-        </>
+      {weight == null ? (
+        <div className="trend-state">{volume ? "No volume" : "No workouts"}</div>
       ) : (
-        <>
-          <div className="trend-state">
-            {lastSession ? change(exercise.sessions) : `No workouts ${span}`}
-          </div>
-          {lastSession && (
-            <div className="trend-value">
-              {number(lastSession.kg)}
-              <span>kg on {day(lastSession.date)}</span>
-            </div>
-          )}
-          <LineChart
-            points={exercise.sessions.map((session) => ({ date: session.date, value: session.kg }))}
-            start={lift.weeks[0]}
-            end={end}
-            joinDays={JOIN_DAYS}
-            name="Heaviest"
-            format={number}
-            unit="kg"
-          />
-        </>
+        <div className="trend-value">
+          {number(weight)}<span>kg</span>
+          {change !== 0 && <span className="lift-change" aria-label={`Change: ${number(change)} kg`}>{change > 0 ? "+" : "−"}{number(Math.abs(change))} kg</span>}
+        </div>
+      )}
+      {volume && lastWeek >= 0 && (
+        <WeeklyBars weeks={lift.weeks.slice(0, lastWeek + 1)} values={exercise.weekly_kg.slice(0, lastWeek + 1)}
+          endLabel={day(lift.weeks[lastWeek])} verb="Lifted" unit="kg" format={number} />
+      )}
+      {!volume && last && (
+        <LineChart
+          points={exercise.sessions.map((session) => ({ date: session.date, value: session.kg }))}
+          start={first.date}
+          end={last.date}
+          endLabel={day(last.date)}
+          joinDays={JOIN_DAYS}
+          name="Heaviest"
+          format={number}
+          unit="kg"
+        />
       )}
       <Sheet open={sheet} title="Exercise" onClose={close}>{sheet && choices}</Sheet>
     </div>
