@@ -57,7 +57,6 @@ export function LastNight({ chart, title }: { chart: BodyChart; title: string })
 /** What the watch read during the latest night, each on a strip with your normal and the 7 nights before.
  * The state shows only outside normal. */
 export function NightVitals({ chart }: { chart: BodyChart }) {
-  const hover = useRowHover();
   const date = day(chart.latest.date);
   const vitals = VITALS.filter(([key]) => chart.night?.[key] != null);
   if (!vitals.length) return null;
@@ -66,25 +65,24 @@ export function NightVitals({ chart }: { chart: BodyChart }) {
       <Head title="While you slept" note={date} />
       <dl className="metric-vitals">
         {vitals.map(([key, label, unit]) => {
-          const { value, normal, past } = chart.night![key];
+          const { value, normal, past, past_dates } = chart.night![key];
           const read = (n: number) => key === "wrist_temperature" ? signed(n, number) : number(n);
           const out = normal && normal.state !== "Normal" ? normal.state : null;
           return (
-            <div key={key} {...hover.bind(key)}>
+            <div key={key}>
               <dt>
                 {label}
                 {out && <span><span aria-hidden="true">{out.startsWith("Below") ? "↓" : "↑"} </span>{out}</span>}
               </dt>
               <dd>{read(value)}<span> {unit}</span></dd>
-              <RangeBand value={value} low={normal?.low ?? null} high={normal?.high ?? null} past={past} />
-              {hover.tip(key, <>
-                <b>{label}<i>{read(value)} {unit}</i></b>
-                {normal && <span>Your normal<i>{read(normal.low)} – {read(normal.high)}</i></span>}
-                {past.length ? <>
-                  <span>Past 7 nights</span>
-                  <i className="metric-history">{past.map(read).join(" · ")}</i>
-                </> : <span>{date}</span>}
-              </>)}
+              <RangeBand value={value} low={normal?.low ?? null} high={normal?.high ?? null} past={past}
+                reading={(amount) => {
+                  const count = past.filter((n) => n === amount).length;
+                  const recorded = past_dates?.[past.indexOf(amount)];
+                  const when = amount === value ? date : count > 1 ? `${count} nights` : recorded ? day(recorded) : "Past week";
+                  return `${when} · ${read(amount)} ${unit}`;
+                }}
+              />
             </div>
           );
         })}
@@ -92,7 +90,7 @@ export function NightVitals({ chart }: { chart: BodyChart }) {
       <ul className="metric-key">
         <li><i className="key-normal" />Your normal</li>
         <li><i className="key-past" />Past 7 nights</li>
-        <li><i className="key-now" />Last night</li>
+        <li><i className="key-now" />{chart.latest.date === chart.today ? "Last night" : date}</li>
       </ul>
     </div>
   );

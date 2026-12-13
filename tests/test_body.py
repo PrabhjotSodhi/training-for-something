@@ -189,13 +189,19 @@ class BodyTest(unittest.TestCase):
         self.assertEqual(
             {key: vital.model_dump() for key, vital in sleep.night.items()},
             {
-                "hrv_sdnn": {"value": 60, "normal": None, "past": []},
+                "hrv_sdnn": {"value": 60, "normal": None, "past": [], "past_dates": []},
                 "resting_hr": {
                     "value": 48,
                     "normal": {"low": 49.5, "high": 52.5, "state": "Below normal"},
                     "past": [50, 52, 50, 52, 50, 52, 50],
+                    "past_dates": [f"2026-11-{d}" for d in range(17, 24)],
                 },
-                "wrist_temperature": {"value": 0.4, "normal": None, "past": [0.0] * 5},
+                "wrist_temperature": {
+                    "value": 0.4,
+                    "normal": None,
+                    "past": [0.0] * 5,
+                    "past_dates": [f"2026-11-{d}" for d in range(19, 24)],
+                },
             },
         )
         self.assertIsNone(read_chart(self.path, "wrist_temperature", "M", TODAY).weekdays)

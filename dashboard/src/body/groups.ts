@@ -10,7 +10,7 @@ export type BodyChart = BodyMetric & {
   average: BodyPoint;
   previous: BodyPoint;
   weekdays: (number | null)[] | null;
-  night: Record<string, { value: number; normal: Normal | null; past: number[] }> | null;
+  night: Record<string, { value: number; normal: Normal | null; past: number[]; past_dates?: string[] }> | null;
 };
 
 /** line: a line over the normal band. bars: daily bars and their average. stack: sleep stages a night. range: each day's low to high. */
