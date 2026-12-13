@@ -40,6 +40,7 @@ SELECT json_extract(chosen_json, '$.effort_rating.value'),
   json_extract(chosen_json, '$.temperature_c.value'), json_extract(chosen_json, '$.humidity_pct.value'),
   json_extract(chosen_json, '$.hr_recovery_bpm.value'),
   json_extract(chosen_json, '$.total_energy_kcal.value'),
+  json_extract(chosen_json, '$.duration_s.value'),
   unixepoch(r.end_utc) - unixepoch(r.start_utc)
 FROM session_groups g LEFT JOIN source_records r
   ON r.id = json_extract(g.chosen_json, '$.duration_s.record_id') AND r.deleted_at IS NULL
@@ -222,7 +223,7 @@ class WorkoutDetail(BaseModel):
 def read_workout(db_path: Path, workout_id: str) -> WorkoutDetail:
     with closing(open_reader(db_path)) as connection:
         row = connection.execute(
-            "SELECT label, family, start_utc, utc_offset_min, duration_min, distance_km,"
+            "SELECT label, family, start_utc, utc_offset_min, distance_km,"
             " active_energy_kcal, avg_hr, max_hr, local_date FROM coach_v1_workouts"
             " WHERE workout_id = ?",
             (workout_id,),
@@ -239,17 +240,19 @@ def read_workout(db_path: Path, workout_id: str) -> WorkoutDetail:
         streams = {
             metric: json.loads(data) for metric, data in connection.execute(_STREAMS, (workout_id,))
         }
-        begin = datetime.fromisoformat(row[2])
-        end = begin + timedelta(minutes=row[4] or 0)
-        form = connection.execute(_FORM, (row[2], end.strftime("%Y-%m-%dT%H:%M:%SZ"))).fetchall()
-        rating, estimate, ascent, temperature, humidity, recovery, total, elapsed = (
+        rating, estimate, ascent, temperature, humidity, recovery, total, duration, elapsed = (
             connection.execute(_EXTRAS, (workout_id,)).fetchone()
         )
+        if elapsed is not None and elapsed < max(1, round(duration or 0)):
+            elapsed = None
+        begin = datetime.fromisoformat(row[2])
+        end = begin + timedelta(seconds=elapsed or duration or 0)
+        form = connection.execute(_FORM, (row[2], end.strftime("%Y-%m-%dT%H:%M:%SZ"))).fetchall()
         cardio = connection.execute(
             "SELECT inputs_json FROM scores WHERE score = 'load_cardio' AND local_date = ?",
             (row[-1],),
         ).fetchone()
-    label, family, start_utc, offset, minutes, km, kcal, avg_hr, max_hr, _ = row
+    label, family, start_utc, offset, km, kcal, avg_hr, max_hr, _ = row
     _add_form(
         streams, [(m, (datetime.fromisoformat(t) - begin).total_seconds(), v) for m, t, v in form]
     )
@@ -265,11 +268,11 @@ def read_workout(db_path: Path, workout_id: str) -> WorkoutDetail:
         family=family or "other",
         start_utc=start_utc,
         utc_offset_min=offset,
-        minutes=minutes,
+        minutes=duration / 60 if duration is not None else None,
         km=km,
         kcal=kcal,
         total_kcal=total,
-        elapsed_s=elapsed if elapsed and round(elapsed / 60, 1) >= (minutes or 0) else None,
+        elapsed_s=elapsed,
         avg_hr=avg_hr,
         max_hr=max_hr,
         effort=estimate if rating is None else rating,

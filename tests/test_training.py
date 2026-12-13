@@ -36,7 +36,7 @@ class TrainingTest(unittest.TestCase):
         self.conn.commit()
 
     def test_elapsed_time_includes_pauses_and_total_energy_is_separate(self) -> None:
-        self.workout("paused", "2026-11-24", "run", 10, 2)
+        self.workout("paused", "2026-11-24", "run", 601 / 60, 2)
         self.conn.execute(
             "UPDATE source_records SET end_utc='2026-11-24T07:12:00Z' WHERE id='paused'"
         )
@@ -48,7 +48,7 @@ class TrainingTest(unittest.TestCase):
         self.conn.execute("UPDATE session_groups SET chosen_json = ?", (json.dumps(chosen),))
         self.conn.commit()
         workout = read_workout(self.path, "paused")
-        self.assertEqual((workout.minutes, workout.elapsed_s), (10, 720))
+        self.assertEqual((workout.minutes, workout.elapsed_s), (601 / 60, 720))
         self.assertEqual((workout.kcal, workout.total_kcal), (81, 99))
 
         self.workout("bare", "2026-11-25", "run", 10, 2)
