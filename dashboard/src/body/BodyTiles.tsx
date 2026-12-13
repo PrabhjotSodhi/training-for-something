@@ -16,12 +16,13 @@ import { Droplet, Flame, Thermometer, Wind, type LucideIcon } from "lucide-react
 export const ICONS: Record<Icon, LucideIcon> = { ...icons, flame: Flame, drop: Droplet, lungs: Wind, thermo: Thermometer };
 
 // The last answers, so the page opened again draws at once instead of shifting as it loads.
-let lastBody: Body | undefined;
+let lastBody: { body: Body; query: string } | undefined;
 let lastLabs: Markers | undefined;
 
 /** Every body metric TFS has, grouped, as small tiles over the picked period. Each tile opens its full chart. */
 export function BodyTiles() {
-  const [body, setBody] = useState(lastBody);
+  const [answer, setAnswer] = useState(lastBody);
+  const body = answer?.body;
   useEntrance(!!body);
   const [labs, setLabs] = useState(lastLabs);
   const [error, setError] = useState("");
@@ -29,28 +30,37 @@ export function BodyTiles() {
   const today = body?.today ?? new Date().toLocaleDateString("en-CA");
   const dates = datesOf(period, today);
   const query = dates.latest ? "" : `?start=${dates.start}&end=${dates.end}`;
+  const refreshing = !error && answer?.query !== query;
   useEffect(() => {
+    setError("");
     const abort = new AbortController();
-    getJson<Body>(`/api/body${query}`, { signal: abort.signal }).then((fresh) => { setBody((lastBody = fresh)); setError(""); }, (reason: Error) => {
-      if (!abort.signal.aborted) setError(reason.message);
-    });
-    getJson<Markers>("/api/labs", { signal: abort.signal }).then((fresh) => setLabs((lastLabs = fresh)), () => undefined);
+    getJson<Body>(`/api/body${query}`, { signal: abort.signal }).then(
+      (body) => setAnswer((lastBody = { body, query })),
+      (reason: Error) => { if (!abort.signal.aborted) setError(reason.message); },
+    );
     return () => abort.abort();
   }, [query]);
 
+  // The latest lab report is independent of the selected dates.
+  useEffect(() => {
+    const abort = new AbortController();
+    getJson<Markers>("/api/labs", { signal: abort.signal }).then((fresh) => setLabs((lastLabs = fresh)), () => undefined);
+    return () => abort.abort();
+  }, []);
+
   const tools = (
     <div className="page-tools">
-      <PeriodSwitch period={period} today={today} onPick={setPeriod} />
+      <PeriodSwitch busy={refreshing} period={period} today={today} onPick={setPeriod} />
     </div>
   );
   // The control stays above an error, so a period the server refused can be changed.
-  if (error) return <>{tools}<p className="error">The page cannot reach TFS: {error}</p></>;
+  if (error) return <>{tools}<p className="error">{error}</p></>;
   if (!body) return <>{tools}<div className="grid body-grid"><div className="tile body-wait" /><div className="tile body-wait" /></div></>;
   const byKey = new Map(body.metrics.map((metric) => [metric.key, metric]));
   return (
     <>
     {tools}
-    <div className="body-groups">
+    <div className={`body-groups${refreshing ? " refreshing" : ""}`} aria-busy={refreshing}>
       {GROUPS.map(([name, keys]) => {
         const tiles = keys.flatMap((key) => byKey.get(key) ?? []);
         const blood = name === "Blood";

@@ -5,7 +5,7 @@ import type { Overview } from "./useOverview";
 import { useEntrance } from "../ui/motion";
 
 /** One page's cards in the person's layout order, under anything the page puts first, after the page's own full card (lead) and before its half cards (more). */
-export function Cards({ page, overview, reason, children, lead, more = [] }: { page: PageName; overview?: Overview; reason?: string; children?: ReactNode; lead?: ReactNode; more?: { type: string; node: ReactNode }[] }) {
+export function Cards({ page, overview, reason, children, lead, busy, more = [] }: { page: PageName; overview?: Overview; reason?: string; children?: ReactNode; lead?: ReactNode; busy?: boolean; more?: { type: string; node: ReactNode }[] }) {
   useEntrance(!!overview && !reason);
   if (reason) return <p className="error">The page cannot reach TFS: {reason}</p>;
 
@@ -35,7 +35,7 @@ export function Cards({ page, overview, reason, children, lead, more = [] }: { p
   return (
     <>
       {children}
-      <div className="grid cards" data-page={page}>
+      <div className={`grid cards${busy ? " refreshing" : ""}`} data-page={page} aria-busy={busy}>
         {lead && <div className="card full">{lead}</div>}
         {shown.map(({ type, node, full }, index) => (
           <div key={index} className={`card card-${type}${full ? " full" : ""}`}>

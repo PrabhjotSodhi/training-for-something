@@ -4,6 +4,7 @@ import { useGlide } from "./glide";
 import { Chevron, MonthGrid } from "./MonthGrid";
 import { RangeCalendar } from "./RangeCalendar";
 import { Sheet } from "./Sheet";
+import { Spinner } from "./Spinner";
 
 const DAY = 86_400_000;
 const shift = (date: string, days: number) => new Date(Date.parse(date) + days * DAY).toISOString().slice(0, 10);
@@ -43,7 +44,7 @@ export function datesOf(period: Period, today: string) {
 }
 
 /** "6 Nov – 5 Dec", with years when the range crosses a year or is not this year. */
-function label(start: string, end: string, today: string) {
+export function periodLabel(start: string, end: string, today: string) {
   const years = start.slice(0, 4) !== end.slice(0, 4) || end.slice(0, 4) !== today.slice(0, 4);
   const day = (date: string) =>
     new Date(`${date}T12:00`).toLocaleDateString(undefined, { day: "numeric", month: "short", ...(years && { year: "numeric" }) });
@@ -60,8 +61,9 @@ export function dayName(date: string, today: string): string {
 }
 
 /** The one date control: the dates written out on a button between Earlier and Later. The button opens the date sheet. */
-function DateButton({ text, earlier, later, onEarlier, onLater, onOpen }: {
+function DateButton({ text, busy, earlier, later, onEarlier, onLater, onOpen }: {
   text: string;
+  busy?: boolean;
   earlier: boolean;
   later: boolean;
   onEarlier: () => void;
@@ -71,7 +73,7 @@ function DateButton({ text, earlier, later, onEarlier, onLater, onOpen }: {
   return (
     <div className="metric-step">
       <button type="button" className="metric-arrow" aria-label="Earlier" disabled={!earlier} onClick={onEarlier}><Chevron /></button>
-      <button type="button" className="button" onClick={onOpen}><CalendarDays size={18} aria-hidden />{text}</button>
+      <button type="button" className="button" aria-busy={busy} onClick={onOpen}>{busy ? <Spinner /> : <CalendarDays size={18} aria-hidden />}{text}</button>
       <button type="button" className="metric-arrow" aria-label="Later" disabled={!later} onClick={onLater}><Chevron next /></button>
     </div>
   );
@@ -91,9 +93,10 @@ function QuickPicks({ picks, pressed, onPick }: { picks: { name: string; label?:
 }
 
 /** Dates for Training, Body and a metric: quick picks for today and the ranges, or any dates on the calendar. Arrows move by the period's own length. */
-export function PeriodSwitch({ period, today, first = shift(today, -730), offerToday = true, onPick }: {
+export function PeriodSwitch({ period, today, busy, first = shift(today, -730), offerToday = true, onPick }: {
   period: Period;
   today: string;
+  busy?: boolean;
   /** The oldest day with data. Earlier stops there. */
   first?: string;
   /** False on a chart, which has no today view. */
@@ -122,7 +125,7 @@ export function PeriodSwitch({ period, today, first = shift(today, -730), offerT
 
   return (
     <>
-      <DateButton text={latest ? "Today" : label(start, end, today)} earlier={start > first} later={end < today}
+      <DateButton busy={busy} text={latest ? "Today" : periodLabel(start, end, today)} earlier={start > first} later={end < today}
         onEarlier={() => step(false)} onLater={() => step(true)} onOpen={() => setPicking(true)} />
       <Sheet open={picking} title="Dates" onClose={() => setPicking(false)}>
         <QuickPicks picks={picks} pressed={pressed} onPick={(index) => { onPick(picks[index].period); setPicking(false); }} />

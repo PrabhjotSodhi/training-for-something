@@ -1,6 +1,7 @@
 import { STAGES } from "../cards/Sleep";
 import { day } from "../charts/ChartFrame";
 import { Duration } from "./BodyTiles";
+import { periodLabel } from "../ui/Period";
 import { RangeBand } from "../charts/RangeBand";
 import { hm, METRICS, number, shiftDate, spanDays, type BodyChart } from "./groups";
 
@@ -96,30 +97,37 @@ export function Compare({ chart, before, format, unit }: { chart: BodyChart; bef
       ]
     : [[METRICS[chart.key].label, chart.average.value, chart.previous.value]];
   const length = spanDays(chart.start, chart.end);
-  const dates = [
-    `${day(chart.start)} – ${day(chart.end)}`,
-    `${day(shiftDate(chart.start, -length))} – ${day(shiftDate(chart.start, -1))}`,
-  ];
+  const current = periodLabel(chart.start, chart.end, chart.today);
+  const previous = periodLabel(shiftDate(chart.start, -length), shiftDate(chart.start, -1), chart.today);
   const value = (amount: number) => (sleep ? <Duration hours={amount} /> : <>{format(amount)}{unit && <span> {unit}</span>}</>);
   const change = (amount: number) => (sleep ? signed(amount, minutes) : <>{signed(amount, format)}{unit && <span> {unit}</span>}</>);
+  if (chart.previous.value == null) {
+    return (
+      <div className="card metric-card">
+        <Head title="Period averages" />
+        <div className="card-note">First reading · {periodLabel(chart.first, chart.first, chart.today)}</div>
+        <ul className="rows">
+          {rows.map(([label, now]) => now != null && (
+            <li className="row" key={label}><span>{label}</span><span>{value(now)}</span></li>
+          ))}
+          <li className="row"><span>Previous {before}</span><span aria-label="No data">—</span></li>
+        </ul>
+      </div>
+    );
+  }
   return (
     <div className="card metric-card">
       <Head title={`Against the ${before} before`} />
-      {chart.previous.value == null && <p className="card-note">First reading · {day(chart.first)}</p>}
-      {rows.flatMap(([label, now, then]) =>
-        now == null || then == null
-          ? []
-          : [
-              <div key={label} className="metric-compare">
-                {sleep && <h3>{label}</h3>}
-                <dl className="metric-stats">
-                  <div><dt>{dates[0]}</dt><dd>{value(now)}</dd></div>
-                  <div><dt>{dates[1]}</dt><dd>{value(then)}</dd></div>
-                  <div><dt>Change</dt><dd>{change(now - then)}</dd></div>
-                </dl>
-              </div>,
-            ],
-      )}
+      {rows.map(([label, now, then]) => now != null && (
+        <div key={label} className="metric-compare">
+          {sleep && <h3>{label}</h3>}
+          <dl className="metric-stats">
+            <div><dt title={current}>Current</dt><dd>{value(now)}</dd></div>
+            <div><dt title={previous}>Prior</dt><dd>{then == null ? "—" : value(then)}</dd></div>
+            <div><dt>Change</dt><dd>{then == null ? "—" : change(now - then)}</dd></div>
+          </dl>
+        </div>
+      ))}
     </div>
   );
 }

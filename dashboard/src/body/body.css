@@ -410,8 +410,18 @@
 }
 
 .metric-compare .metric-stats {
-  grid-template-columns: repeat(3, 1fr);
+  display: flex;
+  flex-wrap: wrap;
   max-width: none;
+}
+
+.metric-compare .metric-stats > div {
+  flex: 1;
+  white-space: nowrap;
+}
+
+.metric-card .row > :last-child:not(:first-child) {
+  white-space: nowrap;
 }
 
 .metric-weekdays {
