@@ -11,6 +11,7 @@ html:has(.welcome) { scrollbar-gutter: auto; }
 
 .welcome .plate {
   min-height: 100dvh;
+  background-color: var(--deep);
   margin: 0;
   border-radius: 0;
 }
@@ -272,7 +273,7 @@ html:has(.welcome) { scrollbar-gutter: auto; }
 
 .welcome-tiles {
   --columns: 4;
-  --narrow-columns: 2;
+  --narrow-columns: 4;
   margin-top: var(--space-3);
   perspective: 900px;
 }
@@ -609,7 +610,16 @@ html:has(.welcome) { scrollbar-gutter: auto; }
   }
 }
 
+@media (max-height: 680px) {
+  .welcome .plate-body {
+    gap: var(--space-2);
+    padding-block: max(var(--space-2), env(safe-area-inset-top)) max(var(--space-2), env(safe-area-inset-bottom));
+  }
+}
+
 @media (max-width: 699px) {
+  .welcome-tiles { --narrow-columns: 2; }
+
   .welcome-tile {
     aspect-ratio: auto;
     min-height: 104px;
