@@ -23,14 +23,29 @@ const day = (date: string, options: Intl.DateTimeFormatOptions) =>
 /** Asks the AI tool for the first plan, waiting first for connected apps to send data. */
 function usePlan(words: GoalWords) {
   const [state, setState] = useState<State>({ name: "starting" });
-  const [withoutData, setWithoutData] = useState(false);
+  const [skipWait, setSkipWait] = useState(false);
+  const [info, setInfo] = useState<WelcomeInfo>();
+  const waiting = state.name === "waiting";
+  const copy = state.name === "no-tool" || state.name === "failed";
+
+  // Check once while waiting. A missing planner can use the copy path before apps sync.
+  useEffect(() => {
+    if ((!waiting && !copy) || info) return;
+    let stop = false;
+    getJson<WelcomeInfo>("/api/welcome").then((fresh) => {
+      if (stop) return;
+      setInfo(fresh);
+      if (waiting && !fresh.planner) setState({ name: "no-tool" });
+    }, () => undefined);
+    return () => { stop = true; };
+  }, [waiting, copy, info]);
 
   useEffect(() => {
     if (state.name !== "starting" && state.name !== "waiting") return;
     let stop = false;
     const ask = () =>
       postJson<PlanStarted>("/api/welcome/plan", {
-        ...words, sentence: words.sentence.trim(), wait_for_data: !withoutData,
+        ...words, sentence: words.sentence.trim(), wait_for_data: !skipWait,
       }).then(
         (started) => {
           if (stop) return;
@@ -48,7 +63,7 @@ function usePlan(words: GoalWords) {
       stop = true;
       clearTimeout(timer);
     };
-  }, [state, words, withoutData]);
+  }, [state, words, skipWait]);
 
   useEffect(() => {
     if (state.name !== "running") return;
@@ -66,11 +81,11 @@ function usePlan(words: GoalWords) {
     return () => clearTimeout(timer);
   }, [state]);
 
-  const buildWithoutData = () => {
-    setWithoutData(true);
+  const buildNow = () => {
+    setSkipWait(true);
     setState({ name: "starting" });
   };
-  return { state, buildWithoutData, rebuild: () => setState({ name: "starting" }) };
+  return { state, info, buildNow, rebuild: () => setState({ name: "starting" }) };
 }
 
 /** The message to paste into any AI tool, with the goal in the person's own words. */
@@ -79,6 +94,7 @@ const message = (info: WelcomeInfo | undefined, words: GoalWords) =>
     info?.plan_message ?? "Use TFS to build my first week of training.",
     `I am training for: ${words.type}.`,
     words.sentence,
+    "Use recent training as a guide. Keep unavailable days free and respect my time limits.",
     "For an event, verify the date against the official schedule for that year and include the link.",
   ].filter(Boolean).join(" ");
 
@@ -144,7 +160,7 @@ export function Plan({ words, onChange, onDone }: {
   onChange: (words: GoalWords) => void;
   onDone: () => void;
 }) {
-  const { state, buildWithoutData, rebuild } = usePlan(words);
+  const { state, info, buildNow, rebuild } = usePlan(words);
   const [edit, setEdit] = useState<string>();
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState("");
@@ -161,13 +177,6 @@ export function Plan({ words, onChange, onDone }: {
       setSaving(false);
     }
   }
-
-  // The copy prompt is only needed if planning fails. A normal start checks the planner once.
-  const [info, setInfo] = useState<WelcomeInfo>();
-  const needsCopy = state.name === "no-tool" || state.name === "failed";
-  useEffect(() => {
-    if (needsCopy) getJson<WelcomeInfo>("/api/welcome").then(setInfo, () => undefined);
-  }, [needsCopy]);
 
   const overview = <button type="button" className="button text" onClick={onDone}>Open Overview</button>;
 
@@ -212,7 +221,7 @@ export function Plan({ words, onChange, onDone }: {
     );
   }
 
-  if (needsCopy) {
+  if (state.name === "no-tool" || state.name === "failed") {
     return (
       <>
         <h1 className="welcome-title">{state.name === "no-tool" ? "Plan with your AI tool" : "The plan did not come through"}</h1>
@@ -237,10 +246,10 @@ export function Plan({ words, onChange, onDone }: {
       </p>
       <div className="welcome-progress" role="status" aria-label={waiting ? "Waiting for data" : "Planning"}><span /></div>
       <div className="welcome-actions">
-        {waiting && <button type="button" className="button large" onClick={buildWithoutData}>Build without my data</button>}
+        {waiting && <button type="button" className="button large" onClick={buildNow}>Build with available data</button>}
         {overview}
       </div>
-      <p className="welcome-caption">You can open your Overview now. The plan waits there for your Save.</p>
+      {state.name === "running" && <p className="welcome-caption">Review your draft in Overview before saving.</p>}
     </>
   );
 }

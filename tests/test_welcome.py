@@ -8,6 +8,7 @@ from datetime import datetime, timedelta, timezone
 from pathlib import Path
 from unittest.mock import patch
 
+from tests.helpers import insert_file, insert_workout
 from tfs import config
 from tfs.persistence.migrations import migrate
 from tfs.persistence.sqlite import connect
@@ -188,6 +189,7 @@ class WelcomeApiTest(unittest.TestCase):
         self.answer(self.first_plan())
         brief = MARATHON | {"sentence": "No Fridays. Up to 30 minutes on Wednesdays."}
         first, _ = self.plan(brief)
+        insert_file(self.conn, 1, "2026-12-05T00:00:00Z")
         for key, day, minutes in [
             ("old", "2026-10-23", 100),
             ("run", "2026-11-27", 20),
@@ -196,11 +198,16 @@ class WelcomeApiTest(unittest.TestCase):
             ("today", "2026-12-05", 200),
             ("future", "2026-12-06", 200),
         ]:
-            chosen = {"duration_s": {"value": minutes * 60}, "label": {"value": "Hidden title"}}
+            insert_workout(self.conn, key, "invented", start=f"{day}T08:00:00Z", end=None)
+            chosen = {
+                "duration_s": {"value": minutes * 60, "record_id": key},
+                "label": {"value": "Hidden title", "record_id": key},
+            }
             self.conn.execute(
                 "INSERT INTO session_groups VALUES (?, ?, 'run', ?, ?)",
                 (key, day, f"{day}T08:00:00Z", json.dumps(chosen)),
             )
+            self.conn.execute("INSERT INTO session_group_members VALUES (?, ?)", (key, key))
         self.conn.commit()
 
         run, _ = self.plan(brief)
