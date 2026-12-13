@@ -37,7 +37,7 @@ function RunDistance({ weeks, runKm, total }: { weeks: string[]; runKm: number[]
       <div className="trend-head">
         <div className="card-title">Running</div>
       </div>
-      <div className="trend-state">{total ? "In this period" : "This week"}</div>
+      {!total && <div className="trend-state">This week</div>}
       <div className="trend-value">
         {km(total ? runKm.reduce((sum, value) => sum + value, 0) : runKm.at(-1)!)}
         <span>km</span>
