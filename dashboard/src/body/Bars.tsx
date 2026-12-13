@@ -55,7 +55,10 @@ export function HeartChart({ chart, endLabel }: { chart: BodyChart; endLabel?: s
   };
   return (
     <div className="card metric-chart heart-chart" onKeyDown={(event) => {
-      if (event.key === "Escape") select(undefined);
+      if (event.key === "Escape" && at != null) {
+        event.preventDefault();
+        select(undefined);
+      }
       if (event.key === "ArrowLeft") step(-1);
       if (event.key === "ArrowRight") step(1);
     }}>
