@@ -146,6 +146,13 @@ class AppleHealthReadTest(unittest.TestCase):
         )
         self.assertEqual({r["start_utc"] for r in form}, {"2026-02-28T20:00:00Z"})
 
+    def test_running_stride_length_in_feet_converts_to_metres(self) -> None:
+        path = self._export_with(_record("HKQuantityTypeIdentifierRunningStrideLength", "ft", "3"))
+        _, records = self._read(path)
+        stride = next(r for r in records if r.get("metric") == "running_stride_length")
+        self.assertEqual(stride["values"]["unit"], "m")
+        self.assertAlmostEqual(stride["values"]["value"], 0.9144)
+
     def test_night_vitals_are_read_in_stored_units_and_dated_to_the_morning(self) -> None:
         # GIVEN overnight vitals from a watch and a daytime oxygen reading
         night = (
