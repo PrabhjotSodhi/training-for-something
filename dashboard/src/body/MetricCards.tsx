@@ -198,16 +198,16 @@ export function Weekday({ chart, unit }: { chart: BodyChart; unit?: string }) {
   );
 }
 
-/** What the metric is. Open on a computer, closed on a phone. */
+/** Keep the explanation visible at every width. */
 export function About({ chart }: { chart: BodyChart }) {
   const info = METRICS[chart.key];
   // "Time asleep" reads "About time asleep". "HRV" and "VO2 max" keep their capitals.
   const name = /^[A-Z][a-z]/.test(info.label) ? info.label[0].toLowerCase() + info.label.slice(1) : info.label;
   return (
-    <details className="card metric-card metric-about" open={matchMedia("(min-width: 900px)").matches}>
-      <summary className="card-title">About {name}</summary>
+    <section className="card metric-card metric-about">
+      <Head title={`About ${name}`} />
       {info.about && <p>{info.about}</p>}
       {chart.normal && <p>The shaded band is your normal range, worked out from your own recent days.</p>}
-    </details>
+    </section>
   );
 }
