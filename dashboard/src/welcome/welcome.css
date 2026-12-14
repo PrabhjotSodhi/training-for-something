@@ -179,6 +179,10 @@ html:has(.welcome) { scrollbar-gutter: auto; }
   text-wrap: pretty;
 }
 
+.welcome-caption a {
+  color: inherit;
+}
+
 .welcome-fine {
   margin: 0 auto;
   max-width: 44ch;
