@@ -3,6 +3,7 @@ import http.client
 import json
 import os
 import socket
+import sqlite3
 import subprocess
 import sys
 import tempfile
@@ -67,6 +68,20 @@ class EngineTest(unittest.TestCase):
     def assert_port_free(self, port: int) -> None:
         with socket.socket() as sock:
             sock.bind((config.SCREEN_HOST, port))
+
+    def test_a_failed_delivery_names_the_error_in_the_log(self):
+        running = Engine(self.data_dir)
+
+        def locked(*_):
+            running._stopping.set()
+            raise sqlite3.OperationalError("database is locked")
+
+        with (
+            mock.patch.object(engine.jobs, "run_one", side_effect=locked),
+            self.assertLogs("tfs.engine", "ERROR") as logs,
+        ):
+            running._deliver()
+        self.assertIn("OperationalError", logs.output[0])
 
     def test_a_second_engine_on_the_same_port_is_refused_and_leaves_its_folder_empty(self):
         port = free_port()
