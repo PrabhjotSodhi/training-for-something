@@ -99,6 +99,22 @@ class BodyTest(unittest.TestCase):
         self.assertEqual((heart.latest.value, heart.latest.low, heart.latest.high), (72, 72, 90))
         self.assertEqual((heart.points[-2].low, heart.points[-2].high), (48, 150))
 
+    def test_heart_rate_tracks_corrections_and_removed_readings(self) -> None:
+        self.beat("morning", 0, 7, 65)
+        self.beat("later", 0, 8, 95)
+        self.conn.execute(
+            "UPDATE source_records SET values_json = ? WHERE id = 'morning'",
+            (json.dumps({"value": 70}),),
+        )
+        self.conn.execute(
+            "UPDATE source_records SET deleted_at = '2026-11-24T09:00:00Z' WHERE id = 'later'"
+        )
+        self.conn.commit()
+
+        heart = read_chart(self.path, "heart_rate", "Y", TODAY)
+
+        self.assertEqual((heart.latest.value, heart.latest.low, heart.latest.high), (70, 70, 70))
+
     def test_heart_rate_reaches_back_to_its_oldest_reading(self) -> None:
         # GIVEN heart rate 60 days ago and today, with nothing between
         self.beat("old", 60, 6, 55)
