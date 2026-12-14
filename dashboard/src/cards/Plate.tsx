@@ -1,6 +1,7 @@
 import { MeshGradient } from "@paper-design/shaders-react";
 import type { components } from "../api";
 import { dayLabel } from "../ui/MonthGrid";
+import { useRowHover } from "./BarRows";
 import "./plate.css";
 
 export type PlateProps = NonNullable<components["schemas"]["Overview"]["plate"]>;
@@ -118,21 +119,19 @@ export function Plate({ plate }: { plate: PlateProps }) {
 }
 
 function Readings({ rows, phone }: { rows: components["schemas"]["PlateRow"][]; phone?: boolean }) {
+  const hover = useRowHover();
   if (!rows.length) return null;
-  const latest = rows.map((row) => row.local_date ?? "").sort().at(-1);
-  const year = String(new Date().getFullYear());
-  const stamp = (day: string) => <time dateTime={day}>{dayLabel(day, day.slice(0, 4) !== year)}</time>;
+  const today = new Date().toLocaleDateString("en-CA");
+  const fresh = rows.every((row) => row.local_date === today);
   return (
     <div className={phone ? "plate-today plate-scores" : "plate-today"}>
-      <div className="plate-label">{latest ? stamp(latest) : "Latest"}</div>
+      <div className="plate-label">{fresh ? "Today" : "Latest"}</div>
       <dl>
         {rows.map((row) => (
-          <div key={row.name}>
-            <dt>
-              {labels[row.name]}
-              {row.local_date && row.local_date !== latest && stamp(row.local_date)}
-            </dt>
+          <div key={row.name} {...(row.local_date ? hover.bind(row.name) : {})}>
+            <dt>{labels[row.name]}</dt>
             <dd>{row.value}</dd>
+            {row.local_date && hover.tip(row.name, <span>Last synced<i>{dayLabel(row.local_date, row.local_date.slice(0, 4) !== today.slice(0, 4))}</i></span>)}
           </div>
         ))}
       </dl>

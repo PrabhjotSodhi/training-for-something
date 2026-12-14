@@ -171,15 +171,6 @@
   font-weight: 700;
 }
 
-.metric-side {
-  text-align: right;
-}
-
-.metric-side b {
-  font: var(--title);
-  white-space: nowrap;
-}
-
 .card.metric-chart {
   min-height: 0;
 }
@@ -399,65 +390,6 @@
   border-radius: var(--radius-chip);
 }
 
-.metric-averages {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) max-content;
-  column-gap: var(--gap);
-}
-
-.metric-averages > *,
-.metric-compare > * {
-  grid-column: 1 / -1;
-}
-
-.metric-compare,
-.metric-compare .bars.fit {
-  display: grid;
-  grid-template-columns: subgrid;
-}
-
-.metric-compare + .metric-compare {
-  margin-top: var(--space-2);
-}
-
-.metric-compare h3 {
-  display: flex;
-  flex-wrap: wrap;
-  justify-content: space-between;
-  column-gap: var(--space-1);
-  margin: 0;
-  font: var(--body);
-  font-weight: 700;
-}
-
-.metric-compare .bars {
-  margin-top: var(--space-1);
-}
-
-/* The shared key shows the dates. Keep each reading labelled for screen readers. */
-.metric-compare .bars-label {
-  position: absolute;
-  clip-path: inset(50%);
-}
-
-.metric-compare .bars-row {
-  height: var(--space-3);
-}
-
-.metric-compare .bars-track {
-  height: var(--space-1);
-}
-
-.metric-compare .bars-row:not(.now) .bars-bar {
-  background: var(--faint);
-}
-
-.metric-compare .bars-row:not(.now) .bars-value,
-.metric-compare .bars-value span {
-  color: var(--muted);
-  font-weight: 400;
-}
-
 .metric-card .row > :last-child:not(:first-child) {
   white-space: nowrap;
 }
@@ -514,44 +446,6 @@
 .metric-track .is-below {
   background: var(--faint);
 }
-
-.heart-chart .metric-key {
-  margin: 0 0 var(--space-1);
-  align-items: center;
-  gap: var(--space-1);
-}
-
-.heart-chart .metric-key .key-normal { background: var(--goal-band); }
-.heart-chart .metric-hero { align-items: start; }
-.heart-chart .metric-side b { display: block; font: var(--title); line-height: 1.7; }
-.heart-chart .metric-side .metric-key { justify-content: flex-end; }
-
-.heart-step {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  margin-top: var(--space-2);
-  font: var(--caption);
-  color: var(--muted);
-}
-
-.heart-step button:not(.metric-arrow) {
-  min-height: var(--touch);
-  border: 0;
-  background: none;
-  color: var(--goal-ink);
-  font: inherit;
-  font-weight: 700;
-  cursor: pointer;
-}
-
-.heart-plot {
-  touch-action: pan-y pinch-zoom;
-  user-select: none;
-  cursor: crosshair;
-}
-
-.heart-plot .chart-plot { margin-top: var(--space-1); }
 
 .metric-about p {
   margin: var(--space-2) 0 0;

@@ -119,16 +119,13 @@
 }
 
 .plate-today dt {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: baseline;
-  column-gap: var(--space-1);
   color: var(--ink-2);
 }
 
-.plate-today dt time {
-  font: var(--caption);
-  white-space: nowrap;
+/* The plate turns --ink to paper, so the chip flips: paper with the plate's deep colour as text. */
+.plate-today .hover {
+  --card: var(--deep);
+  background: var(--paper);
 }
 
 .plate-today dd {

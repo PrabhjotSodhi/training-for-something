@@ -1,10 +1,11 @@
-import { BarRows, useRowHover } from "../cards/BarRows";
+import type { ReactNode } from "react";
+import { useRowHover } from "../cards/BarRows";
 import { STAGES } from "../cards/Sleep";
 import { day } from "../charts/ChartFrame";
 import { Duration } from "./BodyTiles";
 import { periodLabel } from "../ui/Period";
 import { RangeBand } from "../charts/RangeBand";
-import { hm, METRICS, number, shiftDate, type BodyChart } from "./groups";
+import { hm, METRICS, number, shiftDate, spanDays, type BodyChart } from "./groups";
 
 const STAGE_NAMES: Record<string, string> = { deep: "Deep", core: "Core", rem: "REM", awake: "Awake" };
 const VITALS = [
@@ -96,65 +97,67 @@ export function NightVitals({ chart }: { chart: BodyChart }) {
   );
 }
 
-/** Use the same scale for total sleep and its stages. */
-export function Compare({ chart, before, format, unit }: { chart: BodyChart; before: string; format: (value: number) => string; unit?: string }) {
-  const sleep = chart.key === "sleep_asleep";
-  const rows: [string, number | null | undefined, number | null | undefined][] = sleep
-    ? [
-        ["Time asleep", chart.average.value, chart.previous.value],
-        ["Deep", chart.average.stages?.deep, chart.previous.stages?.deep],
-        ["REM", chart.average.stages?.rem, chart.previous.stages?.rem],
-      ]
-    : [[METRICS[chart.key].label, chart.average.value, chart.previous.value]];
-  const value = (amount: number) => (sleep ? <Duration hours={amount} /> : <>{format(amount)}{unit && <span> {unit}</span>}</>);
-  const change = (amount: number) => (sleep ? signed(amount, minutes) : <>{signed(amount, format)}{unit && <span> {unit}</span>}</>);
-  if (chart.previous.value == null) {
-    return (
-      <div className="card metric-card">
-        <Head title="Period averages" />
-        <div className="card-note">First reading · {periodLabel(chart.first, chart.first, chart.today)}</div>
-        <ul className="rows">
-          {rows.map(([label, now]) => now != null && (
-            <li className="row" key={label}><span>{label}</span><span>{value(now)}</span></li>
-          ))}
-          <li className="row"><span>Previous {before}</span><span aria-label="No data">—</span></li>
-        </ul>
-      </div>
-    );
-  }
-  const current = periodLabel(chart.start, chart.end, chart.today);
+/** Name every number by its window: "Last 30 days" ends today, a past period uses its dates. */
+function windows(chart: BodyChart, days: number) {
+  if (chart.end === chart.today) return [`Last ${days} days`, `${days} days before`];
   const priorStart = chart.previous.date < chart.first ? chart.first : chart.previous.date;
-  const previous = periodLabel(priorStart, shiftDate(chart.start, -1), chart.today);
-  const reading = (key: string, dates: string, amount: number | null | undefined) => ({
-    key,
-    label: dates,
-    value: amount == null ? null : Math.max(0, amount),
-    text: amount == null ? null : value(amount),
-    hover: amount == null ? null : <>
-      <b>{dates}</b>
-      <span>Average<i>{sleep ? hm(amount) : format(amount)}{!sleep && unit && ` ${unit}`}</i></span>
-    </>,
-  });
-  const max = Math.max(...rows.flatMap(([, now, then]) => [now ?? 0, then ?? 0])) || 1;
+  return [periodLabel(chart.start, chart.end, chart.today), periodLabel(priorStart, shiftDate(chart.start, -1), chart.today)];
+}
+
+function Rows({ rows }: { rows: [string, ReactNode][] }) {
   return (
-    <div className="card metric-card metric-averages">
-      <Head title="Averages" />
-      {rows.map(([label, now, then]) => now != null && (
-        <div key={label} className="metric-compare">
-          <h3>{label}{then != null && <span>{change(now - then)}</span>}</h3>
-          <BarRows
-            max={max}
-            highlight="current"
-            missing="—"
-            rows={[reading("current", current, now), reading("previous", previous, then)]}
-          />
+    <ul className="rows">
+      {rows.map(([label, text]) => <li className="row" key={label}><span>{label}</span><span>{text}</span></li>)}
+    </ul>
+  );
+}
+
+/** The period's average beside the one before it, then the spread in its own card. */
+export function Compare({ chart, format, unit }: { chart: BodyChart; format: (value: number) => string; unit?: string }) {
+  const sleep = chart.key === "sleep_asleep";
+  const value = (amount: number) => (sleep ? <Duration hours={amount} /> : <>{format(amount)}{unit && <span> {unit}</span>}</>);
+  const days = spanDays(chart.start, chart.end);
+  const [current, previous] = windows(chart, days);
+  const now = chart.average.value!;
+  const then = chart.previous.value;
+  const averages: [string, ReactNode][] = [[current, value(now)]];
+  if (then != null) {
+    averages.push([previous, value(then)]);
+    averages.push(["Change", sleep ? signed(now - then, minutes) : <>{signed(now - then, format)}{unit && <span> {unit}</span>}</>]);
+  } else {
+    averages.push([previous, <span aria-label="No data">—</span>]);
+  }
+  if (sleep) {
+    for (const stage of ["deep", "rem"] as const) {
+      const hours = chart.average.stages?.[stage];
+      if (hours != null) averages.push([`${STAGE_NAMES[stage]}, ${current.toLowerCase()}`, value(hours)]);
+    }
+  }
+  const shown = chart.points.filter((point) => point.value != null);
+  const step = shown.length > 1 ? spanDays(shown[0].date, shown[1].date) - 1 : 1;
+  const unitName = chart.key === "heart_rate" ? "reading" : step >= 7 ? "week" : sleep ? "night" : "day";
+  const spread: [string, ReactNode][] = shown.length
+    ? [
+        [`Lowest ${unitName}`, value(Math.min(...shown.map((point) => point.low ?? point.value!)))],
+        [`Highest ${unitName}`, value(Math.max(...shown.map((point) => point.high ?? point.value!)))],
+      ]
+    : [];
+  if (chart.normal) {
+    spread.push(["Your normal", <>{format(chart.normal.low)}–{format(chart.normal.high)}{unit && <span> {unit}</span>}</>]);
+  }
+  return (
+    <>
+      <div className="card metric-card">
+        <Head title="Average" />
+        <Rows rows={averages} />
+      </div>
+      {spread.length > 0 && (
+        <div className="card metric-card">
+          <Head title="Range" note={current} />
+          <Rows rows={spread} />
         </div>
-      ))}
-      <ul className="metric-key">
-        <li><i className="key-now" />{current}</li>
-        <li><i className="key-past" />{previous}</li>
-      </ul>
-    </div>
+      )}
+    </>
   );
 }
 

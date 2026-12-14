@@ -61,7 +61,7 @@ function You({ initial, onNext }: { initial: Details; onNext: (details: Details)
           <input value={town} maxLength={80} autoComplete="address-level2" placeholder="Optional" onChange={(event) => setTown(event.target.value)} />
         </label>
       </div>
-      {town.trim() && <p className="welcome-caption">Local weather shares your town and approximate location with Open-Meteo.</p>}
+      {town.trim() && <p className="welcome-caption">Local weather shares your town and approximate location with <a href="https://open-meteo.com/" target="_blank" rel="noreferrer">Open-Meteo</a>.</p>}
       {error && <Notice>{error}</Notice>}
       <div className="welcome-actions">
         {town.trim() && (
