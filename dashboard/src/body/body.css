@@ -399,19 +399,67 @@
   border-radius: var(--radius-chip);
 }
 
+.metric-averages {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) max-content;
+  column-gap: var(--gap);
+}
+
+.metric-averages > *,
+.metric-compare > * {
+  grid-column: 1 / -1;
+}
+
+.metric-compare,
+.metric-compare .bars.fit {
+  display: grid;
+  grid-template-columns: subgrid;
+}
+
 .metric-compare + .metric-compare {
-  margin-top: var(--space-3);
+  margin-top: var(--space-2);
 }
 
 .metric-compare h3 {
-  margin: 0 0 var(--space-1);
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  column-gap: var(--space-1);
+  margin: 0;
   font: var(--body);
   font-weight: 700;
 }
 
-.metric-compare .metric-stats {
-  grid-template-columns: repeat(3, 1fr);
-  max-width: none;
+.metric-compare .bars {
+  margin-top: var(--space-1);
+}
+
+/* The shared key shows the dates. Keep each reading labelled for screen readers. */
+.metric-compare .bars-label {
+  position: absolute;
+  clip-path: inset(50%);
+}
+
+.metric-compare .bars-row {
+  height: var(--space-3);
+}
+
+.metric-compare .bars-track {
+  height: var(--space-1);
+}
+
+.metric-compare .bars-row:not(.now) .bars-bar {
+  background: var(--faint);
+}
+
+.metric-compare .bars-row:not(.now) .bars-value,
+.metric-compare .bars-value span {
+  color: var(--muted);
+  font-weight: 400;
+}
+
+.metric-card .row > :last-child:not(:first-child) {
+  white-space: nowrap;
 }
 
 .metric-weekdays {

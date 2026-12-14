@@ -30,6 +30,7 @@ export function Metric() {
 
   useEffect(() => {
     if (!info?.kind) return;
+    setError("");
     const abort = new AbortController();
     const query = new URLSearchParams({ start, end });
     getJson<BodyChart>(`/api/body/${key}?${query}`, { signal: abort.signal }).then(
@@ -45,16 +46,16 @@ export function Metric() {
   const shown = chart?.points.filter((point) => point.value != null) ?? [];
   const length = chart ? spanDays(chart.start, chart.end) : 0;
   const endLabel = chart && chart.end !== chart.today ? day(chart.end) : undefined;
-  const refreshing = answer?.dates !== `${start} ${end}`;
+  const refreshing = !error && answer?.dates !== `${start} ${end}`;
 
   return (
     <section className="metric">
       <header className="metric-head">
         <h1>{info.label}</h1>
-        <PeriodSwitch period={period} today={today} first={chart?.first} offerToday={false} onPick={setPeriod} />
+        <PeriodSwitch busy={refreshing} period={period} today={today} first={chart?.first} offerToday={false} onPick={setPeriod} />
       </header>
-      {error && <p className="error">The page cannot reach TFS: {error}</p>}
-      {chart && (
+      {error && <p className="error">{error}</p>}
+      {chart && !error && (
         <div className={`grid metric-layout${refreshing ? " refreshing" : ""}`} aria-busy={refreshing}>
           <div className="metric-column span-2">
             <div className="metric-hero">

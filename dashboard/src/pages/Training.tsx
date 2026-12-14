@@ -77,27 +77,26 @@ function RecentWorkouts({ workouts }: { workouts: Workout[] }) {
 export function Training() {
   const state = useOverview();
   // The last answer and the period it covers. Cards, labels and chart ends all follow it, so a slow read never mixes two periods.
-  const [answer, setAnswer] = useState<{ latest: boolean; end: string; training: Training }>();
+  const [answer, setAnswer] = useState<{ query: string; end: string; training: Training }>();
   const [failed, setFailed] = useState("");
   const [period, setPeriod] = usePeriod();
   // The server's day, like Body, so a period never starts from a browser clock that differs.
   const today = answer?.training.today ?? new Date().toLocaleDateString("en-CA");
   const dates = datesOf(period, today);
   const query = dates.latest ? "" : `?start=${dates.start}&end=${dates.end}`;
-  // Read again with each fresh overview, so a sync shows here too. A slower older answer never wins.
+  // Start both reads together. Refresh on a sync or date change, not when Overview finishes.
   useEffect(() => {
-    let gone = false;
-    const { latest, end } = dates;
-    getJson<Training>(`/api/training${query}`).then(
-      (training) => { if (!gone) { setAnswer({ latest, end, training }); setFailed(""); } },
-      (reason: Error) => { if (!gone) setFailed(reason.message); },
+    setFailed("");
+    const abort = new AbortController();
+    getJson<Training>(`/api/training${query}`, { signal: abort.signal }).then(
+      (training) => setAnswer({ query, end: dates.end, training }),
+      (reason: Error) => { if (!abort.signal.aborted) setFailed(reason.message); },
     );
-    return () => {
-      gone = true;
-    };
-  }, [state.overview, query]);
+    return () => abort.abort();
+  }, [state.refresh, query]);
   const training = answer?.training;
-  const latest = answer?.latest ?? true;
+  const latest = !answer?.query;
+  const refreshing = !failed && answer?.query !== query;
   const cards = state.overview?.cards;
   // A picked period keeps the person's cards and order, with the period's numbers inside them.
   const swapped = answer && !latest ? swap(cards, answer.training) : cards;
@@ -112,11 +111,12 @@ export function Training() {
     <InPeriod.Provider value={!latest}>
     <ChartEnd.Provider value={answer && !latest && answer.end < answer.training.today ? answer.end : undefined}>
     <div className="page-tools">
-      <PeriodSwitch period={period} today={today} onPick={setPeriod} />
+      <PeriodSwitch busy={refreshing} period={period} today={today} onPick={setPeriod} />
     </div>
     {failed && <p className="error">{failed}</p>}
-    <Cards
+    {!failed && <Cards
       page="training"
+      busy={refreshing}
       {...state}
       overview={overview}
       more={more}
@@ -129,7 +129,7 @@ export function Training() {
           <Muscles muscles={SAMPLE_MUSCLES} />
         </Locked>
       )}
-    />
+    />}
     </ChartEnd.Provider>
     </InPeriod.Provider>
   );
