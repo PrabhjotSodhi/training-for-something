@@ -118,6 +118,7 @@ class RoutesTest(ServerTestCase):
                 "label": "Hevy",
                 "connected": True,
                 "last_received_at": "2026-11-01T00:00:00Z",
+                "quiet": False,
                 "way": "key",
                 "asks": [{"key": "api_key", "label": "API key", "secret": True}],
                 "opens": "https://developers.hevy.com/api-key",
