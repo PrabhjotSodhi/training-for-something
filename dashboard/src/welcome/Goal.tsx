@@ -1,12 +1,12 @@
-import { useRef, useState, type PointerEvent } from "react";
+import type { PointerEvent } from "react";
 import type { Colour, GoalWords } from "./types";
 import { Dumbbell, Flag, Heart, PersonStanding, Scale, Star, Waves, Zap, type LucideIcon } from "lucide-react";
 import { Icon } from "../ui/Icon";
 
 type Tile = { type: string; colour: Colour; ask: string; example: string; icon: LucideIcon };
 
-export const tiles: Tile[] = [
-  { type: "Race", colour: "orange", ask: "Which race, and when?", example: "Auckland Marathon in June",
+const tiles: Tile[] = [
+  { type: "Race", colour: "orange", ask: "Which race, and when?", example: "My first 10K in June",
     icon: Flag },
   { type: "Strength", colour: "purple", ask: "What do you want to lift?", example: "Squat 100 kg by winter",
     icon: Dumbbell },
@@ -45,9 +45,9 @@ function settle(event: PointerEvent<HTMLButtonElement>) {
 /** Goal tiles. A tap recolours the plate and moves on to one sentence in the person's own words. */
 export function GoalTiles({ picked, onPick }: { picked?: string; onPick: (tile: Tile) => void }) {
   return (
-    <div className="grid welcome-tiles" role="radiogroup" aria-label="Goal type">
+    <div className="grid welcome-tiles" role="group" aria-label="Goal type">
       {tiles.map((tile) => (
-        <button key={tile.type} type="button" role="radio" aria-checked={picked === tile.type}
+        <button key={tile.type} type="button" aria-pressed={picked === tile.type}
           className="welcome-tile" onPointerMove={tilt} onPointerLeave={settle} onClick={() => onPick(tile)}>
           <Icon of={tile.icon} size={24} />
           {tile.type}
@@ -57,29 +57,38 @@ export function GoalTiles({ picked, onPick }: { picked?: string; onPick: (tile: 
   );
 }
 
-/** One optional sentence about the goal. The AI looks up dates and targets from it. */
-export function GoalSentence({ type, onDone }: { type: string; onDone: (words: GoalWords) => void }) {
-  const tile = tiles.find((option) => option.type === type)!;
-  const [sentence, setSentence] = useState("");
-  const field = useRef<HTMLTextAreaElement>(null);
+/** Keep the detail when the person goes back to the same goal. */
+export function GoalSentence({ words, onChange, onDone }: {
+  words: GoalWords;
+  onChange: (words: GoalWords) => void;
+  onDone: () => void;
+}) {
+  const tile = tiles.find((option) => option.type === words.type)!;
   return (
-    <form className="welcome-sentence" onSubmit={(event) => {
-      event.preventDefault();
-      onDone({ type, sentence: sentence.trim(), colour: tile.colour });
-    }}>
-      <label className="welcome-visually-hidden" htmlFor="goal-sentence">{tile.ask}</label>
-      <textarea id="goal-sentence" ref={field} className="welcome-words" rows={2} maxLength={200}
-        value={sentence} placeholder={tile.example} onChange={(event) => setSentence(event.target.value)}
-        onKeyDown={(event) => {
-          if (event.key === "Enter" && !event.shiftKey) {
-            event.preventDefault();
-            event.currentTarget.form?.requestSubmit();
-          }
-        }} />
-      <p className="welcome-caption">Your AI looks up the date and what it takes. Leave it empty to decide later.</p>
-      <div className="welcome-actions">
-        <button className="button primary large">Continue</button>
+    <>
+      <div className="welcome-picked">
+        <Icon of={tile.icon} size={20} />
+        {tile.type}
       </div>
-    </form>
+      <h1 className="welcome-title">{tile.ask}</h1>
+      <form className="welcome-sentence" onSubmit={(event) => {
+        event.preventDefault();
+        onDone();
+      }}>
+        <label className="welcome-visually-hidden" htmlFor="goal-sentence">{tile.ask}</label>
+        <textarea id="goal-sentence" className="welcome-words" rows={2} maxLength={200}
+          value={words.sentence} placeholder={tile.example}
+          onChange={(event) => onChange({ ...words, sentence: event.target.value })}
+          onKeyDown={(event) => {
+            if (event.key === "Enter" && !event.shiftKey && !event.nativeEvent.isComposing) {
+              event.preventDefault();
+              event.currentTarget.form?.requestSubmit();
+            }
+          }} />
+        <div className="welcome-actions">
+          <button className="button primary large">Continue</button>
+        </div>
+      </form>
+    </>
   );
 }

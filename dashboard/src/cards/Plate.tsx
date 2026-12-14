@@ -36,7 +36,11 @@ const visit = {
   swirl: roll(0.1, 0.45),
 };
 
-export function PlateShell({ colour, children }: { colour: PlateProps["colour"]; children: React.ReactNode }) {
+export function PlateShell({ colour, children, maxPixelCount }: {
+  colour: PlateProps["colour"];
+  children: React.ReactNode;
+  maxPixelCount?: number;
+}) {
   const [deep, goal, neighbour] = colours[colour];
   return (
     <section className="plate" style={{ "--deep": deep } as React.CSSProperties}>
@@ -44,6 +48,7 @@ export function PlateShell({ colour, children }: { colour: PlateProps["colour"];
         className="plate-field"
         colors={[deep, goal, deep, neighbour]}
         {...visit}
+        maxPixelCount={maxPixelCount}
         grainMixer={0.6}
         grainOverlay={0.5}
         speed={window.matchMedia(stillSetting).matches ? 0 : 0.25}

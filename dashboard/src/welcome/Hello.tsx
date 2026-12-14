@@ -3,8 +3,8 @@ import { ease, play } from "../ui/motion";
 
 // The reel spells the product name: training for each goal, landing on "something".
 const WORDS = ["a race", "strength", "Hyrox", "a triathlon", "your health", "something"];
-const HOLD_MS = 380;
-const MOVE_MS = 700;
+const HOLD_MS = 260;
+const MOVE_MS = 460;
 
 /** The first screen: "Training for" with a reel of goals that settles on "something", then Start. */
 export function Hello({ onStart }: { onStart: () => void }) {
@@ -23,7 +23,7 @@ export function Hello({ onStart }: { onStart: () => void }) {
       if (index < WORDS.length - 1) frames.push({ transform: shown, offset: (start + HOLD_MS) / total, easing: ease.elastic });
     });
     frames.push({ transform: `translateY(${-(WORDS.length - 1) * step}%)`, offset: 1 });
-    void play(list, frames, { duration: total, delay: 600 });
+    void play(list, frames, { duration: total, delay: 240 });
   }, []);
 
   return (
@@ -37,7 +37,7 @@ export function Hello({ onStart }: { onStart: () => void }) {
         </span>
         <span className="welcome-visually-hidden">something</span>
       </h1>
-      <p className="welcome-text welcome-rise">Set TFS up around your goal. It takes about a minute.</p>
+      <p className="welcome-text welcome-rise">Build your first week around your life.</p>
       <div className="welcome-actions welcome-rise">
         <button type="button" className="button primary large" onClick={onStart}>Start</button>
       </div>

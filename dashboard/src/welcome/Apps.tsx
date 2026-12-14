@@ -20,62 +20,85 @@ const appState = (app: App) =>
     : { key: "Add your API key", sign_in: "Signs in on this computer", phone: "Needs the iPhone app", file: "Export from your iPhone" }[app.way];
 
 const toolState = (tool: Tool) =>
-  tool.status === "Connected" ? "Connected" : tool.status === "Not installed" ? "Not on this computer" : tool.status ? "" : "Checking…";
+  tool.status === "Connected" ? "Connected" : tool.status === "Not installed" ? "Not on this computer" : tool.status ? "Not connected" : "Checking…";
 
-/** Every app and AI tool as a logo tile, connected first. A tap opens its sheet to connect. */
-export function Apps() {
+/** Start the slow tool check while the person chooses a goal. Poll apps only on their step. */
+export function useConnections(started: boolean, polling: boolean) {
   const [data, setData] = useState<Connections>();
   const [tools, setTools] = useState<Tool[]>();
-  const [open, setOpen] = useState<string>();
+  const [toolsFailed, setToolsFailed] = useState(false);
+  const [appsFailed, setAppsFailed] = useState(false);
 
   useEffect(() => {
+    if (!started) return;
+    let stop = false;
+    getJson<Connections>("/api/settings").then((full) => {
+      if (stop) return;
+      setTools(full.tools);
+      setData((current) => current ?? full);
+    }, () => { if (!stop) setToolsFailed(true); });
+    return () => { stop = true; };
+  }, [started]);
+
+  useEffect(() => {
+    if (!started) return;
     let stop = false;
     let timer = 0;
-    const poll = () =>
-      getJson<Connections>("/api/settings?check_tools=false").then(setData, () => undefined).finally(() => {
-        if (!stop) timer = window.setTimeout(poll, POLL_MS);
+    const read = () =>
+      getJson<Connections>("/api/settings?check_tools=false").then(
+        (fresh) => { if (!stop) setData(fresh); },
+        () => { if (!stop) setAppsFailed(true); },
+      ).finally(() => {
+        if (!stop && polling) timer = window.setTimeout(read, POLL_MS);
       });
-    poll();
+    read();
     return () => {
       stop = true;
       clearTimeout(timer);
     };
-  }, []);
+  }, [started, polling]);
 
-  useEffect(() => {
-    getJson<Connections>("/api/settings").then((full) => setTools(full.tools), () => undefined);
-  }, []);
+  return { data, tools, setTools, toolsFailed, appsFailed };
+}
 
-  if (!data) return <div className="welcome-apps" aria-busy="true" />;
+export function Apps({ connections, showTools }: {
+  connections: ReturnType<typeof useConnections>;
+  showTools: boolean;
+}) {
+  const [open, setOpen] = useState<string>();
+  const { data, tools, setTools, toolsFailed } = connections;
+  if (!data) return toolsFailed && connections.appsFailed ? <Notice>Connections unavailable</Notice> : <Spinner />;
   const toolList = tools ?? data.tools;
-  const app = data.apps.find((item) => item.name === open);
-  const tool = toolList.find((item) => item.label === open);
+  const app = showTools ? undefined : data.apps.find((item) => item.name === open);
+  const tool = showTools ? toolList.find((item) => item.label === open) : undefined;
   return (
     <div className="welcome-apps">
-      <h2 className="welcome-group">Apps</h2>
-      <ul className="welcome-grid">
-        {connectedFirst(data.apps, (item) => item.connected).map((item) => (
-          <li key={item.name}>
-            <button type="button" className={`welcome-app${item.connected ? " on" : ""}`} onClick={() => setOpen(item.name)}>
-              <AppLogo label={item.label} />
-              <span className="welcome-app-name">{item.label}</span>
-              <span className="welcome-app-state">{appState(item)}</span>
-            </button>
-          </li>
-        ))}
-      </ul>
-      <h2 className="welcome-group">AI tools</h2>
-      <ul className="welcome-grid">
-        {connectedFirst(toolList, (item) => item.status === "Connected").map((item) => (
-          <li key={item.label}>
-            <button type="button" className={`welcome-app${item.status === "Connected" ? " on" : ""}`} onClick={() => setOpen(item.label)}>
-              <AppLogo label={item.label} />
-              <span className="welcome-app-name">{item.label}</span>
-              <span className="welcome-app-state">{toolState(item)}</span>
-            </button>
-          </li>
-        ))}
-      </ul>
+      {showTools && toolsFailed && !tools && <Notice>Tool status unavailable</Notice>}
+      {showTools ? (
+        <ul className="welcome-grid">
+          {connectedFirst(toolList, (item) => item.status === "Connected").map((item) => (
+            <li key={item.label}>
+              <button type="button" disabled={!item.status} className={`welcome-app${item.status === "Connected" ? " on" : ""}`} onClick={() => setOpen(item.label)}>
+                <AppLogo label={item.label} />
+                <span className="welcome-app-name">{item.label}</span>
+                <span className="welcome-app-state">{toolsFailed && !item.status ? "Unavailable" : toolState(item)}</span>
+              </button>
+            </li>
+          ))}
+        </ul>
+      ) : (
+        <ul className="welcome-grid">
+          {connectedFirst(data.apps, (item) => item.connected).map((item) => (
+            <li key={item.name}>
+              <button type="button" className={`welcome-app${item.connected ? " on" : ""}`} onClick={() => setOpen(item.name)}>
+                <AppLogo label={item.label} />
+                <span className="welcome-app-name">{item.label}</span>
+                <span className="welcome-app-state">{appState(item)}</span>
+              </button>
+            </li>
+          ))}
+        </ul>
+      )}
       <ConnectSheet app={app} tool={tool} onClose={() => setOpen(undefined)} onToolConnected={(connected) =>
         setTools(toolList.map((item) => (item.label === connected.label ? { ...item, status: "Connected" } : item)))} />
     </div>
@@ -262,11 +285,11 @@ function ToolSheet({ tool, onClose, onConnected }: { tool: Tool; onClose: () => 
         <p className="welcome-sheet-state">Install {tool.label} on this computer first, then come back here.</p>
       ) : (
         <>
-          <p className="welcome-sheet-state">TFS adds itself to {tool.label}, so it can read your data and suggest changes. Nothing changes until you tap Save.</p>
+          <p className="welcome-sheet-state">TFS connects to {tool.label} and checks the connection. Planning starts when you choose Build my week.</p>
           {error && <Notice>{error}</Notice>}
           <button type="button" className="button primary welcome-connect-button" disabled={busy} aria-busy={busy} onClick={connect}>
             {busy && <Spinner />}
-            {busy ? "Connecting…" : "Connect"}
+            {busy ? `Connecting to ${tool.label}…` : "Connect"}
           </button>
         </>
       )}

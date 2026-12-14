@@ -5,10 +5,12 @@ import logging
 import re
 import sqlite3
 import threading
+from collections import Counter
 from collections.abc import Callable
 from contextlib import closing
-from datetime import datetime, timedelta
+from datetime import date, datetime, timedelta
 from pathlib import Path
+from statistics import median
 from typing import Literal
 
 from fastapi import APIRouter, HTTPException
@@ -17,6 +19,7 @@ from pydantic import BaseModel, Field
 
 from tfs import providers
 from tfs.connectors.core.contract import FAMILIES, load_manifests, to_utc_text
+from tfs.mcp.tool_access import open_reader
 from tfs.persistence.sqlite import connect, transaction
 from tfs.proposals import apply
 from tfs.providers import claude_code
@@ -32,6 +35,9 @@ class PlanRequest(BaseModel):
     sentence: str = Field(default="", max_length=200)
     colour: Literal["orange", "blue", "green", "purple"]
     wait_for_data: bool = True
+    days: list[
+        Literal["Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday"]
+    ] = Field(default_factory=list, max_length=7)
 
 
 class Welcome(BaseModel):
@@ -65,8 +71,9 @@ class PlanRun(BaseModel):
 
 
 def _planner_connected() -> bool:
-    _, connected = providers.detect(Path.home())
-    return any(tool.label == claude_code.LABEL for tool in connected)
+    planner = next(tool for tool in providers.PROVIDERS if tool.label == claude_code.LABEL)
+    program = providers.find(planner)
+    return bool(program and providers.is_connected(program, planner, Path.home()))
 
 
 def _in_background(job: Callable[[], None]) -> None:
@@ -131,6 +138,25 @@ def connected_apps(db_path: Path) -> list[str]:
     return _labels(db_path, waiting=False)
 
 
+def _recent_pattern(db_path: Path, today: date) -> str:
+    # Six full weeks give each weekday the same number of chances. Today is incomplete.
+    with closing(open_reader(db_path)) as conn:
+        rows = conn.execute(
+            "SELECT local_date, duration_min FROM coach_v1_workouts"
+            " WHERE local_date >= ? AND local_date < ?",
+            ((today - timedelta(weeks=6)).isoformat(), today.isoformat()),
+        ).fetchall()
+    if not rows:
+        return " No recent workouts recorded. Keep the draft flexible and avoid assuming a routine."
+    days = {date.fromisoformat(day) for day, _ in rows}
+    counts = Counter(day.weekday() for day in days)
+    names = ("Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday")
+    pattern = ", ".join(f"{names[i]}: {counts[i]}" for i in sorted(counts))
+    minutes = [n for _, n in rows if n and n > 0]
+    duration = f", median session {median(minutes):g} min" if minutes else ""
+    return f" Recorded training days in the past six weeks ({pattern}){duration}."
+
+
 def start_plan(
     db_path: Path, request: PlanRequest, clock: Callable[[], datetime]
 ) -> tuple[int, Callable[[], None] | None]:
@@ -138,10 +164,18 @@ def start_plan(
     now = clock()
     first, last = now.date(), now.date() + timedelta(days=6)
     apps = ", ".join(connected_apps(db_path)) or "none yet"
+    preferred = f" Preferred training days: {', '.join(request.days)}." if request.days else ""
     question = (
         f"I am training for: {request.type}. In my words: {json.dumps(request.sentence.strip())}."
-        f" My connected apps: {apps}."
-        " Look up what you need, such as the date of a named event. Plan my first week of"
+        f"{preferred} My connected apps: {apps}."
+        f"{_recent_pattern(db_path, first)}"
+        " My stated availability, time limits and saved limits take priority over history."
+        " Keep unavailable days free. Check existing sessions across the seven dates before adding any."
+        " Use repeated training days only to break ties between suitable days. Never infer"
+        " availability or rest from missing workouts. Keep sparse history tentative."
+        " For a named event, verify the date against the official schedule for that year."
+        " Include its URL in sources and do not guess a date. Flag conflicts with a saved goal"
+        " in why without changing that goal. Plan my first week of"
         " training. Return one proposal in a fenced JSON block with plan_version (read"
         " coach_v1_plan_state), why, sources and actions. If I have no goal yet, start with one"
         ' set_goal action: "action", "item" (a new id), "type", "date" (a future YYYY-MM-DD) and'

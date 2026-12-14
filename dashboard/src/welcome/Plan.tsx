@@ -1,3 +1,4 @@
+import { confetti } from "../ui/celebrate";
 import { useEffect, useState } from "react";
 import { getJson, HttpError, postJson } from "../http";
 import type { FirstPlan, GoalWords, PlanRun, PlanSession, PlanStarted, WelcomeInfo } from "./types";
@@ -22,13 +23,30 @@ const day = (date: string, options: Intl.DateTimeFormatOptions) =>
 /** Asks the AI tool for the first plan, waiting first for connected apps to send data. */
 function usePlan(words: GoalWords) {
   const [state, setState] = useState<State>({ name: "starting" });
-  const [withoutData, setWithoutData] = useState(false);
+  const [skipWait, setSkipWait] = useState(false);
+  const [info, setInfo] = useState<WelcomeInfo>();
+  const waiting = state.name === "waiting";
+  const copy = state.name === "no-tool" || state.name === "failed";
+
+  // Check once while waiting. A missing planner can use the copy path before apps sync.
+  useEffect(() => {
+    if ((!waiting && !copy) || info) return;
+    let stop = false;
+    getJson<WelcomeInfo>("/api/welcome").then((fresh) => {
+      if (stop) return;
+      setInfo(fresh);
+      if (waiting && !fresh.planner) setState({ name: "no-tool" });
+    }, () => undefined);
+    return () => { stop = true; };
+  }, [waiting, copy, info]);
 
   useEffect(() => {
     if (state.name !== "starting" && state.name !== "waiting") return;
     let stop = false;
     const ask = () =>
-      postJson<PlanStarted>("/api/welcome/plan", { ...words, wait_for_data: !withoutData }).then(
+      postJson<PlanStarted>("/api/welcome/plan", {
+        ...words, sentence: words.sentence.trim(), wait_for_data: !skipWait,
+      }).then(
         (started) => {
           if (stop) return;
           if (started.run !== null) setState({ name: "running", run: started.run });
@@ -45,7 +63,7 @@ function usePlan(words: GoalWords) {
       stop = true;
       clearTimeout(timer);
     };
-  }, [state, words, withoutData]);
+  }, [state, words, skipWait]);
 
   useEffect(() => {
     if (state.name !== "running") return;
@@ -54,21 +72,31 @@ function usePlan(words: GoalWords) {
         if (status.status === "ready" && status.plan) setState({ name: "ready", run: state.run, plan: status.plan });
         else if (status.status === "failed") setState({ name: "failed", message: status.message ?? "" });
         else setState({ ...state });
-      }, () => setState({ ...state }));
+      }, (reason) => {
+        // A missing run will never finish. Keep retrying temporary connection errors.
+        if (reason instanceof HttpError && reason.status === 404) setState({ name: "failed", message: "" });
+        else setState({ ...state });
+      });
     }, POLL_MS);
     return () => clearTimeout(timer);
   }, [state]);
 
-  const buildWithoutData = () => {
-    setWithoutData(true);
+  const buildNow = () => {
+    setSkipWait(true);
     setState({ name: "starting" });
   };
-  return { state, buildWithoutData };
+  return { state, info, buildNow, rebuild: () => setState({ name: "starting" }) };
 }
 
 /** The message to paste into any AI tool, with the goal in the person's own words. */
 const message = (info: WelcomeInfo | undefined, words: GoalWords) =>
-  [info?.plan_message ?? "", `I am training for: ${words.type}.`, words.sentence].filter(Boolean).join(" ");
+  [
+    info?.plan_message ?? "Use TFS to build my first week of training.",
+    `I am training for: ${words.type}.`,
+    words.sentence,
+    "Use recent training as a guide. Keep unavailable days free and respect my time limits.",
+    "For an event, verify the date against the official schedule for that year and include the link.",
+  ].filter(Boolean).join(" ");
 
 function CopyMessage({ text }: { text: string }) {
   const [copied, setCopied] = useState<boolean>();
@@ -117,7 +145,7 @@ function PlanRow({ icon, label, detail, when }: { icon: keyof typeof ICONS; labe
 function Week({ plan }: { plan: FirstPlan }) {
   return (
     <ul className="plan-rows">
-      {plan.goal && <PlanRow icon="race" label={plan.goal} detail="Race day" when={plan.goal_date ? day(plan.goal_date, { day: "numeric", month: "short", year: "numeric" }) : ""} />}
+      {plan.goal && <PlanRow icon="race" label={plan.goal} detail="Goal" when={plan.goal_date ? day(plan.goal_date, { day: "numeric", month: "short", year: "numeric" }) : ""} />}
       {plan.sessions.map((session) => (
         <PlanRow key={`${session.date}-${session.label}`} icon={kind(session)} label={session.label}
           detail={session.minutes ? `${session.minutes} min` : ""} when={short(session.date)} />
@@ -127,8 +155,13 @@ function Week({ plan }: { plan: FirstPlan }) {
 }
 
 /** The last step: the plan as it is built, then what it holds, with one Save that opens the Overview. */
-export function Plan({ words, info, onDone }: { words: GoalWords; info?: WelcomeInfo; onDone: () => void }) {
-  const { state, buildWithoutData } = usePlan(words);
+export function Plan({ words, onChange, onDone }: {
+  words: GoalWords;
+  onChange: (words: GoalWords) => void;
+  onDone: () => void;
+}) {
+  const { state, info, buildNow, rebuild } = usePlan(words);
+  const [edit, setEdit] = useState<string>();
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState("");
 
@@ -138,20 +171,42 @@ export function Plan({ words, info, onDone }: { words: GoalWords; info?: Welcome
     try {
       await postJson(`/api/proposals/${run}/save`);
       onDone();
+      confetti();
     } catch (reason) {
       setError((reason as Error).message);
       setSaving(false);
     }
   }
 
-  const tool = info?.planner ?? "Your AI tool";
   const overview = <button type="button" className="button text" onClick={onDone}>Open Overview</button>;
 
   if (state.name === "ready") {
     const { plan, run } = state;
+    if (edit !== undefined) {
+      return (
+        <form className="welcome-sentence" onSubmit={(event) => {
+          event.preventDefault();
+          if (!edit.trim() || edit.trim() === words.sentence.trim()) return;
+          onChange({ ...words, sentence: edit.trim() });
+          setEdit(undefined);
+          setError("");
+          rebuild();
+        }}>
+          <h1 className="welcome-title">What needs to change?</h1>
+          <label className="welcome-text" htmlFor="revise-week">Update your goal or schedule for a new draft.</label>
+          <textarea id="revise-week" className="welcome-words" autoFocus rows={4} maxLength={200}
+            placeholder="Keep Friday free. Move my long run to Sunday." value={edit}
+            onChange={(event) => setEdit(event.target.value)} />
+          <div className="welcome-actions">
+            <button className="button primary large" disabled={!edit.trim() || edit.trim() === words.sentence.trim()}>Update draft</button>
+            <button type="button" className="button text" onClick={() => setEdit(undefined)}>Cancel</button>
+          </div>
+        </form>
+      );
+    }
     return (
       <>
-        <h1 className="welcome-title">Your first week is ready</h1>
+        <h1 className="welcome-title">Your first week</h1>
         <p className="welcome-text">{plan.why}</p>
         <Week plan={plan} />
         {error && <Notice>{error}</Notice>}
@@ -160,6 +215,7 @@ export function Plan({ words, info, onDone }: { words: GoalWords; info?: Welcome
             {saving && <Spinner />}
             {saving ? "Saving…" : "Save plan"}
           </button>
+          <button type="button" className="button text" disabled={saving} onClick={() => setEdit(words.sentence)}>Edit goal or schedule</button>
         </div>
       </>
     );
@@ -182,18 +238,18 @@ export function Plan({ words, info, onDone }: { words: GoalWords; info?: Welcome
   const waiting = state.name === "waiting";
   return (
     <>
-      <h1 className="welcome-title">{waiting ? `Waiting for ${state.apps.join(" and ")} data` : "Planning your first week"}</h1>
+      <h1 className="welcome-title">{waiting ? `Waiting for ${state.apps.join(" and ")} data` : "Building your week"}</h1>
       <p className="welcome-text">
         {waiting
           ? "Your plan starts from your recent training. The first sync usually takes a few minutes."
-          : `${tool} is reading your goal and your data. This can take a few minutes.`}
+          : "Your AI tool is reading your goal and your data. This can take a few minutes."}
       </p>
       <div className="welcome-progress" role="status" aria-label={waiting ? "Waiting for data" : "Planning"}><span /></div>
       <div className="welcome-actions">
-        {waiting && <button type="button" className="button large" onClick={buildWithoutData}>Build without my data</button>}
+        {waiting && <button type="button" className="button large" onClick={buildNow}>Build with available data</button>}
         {overview}
       </div>
-      <p className="welcome-caption">You can open your Overview now. The plan waits there for your Save.</p>
+      {state.name === "running" && <p className="welcome-caption">Review your draft in Overview before saving.</p>}
     </>
   );
 }

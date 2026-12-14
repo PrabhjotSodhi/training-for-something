@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
+import { flushSync } from "react-dom";
 import { getJson } from "./http";
 import { AddMenu } from "./nav/Add";
 import { CoachPopover, useSuggestions } from "./nav/Coach";
@@ -24,7 +25,7 @@ export function Shell() {
   if (!route.pushed && !route.bare) lastPage.current = hash || "#today";
   const back = route.tab === "Settings" ? { hash: lastPage.current, label: resolveRoute(lastPage.current).tab! } : backOf(hash);
   const main = useRef<HTMLElement>(null);
-  const first = useRef(true);
+  const skipEntrance = useRef(true);
 
   const saved = (message: string) => {
     setToast(message);
@@ -53,8 +54,20 @@ export function Shell() {
     let current = location.hash;
     const navigate = () => {
       scrolls.current.set(current, window.scrollY);
+      const opening = current === "#welcome" && (!location.hash || location.hash === "#today");
       current = location.hash;
-      setHash(current);
+      if (opening && document.startViewTransition && CSS.supports("selector(:active-view-transition-type(open-overview))")
+          && !matchMedia("(prefers-reduced-motion: reduce)").matches) {
+        document.startViewTransition({
+          types: ["open-overview"],
+          update: () => {
+            skipEntrance.current = true;
+            flushSync(() => setHash(current));
+          },
+        });
+      } else {
+        setHash(current);
+      }
     };
     const escape = (event: KeyboardEvent) => {
       if (event.key !== "Escape" || event.defaultPrevented || document.querySelector(":popover-open")) return;
@@ -71,9 +84,9 @@ export function Shell() {
 
   useLayoutEffect(() => {
     window.scrollTo(0, route.pushed ? 0 : (scrolls.current.get(hash) ?? 0));
-    // The page moves only after the person changes page, never on first load.
-    if (first.current) {
-      first.current = false;
+    // First load needs no entrance. Setup already transitions the entire view.
+    if (skipEntrance.current) {
+      skipEntrance.current = false;
       return;
     }
     const enter = route.pushed

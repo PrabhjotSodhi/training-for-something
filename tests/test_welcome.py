@@ -8,6 +8,7 @@ from datetime import datetime, timedelta, timezone
 from pathlib import Path
 from unittest.mock import patch
 
+from tests.helpers import insert_file, insert_workout
 from tfs import config
 from tfs.persistence.migrations import migrate
 from tfs.persistence.sqlite import connect
@@ -15,7 +16,7 @@ from tfs.providers import claude_code
 from tfs.web.overview import read_overview
 from tfs.web.proposals import list_open, proposals_router
 from tfs.web.server import make_server
-from tfs.web.welcome import welcome_router
+from tfs.web.welcome import _planner_connected, welcome_router
 
 ZONE = timezone(timedelta(hours=13))
 NOW = datetime(2026, 12, 5, 8, 30, tzinfo=ZONE)
@@ -169,6 +170,77 @@ class WelcomeApiTest(unittest.TestCase):
         # THEN the run starts at once
         self.assertEqual(status["status"], "ready")
 
+    def test_the_first_week_uses_the_full_brief_and_keeps_edits_separate(self) -> None:
+        self.answer(self.first_plan())
+        brief = "First 10K. Short mornings before work. Sundays free, no Fridays."
+        first, _ = self.plan(MARATHON | {"sentence": brief})
+        question = self.conn.execute(
+            "SELECT question FROM coach_runs WHERE id=?", (first,)
+        ).fetchone()[0]
+        self.assertIn(brief, question)
+        self.assertIn("availability", question)
+        self.assertIn("official schedule", question)
+        self.assertIn("do not guess", question)
+        second, _ = self.plan(MARATHON | {"sentence": brief + " Keep Monday free too."})
+        self.assertNotEqual(first, second)
+        self.assertEqual(self.conn.execute("SELECT count(*) FROM plan_items").fetchone()[0], 0)
+
+    def test_history_counts_local_days_without_overriding_availability(self) -> None:
+        self.answer(self.first_plan())
+        brief = MARATHON | {"sentence": "No Fridays. Up to 30 minutes on Wednesdays."}
+        first, _ = self.plan(brief)
+        insert_file(self.conn, 1, "2026-12-05T00:00:00Z")
+        for key, day, minutes in [
+            ("old", "2026-10-23", 100),
+            ("run", "2026-11-27", 20),
+            ("lift", "2026-11-27", 60),
+            ("other", "2026-12-04", 40),
+            ("today", "2026-12-05", 200),
+            ("future", "2026-12-06", 200),
+        ]:
+            insert_workout(self.conn, key, "invented", start=f"{day}T08:00:00Z", end=None)
+            chosen = {
+                "duration_s": {"value": minutes * 60, "record_id": key},
+                "label": {"value": "Hidden title", "record_id": key},
+            }
+            self.conn.execute(
+                "INSERT INTO session_groups VALUES (?, ?, 'run', ?, ?)",
+                (key, day, f"{day}T08:00:00Z", json.dumps(chosen)),
+            )
+            self.conn.execute("INSERT INTO session_group_members VALUES (?, ?)", (key, key))
+        self.conn.commit()
+
+        run, _ = self.plan(brief)
+        self.assertNotEqual(run, first)
+        question = self.conn.execute(
+            "SELECT question FROM coach_runs WHERE id=?", (run,)
+        ).fetchone()[0]
+        self.assertIn("Friday: 2", question)
+        self.assertIn("median session 40 min", question)
+        self.assertIn(brief["sentence"], question)
+        self.assertIn("take priority over history", question)
+        self.assertNotIn("Hidden title", question)
+        self.assertNotIn("Saturday:", question)
+        self.assertNotIn("Sunday:", question)
+        self.assertEqual(self.plan(brief)[0], run)
+        self.assertIsNone(self.conn.execute("SELECT 1 FROM plan_items").fetchone())
+
+    def test_preferred_days_go_to_the_planner_and_change_the_draft(self) -> None:
+        self.answer(self.first_plan())
+        first, _ = self.plan()
+        self.assertEqual(first, self.plan(MARATHON | {"days": []})[0])
+        choice = MARATHON | {"days": ["Monday", "Wednesday"]}
+        run, _ = self.plan(choice)
+        self.assertNotEqual(first, run)
+        question = self.conn.execute(
+            "SELECT question FROM coach_runs WHERE id=?", (run,)
+        ).fetchone()
+        self.assertIn("Monday, Wednesday", question[0])
+        self.assertEqual(run, self.plan(choice)[0])
+        self.assertNotEqual(run, self.plan(MARATHON | {"days": ["Friday"]})[0])
+        status, _ = self.request("POST", "/api/welcome/plan", MARATHON | {"days": ["invalid"]})
+        self.assertEqual(status, 422)
+
     def test_the_plan_is_kept_until_the_goal_connections_or_data_change(self) -> None:
         # GIVEN a first plan is ready
         self.answer(self.first_plan())
@@ -225,3 +297,25 @@ class WelcomeApiTest(unittest.TestCase):
                 self.assertEqual(status["status"], "failed")
                 self.assertTrue(status["message"])
                 self.assertEqual(list_open(self.path), [])
+
+
+class PlannerCheckTest(unittest.TestCase):
+    def test_starting_a_plan_checks_only_the_planner(self) -> None:
+        with (
+            patch("tfs.providers.find", return_value="tool") as find,
+            patch("tfs.providers.is_connected", return_value=True) as check,
+            patch("tfs.providers.detect", side_effect=AssertionError("unrelated tools")),
+        ):
+            self.assertTrue(_planner_connected())
+            find.assert_called_once()
+            self.assertEqual(find.call_args.args[0].label, claude_code.LABEL)
+            check.assert_called_once_with("tool", find.call_args.args[0], Path.home())
+
+    def test_missing_planner_needs_no_connection_check(self) -> None:
+        with (
+            patch("tfs.providers.find", return_value=None),
+            patch("tfs.providers.is_connected") as check,
+            patch("tfs.providers.detect", side_effect=AssertionError("unrelated tools")),
+        ):
+            self.assertFalse(_planner_connected())
+            check.assert_not_called()

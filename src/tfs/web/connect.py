@@ -87,15 +87,21 @@ def connect_tool(label: str) -> str | None:
     if tool is None:
         return f"TFS does not know an AI tool called {label}."
     home = Path.home()
-    if isinstance(tool, providers.Provider):
-        program = providers.find(tool)
-        if program:
-            return providers.connect(program, tool, lambda _: None)
+    provider = isinstance(tool, providers.Provider)
+    program = providers.find(tool) if provider else mcp_tools.find(tool, home)
+    if not program:
+        return f"{label} is not installed on this computer."
+    if provider:
+        problem = providers.connect(program, tool, lambda _: None)
+        if problem:
+            return problem
+        connected = providers.is_connected(program, tool, home)
     else:
-        program = mcp_tools.find(tool, home)
-        if program:
-            return mcp_tools.add(tool, program, home, providers.run_command)
-    return f"{label} is not installed on this computer."
+        problem = mcp_tools.add(tool, program, home, providers.run_command)
+        if problem:
+            return problem
+        connected = mcp_tools.is_connected(tool, program, home, providers.run_command)
+    return None if connected else f"Could not verify the connection to {label}. Try again."
 
 
 def _screen_only(request: Request) -> None:
