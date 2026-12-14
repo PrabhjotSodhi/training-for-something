@@ -235,6 +235,7 @@ button.round-button {
 
 /* Popovers sit in the top layer. The browser's default centring is reset so each sits by its button. */
 .add-menu,
+.lift-menu,
 .coach-popover {
   position: fixed;
   inset: auto;
@@ -451,8 +452,9 @@ button.round-button {
 /* Popovers rise from their button. Opacity and position only, the blur never animates. */
 @media (prefers-reduced-motion: no-preference) {
   .add-menu,
+  .lift-menu,
   .coach-popover {
-    transition: opacity 200ms var(--ease-standard), translate 450ms var(--ease-punch), display 450ms allow-discrete, overlay 450ms allow-discrete;
+    transition: opacity 120ms var(--ease-standard), translate 180ms var(--ease-punch), display 180ms allow-discrete, overlay 180ms allow-discrete;
   }
 
   .add-menu:not(:popover-open) {
@@ -460,6 +462,7 @@ button.round-button {
     translate: 0 12px;
   }
 
+  .lift-menu:not(:popover-open),
   .coach-popover:not(:popover-open) {
     opacity: 0;
     translate: 0 -8px;
@@ -471,6 +474,7 @@ button.round-button {
       translate: 0 12px;
     }
 
+    .lift-menu:popover-open,
     .coach-popover:popover-open {
       opacity: 0;
       translate: 0 -8px;

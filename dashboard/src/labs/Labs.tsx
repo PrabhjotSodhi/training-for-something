@@ -66,7 +66,7 @@ function AllMarkers({ data }: { data: Markers }) {
     <section className="full lab-all">
       <div className="lab-all-head">
         <h2 className="card-title">All markers</h2>
-        <label className="lab-search">
+        <label className="search">
           <Icon of={Search} />
           <input type="search" placeholder="Search markers" aria-label="Search markers" value={query}
             onChange={(event) => setQuery(event.target.value)} />

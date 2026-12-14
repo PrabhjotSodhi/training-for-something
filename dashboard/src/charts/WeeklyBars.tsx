@@ -2,8 +2,9 @@ import { Bar, ComposedChart, Tooltip, XAxis, YAxis } from "recharts";
 import { ChartFrame, day, gutter, MARGIN } from "./ChartFrame";
 
 /** One goal coloured bar per week, oldest first, with the week's total on hover. */
-export function WeeklyBars({ weeks, values, verb, unit, format }: {
+export function WeeklyBars({ weeks, values, verb, unit, format, endLabel }: {
   weeks: string[];
+  endLabel?: string;
   values: (number | null)[];
   verb: string;
   unit: string;
@@ -13,7 +14,7 @@ export function WeeklyBars({ weeks, values, verb, unit, format }: {
   const high = Math.max(...values.map((value) => value ?? 0));
   const top = high * 1.15 || 1;
   return (
-    <ChartFrame start={weeks[0]} labels={high ? gutter(high, 0, 0, top, format) : []}>
+    <ChartFrame start={weeks[0]} endLabel={endLabel} labels={high ? gutter(high, 0, 0, top, format) : []}>
       <ComposedChart data={rows} margin={{ top: MARGIN, right: 0, bottom: MARGIN, left: 0 }}>
         <XAxis dataKey="index" type="number" domain={[-0.5, rows.length - 0.5]} hide />
         <YAxis domain={[0, top]} hide />

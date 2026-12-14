@@ -1,4 +1,5 @@
 .lift-row {
+  container-type: inline-size;
   display: flex;
   flex-wrap: wrap;
   align-items: center;
@@ -8,44 +9,99 @@
 }
 
 .lift-pick {
-  position: relative;
   display: inline-flex;
   align-items: center;
+  gap: var(--space-1);
   min-width: 0;
   max-width: 100%;
-  border-radius: var(--radius-pill);
-  background: var(--fill);
-}
-
-.lift-pick select {
-  min-width: 0;
-  max-width: 100%;
-  padding: var(--space-1) var(--space-3) var(--space-1) var(--space-2);
+  padding: var(--space-1) var(--space-2);
   border: 0;
   border-radius: var(--radius-pill);
-  background: none;
+  background: var(--fill);
   color: var(--ink);
   font: var(--caption);
   font-weight: 700;
-  appearance: none;
-  text-overflow: ellipsis;
   cursor: pointer;
 }
 
-.lift-pick select:focus-visible {
+@container (max-width: 22rem) {
+  .lift-pick, .lift-row .trend-chips {
+    box-sizing: border-box;
+    width: 100%;
+  }
+
+  .lift-pick { justify-content: space-between; }
+  .lift-row .trend-chip { flex: 1; }
+}
+
+.lift-pick span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.lift-pick:focus-visible {
   outline: 2px solid var(--goal);
   outline-offset: 2px;
 }
 
 .lift-pick svg {
-  position: absolute;
-  right: 10px;
+  flex: none;
   color: var(--muted);
-  pointer-events: none;
 }
 
 @media (pointer: coarse), (max-width: 699px) {
-  .lift-pick select {
-    min-height: 44px;
+  .lift-pick {
+    min-height: var(--touch);
   }
 }
+
+.lift-pick:has(+ .lift-menu:popover-open) svg {
+  rotate: 180deg;
+}
+
+.lift-menu {
+  position-area: bottom span-right;
+  position-try-fallbacks: flip-block, flip-inline, flip-block flip-inline;
+  position-try-order: most-block-size;
+  justify-self: start;
+  max-height: calc(100% - 2 * var(--space-1));
+  margin-block: var(--space-1);
+  width: min(22rem, 100%);
+  padding: var(--space-2);
+  border-radius: var(--radius-card);
+}
+
+.lift-menu:popover-open {
+  display: grid;
+  grid-template-rows: auto minmax(0, 1fr);
+}
+
+.lift-menu > div { display: contents; }
+
+.lift-menu .rows {
+  max-height: min(40dvh, calc(5 * var(--row-tall)));
+  overflow-y: auto;
+}
+
+.lift-choices .rows { padding-inline: var(--space-2); }
+.lift-choices .row svg { flex: none; }
+
+/* The list clips anything outside the scroll area. Keep the focus ring inside it. */
+.lift-choices .row:focus-visible, .lift-row .trend-chip:focus-visible {
+  outline: var(--seam) solid var(--goal);
+  outline-offset: calc(-1 * var(--seam));
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .lift-pick svg { transition: rotate 180ms var(--ease-punch); }
+}
+
+.lift .trend-value { margin-top: var(--space-2); }
+.lift .lift-change {
+  margin-left: var(--space-2);
+  font: var(--caption);
+  font-weight: 700;
+}
+
+.lift .chart-area { touch-action: pan-y pinch-zoom; }

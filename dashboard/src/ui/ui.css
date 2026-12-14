@@ -365,6 +365,41 @@
   outline-offset: 2px;
 }
 
+/* A search field: an icon and a borderless input in a pill. */
+.search {
+  box-sizing: border-box;
+  display: flex;
+  align-items: center;
+  gap: var(--space-1);
+  min-height: var(--touch);
+  padding: 0 var(--space-2);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-pill);
+  background: var(--card);
+  color: var(--muted);
+}
+
+.search input {
+  flex: 1;
+  min-width: 0;
+  min-height: calc(var(--touch) - var(--seam));
+  border: 0;
+  background: none;
+  color: var(--ink);
+  font: var(--body);
+  outline: none;
+}
+
+.search:focus-within {
+  outline: 2px solid var(--ink);
+  outline-offset: 2px;
+}
+
+/* A list under a search field. */
+.search + .card-note {
+  margin-top: var(--space-2);
+}
+
 /* Grouped rows in a sheet: a card of label and value rows, or picker rows where the pick is bold. */
 .date-rows {
   margin: 0;
@@ -802,7 +837,7 @@ html button[aria-busy="true"]:disabled { opacity: 1; }
   .settings-connect, a.lab-row, button.lab-row) {
   /* Important because a control's own background shorthand would reset the layer. */
   background-image: linear-gradient(var(--tint), var(--tint)) !important;
-  transition: scale 500ms var(--ease-elastic), --tint 450ms var(--ease-punch), background-color 450ms var(--ease-punch), color 300ms var(--ease-standard);
+  transition: scale 500ms var(--ease-elastic), --tint 150ms var(--ease-standard), background-color 180ms var(--ease-standard), color 150ms var(--ease-standard);
 }
 
 @media (hover: hover) {
@@ -835,7 +870,7 @@ html button[aria-busy="true"]:disabled { opacity: 1; }
   --tint: color-mix(in srgb, var(--ink) 11%, transparent);
 }
 
-/* One highlight slides to the active item of a group (useGlide), overshooting a touch before it settles. */
+/* One highlight slides to the active item of a group (useGlide) without crossing its edges. */
 .glider {
   position: absolute;
   top: 0;
@@ -851,7 +886,7 @@ html button[aria-busy="true"]:disabled { opacity: 1; }
 [data-glide] { position: relative; }
 
 [data-glide-on] > .glider { opacity: 1; }
-[data-glide-ready] > .glider { transition: translate 600ms var(--ease-elastic), width 600ms var(--ease-elastic), opacity 200ms var(--ease-standard); }
+[data-glide-ready] > .glider { transition: translate 180ms var(--ease-standard), width 180ms var(--ease-standard), opacity 120ms var(--ease-standard); }
 
 @media (prefers-reduced-motion: reduce) {
   [data-glide-ready] > .glider { transition: none; }
