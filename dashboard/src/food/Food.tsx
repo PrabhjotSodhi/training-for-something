@@ -67,7 +67,7 @@ function MealRows({ meals, onOpen, onLog }: { meals: Meal[]; onOpen: (meal: Meal
       {meals.map((meal) => {
         return (
           <li key={meal.id}>
-            <button type="button" className="meal-row" onClick={() => onOpen(meal)}>
+            <button type="button" className="row meal-row" onClick={() => onOpen(meal)}>
               <span className="meal-row-time">{meal.time}</span>
               {meal.photo !== null && <img className="meal-row-photo" src={`/api/uploads/${meal.photo}/file`} alt="" />}
               <span className="meal-row-title">{meal.title}</span>
