@@ -21,6 +21,555 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/proposals": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Proposals */
+        get: operations["proposals_api_proposals_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/proposals/{suggestion}/save": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Save Route */
+        post: operations["save_route_api_proposals__suggestion__save_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/proposals/{suggestion}/dismiss": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Dismiss Route */
+        post: operations["dismiss_route_api_proposals__suggestion__dismiss_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/apps/{app}/targets": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List Targets */
+        get: operations["list_targets_api_apps__app__targets_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/plan/{item}/send/{app}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Send Route */
+        post: operations["send_route_api_plan__item__send__app__post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/profile": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get Profile */
+        get: operations["get_profile_api_profile_get"];
+        put?: never;
+        /** Post Profile */
+        post: operations["post_profile_api_profile_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/profile/plate-colour": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get Plate Colour */
+        get: operations["get_plate_colour_api_profile_plate_colour_get"];
+        put?: never;
+        /** Post Plate Colour */
+        post: operations["post_plate_colour_api_profile_plate_colour_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/profile/find-town": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Post Find Town */
+        post: operations["post_find_town_api_profile_find_town_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/welcome": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get Welcome */
+        get: operations["get_welcome_api_welcome_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/welcome/plan": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Post Plan */
+        post: operations["post_plan_api_welcome_plan_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/welcome/plan/{run_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get Plan */
+        get: operations["get_plan_api_welcome_plan__run_id__get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/uploads": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Upload */
+        post: operations["upload_api_uploads_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/uploads/{upload}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** State */
+        get: operations["state_api_uploads__upload__get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/uploads/{upload}/file": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** File */
+        get: operations["file_api_uploads__upload__file_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/uploads/{upload}/discard": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Discard */
+        post: operations["discard_api_uploads__upload__discard_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/food": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Day */
+        get: operations["day_api_food_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/food/trend": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Trend */
+        get: operations["trend_api_food_trend_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/food/recent": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Recent Meals */
+        get: operations["recent_meals_api_food_recent_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/food/meals": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Save */
+        post: operations["save_api_food_meals_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/food/meals/{meal_id}/again": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Log Again */
+        post: operations["log_again_api_food_meals__meal_id__again_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/food/meals/{meal_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Edit */
+        post: operations["edit_api_food_meals__meal_id__post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/food/meals/{meal_id}/delete": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Remove */
+        post: operations["remove_api_food_meals__meal_id__delete_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/labs": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Markers */
+        get: operations["markers_api_labs_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/labs/marker": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Marker */
+        get: operations["marker_api_labs_marker_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/labs/names": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Marker Names */
+        get: operations["marker_names_api_labs_names_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/labs/reports": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Save */
+        post: operations["save_api_labs_reports_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/labs/reports/{report_id}/delete": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Remove */
+        post: operations["remove_api_labs_reports__report_id__delete_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/body": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Tiles */
+        get: operations["tiles_api_body_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/body/{metric}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Chart */
+        get: operations["chart_api_body__metric__get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/training": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Training */
+        get: operations["training_api_training_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/training/recap": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Recap
+         * @description Return the selected year's training summary.
+         */
+        get: operations["recap_api_training_recap_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/training/workouts/{workout_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Workout */
+        get: operations["workout_api_training_workouts__workout_id__get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/": {
         parameters: {
             query?: never;
@@ -93,6 +642,17 @@ export interface paths {
 export type webhooks = Record<string, never>;
 export interface components {
     schemas: {
+        /**
+         * Again
+         * @description When a saved meal was eaten again.
+         */
+        Again: {
+            /**
+             * Eaten At
+             * Format: date-time
+             */
+            eaten_at: string;
+        };
         /** AppStatus */
         AppStatus: {
             /** Name */
@@ -129,6 +689,117 @@ export interface components {
             /** Secret */
             secret: boolean;
         };
+        /** Body */
+        Body: {
+            /** Today */
+            today: string;
+            /** Metrics */
+            metrics: components["schemas"]["BodyMetric"][];
+        };
+        /** BodyChart */
+        BodyChart: {
+            /** Key */
+            key: string;
+            /** Unit */
+            unit: string;
+            latest: components["schemas"]["BodyPoint"];
+            normal: components["schemas"]["Normal"] | null;
+            /** Points */
+            points: components["schemas"]["BodyPoint"][];
+            average: components["schemas"]["BodyPoint"];
+            /** Today */
+            today: string;
+            /** Start */
+            start: string;
+            /** End */
+            end: string;
+            /** First */
+            first: string;
+            previous: components["schemas"]["BodyPoint"];
+            /** Weekdays */
+            weekdays?: (number | null)[] | null;
+            /** Night */
+            night?: {
+                [key: string]: components["schemas"]["NightVital"];
+            } | null;
+        };
+        /** BodyMetric */
+        BodyMetric: {
+            /** Key */
+            key: string;
+            /** Unit */
+            unit: string;
+            latest: components["schemas"]["BodyPoint"];
+            normal: components["schemas"]["Normal"] | null;
+            /** Points */
+            points: components["schemas"]["BodyPoint"][];
+            average?: components["schemas"]["BodyPoint"] | null;
+        };
+        /** BodyPoint */
+        BodyPoint: {
+            /** Date */
+            date: string;
+            /** Value */
+            value: number | null;
+            /** Low */
+            low?: number | null;
+            /** High */
+            high?: number | null;
+            /** Stages */
+            stages?: {
+                [key: string]: number;
+            } | null;
+        };
+        /**
+         * Change
+         * @description One row of a suggestion: what it adds, removes, moves or changes, and on which day.
+         */
+        Change: {
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "goal" | "add" | "remove" | "move" | "change";
+            /** Label */
+            label: string;
+            /** Day */
+            day: string;
+            /** Was Label */
+            was_label?: string | null;
+            /** Was Day */
+            was_day?: string | null;
+            /** Family */
+            family?: string | null;
+            /** Distance M */
+            distance_m?: number | null;
+            /** Was Distance M */
+            was_distance_m?: number | null;
+            /** Duration S */
+            duration_s?: number | null;
+            /** Was Duration S */
+            was_duration_s?: number | null;
+            /**
+             * Apps
+             * @default []
+             */
+            apps: string[];
+        };
+        /** Done */
+        Done: {
+            /** Ok */
+            ok: boolean;
+        };
+        /** FirstPlan */
+        FirstPlan: {
+            /** Why */
+            why: string;
+            /** Goal */
+            goal: string | null;
+            /** Goal Date */
+            goal_date: string | null;
+            /** Sessions */
+            sessions: components["schemas"]["Session"][];
+        };
         /**
          * FirstRun
          * @description What the Overview shows while no goal is set.
@@ -155,6 +826,30 @@ export interface components {
             source: string | null;
         };
         /**
+         * FoodDay
+         * @description One day on the Food page. glucose_mmol is the day's mean, null without readings.
+         */
+        FoodDay: {
+            /** Date */
+            date: string;
+            /** Kcal */
+            kcal: number | null;
+            /** Protein G */
+            protein_g: number | null;
+            /** Carbs G */
+            carbs_g: number | null;
+            /** Fat G */
+            fat_g: number | null;
+            /** Source */
+            source: string | null;
+            /** Today */
+            today: string;
+            /** Glucose Mmol */
+            glucose_mmol: number | null;
+            /** Meals */
+            meals: components["schemas"]["MealRead"][];
+        };
+        /**
          * FoodOverviewCard
          * @description The food card with today's totals.
          */
@@ -165,6 +860,38 @@ export interface components {
              */
             type: "food";
             data?: components["schemas"]["Totals"] | null;
+        };
+        /**
+         * FoodRow
+         * @description One saved food. confidence is null for foods typed in by hand.
+         */
+        FoodRow: {
+            /** Name */
+            name: string;
+            /** Portion */
+            portion: string;
+            /** Grams */
+            grams: number | null;
+            /** Kcal */
+            kcal: number;
+            /** Protein G */
+            protein_g: number;
+            /** Carbs G */
+            carbs_g: number;
+            /** Fat G */
+            fat_g: number;
+            /** Confidence */
+            confidence: ("high" | "medium" | "low") | null;
+            /** Basis */
+            basis: string | null;
+        };
+        /**
+         * FoodTrend
+         * @description Every day in the window, oldest first. Days without food data are all null.
+         */
+        FoodTrend: {
+            /** Days */
+            days: components["schemas"]["Totals"][];
         };
         /**
          * Greeting
@@ -188,6 +915,14 @@ export interface components {
         HTTPValidationError: {
             /** Detail */
             detail?: components["schemas"]["ValidationError"][];
+        };
+        /**
+         * History
+         * @description All readings for one marker, newest first.
+         */
+        History: {
+            /** Results */
+            results: components["schemas"]["Result"][];
         };
         /**
          * LabsOverviewCard
@@ -252,6 +987,114 @@ export interface components {
             kg: number;
         };
         /**
+         * Manual
+         * @description A food the person typed in by hand.
+         */
+        Manual: {
+            /** Name */
+            name: string;
+            /** Portion */
+            portion: string;
+            /** Grams */
+            grams: number | null;
+            /** Kcal */
+            kcal: number;
+            /** Protein G */
+            protein_g: number;
+            /** Carbs G */
+            carbs_g: number;
+            /** Fat G */
+            fat_g: number;
+        };
+        /**
+         * Marker
+         * @description One result, with its printed text kept alongside its numeric fields.
+         */
+        Marker: {
+            /** Name */
+            name: string;
+            /** Panel */
+            panel: string | null;
+            /** Value */
+            value: number | null;
+            /** Value Text */
+            value_text: string;
+            /** Unit */
+            unit: string | null;
+            /** Range Low */
+            range_low: number | null;
+            /** Range High */
+            range_high: number | null;
+            /** Range Text */
+            range_text: string | null;
+            /** Page */
+            page: number;
+            /** Unsure */
+            unsure: boolean;
+        };
+        /**
+         * Markers
+         * @description The most recent result for each marker and the newest report's date.
+         *
+         *     history holds each marker's numeric values, oldest first, in its latest unit.
+         */
+        Markers: {
+            /** Collected On */
+            collected_on: string | null;
+            /** Markers */
+            markers: components["schemas"]["Result"][];
+            /** History */
+            history: {
+                [key: string]: number[];
+            };
+        };
+        /**
+         * MealChange
+         * @description A meal's title, the local time it was eaten and its rows.
+         */
+        MealChange: {
+            /** Title */
+            title: string;
+            /**
+             * Eaten At
+             * Format: date-time
+             */
+            eaten_at: string;
+            /** Rows */
+            rows: (components["schemas"]["Picked"] | components["schemas"]["Manual"])[];
+        };
+        /**
+         * MealRead
+         * @description A saved meal. time is local HH:MM; photo is the upload ID of its photo.
+         */
+        MealRead: {
+            /** Id */
+            id: string;
+            /** Title */
+            title: string;
+            /** Time */
+            time: string;
+            /** Eaten At */
+            eaten_at: string;
+            /**
+             * Source
+             * @enum {string}
+             */
+            source: "photo" | "text" | "manual";
+            /** Photo */
+            photo: number | null;
+            /** Kcal */
+            kcal: number;
+            /** Protein G */
+            protein_g: number;
+            /** Carbs G */
+            carbs_g: number;
+            /** Fat G */
+            fat_g: number;
+            /** Items */
+            items: components["schemas"]["FoodRow"][];
+        };
+        /**
          * MuscleSets
          * @description One muscle and its working sets this week.
          */
@@ -260,6 +1103,42 @@ export interface components {
             name: string;
             /** Sets */
             sets: number;
+        };
+        /**
+         * NewMeal
+         * @description A meal to save from a finished estimate, or by hand when upload is null.
+         */
+        NewMeal: {
+            /** Title */
+            title: string;
+            /**
+             * Eaten At
+             * Format: date-time
+             */
+            eaten_at: string;
+            /** Rows */
+            rows: (components["schemas"]["Picked"] | components["schemas"]["Manual"])[];
+            /** Upload */
+            upload: number | null;
+        };
+        /** NightVital */
+        NightVital: {
+            /** Value */
+            value: number;
+            normal: components["schemas"]["Normal"] | null;
+            /** Past */
+            past: number[];
+            /** Past Dates */
+            past_dates: string[];
+        };
+        /** Normal */
+        Normal: {
+            /** Low */
+            low: number;
+            /** High */
+            high: number;
+            /** State */
+            state: string;
         };
         /**
          * Overview
@@ -291,6 +1170,18 @@ export interface components {
             paired_at: string | null;
         };
         /**
+         * Picked
+         * @description A row from the estimate or saved meal, renamed and scaled by the person.
+         */
+        Picked: {
+            /** Row */
+            row: number;
+            /** Name */
+            name: string;
+            /** Scale */
+            scale: number;
+        };
+        /**
          * PlanExercise
          * @description One exercise of a strength session. reps and weight_kg are set when every set shares them.
          */
@@ -308,6 +1199,57 @@ export interface components {
              * @default 0
              */
             volume_kg: number;
+        };
+        /** PlanRequest */
+        PlanRequest: {
+            /** Type */
+            type: string;
+            /**
+             * Sentence
+             * @default
+             */
+            sentence: string;
+            /**
+             * Colour
+             * @enum {string}
+             */
+            colour: "orange" | "blue" | "green" | "purple";
+            /**
+             * Wait For Data
+             * @default true
+             */
+            wait_for_data: boolean;
+            /** Days */
+            days?: ("Monday" | "Tuesday" | "Wednesday" | "Thursday" | "Friday" | "Saturday" | "Sunday")[];
+        };
+        /** PlanRun */
+        PlanRun: {
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "running" | "ready" | "failed";
+            /** Message */
+            message: string | null;
+            plan?: components["schemas"]["FirstPlan"] | null;
+        };
+        /** PlanStarted */
+        PlanStarted: {
+            /** Run */
+            run: number | null;
+            /** Waiting For */
+            waiting_for: string[];
+        };
+        /**
+         * PlateColour
+         * @description The plate colour the person picked. The goal's colour shows until they pick one.
+         */
+        PlateColour: {
+            /**
+             * Colour
+             * @enum {string}
+             */
+            colour: "orange" | "blue" | "green" | "purple";
         };
         /**
          * PlateData
@@ -378,6 +1320,69 @@ export interface components {
             /** Local Date */
             local_date?: string | null;
         };
+        /** Profile */
+        Profile: {
+            /** First Name */
+            first_name?: string | null;
+            /** Place */
+            place?: string | null;
+            /** Latitude */
+            latitude?: number | null;
+            /** Longitude */
+            longitude?: number | null;
+            /**
+             * Weather
+             * @default false
+             */
+            weather: boolean;
+        };
+        /**
+         * Recap
+         * @description Calendar year totals. Months start in January and weekdays start on Monday.
+         */
+        Recap: {
+            /**
+             * Through
+             * Format: date
+             */
+            through: string;
+            /** Workouts */
+            workouts: number;
+            /** Minutes */
+            minutes: number | null;
+            /** Weekdays */
+            weekdays: number[];
+            /** Runs */
+            runs: number;
+            /** Run Km */
+            run_km: number[];
+            /** Longest Km */
+            longest_km: number | null;
+            /** Sets */
+            sets: number[];
+            /** Weighted Sets */
+            weighted_sets: number;
+            /** Volume Kg */
+            volume_kg: number;
+        };
+        /**
+         * RecentWorkout
+         * @description One workout as the list shows it. Minutes and km are missing when the app sent none.
+         */
+        RecentWorkout: {
+            /** Id */
+            id: string;
+            /** Date */
+            date: string;
+            /** Family */
+            family: string;
+            /** Label */
+            label: string | null;
+            /** Minutes */
+            minutes: number | null;
+            /** Km */
+            km: number | null;
+        };
         /**
          * QuietSource
          * @description An app that stopped sending: its label and the local date it last made contact.
@@ -428,6 +1433,47 @@ export interface components {
              * @default false
              */
             different_unit: boolean;
+        };
+        /**
+         * ReviewedReport
+         * @description The person's corrected rows and the upload they came from.
+         */
+        ReviewedReport: {
+            /** Collected On */
+            collected_on?: string | null;
+            /** Lab Name */
+            lab_name: string | null;
+            /** Markers */
+            markers: components["schemas"]["Marker"][];
+            /** Upload */
+            upload: number;
+        };
+        /**
+         * SaveBody
+         * @description The changes the person dropped, as indexes into the suggestion's changes.
+         */
+        SaveBody: {
+            /**
+             * Drop
+             * @default []
+             */
+            drop: number[];
+        };
+        /** SendBody */
+        SendBody: {
+            /** Target */
+            target: string;
+        };
+        /** Session */
+        Session: {
+            /** Date */
+            date: string;
+            /** Label */
+            label: string;
+            /** Family */
+            family: string;
+            /** Minutes */
+            minutes: number;
         };
         /**
          * SessionSend
@@ -527,6 +1573,40 @@ export interface components {
             target_h?: number;
             data?: components["schemas"]["SleepData"] | null;
         };
+        /** Source */
+        Source: {
+            /** Url */
+            url: string;
+            /** Type */
+            type: string;
+        };
+        /**
+         * Split
+         * @description One whole km: its time in seconds and average heart rate.
+         */
+        Split: {
+            /** Km */
+            km: number;
+            /** Seconds */
+            seconds: number;
+            /** Hr */
+            hr: number | null;
+        };
+        /** Suggestion */
+        Suggestion: {
+            /** Id */
+            id: number;
+            /** Created At */
+            created_at: string;
+            /** Why */
+            why: string;
+            /** Changes */
+            changes: components["schemas"]["Change"][];
+            /** Apps */
+            apps: string[];
+            /** Sources */
+            sources: components["schemas"]["Source"][];
+        };
         /**
          * Summary
          * @description Out-of-range readings from the latest saved report.
@@ -538,6 +1618,13 @@ export interface components {
             outside: components["schemas"]["Result"][];
             /** All In Range */
             all_in_range: boolean;
+        };
+        /** Target */
+        Target: {
+            /** Id */
+            id: string;
+            /** Title */
+            title: string;
         };
         /** ToolStatus */
         ToolStatus: {
@@ -563,6 +1650,39 @@ export interface components {
             fat_g: number | null;
             /** Source */
             source: string | null;
+        };
+        /** Town */
+        Town: {
+            /** Place */
+            place: string;
+            /** Latitude */
+            latitude: number;
+            /** Longitude */
+            longitude: number;
+        };
+        /** TownSearch */
+        TownSearch: {
+            /** Town */
+            town: string;
+        };
+        /**
+         * Training
+         * @description Monday dates with the km run each week, oldest first, and the latest workouts, newest first.
+         *
+         *     With a period, the weeks and workouts cover it, and lift, sets and load hold its cards' data.
+         */
+        Training: {
+            /** Today */
+            today: string;
+            /** Weeks */
+            weeks: string[];
+            /** Run Km */
+            run_km: number[];
+            /** Workouts */
+            workouts: components["schemas"]["RecentWorkout"][];
+            lift?: components["schemas"]["LiftData"] | null;
+            sets?: components["schemas"]["SetsByMuscleData"] | null;
+            load?: components["schemas"]["TrendData"] | null;
         };
         /**
          * TrendData
@@ -633,6 +1753,24 @@ export interface components {
             low: number | null;
             /** High */
             high: number | null;
+        };
+        /** Upload */
+        Upload: {
+            /** Id */
+            id: number;
+            /** Kind */
+            kind: string;
+            /**
+             * State
+             * @enum {string}
+             */
+            state: "working" | "ready" | "failed" | "confirmed" | "discarded";
+            /** Result */
+            result: {
+                [key: string]: unknown;
+            } | null;
+            /** Message */
+            message: string | null;
         };
         /** ValidationError */
         ValidationError: {
@@ -748,6 +1886,135 @@ export interface components {
             /** Planned */
             planned: number;
         };
+        /** Welcome */
+        Welcome: {
+            /** Plan Message */
+            plan_message: string;
+            /** Planner */
+            planner: string | null;
+        };
+        /**
+         * WorkingSet
+         * @description One recorded set, with effort only when logged.
+         */
+        WorkingSet: {
+            /** Reps */
+            reps: number | null;
+            /** Weight Kg */
+            weight_kg: number | null;
+            /** Rpe */
+            rpe: number | null;
+        };
+        /**
+         * WorkoutDetail
+         * @description A workout's totals and its readings, thinned to about 120 points each on a shared time list.
+         *
+         *     route holds [lat, lon] pairs. Streams, route and splits are empty when no app sent readings.
+         *     locked names what a not yet connected app would add: sets from a lifting app, running form from a watch.
+         *     zones use the resting and max heart rate that day's cardio load used, and are empty without them.
+         *     effort is the person's rating, else the app's estimate. hr_recovery_bpm is the fall in the minute after.
+         */
+        WorkoutDetail: {
+            /** Label */
+            label: string | null;
+            /** Family */
+            family: string;
+            /** Start Utc */
+            start_utc: string;
+            /** Utc Offset Min */
+            utc_offset_min: number | null;
+            /** Minutes */
+            minutes: number | null;
+            /** Km */
+            km: number | null;
+            /** Kcal */
+            kcal: number | null;
+            /** Total Kcal */
+            total_kcal: number | null;
+            /** Elapsed S */
+            elapsed_s: number | null;
+            /** Avg Hr */
+            avg_hr: number | null;
+            /** Max Hr */
+            max_hr: number | null;
+            /** Effort */
+            effort: number | null;
+            /** Hr Recovery Bpm */
+            hr_recovery_bpm: number | null;
+            /** Temperature C */
+            temperature_c: number | null;
+            /** Humidity Pct */
+            humidity_pct: number | null;
+            /** Ascent M */
+            ascent_m: number | null;
+            /** Zones */
+            zones: components["schemas"]["Zone"][];
+            /** Streams */
+            streams: {
+                [key: string]: (number | null)[];
+            };
+            /** Route */
+            route: [
+                number,
+                number
+            ][];
+            /** Splits */
+            splits: components["schemas"]["Split"][];
+            /** Exercises */
+            exercises: components["schemas"]["WorkoutExercise"][];
+            /** Locked */
+            locked: ("sets" | "form")[];
+        };
+        /**
+         * WorkoutExercise
+         * @description A workout row with its individual working sets in order.
+         */
+        WorkoutExercise: {
+            /** Name */
+            name: string;
+            /** Sets */
+            sets: number;
+            /** Reps */
+            reps: number | null;
+            /** Weight Kg */
+            weight_kg: number | null;
+            /**
+             * Volume Kg
+             * @default 0
+             */
+            volume_kg: number;
+            /** Entries */
+            entries: components["schemas"]["WorkingSet"][];
+        };
+        /**
+         * Zone
+         * @description Seconds spent in one heart rate zone, from low bpm up to the next zone's low.
+         */
+        Zone: {
+            /** Zone */
+            zone: number;
+            /** Low */
+            low: number | null;
+            /** High */
+            high: number | null;
+            /** Seconds */
+            seconds: number;
+        };
+        /** Saved */
+        tfs__web__food__Saved: {
+            /** Id */
+            id: string;
+            /** Date */
+            date: string;
+        };
+        /**
+         * Saved
+         * @description The saved report's identifier.
+         */
+        tfs__web__labs__Saved: {
+            /** Id */
+            id: string;
+        };
     };
     responses: never;
     parameters: never;
@@ -773,6 +2040,1018 @@ export interface operations {
                 };
                 content: {
                     "application/json": unknown;
+                };
+            };
+        };
+    };
+    proposals_api_proposals_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Suggestion"][];
+                };
+            };
+        };
+    };
+    save_route_api_proposals__suggestion__save_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                suggestion: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "application/json": components["schemas"]["SaveBody"] | null;
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Done"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    dismiss_route_api_proposals__suggestion__dismiss_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                suggestion: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Done"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    list_targets_api_apps__app__targets_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                app: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Target"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    send_route_api_plan__item__send__app__post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                item: string;
+                app: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SendBody"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Done"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_profile_api_profile_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Profile"];
+                };
+            };
+        };
+    };
+    post_profile_api_profile_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["Profile"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Profile"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_plate_colour_api_profile_plate_colour_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PlateColour"];
+                };
+            };
+        };
+    };
+    post_plate_colour_api_profile_plate_colour_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PlateColour"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PlateColour"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    post_find_town_api_profile_find_town_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["TownSearch"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Town"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_welcome_api_welcome_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Welcome"];
+                };
+            };
+        };
+    };
+    post_plan_api_welcome_plan_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PlanRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PlanStarted"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_plan_api_welcome_plan__run_id__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                run_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PlanRun"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    upload_api_uploads_post: {
+        parameters: {
+            query: {
+                kind: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Upload"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    state_api_uploads__upload__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                upload: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Upload"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    file_api_uploads__upload__file_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                upload: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": unknown;
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    discard_api_uploads__upload__discard_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                upload: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Done"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    day_api_food_get: {
+        parameters: {
+            query?: {
+                date?: string | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FoodDay"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    trend_api_food_trend_get: {
+        parameters: {
+            query?: {
+                days?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FoodTrend"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    recent_meals_api_food_recent_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MealRead"][];
+                };
+            };
+        };
+    };
+    save_api_food_meals_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["NewMeal"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["tfs__web__food__Saved"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    log_again_api_food_meals__meal_id__again_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                meal_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["Again"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["tfs__web__food__Saved"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    edit_api_food_meals__meal_id__post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                meal_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["MealChange"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["tfs__web__food__Saved"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    remove_api_food_meals__meal_id__delete_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                meal_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Done"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    markers_api_labs_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Markers"];
+                };
+            };
+        };
+    };
+    marker_api_labs_marker_get: {
+        parameters: {
+            query: {
+                name: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["History"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    marker_names_api_labs_names_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": string[];
+                };
+            };
+        };
+    };
+    save_api_labs_reports_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ReviewedReport"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["tfs__web__labs__Saved"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    remove_api_labs_reports__report_id__delete_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                report_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Done"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    tiles_api_body_get: {
+        parameters: {
+            query?: {
+                start?: string | null;
+                end?: string | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Body"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    chart_api_body__metric__get: {
+        parameters: {
+            query?: {
+                range?: "W" | "M" | "6M" | "Y";
+                end?: string | null;
+                start?: string | null;
+            };
+            header?: never;
+            path: {
+                metric: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BodyChart"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    training_api_training_get: {
+        parameters: {
+            query?: {
+                start?: string | null;
+                end?: string | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Training"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    recap_api_training_recap_get: {
+        parameters: {
+            query: {
+                year: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Recap"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    workout_api_training_workouts__workout_id__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                workout_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["WorkoutDetail"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
                 };
             };
         };

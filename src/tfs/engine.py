@@ -14,6 +14,8 @@ from pathlib import Path
 from time import sleep
 from typing import Unpack
 
+from fastapi import APIRouter
+
 from tfs import password_store, scores
 from tfs.cli import terminal_command
 from tfs.config import HOME_WIFI_PORT, SCREEN_HOST, SCREEN_PORT
@@ -50,6 +52,23 @@ SCHEDULER_INTERVAL_S = 60
 FETCH_INTERVAL = timedelta(hours=1)
 
 logger = logging.getLogger(__name__)
+
+
+def dashboard_routers(
+    db_path: Path, now: Callable[[], datetime], start: Callable[[Callable[[], None]], None]
+) -> list[APIRouter]:
+    """The dashboard's API routes. `npm run types` builds the screen's types from these."""
+    return [
+        proposals_router(db_path, now),
+        sends_router(db_path, now),
+        profile_router(db_path),
+        welcome_router(db_path, now),
+        uploads_router(db_path, {"food": food.ESTIMATE, "lab": labs.EXTRACTION}, start, now),
+        food.food_router(db_path, now),
+        labs.labs_router(db_path, now),
+        body.body_router(db_path, now),
+        training.training_router(db_path, now),
+    ]
 
 
 class EngineAlreadyRunningError(Exception):
@@ -131,22 +150,7 @@ class Engine:
         dashboard = DashboardReaders(
             overview=overview,
             settings=settings_reader(db_path),
-            routers=[
-                proposals_router(db_path, local_now),
-                sends_router(db_path, local_now),
-                profile_router(db_path),
-                welcome_router(db_path, local_now),
-                uploads_router(
-                    db_path,
-                    {"food": food.ESTIMATE, "lab": labs.EXTRACTION},
-                    self._queue_extraction,
-                    local_now,
-                ),
-                food.food_router(db_path, local_now),
-                labs.labs_router(db_path, local_now),
-                body.body_router(db_path, local_now),
-                training.training_router(db_path, local_now),
-            ],
+            routers=dashboard_routers(db_path, local_now, self._queue_extraction),
         )
         servers: list[WebServer] = []
         try:
