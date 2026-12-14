@@ -10,7 +10,7 @@ export type BodyChart = BodyMetric & {
   average: BodyPoint;
   previous: BodyPoint;
   weekdays: (number | null)[] | null;
-  night: Record<string, { value: number; normal: Normal | null; past: number[] }> | null;
+  night: Record<string, { value: number; normal: Normal | null; past: number[]; past_dates?: string[] }> | null;
 };
 
 /** line: a line over the normal band. bars: daily bars and their average. stack: sleep stages a night. range: each day's low to high. */
@@ -22,7 +22,7 @@ export const METRICS: Record<string, { label: string; icon: Icon; kind?: Kind; a
   resting_hr: { label: "Resting HR", icon: "heart", kind: "line", about: "Your heart rate while you are still and calm, measured by your watch." },
   hrv_sdnn: { label: "HRV", icon: "wave", kind: "line", about: "Heart rate variability (SDNN): how much the time between heartbeats changes, in milliseconds. It differs a lot between people, so compare it with your own normal." },
   hrv_rmssd: { label: "HRV", icon: "wave", kind: "line", about: "Heart rate variability (RMSSD): how much the time between heartbeats changes, in milliseconds. It differs a lot between people, so compare it with your own normal." },
-  heart_rate: { label: "Heart rate", icon: "heart", kind: "range", about: "Every heart rate reading of the day. Each bar runs from the lowest reading to the highest." },
+  heart_rate: { label: "Heart rate", icon: "heart", kind: "range", about: "Bars show the lowest and highest readings each day or week. Dots show the average. Each recorded day counts equally." },
   vo2_max: { label: "VO2 max", icon: "wave", kind: "line", about: "An estimate of the most oxygen your body can use in hard exercise, in mL/kg/min. Your watch works it out from outdoor walks, runs or hikes." },
   sleep_asleep: { label: "Time asleep", icon: "moon", kind: "stack", about: "Time asleep adds up Core, Deep and REM. Time awake in bed is left out. A night counts toward the morning you wake up, so Saturday night shows on Sunday's date." },
   respiratory_rate: { label: "Respiratory rate", icon: "lungs", kind: "line", about: "Breaths per minute while you sleep, measured by your watch." },

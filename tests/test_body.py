@@ -157,6 +157,16 @@ class BodyTest(unittest.TestCase):
             (len(custom.points), custom.average.value, custom.previous.value), (14, 1500, 3000)
         )
 
+    def test_night_dots_keep_the_recorded_dates_across_gaps(self) -> None:
+        self.fact(0, "sleep_asleep", 7)
+        for ago in (0, 2, 6, 8):
+            self.fact(ago, "resting_hr", 50 + ago)
+
+        vital = read_chart(self.path, "sleep_asleep", "M", TODAY).night["resting_hr"]
+
+        self.assertEqual(vital.past, [56, 52])
+        self.assertEqual(vital.past_dates, ["2026-11-18", "2026-11-22"])
+
     def test_sleep_chart_reads_weekdays_by_evening_and_the_night_vitals(self) -> None:
         # 24 November 2026 is a Tuesday morning, so Monday night.
         for days_ago, hours in ((0, 7.0), (1, 6.0), (7, 8.0)):
@@ -179,13 +189,19 @@ class BodyTest(unittest.TestCase):
         self.assertEqual(
             {key: vital.model_dump() for key, vital in sleep.night.items()},
             {
-                "hrv_sdnn": {"value": 60, "normal": None, "past": []},
+                "hrv_sdnn": {"value": 60, "normal": None, "past": [], "past_dates": []},
                 "resting_hr": {
                     "value": 48,
                     "normal": {"low": 49.5, "high": 52.5, "state": "Below normal"},
                     "past": [50, 52, 50, 52, 50, 52, 50],
+                    "past_dates": [f"2026-11-{d}" for d in range(17, 24)],
                 },
-                "wrist_temperature": {"value": 0.4, "normal": None, "past": [0.0] * 5},
+                "wrist_temperature": {
+                    "value": 0.4,
+                    "normal": None,
+                    "past": [0.0] * 5,
+                    "past_dates": [f"2026-11-{d}" for d in range(19, 24)],
+                },
             },
         )
         self.assertIsNone(read_chart(self.path, "wrist_temperature", "M", TODAY).weekdays)

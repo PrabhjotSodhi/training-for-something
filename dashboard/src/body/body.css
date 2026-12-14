@@ -479,7 +479,7 @@
   font: var(--caption);
 }
 
-.metric-weekdays b {
+.metric-weekdays li > b {
   color: var(--ink);
   text-align: right;
 }
@@ -515,33 +515,43 @@
   background: var(--faint);
 }
 
-.metric-about summary {
+.heart-chart .metric-key {
+  margin: 0 0 var(--space-1);
+  align-items: center;
+  gap: var(--space-1);
+}
+
+.heart-chart .metric-key .key-normal { background: var(--goal-band); }
+.heart-chart .metric-hero { align-items: start; }
+.heart-chart .metric-side b { display: block; font: var(--title); line-height: 1.7; }
+.heart-chart .metric-side .metric-key { justify-content: flex-end; }
+
+.heart-step {
   display: flex;
   justify-content: space-between;
   align-items: center;
-  min-height: 24px;
-  list-style: none;
+  margin-top: var(--space-2);
+  font: var(--caption);
+  color: var(--muted);
+}
+
+.heart-step button:not(.metric-arrow) {
+  min-height: var(--touch);
+  border: 0;
+  background: none;
+  color: var(--goal-ink);
+  font: inherit;
+  font-weight: 700;
   cursor: pointer;
 }
 
-.metric-about summary::-webkit-details-marker {
-  display: none;
+.heart-plot {
+  touch-action: pan-y pinch-zoom;
+  user-select: none;
+  cursor: crosshair;
 }
 
-.metric-about summary::after {
-  content: "";
-  width: 8px;
-  height: 8px;
-  border: solid var(--muted);
-  border-width: 0 2px 2px 0;
-  rotate: 45deg;
-  translate: 0 -2px;
-}
-
-.metric-about[open] summary::after {
-  rotate: 225deg;
-  translate: 0 2px;
-}
+.heart-plot .chart-plot { margin-top: var(--space-1); }
 
 .metric-about p {
   margin: var(--space-2) 0 0;
