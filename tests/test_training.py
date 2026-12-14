@@ -246,6 +246,45 @@ class TrainingTest(unittest.TestCase):
         self.assertNotIn(999, workout.streams["power"])
         self.assertEqual(workout.locked, [])
 
+    def test_watch_heart_rate_fills_a_workout_without_its_own(self) -> None:
+        # GIVEN a 4 minute lift with no heart rate stream, watch readings every 30 s
+        # during it, and one reading before it and one after it
+        self.workout("lift", "2026-11-24", "strength", 4)
+        self.conn.execute(
+            "INSERT INTO scores VALUES ('2026-11-24', 'load_cardio', 1, NULL, NULL, ?, 'v')",
+            (json.dumps({"resting_hr": 50, "max_hr": 190}),),
+        )
+        clocks = ["06:59:00", *(f"07:0{m}:{s}" for m in range(4) for s in ("00", "30")), "07:10:00"]
+        values = [60, 100, 110, 120, 130, 140, 150, 160, 170, 61]
+        for index, (clock, bpm) in enumerate(zip(clocks, values, strict=True)):
+            insert_measurement(
+                self.conn,
+                f"h{index}",
+                "invented",
+                "heart_rate",
+                f"2026-11-24T{clock}Z",
+                {"value": bpm},
+            )
+        self.conn.commit()
+
+        workout = read_workout(self.path, "lift")
+
+        # THEN only the readings inside the lift count, and they cover enough of it for zones
+        self.assertEqual(workout.streams["heart_rate"][0], 100)
+        self.assertEqual((workout.avg_hr, workout.max_hr), (135, 170))
+        self.assertEqual(sum(zone.seconds for zone in workout.zones), 210)
+
+        # AND readings that cover too little of a longer workout give no zones
+        self.workout("long", "2026-11-25", "strength", 60)
+        insert_measurement(
+            self.conn, "x1", "invented", "heart_rate", "2026-11-25T07:00:00Z", {"value": 90}
+        )
+        insert_measurement(
+            self.conn, "x2", "invented", "heart_rate", "2026-11-25T07:00:30Z", {"value": 95}
+        )
+        self.conn.commit()
+        self.assertEqual(read_workout(self.path, "long").zones, [])
+
     def test_workout_preserves_working_sets_and_only_recorded_effort(self) -> None:
         self.workout("lift", "2026-11-24", "strength", 40)
         self.conn.executemany(

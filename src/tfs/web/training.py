@@ -54,6 +54,7 @@ FORM_MEASUREMENTS = {
     "running_ground_contact_time": ("ground_contact", 1),
     "running_stride_length": ("stride_length", 1),
 }
+MEASURED_STREAMS = {**FORM_MEASUREMENTS, "heart_rate": ("heart_rate", 1)}
 _FORM = """
 SELECT metric, start_utc, json_extract(values_json, '$.value') FROM main.source_records
 WHERE kind = 'measurement' AND deleted_at IS NULL AND start_utc BETWEEN ? AND ?
@@ -61,6 +62,18 @@ WHERE kind = 'measurement' AND deleted_at IS NULL AND start_utc BETWEEN ? AND ?
     'running_stride_length')
 ORDER BY start_utc
 """
+
+# Watch readings taken during a workout whose app recorded no heart rate, as with a logged lift.
+_HEART = """
+SELECT 'heart_rate', start_utc, json_extract(values_json, '$.value')
+FROM main.source_records INDEXED BY heart_rate_by_day
+WHERE kind = 'measurement' AND metric = 'heart_rate' AND deleted_at IS NULL
+  AND local_date BETWEEN ? AND ? AND start_utc BETWEEN ? AND ?
+  AND json_extract(values_json, '$.value') > 0
+ORDER BY start_utc
+"""
+# Readings under half the workout give zones that look complete but are not.
+HEART_COVERAGE = 0.5
 
 # The same app's streams that coach_v1_workout_minutes reads.
 _STREAMS = """
@@ -341,15 +354,34 @@ def read_workout(db_path: Path, workout_id: str) -> WorkoutDetail:
             elapsed = None
         begin = datetime.fromisoformat(row[2])
         end = begin + timedelta(seconds=elapsed or duration or 0)
-        form = connection.execute(_FORM, (row[2], end.strftime("%Y-%m-%dT%H:%M:%SZ"))).fetchall()
+        until = end.strftime("%Y-%m-%dT%H:%M:%SZ")
+        form = connection.execute(_FORM, (row[2], until)).fetchall()
+        day = date.fromisoformat(row[-1])
+        heart = (
+            []
+            if streams.get("heart_rate")
+            else connection.execute(
+                _HEART, (day.isoformat(), (day + timedelta(days=1)).isoformat(), row[2], until)
+            ).fetchall()
+        )
         cardio = connection.execute(
             "SELECT inputs_json FROM scores WHERE score = 'load_cardio' AND local_date = ?",
             (row[-1],),
         ).fetchone()
     label, family, start_utc, offset, km, kcal, avg_hr, max_hr, _ = row
     _add_form(
-        streams, [(m, (datetime.fromisoformat(t) - begin).total_seconds(), v) for m, t, v in form]
+        streams,
+        [(m, (datetime.fromisoformat(t) - begin).total_seconds(), v) for m, t, v in form + heart],
     )
+    if heart and avg_hr is None:
+        avg_hr = sum(v for _, _, v in heart) / len(heart)
+        max_hr = max(v for _, _, v in heart)
+    zones = _zones(streams, json.loads(cardio[0]) if cardio else {})
+    if (
+        heart
+        and sum(zone.seconds for zone in zones) < HEART_COVERAGE * (end - begin).total_seconds()
+    ):
+        zones = []
     thin = _thin(streams)
     route = [
         (lat, lon)
@@ -376,7 +408,7 @@ def read_workout(db_path: Path, workout_id: str) -> WorkoutDetail:
         ascent_m=ascent
         if ascent is not None or not altitude
         else sum(max(0, b - a) for a, b in pairwise(altitude)),
-        zones=_zones(streams, json.loads(cardio[0]) if cardio else {}),
+        zones=zones,
         streams={metric: data for metric, data in thin.items() if metric not in ("lat", "lon")},
         route=route[:: max(1, -(-len(route) // ROUTE_POINTS))],
         splits=_splits(streams),
@@ -397,14 +429,14 @@ def _locked(family: str | None, sets: bool, streams: dict, apps: set[str]) -> li
 
 
 def _add_form(streams: dict[str, list], readings: list[tuple[str, float, float]]) -> None:
-    """Put each running form reading at the nearest second on the workout's time list.
+    """Put each measured reading (running form, watch heart rate) at the nearest second on the time list.
 
     Streams the workout already has win. Without a time list, the readings' own seconds become it.
     """
     readings = [
-        (FORM_MEASUREMENTS[metric], second, value)
+        (MEASURED_STREAMS[metric], second, value)
         for metric, second, value in readings
-        if FORM_MEASUREMENTS[metric][0] not in streams
+        if MEASURED_STREAMS[metric][0] not in streams
     ]
     if not readings:
         return
