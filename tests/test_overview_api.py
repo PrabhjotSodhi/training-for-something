@@ -36,7 +36,7 @@ class OverviewApiTest(unittest.TestCase):
     def ago(self, days: int) -> str:
         return (self.today - timedelta(days=days)).isoformat()
 
-    def load(self, score: str, days_ago: int, value: float) -> None:
+    def load(self, score: str, days_ago: int, value: float | None) -> None:
         self.conn.execute(
             "INSERT INTO scores VALUES (?, ?, ?, NULL, NULL, '{}', 'f1')",
             (self.ago(days_ago), score, value),
@@ -323,8 +323,49 @@ class OverviewApiTest(unittest.TestCase):
         self.assertEqual(
             data["today"],
             [
-                {"name": "readiness", "value": "72"},
-                {"name": "sleep_asleep", "value": "7.2 h"},
+                {"name": "readiness", "value": "72", "local_date": self.ago(0)},
+                {"name": "sleep_asleep", "value": "7.2 h", "local_date": self.ago(0)},
+            ],
+        )
+
+    def test_strength_load_distinguishes_a_rest_day_from_missing_history(self):
+        self.conn.execute("INSERT INTO goals VALUES ('g1', 'hyrox', '2027-04-11', '{}')")
+        layout = {
+            "plate": {"goal_id": "g1", "colour": "green", "rows": ["load_strength"]},
+            "cards": [],
+        }
+        self.conn.execute("INSERT INTO overview_layout VALUES (1, ?)", (json.dumps(layout),))
+
+        self.assertEqual(self.get()["plate"]["data"]["today"][0]["value"], "No data")
+        self.load("load_strength", 2, 3200)
+        self.load("load_strength", -1, 900)
+        self.assertEqual(
+            self.get()["plate"]["data"]["today"][0],
+            {"name": "load_strength", "value": "3,200 kg", "local_date": self.ago(2)},
+        )
+        self.load("load_strength", 0, 1200)
+        self.assertEqual(self.get()["plate"]["data"]["today"][0]["value"], "1,200 kg")
+
+    def test_each_reading_uses_its_own_latest_recorded_date(self):
+        self.conn.execute("INSERT INTO goals VALUES ('g1', 'hyrox', '2027-04-11', '{}')")
+        rows = ["resting_hr", "load_effort", "sleep_asleep", "readiness"]
+        layout = {"plate": {"goal_id": "g1", "colour": "green", "rows": rows}, "cards": []}
+        self.conn.execute("INSERT INTO overview_layout VALUES (1, ?)", (json.dumps(layout),))
+        self.fact(self.ago(4), "resting_hr", 62)
+        self.fact(self.ago(1), "resting_hr", 58)
+        self.fact(self.ago(-1), "resting_hr", 55)
+        self.load("load_effort", 3, 0)
+        self.load("load_effort", 0, None)
+        self.fact(self.ago(400), "sleep_asleep", 8)
+        self.load("readiness", -1, 80)
+
+        self.assertEqual(
+            self.get()["plate"]["data"]["today"],
+            [
+                {"name": "resting_hr", "value": "58 x", "local_date": self.ago(1)},
+                {"name": "load_effort", "value": "0", "local_date": self.ago(3)},
+                {"name": "sleep_asleep", "value": "8 x", "local_date": self.ago(400)},
+                {"name": "readiness", "value": "No data"},
             ],
         )
 

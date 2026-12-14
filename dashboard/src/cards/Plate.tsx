@@ -1,5 +1,6 @@
 import { MeshGradient } from "@paper-design/shaders-react";
 import type { components } from "../api";
+import { dayLabel } from "../ui/MonthGrid";
 import "./plate.css";
 
 export type PlateProps = NonNullable<components["schemas"]["Overview"]["plate"]>;
@@ -58,11 +59,7 @@ export function Plate({ plate }: { plate: PlateProps }) {
   if (!data) return null;
   const forecast = data.forecast;
   const progress = data.week && data.weeks ? (data.week / data.weeks) * 100 : 0;
-  const date = new Date(`${data.date}T00:00`).toLocaleDateString(undefined, {
-    day: "numeric",
-    month: "short",
-    year: "numeric",
-  });
+  const date = dayLabel(data.date, true);
 
   return (
     <PlateShell colour={plate.colour}>
@@ -95,17 +92,8 @@ export function Plate({ plate }: { plate: PlateProps }) {
           <div className="plate-title">No forecast yet</div>
         )}
       </div>
-      <div className="plate-today">
-        <div className="plate-label">Today</div>
-        <dl>
-          {data.today.map((row) => (
-            <div key={row.name}>
-              <dt>{labels[row.name]}</dt>
-              <dd>{row.value}</dd>
-            </div>
-          ))}
-        </dl>
-      </div>
+      <Readings rows={data.today} />
+      <Readings phone rows={data.today.filter(({ name }) => name === "readiness" || name.startsWith("load_"))} />
       <div className="plate-road">
         <div className="plate-road-top">
           <b>{data.goal}</b> {date}
@@ -121,5 +109,28 @@ export function Plate({ plate }: { plate: PlateProps }) {
         </div>
       </div>
     </PlateShell>
+  );
+}
+
+function Readings({ rows, phone }: { rows: components["schemas"]["PlateRow"][]; phone?: boolean }) {
+  if (!rows.length) return null;
+  const latest = rows.map((row) => row.local_date ?? "").sort().at(-1);
+  const year = String(new Date().getFullYear());
+  const stamp = (day: string) => <time dateTime={day}>{dayLabel(day, day.slice(0, 4) !== year)}</time>;
+  return (
+    <div className={phone ? "plate-today plate-scores" : "plate-today"}>
+      <div className="plate-label">{latest ? stamp(latest) : "Latest"}</div>
+      <dl>
+        {rows.map((row) => (
+          <div key={row.name}>
+            <dt>
+              {labels[row.name]}
+              {row.local_date && row.local_date !== latest && stamp(row.local_date)}
+            </dt>
+            <dd>{row.value}</dd>
+          </div>
+        ))}
+      </dl>
+    </div>
   );
 }

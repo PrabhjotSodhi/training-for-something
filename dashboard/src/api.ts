@@ -358,13 +358,15 @@ export interface components {
         };
         /**
          * PlateRow
-         * @description One Today row: the row name and its value for today.
+         * @description The latest recorded value and local date for one reading.
          */
         PlateRow: {
             /** Name */
             name: string;
             /** Value */
             value: string;
+            /** Local Date */
+            local_date?: string | null;
         };
         /**
          * Result

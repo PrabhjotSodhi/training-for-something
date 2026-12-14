@@ -119,10 +119,21 @@
 }
 
 .plate-today dt {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  column-gap: var(--space-1);
   color: var(--ink-2);
 }
 
+.plate-today dt time {
+  font: var(--caption);
+  white-space: nowrap;
+}
+
 .plate-today dd {
+  margin: 0;
+  white-space: nowrap;
   font: var(--title);
   letter-spacing: -0.01em;
 }

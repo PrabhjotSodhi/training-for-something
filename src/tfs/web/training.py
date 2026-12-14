@@ -13,7 +13,7 @@ from typing import Literal
 from fastapi import APIRouter, HTTPException
 from pydantic import BaseModel
 
-from tfs.mcp.tool_access import open_reader
+from tfs.mcp.tool_access import WORKOUT_PARTS_FROM, open_reader
 from tfs.web.overview import (
     LiftData,
     MuscleSets,
@@ -187,6 +187,33 @@ class Zone(BaseModel):
     seconds: float
 
 
+class WorkingSet(BaseModel):
+    """One recorded set, with effort only when logged."""
+
+    reps: int | None
+    weight_kg: float | None
+    rpe: float | None
+
+
+class WorkoutExercise(PlanExercise):
+    """A workout row with its individual working sets in order."""
+
+    entries: list[WorkingSet]
+
+
+def _details(rows: list) -> list[WorkoutExercise]:
+    exercises = []
+    offset = 0
+    for exercise in fold_sets([list(row[:3]) for row in rows]):
+        entries = [
+            WorkingSet(reps=reps, weight_kg=kg, rpe=rpe)
+            for _, reps, kg, rpe in rows[offset : offset + exercise.sets]
+        ]
+        exercises.append(WorkoutExercise(**exercise.model_dump(), entries=entries))
+        offset += exercise.sets
+    return exercises
+
+
 class WorkoutDetail(BaseModel):
     """A workout's totals and its readings, thinned to about 120 points each on a shared time list.
 
@@ -216,7 +243,7 @@ class WorkoutDetail(BaseModel):
     streams: dict[str, list[float | None]]
     route: list[tuple[float, float]]
     splits: list[Split]
-    exercises: list[PlanExercise]
+    exercises: list[WorkoutExercise]
     locked: list[Literal["sets", "form"]]
 
 
@@ -230,13 +257,15 @@ def read_workout(db_path: Path, workout_id: str) -> WorkoutDetail:
         ).fetchone()
         if row is None:
             raise HTTPException(404, "TFS has no workout with this ID.")
-        sets = connection.execute(
-            "SELECT label, reps, weight_kg FROM coach_v1_workout_parts WHERE workout_id = ?"
-            " AND part_kind = 'set' AND label IS NOT NULL AND set_type IS NOT 'warmup' ORDER BY seq",
-            (workout_id,),
-        ).fetchall()
         apps = {name for (name,) in connection.execute("SELECT connector FROM coach_v1_sources")}
         connection.set_authorizer(None)
+        sets = connection.execute(
+            "SELECT p.label, p.reps, p.weight_kg, json_extract(p.extras_json, '$.rpe') "
+            + WORKOUT_PARTS_FROM
+            + " WHERE g.id = ? AND p.part_kind = 'set' AND p.label IS NOT NULL"
+            " AND json_extract(p.extras_json, '$.set_type') IS NOT 'warmup' ORDER BY p.seq",
+            (workout_id,),
+        ).fetchall()
         streams = {
             metric: json.loads(data) for metric, data in connection.execute(_STREAMS, (workout_id,))
         }
@@ -286,7 +315,7 @@ def read_workout(db_path: Path, workout_id: str) -> WorkoutDetail:
         streams={metric: data for metric, data in thin.items() if metric not in ("lat", "lon")},
         route=route[:: max(1, -(-len(route) // ROUTE_POINTS))],
         splits=_splits(streams),
-        exercises=fold_sets([list(row) for row in sets]),
+        exercises=_details(sets),
         locked=_locked(family, bool(sets), streams, apps),
     )
 

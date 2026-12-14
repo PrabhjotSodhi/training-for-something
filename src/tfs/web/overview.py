@@ -61,10 +61,11 @@ class PlateForecast(BaseModel):
 
 
 class PlateRow(BaseModel):
-    """One Today row: the row name and its value for today."""
+    """The latest recorded value and local date for one reading."""
 
     name: str
     value: str
+    local_date: str | None = None
 
 
 class PlateData(BaseModel):
@@ -406,16 +407,24 @@ def _plate_data(connection, plate: dict, today: date) -> PlateData | None:
         ),
         default=None,
     )
-    todays = {
-        name: f"{round(value, 1):g} {unit}".strip()
-        for day, name, value, unit in _rows(
-            connection,
-            "SELECT local_date, metric, value, unit FROM coach_v1_day_facts"
-            " UNION ALL SELECT local_date, score, value, '' FROM coach_v1_scores"
-            " WHERE value IS NOT NULL ORDER BY 1 DESC LIMIT 100",
+    readings = []
+    for name in plate["rows"]:
+        if name == "readiness" or name.startswith("load_"):
+            query = "SELECT local_date, value, '' FROM coach_v1_scores WHERE score = ?"
+        else:
+            query = "SELECT local_date, value, unit FROM coach_v1_day_facts WHERE metric = ?"
+        reading = connection.execute(
+            query + " AND local_date <= ? AND value IS NOT NULL ORDER BY local_date DESC LIMIT 1",
+            (name, today.isoformat()),
+        ).fetchone()
+        if reading is None:
+            readings.append(PlateRow(name=name, value="No data"))
+            continue
+        day, value, unit = reading
+        text = (
+            f"{value:,.0f} kg" if name == "load_strength" else f"{round(value, 1):g} {unit}".strip()
         )
-        if day == today.isoformat()
-    }
+        readings.append(PlateRow(name=name, value=text, local_date=day))
     days_to_go = max(0, (date.fromisoformat(goal_date) - today).days)
     week = weeks = None
     if plan_start:
@@ -453,7 +462,7 @@ def _plate_data(connection, plate: dict, today: date) -> PlateData | None:
         week=week,
         weeks=weeks,
         forecast=forecast,
-        today=[PlateRow(name=row, value=todays.get(row, "No data")) for row in plate["rows"]],
+        today=readings,
     )
 
 
