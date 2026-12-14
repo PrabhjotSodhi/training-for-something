@@ -263,8 +263,11 @@ class Engine:
         while not self._stopping.is_set():
             try:
                 worked = jobs.run_one(self._data_dir / "tfs.db", to_utc_text(self._now_fn()))
-            except (OSError, ValueError, sqlite3.Error):
-                logger.error("Delivery processing failed. Interrupted sends need reconciliation.")
+            except (OSError, ValueError, sqlite3.Error) as error:
+                logger.error(
+                    "Delivery processing failed (%s). Interrupted sends need reconciliation.",
+                    type(error).__name__,
+                )
                 worked = False
             if not worked:
                 self._stopping.wait(1)
@@ -281,8 +284,10 @@ class Engine:
                     if review is not None:
                         self._coach_worker = threading.Thread(target=review, daemon=True)
                         self._coach_worker.start()
-            except (OSError, ValueError, sqlite3.Error):
-                logger.error("Scheduler run failed. TFS tries again in a minute.")
+            except (OSError, ValueError, sqlite3.Error) as error:
+                logger.error(
+                    "Scheduler run failed (%s). TFS tries again in a minute.", type(error).__name__
+                )
             self._fetch_due()
             self._stopping.wait(SCHEDULER_INTERVAL_S)
 
@@ -307,8 +312,8 @@ class Engine:
                 for name in due:
                     if not self._stopping.is_set():
                         sync(conn, self._data_dir, name, now=to_utc_text(now), tz=self._tz)
-        except (OSError, ValueError, sqlite3.Error):
-            logger.error("Fetching failed. TFS tries again in a minute.")
+        except (OSError, ValueError, sqlite3.Error) as error:
+            logger.error("Fetching failed (%s). TFS tries again in a minute.", type(error).__name__)
 
     def _remember_backup(self, path: Path) -> None:
         self.backup_path = path
