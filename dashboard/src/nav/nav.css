@@ -41,6 +41,10 @@
   text-decoration: none;
 }
 
+.tab-icon {
+  stroke-width: 2;
+}
+
 .sidebar-nav a svg {
   flex: none;
   color: var(--muted);

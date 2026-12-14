@@ -14,5 +14,5 @@ export type Tab = (typeof tabs)[number]["name"];
 const glyphs: Record<Tab | "Settings", LucideIcon> = { Today: Sun, Training: Dumbbell, Body: Heart, Food: Utensils, Settings: SettingsIcon };
 
 export function TabIcon({ name, size = 24 }: { name: Tab | "Settings"; size?: 20 | 24 }) {
-  return <Icon of={glyphs[name]} size={size} />;
+  return <Icon of={glyphs[name]} size={size} className="tab-icon" />;
 }
