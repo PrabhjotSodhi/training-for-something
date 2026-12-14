@@ -208,20 +208,7 @@
   list-style: none;
 }
 
-.meal-row {
-  display: flex;
-  align-items: center;
-  gap: var(--space-2);
-  width: 100%;
-  min-height: 52px;
-  padding: 0;
-  border: 0;
-  background: none;
-  color: var(--ink);
-  font: var(--body);
-  text-align: left;
-  cursor: pointer;
-}
+.meal-row { min-height: 52px; }
 
 .meal-row-time {
   flex: none;
