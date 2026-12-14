@@ -18,6 +18,15 @@ const JOIN_DAYS = 14;
 
 const number = (kg: number) => kg.toLocaleString(undefined, { maximumFractionDigits: 1 });
 
+/** The heaviest set against the first in view: "+5 kg since Oct 9", "Same as Oct 9" or "First logged Oct 9". */
+function since(sessions: LiftData["exercises"][number]["sessions"]) {
+  const [first, last] = [sessions[0], sessions.at(-1)!];
+  if (sessions.length < 2) return `First logged ${day(first.date)}`;
+  const kg = last.kg - first.kg;
+  if (!kg) return `Same as ${day(first.date)}`;
+  return `${kg > 0 ? "+" : "−"}${number(Math.abs(kg))} kg since ${day(first.date)}`;
+}
+
 export function Lift({ lift }: { lift: LiftData }) {
   const [selected, setSelected] = useState(lift.selected);
   const [metric, setMetric] = useState(METRICS[0]);
@@ -33,7 +42,6 @@ export function Lift({ lift }: { lift: LiftData }) {
   const last = exercise.sessions.at(-1);
   const lastWeek = exercise.weekly_kg.map((kg) => kg != null).lastIndexOf(true);
   const weight = volume ? exercise.weekly_kg[lastWeek] : last?.kg;
-  const change = !volume && last ? last.kg - first.kg : 0;
   const term = query.trim().toLowerCase();
   const found = lift.exercises.filter((item) => item.name.toLowerCase().includes(term));
   const close = () => {
@@ -146,10 +154,12 @@ export function Lift({ lift }: { lift: LiftData }) {
       {weight == null ? (
         <div className="trend-state">{volume ? "No volume" : "No workouts"}</div>
       ) : (
-        <div className="trend-value">
-          {number(weight)}<span>kg</span>
-          {change !== 0 && <span className="lift-change" aria-label={`Change: ${number(change)} kg`}>{change > 0 ? "+" : "−"}{number(Math.abs(change))} kg</span>}
-        </div>
+        <>
+          <div className="trend-state">{volume ? `Week of ${day(lift.weeks[lastWeek])}` : since(exercise.sessions)}</div>
+          <div className="trend-value">
+            {number(weight)}<span>{volume ? "kg lifted" : `kg on ${day(last!.date)}`}</span>
+          </div>
+        </>
       )}
       {volume && lastWeek >= 0 && (
         <WeeklyBars weeks={lift.weeks.slice(0, lastWeek + 1)} values={exercise.weekly_kg.slice(0, lastWeek + 1)}

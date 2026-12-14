@@ -98,10 +98,4 @@
 }
 
 .lift .trend-value { margin-top: var(--space-2); }
-.lift .lift-change {
-  margin-left: var(--space-2);
-  font: var(--caption);
-  font-weight: 700;
-}
-
 .lift .chart-area { touch-action: pan-y pinch-zoom; }
