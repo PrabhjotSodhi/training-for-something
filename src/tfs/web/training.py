@@ -108,6 +108,71 @@ class Training(BaseModel):
     load: TrendData | None = None
 
 
+class Recap(BaseModel):
+    """Calendar year totals. Months start in January and weekdays start on Monday."""
+
+    through: date
+    workouts: int
+    minutes: int | None
+    weekdays: list[int]
+    runs: int
+    run_km: list[float]
+    longest_km: float | None
+    sets: list[int]
+    weighted_sets: int
+    volume_kg: float
+
+
+def read_recap(db_path: Path, today: date, year: int) -> Recap:
+    """Count recorded workouts through the local day without returning individual records."""
+    if not 1 <= year <= today.year:
+        raise HTTPException(422, "Choose this year or an earlier year.")
+    through = min(date(year, 12, 31), today)
+    bounds = (date(year, 1, 1).isoformat(), through.isoformat())
+    with closing(open_reader(db_path)) as connection:
+        days = connection.execute(
+            "SELECT local_date, count(*), count(duration_min), sum(duration_min),"
+            " count(*) FILTER (WHERE family = 'run'),"
+            " sum(distance_km) FILTER (WHERE family = 'run'),"
+            " max(distance_km) FILTER (WHERE family = 'run')"
+            " FROM coach_v1_workouts WHERE local_date BETWEEN ? AND ? GROUP BY local_date",
+            bounds,
+        ).fetchall()
+        # Joining parts into the first query would multiply a workout by its number of sets.
+        lifts = connection.execute(
+            "SELECT substr(w.local_date, 6, 2), count(*),"
+            " count(*) FILTER (WHERE p.weight_kg > 0 AND p.reps > 0),"
+            " sum(p.weight_kg * p.reps) FILTER (WHERE p.weight_kg > 0 AND p.reps > 0)"
+            " FROM coach_v1_workouts w JOIN coach_v1_workout_parts p USING (workout_id)"
+            " WHERE w.local_date BETWEEN ? AND ? AND p.part_kind = 'set'"
+            " AND coalesce(p.set_type, '') != 'warmup' GROUP BY 1",
+            bounds,
+        ).fetchall()
+
+    weekdays = [0] * 7
+    distances = [0.0] * through.month
+    sets = [0] * through.month
+    for day, _, _, _, _, km, _ in days:
+        recorded = date.fromisoformat(day)
+        weekdays[recorded.weekday()] += 1
+        distances[recorded.month - 1] += km or 0
+    for month, count, _, _ in lifts:
+        sets[int(month) - 1] = count
+    complete = days and all(row[1] == row[2] for row in days)
+    return Recap(
+        through=through,
+        workouts=sum(row[1] for row in days),
+        minutes=round(sum(row[3] for row in days)) if complete else None,
+        weekdays=weekdays,
+        runs=sum(row[4] for row in days),
+        run_km=[round(km, 2) for km in distances],
+        longest_km=max((row[6] for row in days if row[6] is not None), default=None),
+        sets=sets,
+        weighted_sets=sum(row[2] for row in lifts),
+        volume_kg=round(sum(row[3] or 0 for row in lifts), 1),
+    )
+
+
 def read_training(
     db_path: Path, today: date, start: date | None = None, end: date | None = None
 ) -> Training:
@@ -416,6 +481,11 @@ def training_router(db_path: Path, now: Callable[[], datetime]) -> APIRouter:
     @router.get("")
     def training(start: date | None = None, end: date | None = None) -> Training:
         return read_training(db_path, now().date(), start, end)
+
+    @router.get("/recap")
+    def recap(year: int) -> Recap:
+        """Return the selected year's training summary."""
+        return read_recap(db_path, now().date(), year)
 
     @router.get("/workouts/{workout_id}")
     def workout(workout_id: str) -> WorkoutDetail:

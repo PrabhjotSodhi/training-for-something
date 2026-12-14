@@ -6,7 +6,7 @@ from pathlib import Path
 from fastapi import HTTPException
 
 from tests.helpers import insert_file, insert_measurement, insert_workout, open_database
-from tfs.web.training import read_training, read_workout
+from tfs.web.training import read_recap, read_training, read_workout
 
 TODAY = date(2026, 11, 26)  # Thursday
 
@@ -34,6 +34,57 @@ class TrainingTest(unittest.TestCase):
         )
         self.conn.execute("INSERT INTO session_group_members VALUES (?, ?)", (key, key))
         self.conn.commit()
+
+    def test_recap_counts_each_day_once_and_only_this_year_through_today(self) -> None:
+        self.workout("prior", "2025-12-31", "run", 15, 2)
+        self.workout("first", "2026-01-01", "run", 20, 3.25)
+        self.workout("second", "2026-01-01", "ride", 40, 12)
+        self.workout("last", "2026-11-26", "run", 35, 5)
+        self.workout("future", "2026-11-27", "run", 50, 9)
+        recap = read_recap(self.path, TODAY, 2026)
+        self.assertEqual(recap.through, TODAY)
+        self.assertEqual((recap.workouts, recap.minutes), (3, 95))
+        self.assertEqual(recap.weekdays, [0, 0, 0, 2, 0, 0, 0])
+        self.assertEqual((recap.runs, recap.longest_km), (2, 5))
+        self.assertEqual(recap.run_km, [3.25] + [0] * 9 + [5])
+        self.assertEqual(recap.sets, [0] * 11)
+        previous = read_recap(self.path, TODAY, 2025)
+        self.assertEqual(previous.through, date(2025, 12, 31))
+        self.assertEqual(previous.workouts, 1)
+
+    def test_recap_counts_working_sets_once_across_sources_and_omits_warmups(self) -> None:
+        self.workout("lift", "2026-03-02", "strength", 30)
+        insert_workout(self.conn, "copy", "other", start="2026-03-02T07:00:00Z", family="strength")
+        self.conn.execute("INSERT INTO session_group_members VALUES ('lift', 'copy')")
+        self.conn.executemany(
+            "INSERT INTO session_parts (record_id, seq, part_kind, weight_kg, reps, extras_json)"
+            " VALUES (?, ?, 'set', ?, ?, ?)",
+            [
+                ("lift", 1, 10, 4, '{"set_type":"warmup"}'),
+                ("lift", 2, 45, 8, "{}"),
+                ("lift", 3, None, 10, "{}"),
+                ("copy", 1, 45, 8, "{}"),
+            ],
+        )
+        self.conn.commit()
+        recap = read_recap(self.path, TODAY, 2026)
+        self.assertEqual(recap.sets, [0, 0, 2] + [0] * 8)
+        self.assertEqual((recap.workouts, recap.weighted_sets, recap.volume_kg), (1, 1, 360))
+
+    def test_recap_has_no_recent_list_cutoff_and_handles_missing_measurements(self) -> None:
+        for key in range(12):
+            self.workout(str(key), "2026-03-02", "run", 10)
+        self.conn.execute("UPDATE session_groups SET chosen_json = '{}' WHERE id = '0'")
+        self.conn.commit()
+        recap = read_recap(self.path, TODAY, 2026)
+        self.assertEqual(recap.workouts, 12)
+        self.assertIsNone(recap.minutes)
+        self.assertIsNone(recap.longest_km)
+        self.assertEqual(recap.runs, 11)
+        self.assertEqual(read_recap(self.path, TODAY, 2024).workouts, 0)
+        for year in [0, 2027]:
+            with self.assertRaises(HTTPException):
+                read_recap(self.path, TODAY, year)
 
     def test_elapsed_time_includes_pauses_and_total_energy_is_separate(self) -> None:
         self.workout("paused", "2026-11-24", "run", 601 / 60, 2)
