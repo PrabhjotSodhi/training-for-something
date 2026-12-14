@@ -14,7 +14,7 @@ function SunIcon({ rising }: { rising: boolean }) {
 
 export function Greeting({ greeting }: { greeting: GreetingData }) {
   const town = greeting.place?.split(",")[0];
-  const showTown = town && (greeting.temperature !== null || greeting.sunrise);
+  const showTown = town && (greeting.temperature !== null || greeting.uv_index != null || greeting.sunrise);
   return (
     <header className="greeting">
       <h1 className="greeting-words">{greeting.words}</h1>
@@ -25,6 +25,9 @@ export function Greeting({ greeting }: { greeting: GreetingData }) {
               {town}
               {greeting.temperature !== null && <b>{greeting.temperature}°</b>}
             </li>
+          )}
+          {greeting.uv_index != null && (
+            <li aria-label={`UV index ${greeting.uv_index}`}>UV <b>{greeting.uv_index}</b></li>
           )}
           {greeting.sunrise && greeting.sunset && (
             <>

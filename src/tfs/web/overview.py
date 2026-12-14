@@ -316,6 +316,7 @@ class Greeting(BaseModel):
     sunrise: str | None
     sunset: str | None
     temperature: int | None
+    uv_index: int | None = None
 
 
 class Overview(BaseModel):
@@ -1055,11 +1056,11 @@ def read_greeting(db_path: Path, now: datetime, weather: Weather) -> Greeting:
     """Greet by the local hour. Open-Meteo is asked only when weather is on and a town is saved."""
     profile = read_profile(db_path)
     part = "morning" if 5 <= now.hour < 12 else "afternoon" if 12 <= now.hour < 17 else "evening"
-    sun = temperature = None
+    sun = temperature = uv = None
     if profile.latitude is not None and profile.longitude is not None:
         sun = sun_times(profile.latitude, profile.longitude, now.date(), now.tzinfo)
         if profile.weather:
-            value = weather.temperature(profile.latitude, profile.longitude, now)
+            value, uv = weather.current(profile.latitude, profile.longitude, now)
             temperature = None if value is None else round(value)
     return Greeting(
         words=f"Good {part}, {profile.first_name}" if profile.first_name else f"Good {part}",
@@ -1067,4 +1068,5 @@ def read_greeting(db_path: Path, now: datetime, weather: Weather) -> Greeting:
         sunrise=to_utc_text(sun[0]) if sun else None,
         sunset=to_utc_text(sun[1]) if sun else None,
         temperature=temperature,
+        uv_index=None if uv is None else round(uv),
     )

@@ -3,6 +3,7 @@ import unittest
 from contextlib import closing
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
+from unittest.mock import Mock
 
 from tfs.persistence.migrations import migrate
 from tfs.persistence.sqlite import connect
@@ -64,9 +65,28 @@ class GreetingTest(unittest.TestCase):
         self.assertLess(greeting.sunrise, greeting.sunset)
         self.assertTrue(greeting.sunrise.startswith("2026-12-20T16:5"))
         self.assertIsNone(greeting.temperature)
+        self.assertIsNone(greeting.uv_index)
 
     def test_weather_on_adds_the_rounded_temperature(self) -> None:
         save_profile(self.path, Profile(**AUCKLAND, weather=True))
         weather = Weather(lambda url: {"current": {"temperature_2m": 18.6}})
 
         self.assertEqual(read_greeting(self.path, MORNING, weather).temperature, 19)
+
+    def test_uv_and_temperature_are_independent_and_share_one_request(self) -> None:
+        save_profile(self.path, Profile(**AUCKLAND, weather=True))
+        for temperature, uv, expected in (
+            (18.6, 5.7, (19, 6)),
+            (None, 0, (None, 0)),
+            (12.1, None, (12, None)),
+            (12.1, -1, (12, None)),
+        ):
+            with self.subTest(temperature=temperature, uv=uv):
+                fetch = Mock(
+                    return_value={"current": {"temperature_2m": temperature, "uv_index": uv}}
+                )
+                weather = Weather(fetch)
+                for _ in range(2):
+                    greeting = read_greeting(self.path, MORNING, weather)
+                    self.assertEqual((greeting.temperature, greeting.uv_index), expected)
+                fetch.assert_called_once()

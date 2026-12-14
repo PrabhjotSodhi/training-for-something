@@ -35,7 +35,7 @@ class WeatherTest(unittest.TestCase):
         self.assertEqual(parts.netloc, "api.open-meteo.com")
         self.assertEqual(
             parse_qs(parts.query),
-            {"latitude": ["-36.8"], "longitude": ["174.8"], "current": ["temperature_2m"]},
+            {"latitude": ["-36.8"], "longitude": ["174.8"], "current": ["temperature_2m,uv_index"]},
         )
 
     def test_any_failure_hides_the_temperature_without_an_error(self) -> None:
