@@ -2,6 +2,7 @@
 
 from collections.abc import Callable
 from contextlib import closing
+from datetime import UTC, datetime
 from pathlib import Path
 from threading import Lock
 from time import monotonic
@@ -12,6 +13,7 @@ from pydantic import BaseModel
 from tfs import __version__, providers
 from tfs.config import auto_enabled
 from tfs.connectors.core.contract import load_manifests
+from tfs.diagnostics import quiet_sources
 from tfs.persistence.sqlite import connect
 
 
@@ -26,6 +28,7 @@ class AppStatus(BaseModel):
     label: str
     connected: bool
     last_received_at: str | None
+    quiet: bool = False
     way: Literal["key", "sign_in", "phone", "file"]
     asks: list[Ask]
     opens: str | None
@@ -89,6 +92,7 @@ def settings_reader(db: Path) -> Callable[[bool], Settings]:
             enabled = dict(
                 conn.execute("SELECT connector, last_received_at FROM sources WHERE enabled = 1")
             )
+            quiet = quiet_sources(conn, datetime.now(UTC).isoformat())
             phones = [
                 PairedPhone(device=device, paired_at=paired_at)
                 for device, paired_at in conn.execute(
@@ -102,6 +106,7 @@ def settings_reader(db: Path) -> Callable[[bool], Settings]:
                 label=manifest["label"],
                 connected=name in enabled,
                 last_received_at=enabled.get(name),
+                quiet=name in quiet,
                 way=_way(manifest),
                 asks=manifest["asks"],
                 opens=manifest.get("setup", {}).get("opens"),

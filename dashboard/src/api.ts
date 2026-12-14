@@ -104,6 +104,11 @@ export interface components {
             /** Last Received At */
             last_received_at: string | null;
             /**
+             * Quiet
+             * @default false
+             */
+            quiet: boolean;
+            /**
              * Way
              * @enum {string}
              */
@@ -269,6 +274,11 @@ export interface components {
             new_version?: string | null;
             /** Update Notice */
             update_notice?: string | null;
+            /**
+             * Quiet
+             * @default []
+             */
+            quiet: components["schemas"]["QuietSource"][];
             /** Update Command */
             update_command?: string | null;
             greeting?: components["schemas"]["Greeting"] | null;
@@ -367,6 +377,16 @@ export interface components {
             value: string;
             /** Local Date */
             local_date?: string | null;
+        };
+        /**
+         * QuietSource
+         * @description An app that stopped sending: its label and the local date it last made contact.
+         */
+        QuietSource: {
+            /** Label */
+            label: string;
+            /** Since */
+            since: string;
         };
         /**
          * Result

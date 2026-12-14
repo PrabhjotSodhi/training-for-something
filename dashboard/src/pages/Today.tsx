@@ -3,6 +3,7 @@ import { FirstRun } from "../cards/FirstRun";
 import { Plate } from "../cards/Plate";
 import { Greeting } from "../greeting/Greeting";
 import { TodayTiles } from "../today/Tiles";
+import { dayLabel } from "../ui/MonthGrid";
 import { needsWelcome } from "../welcome/seen";
 import { Cards } from "./Cards";
 import { useOverview } from "./useOverview";
@@ -19,6 +20,12 @@ export function Today() {
   return (
     <Cards page="today" {...view}>
       {overview?.update_notice && <p className="new-version" role="status">{overview.update_notice}</p>}
+      {overview?.quiet.map(({ label, since }) => (
+        <p key={label} className="new-version" role="status">
+          No new data from {label} since {dayLabel(since)}
+          <button type="button" onClick={() => (location.hash = "#settings")}>Settings</button>
+        </p>
+      ))}
       {overview?.new_version && overview.update_command &&
         <NewVersion version={overview.new_version} command={overview.update_command} />}
       {overview?.greeting && <Greeting greeting={overview.greeting} />}
