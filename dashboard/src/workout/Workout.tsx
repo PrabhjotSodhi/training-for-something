@@ -5,6 +5,7 @@ import { BodyGrid, ICONS, Scrub } from "../body/BodyTiles";
 import { Head, signed } from "../body/MetricCards";
 import { day } from "../charts/ChartFrame";
 import { LineChart } from "../charts/LineChart";
+import type { components } from "../api";
 import { getJson } from "../http";
 import { Exercises, Spark, TileReading, TileStats } from "../today/Tiles";
 import { Locked } from "../ui/Locked";
@@ -14,30 +15,7 @@ import "./workout.css";
 
 type Readings = (number | null)[];
 
-export type WorkoutDetail = {
-  label: string | null;
-  family: string;
-  start_utc: string;
-  utc_offset_min: number | null;
-  minutes: number | null;
-  km: number | null;
-  kcal: number | null;
-  total_kcal?: number | null;
-  elapsed_s?: number | null;
-  avg_hr: number | null;
-  max_hr: number | null;
-  effort: number | null;
-  hr_recovery_bpm: number | null;
-  temperature_c: number | null;
-  humidity_pct: number | null;
-  ascent_m: number | null;
-  zones: { zone: number; low: number | null; high: number | null; seconds: number }[];
-  streams: Record<string, Readings>;
-  route: [number, number][];
-  splits: { km: number; seconds: number; hr: number | null }[];
-  exercises: { name: string; sets: number; reps: number | null; weight_kg: number | null; volume_kg: number }[];
-  locked: ("sets" | "form")[];
-};
+export type WorkoutDetail = components["schemas"]["WorkoutDetail"];
 
 // Invented samples behind the blur of a locked card.
 const SAMPLE_SETS = [

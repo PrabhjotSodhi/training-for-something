@@ -1,5 +1,6 @@
 import { Activity, Dumbbell, PersonRunning, type LucideIcon } from "lucide-react";
 import { useEffect, useState } from "react";
+import type { components } from "../api";
 import type { Card } from "../catalogue";
 import { ChartEnd, day } from "../charts/ChartFrame";
 import { WeeklyBars } from "../charts/WeeklyBars";
@@ -12,16 +13,8 @@ import { Cards } from "./Cards";
 import { YearRecap } from "./Recap";
 import { useOverview } from "./useOverview";
 
-type Workout = { id: string; date: string; family: string; label: string | null; minutes: number | null; km: number | null };
-type Training = {
-  today: string;
-  weeks: string[];
-  run_km: number[];
-  workouts: Workout[];
-  lift?: Extract<Card, { type: "lift" }>["data"];
-  sets?: Extract<Card, { type: "sets_by_muscle" }>["data"];
-  load?: Extract<Card, { type: "trend" }>["data"];
-};
+type Workout = components["schemas"]["RecentWorkout"];
+type Training = components["schemas"]["Training"];
 
 const APPS = ["Hevy", "Garmin", "COROS", "Polar"];
 // An invented week behind the blur, so the locked card shows what lifting data looks like.
