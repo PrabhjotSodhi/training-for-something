@@ -34,6 +34,10 @@ _METRIC_BY_TYPE = {
     "HKQuantityTypeIdentifierVO2Max": "vo2_max",
     "HKQuantityTypeIdentifierHeartRate": "heart_rate",
     "HKQuantityTypeIdentifierHeartRateVariabilitySDNN": "hrv_sdnn",
+    "HKQuantityTypeIdentifierRunningPower": "running_power",
+    "HKQuantityTypeIdentifierRunningStrideLength": "running_stride_length",
+    "HKQuantityTypeIdentifierRunningVerticalOscillation": "running_vertical_oscillation",
+    "HKQuantityTypeIdentifierRunningGroundContactTime": "running_ground_contact_time",
     "HKQuantityTypeIdentifierRespiratoryRate": "respiratory_rate",
     "HKQuantityTypeIdentifierOxygenSaturation": "blood_oxygen",
     "HKQuantityTypeIdentifierAppleSleepingWristTemperature": "wrist_temperature",
@@ -156,6 +160,22 @@ def _records(export: BinaryIO, skipped: Counter) -> Iterator[dict]:
         root.clear()
 
 
+def _measurement_value(metric: str, raw_value: str, unit: str | None) -> tuple[float, str]:
+    value, unit = _quantity(raw_value, unit, METRICS[metric].unit)
+    if metric in ("body_fat", "blood_oxygen"):
+        # Apple stores percentages as a fraction, 0.21 for 21 percent.
+        value = round(value * 100, 7)
+    if metric == "running_stride_length" and unit == "cm":
+        # The shared converter returns centimetres for feet and inches.
+        value, unit = value / 100, "m"
+    if metric == "respiratory_rate" and unit == "bpm":
+        unit = "breaths/min"
+    if metric == "breathing_disturbances" and unit == "count":
+        # Apple writes the night's rate per hour with the unit "count".
+        unit = "count/h"
+    return value, unit
+
+
 def _measurements(element: ElementTree.Element) -> Iterator[dict]:
     type_ = element.get("type")
     raw_value = element.get("value", "")
@@ -170,15 +190,7 @@ def _measurements(element: ElementTree.Element) -> Iterator[dict]:
         if metric is None:
             return
         metrics = (metric,)
-        value, unit = _quantity(raw_value, element.get("unit"), METRICS[metric].unit)
-        if metric in ("body_fat", "blood_oxygen"):
-            # Apple stores percentages as a fraction, 0.21 for 21 percent.
-            value = round(value * 100, 7)
-        if metric == "respiratory_rate" and unit == "bpm":
-            unit = "breaths/min"
-        if metric == "breathing_disturbances" and unit == "count":
-            # Apple writes the night's rate per hour with the unit "count".
-            unit = "count/h"
+        value, unit = _measurement_value(metric, raw_value, element.get("unit"))
         start, end = _times(element)
     if unit != METRICS[metrics[0]].unit:
         raise _SkipError(_UNREADABLE_FIELD)
