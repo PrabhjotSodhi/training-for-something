@@ -1,3 +1,4 @@
+import type { CSSProperties } from "react";
 import { day as dayLabel } from "../charts/ChartFrame";
 import { kcal } from "./MealEditor";
 import type { Totals } from "./types";
@@ -17,7 +18,7 @@ const MACROS = [
 
 const weekday = (date: string) => new Date(`${date}T00:00`).toLocaleDateString(undefined, { weekday: "short" });
 
-/** Seven day columns: kcal on top and one thin bar per macro, sized by its energy. A day without data stays empty. */
+/** One bar per macro, sized by its energy. A day without data stays empty. */
 export function WeekGrid({ days, selected, onPick }: { days: Totals[]; selected: string; onPick: (date: string) => void }) {
   const energy = (day: Totals, key: (typeof ENERGY)[number][0], per: number) => (day[key] ?? 0) * per;
   const top = Math.max(1, ...days.flatMap((day) => ENERGY.map(([key, per]) => energy(day, key, per))));
@@ -49,7 +50,7 @@ export function WeekGrid({ days, selected, onPick }: { days: Totals[]; selected:
             <span className="food-week-kcal">{day.kcal === null ? "" : kcal(day.kcal)}</span>
             <span className="food-week-bars">
               {ENERGY.map(([key, per]) => (
-                <i key={key} className={`macro-${key}`} style={{ height: `${(energy(day, key, per) / top) * 100}%` }} />
+                <i key={key} className={`macro-${key}`} style={{ "--energy": `${(energy(day, key, per) / top) * 100}%` } as CSSProperties} />
               ))}
             </span>
             <span className="food-week-name">{weekday(day.date)}</span>

@@ -17,6 +17,10 @@
   font-weight: 700;
 }
 
+@media (pointer: coarse) {
+  .button.small { min-height: var(--touch); }
+}
+
 .log-round:focus-visible,
 .meal-row:focus-visible,
 .log-recent-row:focus-visible,
@@ -244,6 +248,8 @@
 
 .meal-row-kcal { flex: none; }
 
+.food-week { container-type: inline-size; }
+
 .food-week-grid {
   display: grid;
   grid-template-columns: repeat(7, minmax(0, 1fr));
@@ -297,6 +303,7 @@
 
 .food-week-bars i {
   width: 6px;
+  height: var(--energy);
   min-height: 2px;
   border-radius: var(--radius-chip);
 }
@@ -307,6 +314,38 @@
 }
 
 .food-week-day.empty .food-week-bars i { display: none; }
+
+/* Drop the gaps first. Below seven 44px targets, give each day a row. */
+@container (width < 356px) {
+  .food-week-grid { gap: 0; }
+}
+
+@container (width < 308px) {
+  .food-week-grid { grid-template-columns: 1fr; }
+
+  .food-week-day {
+    grid-template-columns: 5ch 1fr 6ch;
+    grid-template-rows: auto;
+    align-items: center;
+    justify-items: stretch;
+    min-height: var(--touch);
+    padding: 0 var(--space-1);
+  }
+
+  .food-week-name { grid-area: 1 / 1; text-align: left; }
+  .food-week-kcal { grid-area: 1 / 3; text-align: right; }
+  .food-week-bars {
+    flex-direction: column;
+    align-items: flex-start;
+    justify-content: center;
+    height: auto;
+  }
+  .food-week-bars i {
+    width: var(--energy);
+    min-width: var(--seam);
+    height: 6px;
+  }
+}
 
 .food-week-name { color: var(--muted); }
 
@@ -699,11 +738,11 @@
 
 @media (max-width: 599px) {
 
-  /* The sheet has 16 px sides on a phone, so rows bleed 8 px instead of 12. */
+  /* Keep the row tint inside the sheet and the gradient flush with its sides. */
   .log-recent ul,
   .meal-items { margin-inline: calc(var(--space-1) * -1); }
 
-  .log-bar::before { inset-inline: -16px; }
+  .log-bar::before { inset-inline: calc(-1 * var(--space-2)); }
 
   .log-recent-row,
   .meal-item-head,

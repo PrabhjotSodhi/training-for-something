@@ -517,6 +517,11 @@ button.round-button {
     padding: var(--space-3) var(--space-2) var(--space-2);
   }
 
+  @media (pointer: coarse) {
+    .sidebar { overflow-y: auto; }
+    .sidebar-nav a, .sidebar-add, .sidebar-coach { min-height: var(--touch); }
+  }
+
   .tab-dock,
   .page-head,
   .pushed-head .head-capsule {
