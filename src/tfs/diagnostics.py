@@ -67,6 +67,24 @@ def render_text(report: dict) -> str:
     return "\n".join(lines)
 
 
+def quiet_sources(
+    conn: sqlite3.Connection, now: str, manifests: dict | None = None
+) -> dict[str, str]:
+    """Enabled sources heard from before but silent past their stale_after_hours: name to last contact.
+
+    A source that never made contact is still being set up, not quiet.
+    """
+    manifests = load_manifests() if manifests is None else manifests
+    return {
+        name: contact
+        for name, contact in conn.execute(
+            "SELECT connector, last_contact_at FROM sources"
+            " WHERE enabled = 1 AND last_contact_at IS NOT NULL ORDER BY connector"
+        )
+        if is_stale(contact, manifests.get(name, {}).get("stale_after_hours"), now)
+    }
+
+
 def is_stale(last_contact_at: str | None, stale_after_hours: int | None, now: str) -> bool:
     if last_contact_at is None:
         return True

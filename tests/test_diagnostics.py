@@ -7,7 +7,7 @@ from unittest import mock
 
 from tfs import config
 from tfs.cli import main
-from tfs.diagnostics import render_text, report
+from tfs.diagnostics import quiet_sources, render_text, report
 from tfs.persistence import sqlite
 from tfs.persistence.migrations import migrate
 
@@ -77,6 +77,23 @@ class DiagnosticsTest(unittest.TestCase):
         self.add_source("hevy")
         self.assertTrue(self.source("health_auto_export")["stale"])
         self.assertTrue(self.source("hevy")["stale"])
+
+    def test_quiet_sources_are_silent_past_their_limit_and_were_heard_from_before(self):
+        # GIVEN a phone app silent for three days, a pulled app heard from today,
+        # one never in contact, and one turned off
+        self.add_source("health_auto_export", "2026-10-24T07:00:00Z")
+        self.add_source("hevy", "2026-10-27T06:00:00Z")
+        self.add_source("oura")
+        self.add_source("whoop", "2026-10-01T07:00:00Z")
+        self.conn.execute("UPDATE sources SET enabled = 0 WHERE connector = 'whoop'")
+        manifests = MANIFESTS | {
+            "oura": {"stale_after_hours": 48},
+            "whoop": {"stale_after_hours": 48},
+        }
+        # THEN only the silent phone app counts as quiet
+        self.assertEqual(
+            quiet_sources(self.conn, NOW, manifests), {"health_auto_export": "2026-10-24T07:00:00Z"}
+        )
 
     def test_files_are_counted_and_problems_list_newest_first(self):
         for seq, status in enumerate(["ok", "ok", "partial", "unreadable", "failed", "missing"], 1):

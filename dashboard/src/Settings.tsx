@@ -46,18 +46,18 @@ function PhoneRow({ phone }: { phone: components["schemas"]["PairedPhone"] }) {
   return <Row label={kind} tile={tile}>{value || "Paired"}</Row>;
 }
 
-function StatusDot({ active }: { active: boolean }) {
-  return <span className={active ? "status-dot active" : "status-dot"} aria-hidden="true" />;
+function StatusDot({ active, quiet }: { active: boolean; quiet?: boolean }) {
+  return <span className={quiet ? "status-dot quiet" : active ? "status-dot active" : "status-dot"} aria-hidden="true" />;
 }
 
 /** An app or AI tool with its state under its name. A tap opens its connect sheet. */
-function ConnectRow({ label, state, active, onOpen }: { label: string; state: string; active: boolean; onOpen: () => void }) {
+function ConnectRow({ label, state, active, quiet, onOpen }: { label: string; state: string; active: boolean; quiet?: boolean; onOpen: () => void }) {
   return (
     <button type="button" className="settings-connect" onClick={onOpen}>
       <AppLogo label={label} />
       <span className="settings-connect-text">
         <span className="settings-connect-name">{label}</span>
-        <span className="settings-connect-state"><StatusDot active={active} />{state}</span>
+        <span className="settings-connect-state"><StatusDot active={active} quiet={quiet} />{state}</span>
       </span>
       <Icon of={ChevronRight} />
     </button>
@@ -227,7 +227,7 @@ export function Settings() {
           {data && <>
             <Group title="Apps">
               {connectedFirst(data.apps, app => app.connected).map(app => <ConnectRow key={app.name} label={app.label}
-                active={app.connected && !!app.last_received_at} onOpen={() => setOpen(app.name)}
+                active={app.connected && !!app.last_received_at} quiet={app.quiet} onOpen={() => setOpen(app.name)}
                 state={app.connected ? app.last_received_at ? arrival(app.last_received_at) : "Waiting for first data" : "Not connected"} />)}
             </Group>
             <Group title="Phones">
