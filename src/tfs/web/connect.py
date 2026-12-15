@@ -60,6 +60,11 @@ def pair_phone(name: str, wifi: HomeWifi, port: int) -> str:
     manifest = load_manifests().get(name)
     if manifest is None:
         raise runner.ConnectorUserError("TFS has no app by that name.")
+    # start imports the engine, which imports this module.
+    from tfs.cli.start import wifi_blocked
+
+    if problem := wifi_blocked():
+        raise runner.ConnectorUserError(problem)
     setup = manifest.get("setup", {})
     connect_source(name, {})
     home = f"http://{wifi_host()}:{port}/"

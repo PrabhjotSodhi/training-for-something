@@ -21,7 +21,7 @@ from typing import TextIO
 import qrcode
 
 from tfs import config, password_store
-from tfs.cli import _tailscale, update
+from tfs.cli import _tailscale, terminal_command, update
 from tfs.connectors.core.contract import load_manifests, to_utc_text
 from tfs.engine import Engine, EngineAlreadyRunningError, PortInUseError
 from tfs.persistence import sqlite
@@ -142,6 +142,18 @@ def _elevate_firewall() -> None:
         "$p = Start-Process (Join-Path $PSHOME 'powershell.exe') -Verb RunAs -Wait -PassThru "
         f"-ArgumentList '-NoProfile -NonInteractive -EncodedCommand {script}'; exit $p.ExitCode"
     )
+
+
+def wifi_blocked() -> str | None:
+    """Say why Windows stops a phone reaching TFS over home Wi-Fi. None when it does not, or when the check fails."""
+    if sys.platform != "win32" or (state := _firewall_state()) is None:
+        return None
+    allowed, blocks = state
+    if blocks:
+        return "Windows is blocking Python on home networks, so your iPhone cannot reach TFS over Wi-Fi. Use Tailscale to view TFS on your phone."
+    if not allowed:
+        return f"Windows has not let your iPhone reach TFS over Wi-Fi yet. Run {terminal_command('setup')} to fix it."
+    return None
 
 
 def _check_firewall(*, setup: bool) -> bool:

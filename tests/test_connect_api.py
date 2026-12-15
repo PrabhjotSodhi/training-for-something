@@ -8,6 +8,7 @@ from unittest import mock
 from urllib.parse import quote
 
 from tfs import config
+from tfs.cli import start
 from tfs.connectors.core import runner
 from tfs.persistence import sqlite
 from tfs.persistence.migrations import migrate
@@ -147,6 +148,7 @@ class PairPhoneTest(unittest.TestCase):
             mock.patch.object(connect, "connect_source", lambda name, _: connected.append(name)),
             mock.patch.object(connect.password_store, "get", lambda _: "upload-token"),
             mock.patch.object(connect, "wifi_host", lambda: "192.0.2.5"),
+            mock.patch.object(start, "wifi_blocked", lambda: None),
         ):
             # WHEN the welcome pairs Health Auto Export
             link = connect.pair_phone("health_auto_export", wifi, 48200)
@@ -160,6 +162,23 @@ class PairPhoneTest(unittest.TestCase):
         self.assertEqual(page.count("com.HealthExport://automation"), 2)
         self.assertIn("upload-token", page)
         self.assertNotIn("press Enter", page)
+
+    def test_a_firewall_block_stops_pairing_before_the_phone_gets_a_code(self) -> None:
+        # GIVEN Windows blocks Python on home networks
+        wifi = HomeWifi(Path(tempfile.mkdtemp()) / "tfs.db")
+        connected: list[str] = []
+        with (
+            mock.patch.object(connect, "connect_source", lambda name, _: connected.append(name)),
+            mock.patch.object(start, "_firewall_state", lambda: (True, ["Python"])),
+            mock.patch.object(start.sys, "platform", "win32"),
+            # WHEN the welcome pairs Health Auto Export
+            self.assertRaisesRegex(runner.ConnectorUserError, "Windows is blocking Python"),
+        ):
+            connect.pair_phone("health_auto_export", wifi, 48200)
+
+        # THEN nothing is connected and no phone page is served
+        self.assertEqual(connected, [])
+        self.assertIsNone(wifi.setup)
 
 
 class ToolVerificationTest(unittest.TestCase):
