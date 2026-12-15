@@ -53,11 +53,11 @@ function StatusDot({ active, quiet }: { active: boolean; quiet?: boolean }) {
 /** An app or AI tool with its state under its name. A tap opens its connect sheet. */
 function ConnectRow({ label, state, active, quiet, onOpen }: { label: string; state: string; active: boolean; quiet?: boolean; onOpen: () => void }) {
   return (
-    <button type="button" className="settings-connect" onClick={onOpen}>
+    <button type="button" className="row" onClick={onOpen}>
       <AppLogo label={label} />
-      <span className="settings-connect-text">
-        <span className="settings-connect-name">{label}</span>
-        <span className="settings-connect-state"><StatusDot active={active} quiet={quiet} />{state}</span>
+      <span className="row-text">
+        <span>{label}</span>
+        <span><StatusDot active={active} quiet={quiet} />{state}</span>
       </span>
       <Icon of={ChevronRight} />
     </button>
