@@ -9,6 +9,7 @@ from tests.test_read_file import NOW, SessionTest
 from tfs.importer.raw_store import save_raw
 from tfs.importer.session import process_pending, rebuild_all
 from tfs.mcp.tool_access import open_reader, query
+from tfs.web.body import read_night
 
 FIXTURES = Path(__file__).parent / "fixtures"
 NZ = timezone(timedelta(hours=13))
@@ -106,6 +107,51 @@ class RebuildAllTest(SessionTest):
         # THEN the stored night has only the stages in the revised summary
         facts = dict(self.conn.execute("SELECT metric, value FROM day_facts"))
         self.assertEqual(facts, {"sleep_asleep": 7, "sleep_core": 7})
+
+    def test_a_night_sent_in_stretches_replaces_its_summary(self) -> None:
+        # GIVEN a summarized night, then the same night sent stretch by stretch
+        summary = {
+            "sleepStart": "2026-10-20 23:00:00 +0000",
+            "sleepEnd": "2026-10-21 06:00:00 +0000",
+            "totalSleep": 7,
+            "core": 7,
+        }
+        stretches = [
+            {
+                "startDate": f"2026-10-2{day} {start} +0000",
+                "endDate": f"2026-10-21 {end} +0000",
+                "value": stage,
+            }
+            for day, start, end, stage in (
+                (0, "22:50:00", "23:00:00", "In Bed"),
+                (1, "00:00:00", "01:00:00", "Deep"),
+                (0, "23:00:00", "00:00:00", "Core"),
+                (1, "01:00:00", "01:30:00", "Awake"),
+            )
+        ]
+        for data in ([summary], stretches):
+            entry = {"name": "sleep_analysis", "units": "hr", "data": data}
+            self.save_and_process(
+                "health_auto_export",
+                "rest_json",
+                "json",
+                json.dumps({"data": {"metrics": [entry]}}).encode(),
+            )
+        # THEN the stretches give the night's totals and its order, and In Bed is not sleep
+        facts = dict(self.conn.execute("SELECT metric, value FROM day_facts"))
+        self.assertEqual(
+            facts, {"sleep_asleep": 2, "sleep_core": 1, "sleep_deep": 1, "sleep_awake": 0.5}
+        )
+        path = Path(self.conn.execute("PRAGMA database_list").fetchone()[2])
+        night = read_night(path, None)
+        self.assertEqual(
+            [(part.stage, part.start, part.end) for part in night.segments],
+            [
+                ("core", "2026-10-20T23:00", "2026-10-21T00:00"),
+                ("deep", "2026-10-21T00:00", "2026-10-21T01:00"),
+                ("awake", "2026-10-21T01:00", "2026-10-21T01:30"),
+            ],
+        )
 
     def save_and_process(self, connector: str, fmt: str, ext: str, data: bytes, **kwargs) -> None:
         save_raw(self.conn, self.data_dir, connector, fmt, ext, io.BytesIO(data), now=NOW, **kwargs)

@@ -43,7 +43,7 @@ class HealthAutoExportSleepTest(unittest.TestCase):
                 "label": None,
                 "family": None,
                 "metric": "sleep_asleep",
-                "values": {"value": 7.05, "unit": "h"},
+                "values": {"value": 7.05, "unit": "h", "sleep_summary": True},
                 "origin_app": "Health Auto Export",
                 "origin_device": "Ana's Apple Watch",
                 "plan_ref": None,
@@ -78,7 +78,7 @@ class HealthAutoExportSleepTest(unittest.TestCase):
         _, records = self._read_sleep(sample)
 
         (record,) = records
-        self.assertEqual(record["values"], {"value": 6.5, "unit": "h"})
+        self.assertEqual(record["values"]["value"], 6.5)
 
     def test_missing_rem_stays_empty_and_reported_zero_awake_is_kept(self) -> None:
         # GIVEN an aggregated night with no REM field

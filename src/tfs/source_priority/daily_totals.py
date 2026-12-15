@@ -60,7 +60,8 @@ _SUMMED = """
 SELECT local_date, metric, connector, start_utc, end_utc,
        json_extract(values_json, '$.value'), coalesce(json_extract(values_json, '$.merged'), 0),
        connector || '/' || stream || '/' || coalesce(origin_app, '-') || '/'
-         || coalesce(origin_device, '-')
+         || coalesce(origin_device, '-'),
+       coalesce(json_extract(values_json, '$.sleep_stage'), 0)
 FROM source_records AS reading
 WHERE kind = 'measurement' AND deleted_at IS NULL
   AND metric IN (SELECT value FROM json_each(:metrics))
@@ -137,9 +138,16 @@ def rebuild(conn: sqlite3.Connection, dates: set[str], *, tz: tzinfo | None = No
         lambda: defaultdict(lambda: defaultdict(list))
     )
     stages: dict[tuple[str, str], dict[str, float]] = defaultdict(lambda: defaultdict(float))
-    for date, name, connector, start, end, value, merged, source in conn.execute(
-        _SUMMED, {"metrics": json.dumps(list(summed)), "days": days}
-    ):
+    rows = conn.execute(_SUMMED, {"metrics": json.dumps(list(summed)), "days": days}).fetchall()
+    # A night sent stretch by stretch replaces the same connector's summary of it.
+    detailed = {(row[0], row[2]) for row in rows if row[8]}
+    for date, name, connector, start, end, value, merged, source, stretch in rows:
+        if (
+            (name == "sleep_asleep" or name in SLEEP_STAGES)
+            and not stretch
+            and (date, connector) in detailed
+        ):
+            continue
         if name in SLEEP_STAGES:
             stages[date, source][name] += value
             continue
