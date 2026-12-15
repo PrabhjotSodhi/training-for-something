@@ -27,7 +27,7 @@ const stillSetting = "(prefers-reduced-motion: reduce)";
 
 const roll = (min: number, max: number) => min + Math.random() * (max - min);
 /** A new look each time the dashboard opens: where the colours start, the angle and how much they swirl. */
-const visit = {
+export const visit = {
   // Frames are milliseconds. Phones run the shader at half precision, so a start past 10 s makes the motion step.
   frame: roll(0, 1e4),
   rotation: roll(0, 360),

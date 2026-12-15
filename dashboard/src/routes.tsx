@@ -10,6 +10,7 @@ import { Training } from "./pages/Training";
 import { Workout } from "./workout/Workout";
 import { Settings } from "./Settings";
 import { Welcome } from "./welcome/Welcome";
+import { Recap2026, RECAP_HASH } from "./recap/2026/Recap2026";
 
 /**
  * `tab` is the page lit in the sidebar and tab bar. A pushed page opens on top of its tab: it has a back button
@@ -43,4 +44,5 @@ export const routes: Record<string, Route> = {
   "#labs": { page: Labs, tab: "Body", pushed: true, back: { hash: "#body", label: "Body" } },
   "#lab-review": { page: Review, tab: "Body", pushed: true, back: { hash: "#labs", label: "Labs" } },
   "#welcome": { page: Welcome, pushed: true, bare: true },
+  [RECAP_HASH]: { page: Recap2026, bare: true },
 };

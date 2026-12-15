@@ -6,6 +6,7 @@ import "./nav.css";
 import { ChevronLeft } from "lucide-react";
 import { Icon } from "../ui/Icon";
 import { useGlide } from "../ui/glide";
+import { RecapLink } from "../recap/2026/Recap2026";
 
 type Props = { active?: Tab | "Settings"; coach: boolean };
 
@@ -27,6 +28,7 @@ export function Sidebar({ active, coach }: Props) {
       </nav>
       <nav className="sidebar-nav sidebar-foot" aria-label="Settings">
         {coach && <CoachButton row />}
+        <RecapLink />
         <a href="#settings" aria-current={active === "Settings" ? "page" : undefined}>
           <TabIcon name="Settings" size={20} />
           Settings

@@ -121,8 +121,27 @@ class Training(BaseModel):
     load: TrendData | None = None
 
 
+class RecapLift(BaseModel):
+    """An exercise and how many workouts had it in each month."""
+
+    name: str
+    months: list[int]
+
+
+class RecapChange(BaseModel):
+    """A metric's average in its first and last month with readings, as YYYY-MM months."""
+
+    first_month: str
+    last_month: str
+    start: float
+    end: float
+
+
 class Recap(BaseModel):
-    """Calendar year totals. Months start in January and weekdays start on Monday."""
+    """Calendar year totals. Months start in January and weekdays start on Monday.
+
+    Heartbeats add up average heart rate times minutes over the workouts that have both.
+    """
 
     through: date
     workouts: int
@@ -134,6 +153,19 @@ class Recap(BaseModel):
     sets: list[int]
     weighted_sets: int
     volume_kg: float
+    ascent_m: float | None
+    heartbeats: int | None
+    top_lifts: list[RecapLift]
+    resting_hr: RecapChange | None
+    vo2_max: RecapChange | None
+
+
+def _change(rows: list) -> RecapChange | None:
+    """Rows are (YYYY-MM, average). A change needs two months with at least one between."""
+    if len(rows) < 2 or int(rows[-1][0][5:]) - int(rows[0][0][5:]) < 2:
+        return None
+    (first, start), (last, end) = rows[0], rows[-1]
+    return RecapChange(first_month=first, last_month=last, start=round(start, 1), end=round(end, 1))
 
 
 def read_recap(db_path: Path, today: date, year: int) -> Recap:
@@ -147,10 +179,36 @@ def read_recap(db_path: Path, today: date, year: int) -> Recap:
             "SELECT local_date, count(*), count(duration_min), sum(duration_min),"
             " count(*) FILTER (WHERE family = 'run'),"
             " sum(distance_km) FILTER (WHERE family = 'run'),"
-            " max(distance_km) FILTER (WHERE family = 'run')"
+            " max(distance_km) FILTER (WHERE family = 'run'),"
+            " sum(avg_hr * duration_min)"
             " FROM coach_v1_workouts WHERE local_date BETWEEN ? AND ? GROUP BY local_date",
             bounds,
         ).fetchall()
+        exercises = connection.execute(
+            "SELECT coalesce(nullif(p.exercise_template_id, ''), p.label), max(p.label),"
+            " substr(local_date, 6, 2), count(DISTINCT workout_id)"
+            " FROM coach_v1_workouts JOIN coach_v1_workout_parts p USING (workout_id)"
+            " WHERE local_date BETWEEN ? AND ? AND p.part_kind = 'set' AND p.label IS NOT NULL"
+            " AND coalesce(p.set_type, '') != 'warmup' GROUP BY 1, 3",
+            bounds,
+        ).fetchall()
+        changes = {
+            metric: _change(
+                connection.execute(
+                    "SELECT substr(local_date, 1, 7), avg(value) FROM coach_v1_day_facts"
+                    " WHERE metric = ? AND local_date BETWEEN ? AND ? GROUP BY 1 ORDER BY 1",
+                    (metric, *bounds),
+                ).fetchall()
+            )
+            for metric in ("resting_hr", "vo2_max")
+        }
+        # Climb is not in the coach views, so read it like the workout page does.
+        connection.set_authorizer(None)
+        (ascent,) = connection.execute(
+            "SELECT sum(json_extract(g.chosen_json, '$.ascent_m.value')) FROM coach_v1_workouts w"
+            " JOIN main.session_groups g ON g.id = w.workout_id WHERE w.local_date BETWEEN ? AND ?",
+            bounds,
+        ).fetchone()
         # Joining parts into the first query would multiply a workout by its number of sets.
         lifts = connection.execute(
             "SELECT substr(w.local_date, 6, 2), count(*),"
@@ -165,12 +223,18 @@ def read_recap(db_path: Path, today: date, year: int) -> Recap:
     weekdays = [0] * 7
     distances = [0.0] * through.month
     sets = [0] * through.month
-    for day, _, _, _, _, km, _ in days:
+    for day, _, _, _, _, km, _, _ in days:
         recorded = date.fromisoformat(day)
         weekdays[recorded.weekday()] += 1
         distances[recorded.month - 1] += km or 0
     for month, count, _, _ in lifts:
         sets[int(month) - 1] = count
+    lifted: dict[str, RecapLift] = {}
+    for key, name, month, workouts in exercises:
+        lift = lifted.setdefault(key, RecapLift(name=name, months=[0] * through.month))
+        lift.months[int(month) - 1] = workouts
+    top = sorted(lifted.values(), key=lambda lift: (-sum(lift.months), lift.name.casefold()))
+    beats = [row[7] for row in days if row[7] is not None]
     complete = days and all(row[1] == row[2] for row in days)
     return Recap(
         through=through,
@@ -183,6 +247,10 @@ def read_recap(db_path: Path, today: date, year: int) -> Recap:
         sets=sets,
         weighted_sets=sum(row[2] for row in lifts),
         volume_kg=round(sum(row[3] or 0 for row in lifts), 1),
+        ascent_m=round(ascent) if ascent is not None else None,
+        heartbeats=round(sum(beats)) if beats else None,
+        top_lifts=top[:2],
+        **changes,
     )
 
 
