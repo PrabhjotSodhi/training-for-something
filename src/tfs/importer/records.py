@@ -126,7 +126,11 @@ def store(
                     result.rejected[str(error)[:REASON_LENGTH]] += 1
                     continue
                 valid.append(rec)
-            known = _known(conn, connector, valid)
+            rids = [record_id(connector, rec["stream"], rec["key"]) for rec in valid]
+            known = _known(
+                conn,
+                [rid for rid, rec in zip(rids, valid, strict=True) if rec["kind"] != "deleted"],
+            )
             # Most apps never send deletes, so skip a lookup per record when none can apply.
             deletes = any(rec["kind"] == "deleted" for rec in valid) or (
                 conn.execute(
@@ -135,7 +139,7 @@ def store(
                 is not None
             )
             kept: list[tuple[int]] = []
-            for rec in valid:
+            for rid, rec in zip(rids, valid, strict=True):
                 revision = rec.get("revision_at") or arrival_revision
                 if rec["kind"] == "deleted":
                     _store_delete(
@@ -151,6 +155,7 @@ def store(
                 rowid = _store_one(
                     conn,
                     rec,
+                    rid,
                     known,
                     source,
                     revision=revision,
@@ -183,11 +188,8 @@ _STORED = (
 )
 
 
-def _known(conn: sqlite3.Connection, connector: str, recs: list[dict]) -> dict[str, sqlite3.Row]:
+def _known(conn: sqlite3.Connection, ids: list[str]) -> dict[str, sqlite3.Row]:
     """Read the stored rows for a batch in one query instead of one query per record."""
-    ids = [
-        record_id(connector, rec["stream"], rec["key"]) for rec in recs if rec["kind"] != "deleted"
-    ]
     if not ids:
         return {}
     marks = ", ".join("?" * len(ids))
@@ -247,6 +249,7 @@ def _store_delete(
 def _store_one(
     conn: sqlite3.Connection,
     rec: dict,
+    rid: str,
     known: dict[str, sqlite3.Row],
     source: _File,
     *,
@@ -258,7 +261,6 @@ def _store_one(
 ) -> int | None:
     """Store one record. Return the row's rowid when it was kept as it is."""
     connector, file_sha256, arrival_seq, reader_version = source
-    rid = record_id(connector, rec["stream"], rec["key"])
     # A key seen twice in one batch is read again after its first write.
     stored = known.pop(rid) if rid in known else _row(conn, rid)
     delete = _stored_delete(conn, connector, rec) if deletes else None
