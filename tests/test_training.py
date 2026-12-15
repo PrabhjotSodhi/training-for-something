@@ -71,6 +71,49 @@ class TrainingTest(unittest.TestCase):
         self.assertEqual(recap.sets, [0, 0, 2] + [0] * 8)
         self.assertEqual((recap.workouts, recap.weighted_sets, recap.volume_kg), (1, 1, 360))
 
+    def test_recap_adds_climb_heartbeats_top_lifts_and_heart_changes(self) -> None:
+        self.workout("hill", "2026-02-03", "run", 60, 10)
+        self.workout("flat", "2026-04-07", "run", 30, 5)
+        self.workout("press", "2026-04-08", "strength", 40)
+        self.workout("press2", "2026-05-08", "strength", 40)
+        extra = {"ascent_m": 120.4, "avg_hr": 150}
+        for key, field in [("hill", "ascent_m"), ("hill", "avg_hr"), ("flat", "avg_hr")]:
+            self.conn.execute(
+                "UPDATE session_groups SET chosen_json = json_set(chosen_json, ?, json(?))"
+                " WHERE id = ?",
+                (f"$.{field}", json.dumps({"value": extra[field], "record_id": key}), key),
+            )
+        self.conn.executemany(
+            "INSERT INTO session_parts (record_id, seq, part_kind, label, weight_kg, reps,"
+            " extras_json) VALUES (?, ?, 'set', ?, 40, 8, ?)",
+            [
+                ("press", 1, "Bench Press", '{"exercise_template_id":"b"}'),
+                ("press", 2, "Bench Press", '{"exercise_template_id":"b"}'),
+                ("press", 3, "Squat", '{"exercise_template_id":"s"}'),
+                ("press2", 1, "Bench Press", '{"exercise_template_id":"b"}'),
+            ],
+        )
+        self.conn.executemany(
+            "INSERT INTO day_facts VALUES (?, ?, ?, 'x', 'app', 'full', 'f1')",
+            [
+                ("2026-04-02", "resting_hr", 64),
+                ("2026-04-20", "resting_hr", 62),
+                ("2026-09-01", "resting_hr", 59),
+                ("2026-09-01", "vo2_max", 45),
+            ],
+        )
+        self.conn.commit()
+        recap = read_recap(self.path, TODAY, 2026)
+        self.assertEqual(recap.ascent_m, 120)
+        self.assertEqual(recap.heartbeats, 150 * 90)
+        self.assertEqual(
+            [(lift.name, lift.months[3:5]) for lift in recap.top_lifts],
+            [("Bench Press", [1, 1]), ("Squat", [1, 0])],
+        )
+        self.assertEqual((recap.resting_hr.first_month, recap.resting_hr.start), ("2026-04", 63))
+        self.assertEqual((recap.resting_hr.last_month, recap.resting_hr.end), ("2026-09", 59))
+        self.assertIsNone(recap.vo2_max)
+
     def test_recap_has_no_recent_list_cutoff_and_handles_missing_measurements(self) -> None:
         for key in range(12):
             self.workout(str(key), "2026-03-02", "run", 10)

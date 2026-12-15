@@ -10,7 +10,6 @@ import { Locked } from "../ui/Locked";
 import { Icon } from "../ui/Icon";
 import { datesOf, InPeriod, PeriodSwitch, usePeriod } from "../ui/Period";
 import { Cards } from "./Cards";
-import { YearRecap } from "./Recap";
 import { useOverview } from "./useOverview";
 
 type Workout = components["schemas"]["RecentWorkout"];
@@ -42,12 +41,10 @@ function RunDistance({ weeks, runKm, total }: { weeks: string[]; runKm: number[]
 }
 
 function RecentWorkouts({ workouts }: { workouts: Workout[] }) {
-  const year = workouts[0].date.slice(0, 4);
   return (
     <div className="recent">
       <div className="trend-head">
         <div className="card-title">Recent workouts</div>
-        <YearRecap key={year} year={year} />
       </div>
       <ul className="rows">
         {workouts.map((workout) => (

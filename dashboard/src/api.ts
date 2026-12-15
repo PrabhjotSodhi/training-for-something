@@ -1334,6 +1334,8 @@ export interface components {
         /**
          * Recap
          * @description Calendar year totals. Months start in January and weekdays start on Monday.
+         *
+         *     Heartbeats add up average heart rate times minutes over the workouts that have both.
          */
         Recap: {
             /**
@@ -1359,6 +1361,38 @@ export interface components {
             weighted_sets: number;
             /** Volume Kg */
             volume_kg: number;
+            /** Ascent M */
+            ascent_m: number | null;
+            /** Heartbeats */
+            heartbeats: number | null;
+            /** Top Lifts */
+            top_lifts: components["schemas"]["RecapLift"][];
+            resting_hr: components["schemas"]["RecapChange"] | null;
+            vo2_max: components["schemas"]["RecapChange"] | null;
+        };
+        /**
+         * RecapChange
+         * @description A metric's average in its first and last month with readings, as YYYY-MM months.
+         */
+        RecapChange: {
+            /** First Month */
+            first_month: string;
+            /** Last Month */
+            last_month: string;
+            /** Start */
+            start: number;
+            /** End */
+            end: number;
+        };
+        /**
+         * RecapLift
+         * @description An exercise and how many workouts had it in each month.
+         */
+        RecapLift: {
+            /** Name */
+            name: string;
+            /** Months */
+            months: number[];
         };
         /**
          * RecentWorkout
