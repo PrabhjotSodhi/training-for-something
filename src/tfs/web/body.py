@@ -341,6 +341,7 @@ SELECT metric, start_utc, end_utc, coalesce(utc_offset_min, 0) FROM source_recor
 WHERE kind = 'measurement' AND deleted_at IS NULL AND local_date = :day AND end_utc IS NOT NULL
   AND metric IN ('sleep_asleep', 'sleep_awake', 'sleep_rem', 'sleep_core', 'sleep_deep')
   AND json_extract(values_json, '$.sleep_summary') IS NULL
+  AND json_extract(values_json, '$.sleep_summary_key') IS NULL
   AND connector || '/' || stream || '/' || coalesce(origin_app, '-') || '/'
     || coalesce(origin_device, '-') IN (SELECT value FROM json_each(:sources))
 ORDER BY start_utc
