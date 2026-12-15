@@ -37,18 +37,18 @@
   background: linear-gradient(180deg, color-mix(in srgb, var(--deep) 30%, transparent), color-mix(in srgb, var(--deep) 62%, transparent));
 }
 
-.recap26-slide { position: absolute; inset: 0; display: flex; flex-direction: column; padding: var(--space-3) var(--space-3) 84px; }
+.recap26-slide { position: absolute; inset: 0; display: flex; flex-direction: column; padding: var(--space-3) var(--space-3) calc(var(--space-4) + var(--space-3) + var(--space-2)); }
 .recap26-wait { align-items: center; justify-content: center; }
 
 .recap26-label { color: var(--ink-2); font: var(--caption); }
-.recap26-hero { margin-top: 6px; font: 700 min(128px, 17cqh)/0.95 "Plus Jakarta Sans", sans-serif; letter-spacing: -0.045em; white-space: nowrap; }
+.recap26-hero { margin-top: var(--space-1); font: 700 min(128px, 17cqh)/0.95 "Plus Jakarta Sans", sans-serif; letter-spacing: -0.045em; white-space: nowrap; }
 .recap26-unit { margin-left: 0.25em; color: var(--ink-2); font: var(--body); letter-spacing: 0; }
-.recap26-word { font-size: min(104px, 13.5cqh); }
-.recap26-year { font-size: min(170px, 24cqh); }
+.recap26-word { font: 700 min(104px, 13.5cqh)/0.95 "Plus Jakarta Sans", sans-serif; }
+.recap26-year { font: 700 min(170px, 24cqh)/0.95 "Plus Jakarta Sans", sans-serif; }
 .recap26-say { margin-top: var(--space-2); font: 700 28px/1.12 "Plus Jakarta Sans", sans-serif; letter-spacing: -0.02em; text-wrap: balance; }
 .recap26-tight { margin-top: 0; }
-.recap26-first { margin-top: 6px; }
-.recap26-quiet { margin-top: 10px; color: var(--ink-2); font: var(--body); }
+.recap26-first { margin-top: var(--space-1); }
+.recap26-quiet { margin-top: var(--space-1); color: var(--ink-2); font: var(--body); }
 .recap26-middle { margin-block: auto; }
 .recap26-art { margin-top: auto; }
 
@@ -60,7 +60,7 @@
 /* The plate's line, used as the story's progress. The ring at the end is the share card. */
 .recap26-road { position: absolute; z-index: 3; left: var(--space-3); right: var(--space-3); bottom: var(--space-3); pointer-events: none; }
 .recap26-road-labels { display: flex; justify-content: space-between; color: var(--ink-2); font: var(--caption); }
-.recap26-line { position: relative; height: 4px; margin-top: 10px; border-radius: var(--radius-chip); background: var(--hair); }
+.recap26-line { position: relative; height: 4px; margin-top: var(--space-1); border-radius: var(--radius-chip); background: var(--hair); }
 .recap26-line-fill { position: absolute; inset: 0 auto 0 0; border-radius: var(--radius-chip); background: var(--ink); transition: width 700ms var(--ease-standard); }
 .recap26-dot { position: absolute; top: 50%; width: 14px; height: 14px; margin: -7px 0 0 -7px; border-radius: 50%; background: var(--ink); box-shadow: 0 0 0 4px var(--hair); transition: left 700ms var(--ease-standard); }
 .recap26-end { position: absolute; right: 0; top: 50%; width: 10px; height: 10px; margin: -5px -5px 0 0; box-sizing: border-box; border: 2px solid var(--ink); border-radius: 50%; }
@@ -83,24 +83,24 @@
 .recap26-track b { display: block; height: 100%; border-radius: var(--radius-chip); background: var(--ink); transform: scaleX(0); transform-origin: left; animation: recap26-fill 900ms var(--ease-open) forwards; animation-delay: calc(1000ms + var(--i) * 160ms); }
 @keyframes recap26-fill { to { transform: scaleX(var(--w)); } }
 
-.recap26-days { display: flex; align-items: flex-end; gap: 10px; height: 34cqh; }
+.recap26-days { display: flex; align-items: flex-end; gap: var(--space-1); height: 34cqh; }
 .recap26-days > div { flex: 1; height: 100%; display: flex; flex-direction: column; justify-content: flex-end; align-items: center; gap: var(--space-1); color: var(--ink-2); font: var(--caption); }
 .recap26-days b { width: 100%; border-radius: var(--space-1); background: var(--hair); transform: scaleY(0); transform-origin: bottom; animation: recap26-grow 900ms var(--ease-open) forwards; animation-delay: calc(900ms + var(--i) * 70ms); }
 .recap26-days .top b { background: var(--ink); }
 
-.recap26-medals { display: grid; grid-template-columns: repeat(7, 1fr); gap: 10px; --step: 70ms; }
+.recap26-medals { display: grid; grid-template-columns: repeat(7, 1fr); gap: var(--space-1); --step: 70ms; }
 .recap26-medals i { display: grid; place-items: center; aspect-ratio: 1; border-radius: 50%; background: var(--ink); color: var(--deep); font: 700 12px "Plus Jakarta Sans", sans-serif; font-style: normal; }
 
 .recap26-towers { position: relative; display: flex; justify-content: space-between; align-items: flex-end; height: 36cqh; }
 .recap26-towers > span { position: absolute; left: 0; bottom: calc(100% + 6px); color: var(--ink-2); font: var(--caption); }
 .recap26-towers svg { width: 30px; height: 100%; fill: var(--ink); transform: scaleY(0); transform-origin: bottom; animation: recap26-grow 1000ms var(--ease-open) forwards; animation-delay: calc(1100ms + var(--i) * 140ms); }
 
-.recap26-herd { display: grid; grid-template-columns: repeat(10, 1fr); gap: 6px; --step: 28ms; }
+.recap26-herd { display: grid; grid-template-columns: repeat(10, 1fr); gap: var(--space-1); --step: 28ms; }
 .recap26-herd svg { display: block; width: 100%; height: auto; fill: var(--ink); }
 
-.recap26-pairs { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 22px; }
+.recap26-pairs { display: grid; grid-template-columns: 1fr 1fr; gap: var(--space-1); margin-top: var(--space-3); }
 .recap26-pairs > .recap26-mask { padding-bottom: 0; border-radius: var(--radius-inner); }
-.recap26-pair { box-sizing: border-box; height: 100%; padding: var(--space-2) 14px; border-radius: var(--radius-inner); background: var(--paper-glass); }
+.recap26-pair { box-sizing: border-box; height: 100%; padding: var(--space-2); border-radius: var(--radius-inner); background: var(--paper-glass); }
 .recap26-pair b { display: block; font: 700 26px/1.1 "Plus Jakarta Sans", sans-serif; letter-spacing: -0.02em; }
 .recap26-pair span { color: var(--ink-2); font: var(--caption); }
 .recap26-heart { width: 20cqh; max-width: 50%; margin: auto auto 0; fill: var(--ink); animation: recap26-beat 860ms ease-in-out infinite; }
@@ -110,26 +110,26 @@
 .recap26-flip { height: 46cqh; margin-block: auto; perspective: 1000px; }
 .recap26-flip > div { position: relative; height: 100%; transform: rotateY(180deg); transform-style: preserve-3d; animation: recap26-turn 1200ms var(--ease-punch) 1000ms forwards; }
 @keyframes recap26-turn { to { transform: none; } }
-.recap26-face { position: absolute; inset: 0; display: flex; flex-direction: column; padding: 22px; border-radius: var(--radius-card); backface-visibility: hidden; }
+.recap26-face { position: absolute; inset: 0; display: flex; flex-direction: column; padding: var(--space-3); border-radius: var(--radius-card); backface-visibility: hidden; }
 .recap26-front { background: var(--ink); color: var(--deep); }
 .recap26-front .recap26-label, .recap26-front .recap26-unit { color: color-mix(in srgb, var(--deep) 70%, transparent); }
 .recap26-front .recap26-unit { font: var(--caption); }
-.recap26-front .recap26-hero { font-size: 72px; }
+.recap26-front .recap26-hero { font: 700 72px/0.95 "Plus Jakarta Sans", sans-serif; }
 .recap26-face-back { transform: rotateY(180deg); background: var(--paper-glass); box-shadow: inset 0 0 0 1px var(--hair); }
 .recap26-name { margin-top: var(--space-1); font: 700 32px/1.05 "Plus Jakarta Sans", sans-serif; letter-spacing: -0.02em; }
-.recap26-months { flex: 1; display: flex; align-items: flex-end; gap: 6px; margin: 18px 0 14px; }
-.recap26-months > div { flex: 1; height: 100%; display: flex; flex-direction: column; justify-content: flex-end; align-items: center; gap: 6px; color: color-mix(in srgb, var(--deep) 60%, transparent); font: 400 11px "Plus Jakarta Sans", sans-serif; }
-.recap26-months b { width: 100%; border-radius: 4px; background: var(--deep); transform: scaleY(0); transform-origin: bottom; animation: recap26-grow 700ms var(--ease-open) forwards; animation-delay: calc(2000ms + var(--i) * 60ms); }
+.recap26-months { flex: 1; display: flex; align-items: flex-end; gap: var(--space-1); margin: var(--space-2) 0; }
+.recap26-months > div { flex: 1; height: 100%; display: flex; flex-direction: column; justify-content: flex-end; align-items: center; gap: var(--space-1); color: color-mix(in srgb, var(--deep) 60%, transparent); font: 400 11px "Plus Jakarta Sans", sans-serif; }
+.recap26-months b { width: 100%; border-radius: var(--radius-chip); background: var(--deep); transform: scaleY(0); transform-origin: bottom; animation: recap26-grow 700ms var(--ease-open) forwards; animation-delay: calc(2000ms + var(--i) * 60ms); }
 
 /* Share: a small plate with the year on it. */
 .recap26-mask:has(> .recap26-share) { margin-block: auto; }
-.recap26-share { padding: 22px; border-radius: var(--radius-card); background: var(--paper-glass); box-shadow: inset 0 0 0 1px var(--hair); }
-.recap26-share dl { display: grid; grid-template-columns: 1fr 1fr; gap: 18px var(--space-2); margin: var(--space-2) 0 0; }
+.recap26-share { padding: var(--space-3); border-radius: var(--radius-card); background: var(--paper-glass); box-shadow: inset 0 0 0 1px var(--hair); }
+.recap26-share dl { display: grid; grid-template-columns: 1fr 1fr; gap: var(--space-2); margin: var(--space-2) 0 0; }
 .recap26-share dl > div { display: flex; flex-direction: column; }
 .recap26-share dd { order: -1; margin: 0; font: 700 32px/1 "Plus Jakarta Sans", sans-serif; letter-spacing: -0.03em; white-space: nowrap; }
-.recap26-share dt { margin-top: 4px; color: var(--ink-2); font: var(--caption); }
-.recap26-goal { margin-top: 18px; padding-top: 14px; border-top: 1px solid var(--hair); font: var(--body); }
-.recap26-buttons { display: flex; gap: 10px; }
+.recap26-share dt { margin-top: calc(var(--space-1) / 2); color: var(--ink-2); font: var(--caption); }
+.recap26-goal { margin-top: var(--space-2); padding-top: var(--space-2); border-top: 1px solid var(--hair); font: var(--body); }
+.recap26-buttons { display: flex; gap: var(--space-1); }
 .recap26-buttons .button { flex: 1; }
 .recap26-buttons .button.primary { background: var(--ink); color: var(--deep); }
 .recap26-buttons .button:not(.primary) { background: var(--paper-glass); color: var(--ink); }
