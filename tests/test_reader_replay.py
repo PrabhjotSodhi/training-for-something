@@ -58,20 +58,33 @@ class ReaderReplayTest(SessionTest):
     def read_all_then_update_reader(self, *stopped: str) -> None:
         process_pending(self.conn, self.data_dir, module=THIS)
         rebuild_pending(self.conn)
-        self.conn.execute(
-            "UPDATE files SET reader_version = 'older' WHERE connector = 'fake_connector'"
-        )
+        for table in ("files", "source_records"):
+            self.conn.execute(
+                f"UPDATE {table} SET reader_version = 'older' WHERE connector = 'fake_connector'"  # noqa: S608
+            )
         self.enterContext(mock.patch.dict(os.environ, {STOPPED_ENV: ",".join(stopped)}))
 
-    def test_a_new_reader_version_rereads_the_files_in_arrival_order(self) -> None:
+    def test_a_reread_that_makes_the_same_records_writes_none_and_keeps_the_newest(self) -> None:
+        # GIVEN a later file that replaced a record, then a new reader that makes the same records
         self.save_for("fake_connector", b"k@first")
         self.save_for("fake_connector", b"k@second")
-        self.read_all_then_update_reader("k@second")
+        self.read_all_then_update_reader()
+
+        # WHEN the files are read again
+        results = process_pending(self.conn, self.data_dir, module=THIS)
+
+        # THEN no row is written and the newest file's record stays
+        self.assertEqual([(r.inserted, r.replaced, r.unchanged) for r in results], [(0, 0, 1)] * 2)
         self.assertEqual(self.labels(), [("fake_connector", "second")])
+
+    def test_a_record_the_new_reader_no_longer_makes_is_removed(self) -> None:
+        self.save_for("fake_connector", b"a@kept")
+        self.save_for("fake_connector", b"b@dropped")
+        self.read_all_then_update_reader("b@dropped")
 
         process_pending(self.conn, self.data_dir, module=THIS)
 
-        self.assertEqual(self.labels(), [("fake_connector", "first")])
+        self.assertEqual(self.labels(), [("fake_connector", "kept")])
 
     def test_a_group_left_with_no_members_is_removed(self) -> None:
         self.save_for("fake_connector", b"run1@morning")
@@ -112,6 +125,6 @@ class ReaderReplayTest(SessionTest):
         results = process_pending(self.conn, self.data_dir, module=THIS)
 
         # THEN
-        self.assertEqual([(r.sha256, r.inserted) for r in results], [(present, 1)])
+        self.assertEqual([(r.sha256, r.unchanged) for r in results], [(present, 1)])
         self.assertEqual(self.labels(), [("fake_connector", "one"), ("fake_connector", "two")])
         self.assertEqual(process_pending(self.conn, self.data_dir, module=THIS), [])

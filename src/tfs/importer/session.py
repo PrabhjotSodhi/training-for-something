@@ -7,12 +7,13 @@ import sqlite3
 import tempfile
 from collections import Counter
 from collections.abc import Iterator
+from concurrent.futures import Future, ThreadPoolExecutor, wait
 from dataclasses import dataclass, field
 from datetime import tzinfo
 from importlib.util import find_spec
 from pathlib import Path
 from types import TracebackType
-from typing import TextIO
+from typing import BinaryIO
 
 from tfs import browser_sign_in, password_store, scores
 from tfs.connectors.core import runner
@@ -226,11 +227,25 @@ def read_file(
     with _Failure() as failure, tempfile.TemporaryDirectory() as workdir:
         version = _reader_version(row["connector"], module)
         out_path = Path(workdir) / "records.jsonl"
+        out_path.touch()
         payload = {"path": str(path), "fmt": row["format"], "out_path": str(out_path)}
-        try:
-            reply = runner.run(
-                row["connector"], "read", payload, timeout_s=timeout_s, module=module
+        # Records are stored while the reader is still writing them, so the two overlap.
+        with ThreadPoolExecutor(max_workers=1) as pool, out_path.open("rb") as lines:
+            reading = pool.submit(
+                runner.run, row["connector"], "read", payload, timeout_s=timeout_s, module=module
             )
+            stored = records.store(
+                conn,
+                connector=row["connector"],
+                file_sha256=sha256,
+                arrival_seq=row["arrival_seq"],
+                received_at=row["received_at"],
+                reader_version=version,
+                records=_decode(_follow(lines, reading)),
+                tz=tz,
+            )
+        try:
+            reply = reading.result()
         except (
             runner.RunnerTimeoutError,
             runner.RunnerFailedError,
@@ -242,17 +257,6 @@ def read_file(
             return _finish(conn, row, "failed", "Reader failed: it returned no usable status.")
         if status == "unreadable":
             return _finish(conn, row, "unreadable", reply.get("message"), version=version)
-        with out_path.open(encoding="utf-8") as lines:
-            stored = records.store(
-                conn,
-                connector=row["connector"],
-                file_sha256=sha256,
-                arrival_seq=row["arrival_seq"],
-                received_at=row["received_at"],
-                reader_version=version,
-                records=_decode(lines),
-                tz=tz,
-            )
         messages = [reply.get("message"), _rejected_message(stored.rejected)]
         return _finish(
             conn,
@@ -280,7 +284,11 @@ def process_pending(
     are read again. A file that fails never stops the others. With retry_failed, failed files are
     read again.
     """
-    for connector in _connectors_with_older_reads(conn, module):
+    older = _connectors_with_older_reads(conn, module)
+    if older:
+        conn.execute("CREATE TEMP TABLE IF NOT EXISTS reread_seen (id INTEGER PRIMARY KEY)")
+        conn.execute("DELETE FROM temp.reread_seen")
+    for connector in older:
         _reset_connector(conn, connector)
     pending = conn.execute(
         "SELECT sha256 FROM files WHERE status = 'new' OR (status = 'failed' AND ?)"
@@ -290,6 +298,10 @@ def process_pending(
     results = []
     for (sha256,) in pending:
         results.append(read_file(conn, data_dir, sha256, tz=tz, module=module))
+    for connector in older:
+        _drop_unmade(conn, connector, _reader_version(connector, module))
+    if older:
+        conn.execute("DROP TABLE temp.reread_seen")
     rebuilt = rebuild_pending(conn, tz=tz)
     if pending or rebuilt:
         wait_for_saves(conn)
@@ -368,28 +380,36 @@ def _connectors_with_older_reads(conn: sqlite3.Connection, module: str | None) -
 
 
 def _reset_connector(conn: sqlite3.Connection, connector: str) -> None:
-    """Clear records from files the connector will read again.
+    """Queue the connector's present files to be read again.
 
-    Members of a group go with their records, so a group left empty is deleted here.
+    Their records stay on screen until the reread replaces them or _drop_unmade removes them.
     """
     with transaction(conn):
-        conn.execute(
-            "INSERT OR IGNORE INTO rebuild_dates"
-            " SELECT DISTINCT local_date FROM source_records WHERE connector = ?",
-            (connector,),
-        )
-        conn.execute(
-            "DELETE FROM source_records WHERE file_sha256 IN"
-            " (SELECT sha256 FROM files WHERE connector = ? AND status != 'missing')",
-            (connector,),
-        )
         conn.execute("DELETE FROM source_deletes WHERE connector = ?", (connector,))
-        conn.execute(
-            "DELETE FROM session_groups WHERE id NOT IN (SELECT group_id FROM session_group_members)"
-        )
         conn.execute(
             "UPDATE files SET status = 'new' WHERE connector = ? AND status != 'missing'",
             (connector,),
+        )
+
+
+def _drop_unmade(conn: sqlite3.Connection, connector: str, version: str) -> None:
+    """Delete rows from present files that an older reader made and the reread did not.
+
+    Members of a group go with their records, so a group left empty is deleted here.
+    """
+    unmade = (
+        " FROM source_records WHERE connector = ? AND reader_version != ?"
+        " AND rowid NOT IN (SELECT id FROM temp.reread_seen)"
+        " AND file_sha256 IN (SELECT sha256 FROM files WHERE connector = ? AND status != 'missing')"
+    )
+    with transaction(conn):
+        conn.execute(
+            f"INSERT OR IGNORE INTO rebuild_dates SELECT DISTINCT local_date{unmade}",
+            (connector, version, connector),
+        )
+        conn.execute(f"DELETE{unmade}", (connector, version, connector))
+        conn.execute(
+            "DELETE FROM session_groups WHERE id NOT IN (SELECT group_id FROM session_group_members)"
         )
 
 
@@ -524,7 +544,29 @@ def _reader_version(connector: str, module: str | None) -> str:
     return runner.reader_version(folder=_module_folder(module))
 
 
-def _decode(lines: TextIO) -> Iterator[dict]:
+def _follow(lines: BinaryIO, reading: Future) -> Iterator[bytes]:
+    """Yield each whole line the reader writes, until it has exited and every line is read.
+
+    Bytes are split before decoding, so a character the reader is halfway through writing waits.
+    """
+    pending = b""
+    while True:
+        chunk = lines.read(1 << 20)
+        if not chunk:
+            if not reading.done():
+                wait([reading], timeout=0.05)
+                continue
+            # The reader can write its last lines between the empty read and its exit.
+            chunk = lines.read()
+            if not chunk:
+                break
+        *whole, pending = (pending + chunk).split(b"\n")
+        yield from whole
+    if pending:
+        yield pending
+
+
+def _decode(lines: Iterator[bytes]) -> Iterator[dict]:
     for line in lines:
         if line.strip():
             yield json.loads(line)
