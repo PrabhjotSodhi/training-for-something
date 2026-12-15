@@ -7,6 +7,7 @@ from collections.abc import Callable, Iterable
 from dataclasses import dataclass, field
 from datetime import tzinfo
 from itertools import batched
+from typing import NamedTuple
 
 from tfs.connectors.core.contract import (
     RecordError,
@@ -34,6 +35,8 @@ _RECORD_FIELDS = (
     "origin_device",
     "plan_ref",
 )
+# A reread that makes these again leaves the row, and its indexes, unwritten.
+_COMPARED = (*_RECORD_FIELDS, "file_sha256", "deleted_at", "local_date", "values_json")
 _PART_FIELDS = (
     "seq",
     "part_kind",
@@ -99,21 +102,40 @@ def store(
     A record with no local_date gets one from start_utc in tz, or in the computer's zone
     when tz is None. A deleted record hides the stored record unless the record is newer,
     whichever arrives first. before_batch runs before each batch's transaction opens.
+    While a reread holds temp.reread_seen, rows kept as they are go into it, so the reread can
+    tell them from rows the new reader no longer makes.
     """
     arrival_revision = to_revision_text(parse_iso_time(received_at))
     result = StoreResult()
+    source = _File(connector, file_sha256, arrival_seq, reader_version)
+    rereading = (
+        conn.execute("SELECT 1 FROM temp.sqlite_master WHERE name = 'reread_seen'").fetchone()
+        is not None
+    )
     for batch in batched(records, batch_size):
         if before_batch is not None:
             before_batch()
         wait_for_saves(conn)
         with transaction(conn):
             changed_dates: set[str] = set()
+            valid = []
             for rec in batch:
                 try:
                     validate_record(rec)
                 except RecordError as error:
                     result.rejected[str(error)[:REASON_LENGTH]] += 1
                     continue
+                valid.append(rec)
+            known = _known(conn, connector, valid)
+            # Most apps never send deletes, so skip a lookup per record when none can apply.
+            deletes = any(rec["kind"] == "deleted" for rec in valid) or (
+                conn.execute(
+                    "SELECT 1 FROM source_deletes WHERE connector = ? LIMIT 1", (connector,)
+                ).fetchone()
+                is not None
+            )
+            kept: list[tuple[int]] = []
+            for rec in valid:
                 revision = rec.get("revision_at") or arrival_revision
                 if rec["kind"] == "deleted":
                     _store_delete(
@@ -126,23 +148,55 @@ def store(
                         changed_dates=changed_dates,
                     )
                     continue
-                _store_one(
+                rowid = _store_one(
                     conn,
                     rec,
-                    connector=connector,
-                    file_sha256=file_sha256,
-                    arrival_seq=arrival_seq,
+                    known,
+                    source,
                     revision=revision,
-                    reader_version=reader_version,
                     tz=tz,
+                    deletes=deletes,
                     result=result,
                     changed_dates=changed_dates,
                 )
+                if rowid is not None:
+                    kept.append((rowid,))
             conn.executemany(
                 "INSERT OR IGNORE INTO rebuild_dates (local_date) VALUES (?)",
                 [(date,) for date in sorted(changed_dates)],
             )
+            if rereading:
+                conn.executemany("INSERT OR IGNORE INTO temp.reread_seen VALUES (?)", kept)
     return result
+
+
+class _File(NamedTuple):
+    connector: str
+    sha256: str
+    arrival_seq: int
+    reader_version: str
+
+
+_STORED = (
+    "SELECT rowid, id, revision_at, arrival_seq, reader_version, local_date, file_sha256,"  # noqa: S608
+    f" deleted_at, values_json, {', '.join(_RECORD_FIELDS)} FROM source_records"
+)
+
+
+def _known(conn: sqlite3.Connection, connector: str, recs: list[dict]) -> dict[str, sqlite3.Row]:
+    """Read the stored rows for a batch in one query instead of one query per record."""
+    ids = [
+        record_id(connector, rec["stream"], rec["key"]) for rec in recs if rec["kind"] != "deleted"
+    ]
+    if not ids:
+        return {}
+    marks = ", ".join("?" * len(ids))
+    rows = conn.execute(f"{_STORED} WHERE id IN ({marks})", ids)
+    return {row["id"]: row for row in rows}
+
+
+def _row(conn: sqlite3.Connection, rid: str) -> sqlite3.Row | None:
+    return conn.execute(f"{_STORED} WHERE id = ?", (rid,)).fetchone()
 
 
 def _stored_delete(conn: sqlite3.Connection, connector: str, rec: dict) -> tuple[str, int] | None:
@@ -193,56 +247,58 @@ def _store_delete(
 def _store_one(
     conn: sqlite3.Connection,
     rec: dict,
+    known: dict[str, sqlite3.Row],
+    source: _File,
     *,
-    connector: str,
-    file_sha256: str,
-    arrival_seq: int,
     revision: str,
-    reader_version: str,
     tz: tzinfo | None,
+    deletes: bool,
     result: StoreResult,
     changed_dates: set[str],
-) -> None:
+) -> int | None:
+    """Store one record. Return the row's rowid when it was kept as it is."""
+    connector, file_sha256, arrival_seq, reader_version = source
     rid = record_id(connector, rec["stream"], rec["key"])
-    stored = conn.execute(
-        "SELECT revision_at, arrival_seq, reader_version, local_date FROM source_records"
-        " WHERE id = ?",
-        (rid,),
-    ).fetchone()
+    # A key seen twice in one batch is read again after its first write.
+    stored = known.pop(rid) if rid in known else _row(conn, rid)
+    delete = _stored_delete(conn, connector, rec) if deletes else None
+    hidden = delete is not None and delete >= (revision, arrival_seq)
+    local_date = rec.get("local_date") or (
+        parse_iso_time(rec["start_utc"]).astimezone(tz).date().isoformat()
+    )
+    row = {
+        **{name: rec.get(name) for name in _RECORD_FIELDS},
+        "id": rid,
+        "connector": connector,
+        "revision_at": revision,
+        "arrival_seq": arrival_seq,
+        "file_sha256": file_sha256,
+        "reader_version": reader_version,
+        "deleted_at": delete[0] if hidden else None,
+        "local_date": local_date,
+        "values_json": json.dumps(rec.get("values") or {}, sort_keys=True),
+    }
     if stored is not None:
-        stored_order = (stored[0], stored[1])
-        if (revision, arrival_seq) < stored_order or (
-            (revision, arrival_seq) == stored_order and reader_version == stored[2]
-        ):
+        order, stored_order = (
+            (revision, arrival_seq),
+            (stored["revision_at"], stored["arrival_seq"]),
+        )
+        # A session's parts live in other tables, so only a measurement is compared field by field.
+        same = order == stored_order and (
+            reader_version == stored["reader_version"]
+            or (rec["kind"] != "session" and all(row[name] == stored[name] for name in _COMPARED))
+        )
+        if order < stored_order or same:
             result.unchanged += 1
-            return
-        changed_dates.add(stored[3])
+            return stored["rowid"]
+        changed_dates.add(stored["local_date"])
         # Updating in place keeps the group links, which INSERT OR REPLACE would cascade away.
         conn.execute("DELETE FROM session_parts WHERE record_id = ?", (rid,))
         conn.execute("DELETE FROM session_streams WHERE record_id = ?", (rid,))
         result.replaced += 1
     else:
         result.inserted += 1
-    delete = _stored_delete(conn, connector, rec)
-    hidden = delete is not None and delete >= (revision, arrival_seq)
-    local_date = rec.get("local_date") or (
-        parse_iso_time(rec["start_utc"]).astimezone(tz).date().isoformat()
-    )
-    conn.execute(
-        _UPSERT,
-        {
-            **{name: rec.get(name) for name in _RECORD_FIELDS},
-            "id": rid,
-            "connector": connector,
-            "revision_at": revision,
-            "arrival_seq": arrival_seq,
-            "file_sha256": file_sha256,
-            "reader_version": reader_version,
-            "deleted_at": delete[0] if hidden else None,
-            "local_date": local_date,
-            "values_json": json.dumps(rec.get("values") or {}, sort_keys=True),
-        },
-    )
+    conn.execute(_UPSERT, row)
     changed_dates.add(local_date)
     if rec["kind"] == "session":
         conn.executemany(_INSERT_PART, [_part_row(rid, part) for part in rec.get("parts", [])])
@@ -253,6 +309,7 @@ def _store_one(
                 for metric, data in rec.get("streams", {}).items()
             ],
         )
+    return None
 
 
 def _part_row(rid: str, part: dict) -> dict:

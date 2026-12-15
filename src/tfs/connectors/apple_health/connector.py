@@ -207,7 +207,8 @@ def _measurements(element: ElementTree.Element) -> Iterator[dict]:
         "key": key,
         "revision_at": None,
         "start_utc": start_utc,
-        "end_utc": utc_fields(end)[0],
+        # Most samples start and end on the same text, which parses to the same object.
+        "end_utc": start_utc if end is start else utc_fields(end)[0],
         "utc_offset_min": offset_min,
         "local_date": local_date,
         "label": None,

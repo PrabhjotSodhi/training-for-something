@@ -37,6 +37,7 @@ import math
 import re
 import sys
 from datetime import UTC, date, datetime
+from functools import lru_cache
 from pathlib import Path
 from typing import NamedTuple
 
@@ -214,11 +215,13 @@ def record_id(connector: str, stream: str, key: str) -> str:
     return hashlib.sha256("\x1f".join((connector, stream, key)).encode("utf-8")).hexdigest()
 
 
+@lru_cache(maxsize=1024)
 def parse_local_time(text: str) -> datetime:
     """Parse 'YYYY-MM-DD HH:MM:SS +HHMM' into an aware datetime, or raise ValueError."""
     if not _LOCAL_TIME.fullmatch(text):
         raise ValueError(f"time must look like 2026-03-01 07:12:33 +1300, got {text!r}")
-    return datetime.strptime(text, "%Y-%m-%d %H:%M:%S %z")
+    # strptime is about ten times slower, and exports hold millions of these.
+    return datetime.fromisoformat(text[:19] + text[20:])
 
 
 def parse_iso_time(text: str) -> datetime:

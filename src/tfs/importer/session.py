@@ -280,7 +280,11 @@ def process_pending(
     are read again. A file that fails never stops the others. With retry_failed, failed files are
     read again.
     """
-    for connector in _connectors_with_older_reads(conn, module):
+    older = _connectors_with_older_reads(conn, module)
+    if older:
+        conn.execute("CREATE TEMP TABLE IF NOT EXISTS reread_seen (id INTEGER PRIMARY KEY)")
+        conn.execute("DELETE FROM temp.reread_seen")
+    for connector in older:
         _reset_connector(conn, connector)
     pending = conn.execute(
         "SELECT sha256 FROM files WHERE status = 'new' OR (status = 'failed' AND ?)"
@@ -290,6 +294,10 @@ def process_pending(
     results = []
     for (sha256,) in pending:
         results.append(read_file(conn, data_dir, sha256, tz=tz, module=module))
+    for connector in older:
+        _drop_unmade(conn, connector, _reader_version(connector, module))
+    if older:
+        conn.execute("DROP TABLE temp.reread_seen")
     rebuilt = rebuild_pending(conn, tz=tz)
     if pending or rebuilt:
         wait_for_saves(conn)
@@ -368,28 +376,36 @@ def _connectors_with_older_reads(conn: sqlite3.Connection, module: str | None) -
 
 
 def _reset_connector(conn: sqlite3.Connection, connector: str) -> None:
-    """Clear records from files the connector will read again.
+    """Queue the connector's present files to be read again.
 
-    Members of a group go with their records, so a group left empty is deleted here.
+    Their records stay on screen until the reread replaces them or _drop_unmade removes them.
     """
     with transaction(conn):
-        conn.execute(
-            "INSERT OR IGNORE INTO rebuild_dates"
-            " SELECT DISTINCT local_date FROM source_records WHERE connector = ?",
-            (connector,),
-        )
-        conn.execute(
-            "DELETE FROM source_records WHERE file_sha256 IN"
-            " (SELECT sha256 FROM files WHERE connector = ? AND status != 'missing')",
-            (connector,),
-        )
         conn.execute("DELETE FROM source_deletes WHERE connector = ?", (connector,))
-        conn.execute(
-            "DELETE FROM session_groups WHERE id NOT IN (SELECT group_id FROM session_group_members)"
-        )
         conn.execute(
             "UPDATE files SET status = 'new' WHERE connector = ? AND status != 'missing'",
             (connector,),
+        )
+
+
+def _drop_unmade(conn: sqlite3.Connection, connector: str, version: str) -> None:
+    """Delete rows from present files that an older reader made and the reread did not.
+
+    Members of a group go with their records, so a group left empty is deleted here.
+    """
+    unmade = (
+        " FROM source_records WHERE connector = ? AND reader_version != ?"
+        " AND rowid NOT IN (SELECT id FROM temp.reread_seen)"
+        " AND file_sha256 IN (SELECT sha256 FROM files WHERE connector = ? AND status != 'missing')"
+    )
+    with transaction(conn):
+        conn.execute(
+            f"INSERT OR IGNORE INTO rebuild_dates SELECT DISTINCT local_date{unmade}",
+            (connector, version, connector),
+        )
+        conn.execute(f"DELETE{unmade}", (connector, version, connector))
+        conn.execute(
+            "DELETE FROM session_groups WHERE id NOT IN (SELECT group_id FROM session_group_members)"
         )
 
 
