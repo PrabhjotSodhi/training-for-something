@@ -52,6 +52,15 @@ _FAMILIES_BY_NAME = {
     "mobility": ("Yoga", "Pilates", "Flexibility"),
 }
 _FAMILY_BY_NAME = {name: family for family, names in _FAMILIES_BY_NAME.items() for name in names}
+# A summarized night has no "value". Each stretch of an unsummarized night names its stage.
+_SLEEP_STAGE_METRICS = {
+    "Asleep": ("sleep_asleep",),
+    "Unspecified": ("sleep_asleep",),
+    "Core": ("sleep_asleep", "sleep_core"),
+    "Deep": ("sleep_asleep", "sleep_deep"),
+    "REM": ("sleep_asleep", "sleep_rem"),
+    "Awake": ("sleep_awake",),
+}
 _NOT_AGGREGATED = "Turn on Aggregate Sleep Data in Health Auto Export."
 
 
@@ -301,6 +310,9 @@ def _measurement(name: str, units: object, sample: dict) -> dict:
 
 
 def _sleep(units: object, sample: dict) -> Iterator[dict]:
+    if "value" in sample:
+        yield from _sleep_stage(sample)
+        return
     if not sample.get("sleepStart") or not sample.get("sleepEnd"):
         raise _SkipError(_NOT_AGGREGATED)
     start, end = _local_time(sample["sleepStart"]), _local_time(sample["sleepEnd"])
@@ -315,7 +327,7 @@ def _sleep(units: object, sample: dict) -> Iterator[dict]:
         sample["sleepStart"],
         sample,
         "sleep_asleep",
-        {"value": value, "unit": "h"},
+        {"value": value, "unit": "h", "sleep_summary": True},
         when,
     )
     yield total_record
@@ -331,6 +343,22 @@ def _sleep(units: object, sample: dict) -> Iterator[dict]:
                     "sleep_summary_key": total_record["key"],
                 },
             }
+
+
+def _sleep_stage(sample: dict) -> Iterator[dict]:
+    """One stretch of a night, sent when sleep is not summarized. In Bed is not sleep."""
+    metrics = _SLEEP_STAGE_METRICS.get(sample["value"])
+    if metrics is None:
+        return
+    start_text, end_text = sample.get("startDate"), sample.get("endDate")
+    start, end = _local_time(start_text), _local_time(end_text)
+    start_utc, offset_min, _ = utc_fields(start)
+    local_date = (end + timedelta(hours=6)).date().isoformat()
+    when = (start_utc, utc_fields(end)[0], offset_min, local_date)
+    hours = round((end - start).total_seconds() / 3600, 7)
+    for metric in metrics:
+        values = {"value": hours, "unit": "h", "sleep_stage": True}
+        yield _record("sleep_analysis", f"{start_text}|{metric}", sample, metric, values, when)
 
 
 def _record(name: str, key_time: str, sample: dict, metric: str, values: dict, when: tuple) -> dict:

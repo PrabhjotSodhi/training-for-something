@@ -1,5 +1,6 @@
 """The Body tab: every body metric TFS stores, and the full chart behind each tile."""
 
+import json
 from collections import defaultdict
 from collections.abc import Callable
 from contextlib import closing
@@ -334,6 +335,60 @@ def read_chart(
     )
 
 
+# The stretches of a night. A summary and its stages span the whole night, so they are left out.
+_STRETCHES = """
+SELECT metric, start_utc, end_utc, coalesce(utc_offset_min, 0) FROM source_records
+WHERE kind = 'measurement' AND deleted_at IS NULL AND local_date = :day AND end_utc IS NOT NULL
+  AND metric IN ('sleep_asleep', 'sleep_awake', 'sleep_rem', 'sleep_core', 'sleep_deep')
+  AND json_extract(values_json, '$.sleep_summary') IS NULL
+  AND json_extract(values_json, '$.sleep_summary_key') IS NULL
+  AND connector || '/' || stream || '/' || coalesce(origin_app, '-') || '/'
+    || coalesce(origin_device, '-') IN (SELECT value FROM json_each(:sources))
+ORDER BY start_utc
+"""
+
+
+class SleepSegment(BaseModel):
+    stage: Literal["awake", "rem", "core", "deep", "asleep"]
+    start: str
+    end: str
+
+
+class SleepNight(BaseModel):
+    date: str
+    segments: list[SleepSegment]
+
+
+def read_night(db_path: Path, day: date | None) -> SleepNight:
+    """The stretches of one night in local time, in order, from the source that gave that night
+    its total. Empty when that source sent only a summary. With no day, the latest night TFS has."""
+    with closing(connect(db_path, "read_only")) as conn:
+        row = conn.execute(
+            "SELECT local_date, source FROM day_facts WHERE metric = 'sleep_asleep'"
+            " AND (? IS NULL OR local_date = ?) ORDER BY local_date DESC LIMIT 1",
+            (day and day.isoformat(),) * 2,
+        ).fetchone()
+        if row is None:
+            raise HTTPException(404, "TFS has no sleep for this night.")
+        night, source = row
+        rows = conn.execute(_STRETCHES, {"day": night, "sources": json.dumps(source.split(" + "))})
+        # A staged stretch is also stored as asleep. Keep its stage; plain asleep has no stage.
+        stretches: dict[tuple[str, str], tuple[str, int]] = {}
+        for metric, start, end, offset in rows:
+            if metric != "sleep_asleep" or (start, end) not in stretches:
+                stretches[start, end] = (metric.removeprefix("sleep_"), offset)
+    segments = [
+        SleepSegment(stage=stage, start=_local(start, offset), end=_local(end, offset))
+        for (start, end), (stage, offset) in stretches.items()
+    ]
+    return SleepNight(date=night, segments=segments)
+
+
+def _local(utc: str, offset: int) -> str:
+    moment = datetime.fromisoformat(utc.replace("Z", "+00:00")) + timedelta(minutes=offset)
+    return moment.replace(tzinfo=None).isoformat(timespec="minutes")
+
+
 def body_router(db_path: Path, now: Callable[[], datetime]) -> APIRouter:
     """Body routes. `now` gives the person's local time."""
     router = APIRouter(prefix="/api/body")
@@ -341,6 +396,10 @@ def body_router(db_path: Path, now: Callable[[], datetime]) -> APIRouter:
     @router.get("")
     def tiles(start: date | None = None, end: date | None = None) -> Body:
         return read_body(db_path, now().date(), start, end)
+
+    @router.get("/sleep_asleep/night")
+    def night(day: Annotated[date | None, Query(alias="date")] = None) -> SleepNight:
+        return read_night(db_path, day)
 
     @router.get("/{metric}")
     def chart(
