@@ -13,7 +13,7 @@ from pydantic import BaseModel, Field
 
 from tfs import providers
 from tfs.connectors.core.contract import load_manifests, to_utc_text
-from tfs.diagnostics import is_stale, quiet_sources
+from tfs.diagnostics import is_stale
 from tfs.mcp.tool_access import open_reader, query
 from tfs.persistence.sqlite import connect
 from tfs.proposals.models import (
@@ -320,13 +320,6 @@ class Greeting(BaseModel):
     uv_index: int | None = None
 
 
-class QuietSource(BaseModel):
-    """An app that stopped sending: its label and the local date it last made contact."""
-
-    label: str
-    since: str
-
-
 class Overview(BaseModel):
     """The plate and the cards to draw."""
 
@@ -346,7 +339,6 @@ class Overview(BaseModel):
     ]
     new_version: str | None = None
     update_notice: str | None = None
-    quiet: list[QuietSource] = []
     update_command: str | None = None
     greeting: Greeting | None = None
 
@@ -1012,18 +1004,9 @@ def read_overview(db_path: Path, now: datetime) -> Overview:
     A plate colour picked in Settings replaces the goal's colour.
     """
     overview = _read_layout(db_path, now)
-    manifests = load_manifests()
-    with closing(connect(db_path, "read_only")) as conn:
-        if overview.plate:
+    if overview.plate:
+        with closing(connect(db_path, "read_only")) as conn:
             overview.plate.colour = picked_plate_colour(conn) or overview.plate.colour
-        overview.quiet = [
-            QuietSource(
-                label=manifests[name]["label"],
-                since=datetime.fromisoformat(contact).astimezone(now.tzinfo).date().isoformat(),
-            )
-            for name, contact in quiet_sources(conn, now.isoformat(), manifests).items()
-            if name in manifests
-        ]
     return overview
 
 
