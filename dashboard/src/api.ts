@@ -1153,11 +1153,6 @@ export interface components {
             new_version?: string | null;
             /** Update Notice */
             update_notice?: string | null;
-            /**
-             * Quiet
-             * @default []
-             */
-            quiet: components["schemas"]["QuietSource"][];
             /** Update Command */
             update_command?: string | null;
             greeting?: components["schemas"]["Greeting"] | null;
@@ -1382,16 +1377,6 @@ export interface components {
             minutes: number | null;
             /** Km */
             km: number | null;
-        };
-        /**
-         * QuietSource
-         * @description An app that stopped sending: its label and the local date it last made contact.
-         */
-        QuietSource: {
-            /** Label */
-            label: string;
-            /** Since */
-            since: string;
         };
         /**
          * Result
