@@ -688,8 +688,9 @@ html button[aria-busy="true"]:disabled { opacity: 1; }
   border-radius: 50%;
 }
 
-.calendar-day:hover:not(:disabled) span {
-  background: var(--fill);
+/* Hover previews the pick in the goal colour and leaves the picked ends as they are. */
+.calendar-day:hover:not(:disabled, .is-end) span {
+  background: var(--goal-tint);
 }
 
 .calendar-day.is-within {
