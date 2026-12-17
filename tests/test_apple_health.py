@@ -67,6 +67,27 @@ class AppleHealthReadTest(unittest.TestCase):
             },
         )
 
+    def test_newest_month_comes_first_and_correlation_copies_are_skipped(self) -> None:
+        def steps(day: str) -> str:
+            return (
+                f' <Record type="HKQuantityTypeIdentifierStepCount" sourceName="Phone" unit="count"'
+                f' startDate="{day} 09:00:00 +1300" endDate="{day} 09:05:00 +1300" value="10"/>\n'
+            )
+
+        path = self._export_with(
+            steps("2026-04-02")
+            + ' <Correlation type="HKCorrelationTypeIdentifierFood" startDate="2026-05-01 09:00:00 +1300">\n'
+            + steps("2026-05-01")
+            + " </Correlation>\n"
+        )
+
+        _, records = self._read(path)
+
+        months = [record["local_date"][:7] for record in records]
+        self.assertEqual(months, sorted(months, reverse=True))
+        self.assertNotIn("2026-05", months)
+        self.assertEqual(months.count("2026-04"), 1)
+
     def test_units_convert_and_every_mapped_type_is_read(self) -> None:
         _, records = self._read(SAMPLE)
 

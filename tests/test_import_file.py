@@ -208,7 +208,7 @@ class ImportCommandTest(ImportTest):
             (
                 1,
                 "",
-                "The export is incomplete or damaged: unclosed token: line 4, column 1.\n",
+                "The export is incomplete or damaged: the file ends early.\n",
             ),
         )
 

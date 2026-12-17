@@ -34,6 +34,7 @@ Versions follow Python's PEP 440. Each release starts with "Breaking changes". E
 ### Changed
 
 - The ask TFS tool lists only open coach suggestions. Saved and dismissed ones drop out.
+- An Apple Health export imports newest month first. Your recent days show on the dashboard first, and setup opens it on them while older years keep importing.
 - Every button that waits on the server shows a spinner and says what it is doing.
 - Settings sits in two columns that stack on their own. On a phone the groups keep their order.
 - When your details do not load, You keeps its rows, says Not loaded and offers Load again.
