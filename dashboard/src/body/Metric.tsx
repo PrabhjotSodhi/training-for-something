@@ -1,18 +1,18 @@
 import { useEffect, useState } from "react";
-import { STAGES } from "../cards/Sleep";
+import { useRowHover } from "../cards/BarRows";
 import { day } from "../charts/ChartFrame";
 import { LineChart } from "../charts/LineChart";
 import { getJson } from "../http";
 import { datesOf, PeriodSwitch, usePeriod, type Period } from "../ui/Period";
 import { Bars } from "./Bars";
-import { hm, METRICS, number, spanDays, unitOf, type BodyChart } from "./groups";
-import { About, Compare, LastNight, NightVitals, Weekday } from "./MetricCards";
-import { SleepPage, Stat } from "./SleepPage";
+import { hm, METRICS, number, spanDays, unitOf, type BodyChart, type Kind } from "./groups";
+import { signed } from "./MetricCards";
+import { short, SleepPage, Stat, WeekdayBars } from "./SleepPage";
 import "../cards/sleep.css";
 import "../today/tiles.css";
 import "./body.css";
 
-const STAGE_NAMES: Record<string, string> = { deep: "Deep", core: "Core", rem: "REM" };
+const DAYS = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"];
 
 type HeartDay = {
   date: string;
@@ -156,7 +156,7 @@ function MetricChart() {
   const refreshing = !error && (answer?.dates !== `${start} ${end}` || heartDay.loading);
 
   return (
-    <section className={`metric${heart ? " sleep-page" : ""}`}>
+    <section className="metric sleep-page">
       <header className="metric-head">
         <h1>{info.label}</h1>
         <PeriodSwitch busy={refreshing} period={period} today={today} first={chart?.first} offerToday={daily} daily={daily} onPick={setPeriod} />
@@ -164,64 +164,86 @@ function MetricChart() {
       {(error || (one && heartDay.error)) && <p className="error">{error || heartDay.error}</p>}
       {chart && heart && !error && <HeartDayView heart={heart} refreshing={refreshing} />}
       {chart && !heart && !error && (
-        <div className={`grid metric-layout${refreshing ? " refreshing" : ""}`} aria-busy={refreshing}>
-          <div className="metric-column span-2">
-            <div className="metric-hero">
-              <div>
-                <p className="metric-key">{when(chart.latest.date, chart.today, info.kind === "stack")}</p>
-                <div className="tile-value">
-                  {format(chart.latest.value!)}
-                  {unit && <span> {unit}</span>}
-                </div>
-                {chart.normal && <p className="metric-state">{chart.normal.state}</p>}
-              </div>
-            </div>
-            <div className={`card metric-chart${info.kind === "stack" ? " sleep" : ""}`}>
-              {info.kind === "line" ? (
-                <LineChart
-                  // The normal band comes from recent days, so it is not drawn across months.
-                  points={length > 30 ? chart.points : chart.points.map((point) => ({ ...point, low: chart.normal?.low, high: chart.normal?.high }))}
-                  start={chart.points[0].date}
-                  end={chart.end}
-                  joinDays={length <= 30 ? 7 : 14}
-                  name={info.label}
-                  format={number}
-                  unit={unit}
-                  height={240}
-                  endLabel={endLabel}
-                />
-              ) : (
-                <Bars kind={info.kind} points={chart.points} name={info.label} format={format} height={240} endLabel={endLabel} />
-              )}
-              {info.kind === "stack" && (
-                <ul className="body-key metric-key-row">
-                  {STAGES.map((name) => <li key={name}><i className={`part-${name}`} />{STAGE_NAMES[name] ?? "Awake"}</li>)}
-                </ul>
-              )}
-            </div>
-            {info.kind === "stack" && (
-              <>
-                <LastNight chart={chart} title={when(chart.latest.date, chart.today, true)} />
-                <NightVitals chart={chart} />
-              </>
-            )}
-          </div>
-          <div className="metric-column">
-            {chart.average.value != null && <Compare chart={chart} format={format} unit={unit} />}
-            {/* Under two weeks, each weekday is a single day the chart already shows. */}
-            {chart.weekdays && chart.average.value != null && length >= 14 && <Weekday chart={chart} unit={unit} />}
-            <About chart={chart} />
-          </div>
-        </div>
+        <PeriodView chart={chart} label={info.label} kind={info.kind} format={format} unit={unit}
+          length={length} endLabel={endLabel} refreshing={refreshing} />
       )}
     </section>
   );
 }
 
-/** Today, Yesterday or the date. A night reads Last night. */
-function when(date: string, today: string, night: boolean) {
+/** A period of one metric on the Sleep page's grid: its average over the chart, the period's numbers and weekdays beside it. */
+function PeriodView({ chart, label, kind, format, unit, length, endLabel, refreshing }: {
+  chart: BodyChart; label: string; kind: Kind; format: (value: number) => string; unit?: string;
+  length: number; endLabel?: string; refreshing: boolean;
+}) {
+  const hover = useRowHover();
+  const withUnit = (value: number) => `${format(value)}${unit ? ` ${unit}` : ""}`;
+  const now = chart.average.value, then = chart.previous.value;
+  const shown = chart.points.filter((point) => point.value != null);
+  const step = shown.length > 1 ? spanDays(shown[0].date, shown[1].date) - 1 : 1;
+  const per = step >= 7 ? "week" : "day";
+  const changes = chart.weekdays && now != null ? chart.weekdays.map((mean) => (mean == null ? null : mean - now)) : [];
+  const name = /^[A-Z][a-z]/.test(label) ? label[0].toLowerCase() + label.slice(1) : label;
+  return (
+    <div className={`grid metric-layout${refreshing ? " refreshing" : ""}`} aria-busy={refreshing}>
+      <div className="metric-column span-2">
+        <section className="card metric-card sleep-glow">
+          <header className="sleep-head">
+            <div>
+              <p className="sleep-big">{now != null ? <>{format(now)}{unit && <small> {unit}</small>}</> : "No data"}</p>
+              <p className="sleep-sub">Average, {short(chart.start)} to {short(chart.end)}</p>
+            </div>
+            <div className="sleep-usual">
+              <b>{when(chart.latest.date, chart.today)}</b>
+              <p>{withUnit(chart.latest.value!)}{chart.normal ? `, ${chart.normal.state.toLowerCase()}` : ""}</p>
+            </div>
+          </header>
+          {kind === "line" ? (
+            <LineChart
+              // The normal band comes from recent days, so it is not drawn across months.
+              points={length > 30 ? chart.points : chart.points.map((point) => ({ ...point, low: chart.normal?.low, high: chart.normal?.high }))}
+              start={chart.points[0].date}
+              end={chart.end}
+              joinDays={length <= 30 ? 7 : 14}
+              name={label}
+              format={number}
+              unit={unit}
+              height={300}
+              endLabel={endLabel}
+            />
+          ) : (
+            <Bars kind={kind} points={chart.points} name={label} format={format} height={300} endLabel={endLabel} />
+          )}
+        </section>
+      </div>
+      <div className="metric-column">
+        {now != null && (
+          <section className="card metric-card sleep-side">
+            <h2 className="sleep-h">This period</h2>
+            <div className="sleep-grid sleep-four sleep-summary">
+              <Stat name="Previous" value={then != null ? withUnit(then) : "No data"} />
+              <Stat name="Change" value={then != null ? `${signed(now - then, format)}${unit ? ` ${unit}` : ""}` : "No data"} />
+              {shown.length > 0 && <Stat name={`Lowest ${per}`} value={withUnit(Math.min(...shown.map((point) => point.low ?? point.value!)))} />}
+              {shown.length > 0 && <Stat name={`Highest ${per}`} value={withUnit(Math.max(...shown.map((point) => point.high ?? point.value!)))} />}
+              {chart.normal && <Stat name="Your normal" value={`${format(chart.normal.low)}–${withUnit(chart.normal.high)}`} />}
+            </div>
+            {/* Under two weeks, each weekday is a single day the chart already shows. */}
+            {length >= 14 && changes.length > 0 && (
+              <WeekdayBars changes={changes} hover={hover} label={(change) => signed(change, format)}
+                tip={(index) => <><b>{DAYS[index]}<i>{withUnit(chart.weekdays![index]!)}</i></b><span>From average<i>{signed(changes[index]!, format)}</i></span></>} />
+            )}
+          </section>
+        )}
+        <section className="card metric-card sleep-about"><h2 className="sleep-h">About {name}</h2><p>{METRICS[chart.key].about}</p></section>
+      </div>
+    </div>
+  );
+}
+
+/** Today, Yesterday or the date. */
+function when(date: string, today: string) {
   const days = Math.round((Date.parse(`${today}T00:00`) - Date.parse(`${date}T00:00`)) / 86_400_000);
-  if (days === 0) return night ? "Last night" : "Today";
+  if (days === 0) return "Today";
   if (days === 1) return "Yesterday";
   return day(date);
 }

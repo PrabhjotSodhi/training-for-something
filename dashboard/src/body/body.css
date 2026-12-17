@@ -152,31 +152,10 @@
   letter-spacing: -0.04em;
 }
 
-.metric-hero {
-  display: flex;
-  justify-content: space-between;
-  align-items: flex-end;
-  gap: var(--space-2);
-}
-
 .metric-key {
   margin: 0 0 var(--space-1);
   color: var(--muted);
   font: var(--caption);
-}
-
-.metric-state {
-  margin: var(--space-1) 0 0;
-  color: var(--goal-ink);
-  font-weight: 700;
-}
-
-.card.metric-chart {
-  min-height: 0;
-}
-
-.metric-key-row {
-  margin-top: var(--space-2);
 }
 
 .metric-stats {
@@ -361,18 +340,6 @@
   background: var(--goal-soft);
 }
 
-.metric-key .key-past {
-  width: 7px;
-  height: 7px;
-  background: var(--faint);
-}
-
-.metric-key .key-now {
-  width: 10px;
-  height: 10px;
-  background: var(--goal);
-}
-
 .metric-stages {
   margin-top: var(--space-2);
   grid-template-columns: repeat(4, minmax(0, 1fr));
@@ -392,63 +359,6 @@
 
 .metric-card .row > :last-child:not(:first-child) {
   white-space: nowrap;
-}
-
-.metric-weekdays {
-  display: grid;
-  gap: var(--space-2);
-  margin: 0;
-  padding: 0;
-  list-style: none;
-}
-
-.metric-weekdays li {
-  display: grid;
-  grid-template-columns: 36px minmax(0, 1fr) 72px;
-  align-items: center;
-  gap: var(--space-2);
-  color: var(--muted);
-  font: var(--caption);
-}
-
-.metric-weekdays li > b {
-  color: var(--ink);
-  text-align: right;
-}
-
-.metric-track {
-  position: relative;
-  height: 16px;
-}
-
-.metric-track::before {
-  content: "";
-  position: absolute;
-  inset: -5px auto;
-  left: 50%;
-  border-left: 1.5px dashed var(--ink);
-}
-
-.metric-track i {
-  position: absolute;
-  inset-block: 0;
-  border-radius: var(--radius-chip);
-}
-
-.metric-track .is-best {
-  background: var(--goal);
-}
-
-.metric-track .is-above {
-  background: var(--goal-band);
-}
-
-.metric-track .is-below {
-  background: var(--faint);
-}
-
-.metric-about p {
-  margin: var(--space-2) 0 0;
 }
 
 @media (max-width: 599px) {
