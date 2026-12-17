@@ -15,6 +15,8 @@ and answers your questions through the AI tool you already use.
 
 </div>
 
+https://github.com/user-attachments/assets/9bbd6ee7-d8c6-45a7-b10e-2f0720eb0b26
+
 <a name="install"></a>
 <br>
 <p align="center"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/images/headings/install-dark.png"><img src="docs/images/headings/install.png" alt="How to install TFS" width="390"></picture></p>
@@ -198,5 +200,7 @@ Work is planned as GitHub issues, grouped by milestone. Read [AGENTS.md](AGENTS.
 TFS is free software under the [GNU Affero General Public License v3.0 or later](LICENSE). If you share a changed version, or run one as a service for others, you must publish your source code under the same license. The license gives no right to use the Training For Something name or logo.
 
 <br>
+
+<p align="center"><sub>Demo with sample data · Music edited from <a href="https://onsound.eu/">Ascend (fast version) by Alex-Productions</a> via <a href="https://www.free-stock-music.com">Free Stock Music</a> (<a href="https://creativecommons.org/licenses/by/3.0/">CC BY 3.0</a>) · Footage from Mixkit, Pexels and <a href="https://coverr.co/">Coverr</a></sub></p>
 
 <p align="center"><sub>Not medical advice. TFS gives no diagnoses or doses and never changes a clinician's targets. In an emergency, call your local emergency number.</sub></p>
