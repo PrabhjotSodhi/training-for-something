@@ -11,7 +11,7 @@ and answers your questions through the AI tool you already use.
 [![License: AGPL v3](https://img.shields.io/badge/license-AGPL--3.0-blue)](LICENSE)
 [![Release](https://img.shields.io/github/v/release/PrabhjotSodhi/training-for-something)](https://github.com/PrabhjotSodhi/training-for-something/releases)
 
-<sub><a href="#install">Install</a> · <a href="#features">Features</a> · <a href="#works-with">Works with</a> · <a href="#questions">Questions</a> · <a href="#developers">Developers</a></sub>
+<sub><a href="docs/media/training-for-something.mp4?raw=1">Watch the demo (50 seconds)</a> · <a href="#install">Install</a> · <a href="#features">Features</a> · <a href="#works-with">Works with</a> · <a href="#questions">Questions</a> · <a href="#developers">Developers</a></sub>
 
 </div>
 
@@ -198,5 +198,7 @@ Work is planned as GitHub issues, grouped by milestone. Read [AGENTS.md](AGENTS.
 TFS is free software under the [GNU Affero General Public License v3.0 or later](LICENSE). If you share a changed version, or run one as a service for others, you must publish your source code under the same license. The license gives no right to use the Training For Something name or logo.
 
 <br>
+
+<p align="center"><sub>Demo with sample data · Music edited from <a href="https://onsound.eu/">Ascend (fast version) by Alex-Productions</a> via <a href="https://www.free-stock-music.com">Free Stock Music</a> (<a href="https://creativecommons.org/licenses/by/3.0/">CC BY 3.0</a>) · Footage from Mixkit, Pexels and <a href="https://coverr.co/">Coverr</a></sub></p>
 
 <p align="center"><sub>Not medical advice. TFS gives no diagnoses or doses and never changes a clinician's targets. In an emergency, call your local emergency number.</sub></p>
