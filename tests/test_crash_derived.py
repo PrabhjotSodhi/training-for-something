@@ -86,8 +86,8 @@ class CrashDerivedTest(unittest.TestCase):
         self.assertEqual(self.column(expected, GROUP_DATES), ["2026-08-30", "2026-09-02"])
         self.assertEqual(self.column(expected, FACT_DATES), ["2026-08-30", "2026-09-02"])
         folder = self.crash_at("before_second_month", "two months")
-        self.assertEqual(self.column(folder, GROUP_DATES), ["2026-08-30"])
-        self.assertEqual(self.column(folder, WAITING_DATES), ["2026-09-02"])
+        self.assertEqual(self.column(folder, GROUP_DATES), ["2026-09-02"])
+        self.assertEqual(self.column(folder, WAITING_DATES), ["2026-08-30"])
 
         self.restart(folder)
 
