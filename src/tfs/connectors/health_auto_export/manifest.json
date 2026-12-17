@@ -18,7 +18,7 @@
     "links": [
       {
         "label": "health metrics",
-        "url": "com.HealthExport://automation?url={push_url}&name=TFS%20metrics&datatype=healthMetrics&enabled=true&format=json&exportversion=v2&period=lastsync&aggregatedata=false&aggregatesleep=false&headers=Authorization,Bearer%20{token},X-TFS-Setup,{receipt}"
+        "url": "com.HealthExport://automation?url={push_url}&name=TFS%20metrics&datatype=healthMetrics&enabled=true&format=json&exportversion=v2&period=lastsync&aggregatedata=true&interval=minutes&aggregatesleep=false&headers=Authorization,Bearer%20{token},X-TFS-Setup,{receipt}"
       },
       {
         "label": "workouts",
