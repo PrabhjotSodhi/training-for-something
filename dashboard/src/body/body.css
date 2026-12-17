@@ -381,3 +381,16 @@
   }
 }
 
+
+/* The side column runs as tall as the chart, and This period takes the room About leaves. */
+.metric-level { align-items: stretch; }
+.metric-level > .metric-column { display: flex; flex-direction: column; }
+.metric-level .sleep-glow { flex: 1; }
+.metric-period { flex: 1; display: flex; flex-direction: column; gap: var(--space-4); }
+.metric-period .sleep-weekday { margin-top: auto; }
+.metric-period .bars { margin-top: 0; }
+.metric-period-note { margin-top: var(--space-1); color: var(--muted); font: var(--caption); }
+.metric-strip { margin: var(--space-2) 0; }
+.metric-strip-ends { display: flex; justify-content: space-between; gap: var(--space-2); }
+.metric-strip-ends > :last-child { text-align: right; }
+.metric-strip-ends > :nth-child(2):not(:last-child) { text-align: center; }

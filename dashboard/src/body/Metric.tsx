@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { useRowHover } from "../cards/BarRows";
+import { BarRows, useRowHover } from "../cards/BarRows";
 import { day } from "../charts/ChartFrame";
 import { LineChart } from "../charts/LineChart";
 import { getJson } from "../http";
@@ -182,10 +182,12 @@ function PeriodView({ chart, label, kind, format, unit, length, endLabel, refres
   const shown = chart.points.filter((point) => point.value != null);
   const step = shown.length > 1 ? spanDays(shown[0].date, shown[1].date) - 1 : 1;
   const per = step >= 7 ? "week" : "day";
-  const changes = chart.weekdays && now != null ? chart.weekdays.map((mean) => (mean == null ? null : mean - now)) : [];
+  const changes = chart.weekdays && now != null ? chart.weekdays.map((mean) => (mean == null ? null : kind === "line" ? mean - now : Math.round(mean - now))) : [];
+  const low = shown.length ? Math.min(...shown.map((point) => point.low ?? point.value!)) : null;
+  const high = shown.length ? Math.max(...shown.map((point) => point.high ?? point.value!)) : null;
   const name = /^[A-Z][a-z]/.test(label) ? label[0].toLowerCase() + label.slice(1) : label;
   return (
-    <div className={`grid metric-layout${refreshing ? " refreshing" : ""}`} aria-busy={refreshing}>
+    <div className={`grid metric-layout metric-level${refreshing ? " refreshing" : ""}`} aria-busy={refreshing}>
       <div className="metric-column span-2">
         <section className="card metric-card sleep-glow">
           <header className="sleep-head">
@@ -208,25 +210,26 @@ function PeriodView({ chart, label, kind, format, unit, length, endLabel, refres
               name={label}
               format={number}
               unit={unit}
-              height={300}
+              height={320}
               endLabel={endLabel}
             />
           ) : (
-            <Bars kind={kind} points={chart.points} name={label} format={format} height={300} endLabel={endLabel} />
+            <Bars kind={kind} points={chart.points} name={label} format={format} height={320} endLabel={endLabel} />
           )}
         </section>
       </div>
       <div className="metric-column">
         {now != null && (
-          <section className="card metric-card sleep-side">
-            <h2 className="sleep-h">This period</h2>
-            <div className="sleep-grid sleep-four sleep-summary">
-              <Stat name="Previous" value={then != null ? withUnit(then) : "No data"} />
-              <Stat name="Change" value={then != null ? `${signed(now - then, format)}${unit ? ` ${unit}` : ""}` : "No data"} />
-              {shown.length > 0 && <Stat name={`Lowest ${per}`} value={withUnit(Math.min(...shown.map((point) => point.low ?? point.value!)))} />}
-              {shown.length > 0 && <Stat name={`Highest ${per}`} value={withUnit(Math.max(...shown.map((point) => point.high ?? point.value!)))} />}
-              {chart.normal && <Stat name="Your normal" value={`${format(chart.normal.low)}–${withUnit(chart.normal.high)}`} />}
+          <section className="card metric-card sleep-side metric-period">
+            <div>
+              <h2 className="sleep-h">This period</h2>
+              <BarRows max={Math.max(now, then ?? 0)} highlight="now" missing="No data" rows={[
+                { key: "now", label: "Now", value: now, text: withUnit(now) },
+                { key: "then", label: "Before", value: then, text: then != null ? withUnit(then) : "" },
+              ]} />
+              {then != null && <p className="metric-period-note">{signed(now - then, format)}{unit ? ` ${unit}` : ""} from the period before</p>}
             </div>
+            {low != null && high != null && <RangeStrip low={low} high={high} average={now} normal={chart.normal} per={per} read={withUnit} />}
             {/* Under two weeks, each weekday is a single day the chart already shows. */}
             {length >= 14 && changes.length > 0 && (
               <WeekdayBars changes={changes} hover={hover} label={(change) => signed(change, format)}
@@ -234,7 +237,33 @@ function PeriodView({ chart, label, kind, format, unit, length, endLabel, refres
             )}
           </section>
         )}
-        <section className="card metric-card sleep-about"><h2 className="sleep-h">About {name}</h2><p>{METRICS[chart.key].about}</p></section>
+        {/* Counts like steps explain themselves. Readings like HRV need a line on what they measure. */}
+        {kind === "line" && <section className="card metric-card sleep-about"><h2 className="sleep-h">About {name}</h2><p>{METRICS[chart.key].about}</p></section>}
+      </div>
+    </div>
+  );
+}
+
+/** The period from its lowest to its highest day, with the average marked and your normal shaded behind. */
+function RangeStrip({ low, high, average, normal, per, read }: {
+  low: number; high: number; average: number; normal: BodyChart["normal"]; per: string; read: (value: number) => string;
+}) {
+  const ends = [low, high, ...(normal ? [normal.low, normal.high] : [])];
+  const min = Math.min(...ends), max = Math.max(...ends);
+  const at = (value: number) => `${max === min ? 50 : ((value - min) / (max - min)) * 100}%`;
+  const across = (a: number, b: number) => ({ left: at(a), width: `calc(${at(b)} - ${at(a)})` });
+  return (
+    <div>
+      <h2 className="sleep-h">Range</h2>
+      <div className="sleep-band metric-strip">
+        {normal && <i className="sleep-normal" style={across(normal.low, normal.high)} />}
+        <i className="sleep-spread" style={across(low, high)} />
+        <i className="sleep-now" style={{ left: at(average) }} title={`Average ${read(average)}`} />
+      </div>
+      <div className="metric-strip-ends">
+        <Stat name={`Lowest ${per}`} value={read(low)} />
+        {normal && <Stat name="Your normal" value={`${read(normal.low).split(" ")[0]}–${read(normal.high)}`} />}
+        <Stat name={`Highest ${per}`} value={read(high)} />
       </div>
     </div>
   );
