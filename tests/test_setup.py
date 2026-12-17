@@ -480,7 +480,7 @@ function Get-NetIPAddress { @{PrefixLength=24} }
             [
                 "com.HealthExport://automation?url=http%3A%2F%2Fstudio.local%3A47824"
                 "%2Fpush%2Fhealth_auto_export&name=TFS%20metrics&datatype=healthMetrics"
-                "&enabled=true&format=json&exportversion=v2&period=lastsync&aggregatedata=false&aggregatesleep=false"
+                "&enabled=true&format=json&exportversion=v2&period=lastsync&aggregatedata=true&interval=minutes&aggregatesleep=false"
                 "&headers=Authorization,Bearer%20tok-invented,X-TFS-Setup,sample",
                 "com.HealthExport://automation?url=http%3A%2F%2Fstudio.local%3A47824"
                 "%2Fpush%2Fhealth_auto_export&name=TFS%20workouts&datatype=workouts"
