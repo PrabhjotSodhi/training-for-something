@@ -56,6 +56,104 @@ class HealthAutoExportReadTest(unittest.TestCase):
             },
         )
 
+    def test_steps_sent_every_few_seconds_add_up_per_minute(self) -> None:
+        samples = [
+            {"date": "2026-12-14 07:00:05 +1300", "qty": 10, "source": "Watch"},
+            {"date": "2026-12-14 07:00:40 +1300", "qty": 15, "source": "Watch"},
+            {"date": "2026-12-14 07:01:02 +1300", "qty": 7, "source": "Watch"},
+        ]
+        body = {"data": {"metrics": [{"name": "step_count", "units": "count", "data": samples}]}}
+
+        _, records = self._read_body(json.dumps(body))
+
+        self.assertEqual(
+            [(record["key"], record["values"]["value"]) for record in records],
+            [
+                ("step_count|Watch|2026-12-14 07:00:00 +1300", 25.0),
+                ("step_count|Watch|2026-12-14 07:01:00 +1300", 7.0),
+            ],
+        )
+
+    def test_activity_totals_add_up_per_minute_in_stored_units(self) -> None:
+        def metric(name: str, units: str) -> dict:
+            samples = [
+                {"date": f"2026-12-14 07:00:{second:02} +1300", "qty": 2, "source": "Watch"}
+                for second in (5, 40)
+            ]
+            return {"name": name, "units": units, "data": samples}
+
+        body = {
+            "data": {
+                "metrics": [
+                    metric("basal_energy_burned", "kJ"),
+                    metric("walking_running_distance", "km"),
+                    metric("flights_climbed", "count"),
+                    metric("apple_exercise_time", "min"),
+                    metric("apple_stand_time", "min"),
+                    metric("time_in_daylight", "min"),
+                ]
+            }
+        }
+
+        _, records = self._read_body(json.dumps(body))
+
+        self.assertEqual(
+            [(r["metric"], round(r["values"]["value"], 4), r["values"]["unit"]) for r in records],
+            [
+                ("resting_energy", 0.956, "kcal"),
+                ("walking_running_distance", 4000.0, "m"),
+                ("flights_climbed", 4.0, "count"),
+                ("exercise_time", 240.0, "s"),
+                ("stand_time", 240.0, "s"),
+                ("time_in_daylight", 240.0, "s"),
+            ],
+        )
+
+    def test_vitals_and_walking_readings_stay_one_per_sample(self) -> None:
+        def metric(name: str, units: str, qty: float) -> dict:
+            sample = {
+                "date": "2026-12-14 23:30:00 +1300",
+                "start": "2026-12-14 23:30:00 +1300",
+                "end": "2026-12-14 23:30:00 +1300",
+                "qty": qty,
+                "source": "Watch",
+            }
+            later = sample | {"date": "2026-12-14 23:30:20 +1300"}
+            return {"name": name, "units": units, "data": [sample, later]}
+
+        body = {
+            "data": {
+                "metrics": [
+                    metric("respiratory_rate", "count/min", 14),
+                    metric("blood_oxygen_saturation", "%", 96),
+                    metric("apple_sleeping_wrist_temperature", "degC", 35),
+                    metric("breathing_disturbances", "count", 2),
+                    metric("walking_speed", "km/hr", 3.6),
+                    metric("walking_step_length", "cm", 70),
+                    metric("apple_stand_hour", "count", 1),
+                ]
+            }
+        }
+
+        _, records = self._read_body(json.dumps(body))
+
+        self.assertEqual(
+            [
+                (r["metric"], round(r["values"]["value"], 4), r["values"]["unit"], r["local_date"])
+                for r in records[::2]
+            ],
+            [
+                ("respiratory_rate", 14.0, "breaths/min", "2026-12-15"),
+                ("blood_oxygen", 96.0, "%", "2026-12-14"),
+                ("wrist_temperature", 35.0, "°C", "2026-12-15"),
+                ("breathing_disturbances", 2.0, "count/h", "2026-12-15"),
+                ("walking_speed", 1.0, "m/s", "2026-12-14"),
+                ("walking_step_length", 70.0, "cm", "2026-12-14"),
+                ("stand_hours", 1.0, "count", "2026-12-14"),
+            ],
+        )
+        self.assertEqual(len(records), 14)
+
     def test_kilojoules_become_kcal(self) -> None:
         _, records = self._read_fixture()
 

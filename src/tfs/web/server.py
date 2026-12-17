@@ -43,6 +43,12 @@ CLOSE = {"Connection": "close"}
 
 DASHBOARD_DIR = Path(__file__).parent / "dashboard"
 BUILD_HINT = "The dashboard is not built. Run: npm --prefix dashboard install && npm --prefix dashboard run build"
+HOME_SCREEN_FILES = {
+    "manifest.webmanifest": "application/manifest+json",
+    "icon-192.png": "image/png",
+    "icon-512.png": "image/png",
+    "apple-touch-icon.png": "image/png",
+}
 
 logger = logging.getLogger(__name__)
 
@@ -264,6 +270,20 @@ async def _refuse_input(request: Request, error: Exception) -> Response:
     return JSONResponse({"ok": False, "error": text}, 422, CLOSE)
 
 
+def _send_file(path: Path, media_type: str) -> Callable[[], Awaitable[Response]]:
+    async def send() -> Response:
+        return FileResponse(path, media_type=media_type)
+
+    return send
+
+
+def _add_home_screen_files(app: FastAPI) -> None:
+    # Browsers fetch the manifest without cookies, so these files skip the phone pairing check.
+    for name, media_type in HOME_SCREEN_FILES.items():
+        if (DASHBOARD_DIR / name).is_file():
+            app.get(f"/{name}")(_send_file(DASHBOARD_DIR / name, media_type))
+
+
 def _make_app(
     push_handler: PushHandler | None,
     home_wifi: HomeWifi | None,
@@ -296,6 +316,7 @@ def _make_app(
 
     app.add_exception_handler(RequestValidationError, _refuse_input)
 
+    _add_home_screen_files(app)
     if home_wifi is None:
 
         @app.get("/ping")
@@ -343,6 +364,22 @@ def _add_push(
             raise HTTPException(500, "The push could not be handled. See the TFS log.") from error
 
 
+def setup_router(home_wifi: HomeWifi) -> APIRouter:
+    """Serve the current phone setup page. The screen listener gets it for Tailscale phones."""
+    router = APIRouter()
+
+    @router.get("/setup/{code}")
+    def setup(code: str) -> Response:
+        active = home_wifi.setup
+        if active and active[0] == code:
+            return active[1]()
+        return HTMLResponse(
+            setup_page.ended_link_page(pairing=False), 404, {"Cache-Control": "no-store"}
+        )
+
+    return router
+
+
 def _add_paired_dashboard(
     app: FastAPI,
     home_wifi: HomeWifi,
@@ -358,14 +395,7 @@ def _add_paired_dashboard(
     def wifi_check() -> Response:
         return HTMLResponse(setup_page.wifi_check_page(), headers={"Cache-Control": "no-store"})
 
-    @app.get("/setup/{code}")
-    def setup(code: str) -> Response:
-        active = home_wifi.setup
-        if active and active[0] == code:
-            return active[1]()
-        return HTMLResponse(
-            setup_page.ended_link_page(pairing=False), 404, {"Cache-Control": "no-store"}
-        )
+    app.include_router(setup_router(home_wifi))
 
     @app.get("/pair/{code}")
     def pair(code: str, request: Request) -> Response:

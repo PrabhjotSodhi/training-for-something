@@ -41,6 +41,11 @@ if sys.platform == "win32":
     _NO_CONSOLE = (NoConsoleScreenBufferError,)
 
 _SCAN_HINT_S = 30
+_HOME_SCREEN = (
+    "Recommended: add TFS to your phone's home screen so you never type this address.\n"
+    "  iPhone: in Safari, tap Share, then Add to Home Screen.\n"
+    "  Android: in Chrome, tap the menu, then Add to Home screen."
+)
 _BOLD, _GREEN, _RED, _DIM = "bold", "fg:ansigreen", "fg:ansired", "fg:ansibrightblack"
 # prompt_toolkit draws ticked items reversed (white background) unless the style says otherwise.
 _CHECKLIST_STYLE = Style(
@@ -88,14 +93,22 @@ def run(args: argparse.Namespace) -> int:
 
         @update.update_lock(data_dir)
         def finish_setup(wifi: HomeWifi, drain: Callable[[], None]) -> tuple[str, str | None]:
-            phone_link = cache(lambda: offer_tailscale(wifi))
-            problem = _import_apps(picked, manifests, wifi, phone_link, pair_over_wifi, drain)
+            served = _tailscale.phone_link(wifi.serve_identity)
+            phone_link = cache(lambda: served or offer_tailscale(wifi))
+            problem = _import_apps(
+                picked, manifests, wifi, phone_link, pair_over_wifi, drain, served=served
+            )
             if problem:
                 start_args.open = False
                 return problem, None
             message = _goal_message()
             phone_url = _phone_setup(
-                manifests, wifi, phone_link, picked=picked, pair_over_wifi=pair_over_wifi
+                manifests,
+                wifi,
+                phone_link,
+                picked=picked,
+                pair_over_wifi=pair_over_wifi,
+                served=served,
             )
             footer = f"Keep this window open. TFS receives phone data only while it runs.\n{_next_step(first_tool, message)}"
             return footer, phone_url
@@ -384,9 +397,10 @@ def _phone_setup(
     *,
     picked: list[str],
     pair_over_wifi: bool,
+    served: str | None = None,
 ) -> str | None:
     _wait_for_data(manifests)
-    if pair_over_wifi:
+    if pair_over_wifi and not served:
         print(
             "\nView TFS on your phone\n  Scan this code with your phone on this Wi-Fi."
             "\n  Only phones that scan it can open TFS."
@@ -402,9 +416,14 @@ def _phone_setup(
             wifi.pairing_scan = None
     phone_url = offer_tailscale()
     if not phone_url:
+        if pair_over_wifi:
+            print(_HOME_SCREEN)
         return None
-    print("Scan to open TFS anywhere. Add it to your home screen.")
+    print("Scan to open TFS anywhere.")
     print_qr(phone_url)
+    print(_HOME_SCREEN)
+    if served:
+        return phone_url
     with contextlib.closing(sqlite.connect(config.db_path(), "read_only")) as conn:
         for (name,) in conn.execute("SELECT connector FROM sources WHERE enabled = 1"):
             if not pair_over_wifi and name in picked:
@@ -414,7 +433,7 @@ def _phone_setup(
             if links:
                 label = manifest["label"]
                 print(
-                    f"You use {label}. Add its Tailscale automations so your data also arrives away from home."
+                    f"You use {label}. Add its automations again so your data arrives at this one address everywhere. Then delete the older TFS automations in {label}."
                 )
                 _show_links(
                     name,
@@ -446,12 +465,14 @@ def _import_apps(
     offer_tailscale: Callable[[], str | None],
     pair_over_wifi: bool,
     drain: Callable[[], None],
+    *,
+    served: str | None = None,
 ) -> str | None:
     uploads: set[str] = set()
     incomplete = []
     for number, name in enumerate(picked, 1):
         print(f"\n── {manifests[name]['label']} ({number} of {len(picked)})")
-        result = _set_up_app(name, manifests[name], wifi, offer_tailscale, pair_over_wifi)
+        result = _set_up_app(name, manifests[name], wifi, offer_tailscale, pair_over_wifi, served)
         if result is None:
             incomplete.append(manifests[name]["label"])
         else:
@@ -474,6 +495,7 @@ def _set_up_app(
     wifi: HomeWifi,
     offer_tailscale: Callable[[], str | None],
     pair_over_wifi: bool,
+    served: str | None = None,
 ) -> set[str] | None:
     uploads: set[str] = set()
     setup = manifest.get("setup", {})
@@ -490,6 +512,7 @@ def _set_up_app(
                 setup.get("links", []),
                 wifi,
                 offer_tailscale,
+                served,
                 pair_over_wifi=pair_over_wifi,
                 steps=setup.get("steps", []),
                 introduction=manifest.get("about", ""),
@@ -549,12 +572,9 @@ def _show_links(
         if not phone_url:
             return uploads
     wifi_url = f"http://{wifi_host()}:{config.HOME_WIFI_PORT}/" if pair_over_wifi else None
-    route = "Tailscale" if phone_url else "Wi-Fi"
     with contextlib.ExitStack() as step:
         buttons, pending = step.enter_context(
-            _upload_buttons(
-                wifi, name, links, f"{phone_url or wifi_url}push/{name}", route, uploads
-            )
+            _upload_buttons(wifi, name, links, f"{phone_url or wifi_url}push/{name}", uploads)
         )
         if wifi_url:
             page = setup_page.render_page(
@@ -586,9 +606,7 @@ def _show_links(
 
 
 @contextlib.contextmanager
-def _upload_buttons(
-    wifi: HomeWifi, name: str, links: list[dict], push_url: str, route: str, uploads: set[str]
-):
+def _upload_buttons(wifi: HomeWifi, name: str, links: list[dict], push_url: str, uploads: set[str]):
     token = password_store.get("push_token")
     if not token:
         token = secrets.token_urlsafe(32)
@@ -609,8 +627,8 @@ def _upload_buttons(
                 wifi.upload_receipts[key] = (pending[title], uploads)
                 step.callback(wifi.upload_receipts.pop, key)
                 action = "Enable"
-            url = fill_link(template, push_url, token, route, receipt=receipt)
-            buttons.append((f"{action} {title} ({route})", url))
+            url = fill_link(template, push_url, token, receipt=receipt)
+            buttons.append((f"{action} {title}", url))
         yield buttons, pending
 
 

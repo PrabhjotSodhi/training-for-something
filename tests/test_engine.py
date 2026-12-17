@@ -21,6 +21,7 @@ from tfs.persistence.migrations import DatabaseTooNewError, migrate
 from tfs.persistence.sqlite import connect
 from tfs.proposals.apply import preview, save
 from tfs.scheduling import jobs
+from tfs.web import setup_page
 
 IN_USE = "Port {port} is used by another app. Close it and try again."
 
@@ -181,11 +182,14 @@ class EngineTest(unittest.TestCase):
         self.assertFalse(any(thread.is_alive() for thread in started))
 
     def test_the_home_wifi_port_answers_pushes_only_and_the_screen_port_answers_ping(self):
-        # GIVEN an engine with the home Wi-Fi door on
+        # GIVEN an engine with the home Wi-Fi door on and a published phone setup page
         screen_port, home_wifi_port = free_port(), free_port()
-        self.new_engine(
+        engine = self.new_engine(
             home_wifi=True, screen_port=screen_port, home_wifi_port=home_wifi_port
-        ).start()
+        )
+        engine.start()
+        assert engine.home_wifi is not None
+        setup_page.publish(engine.home_wifi, "invented-code", "<p>setup</p>")
 
         def status(port: int, path: str) -> int:
             client = http.client.HTTPConnection(config.SCREEN_HOST, port, timeout=5)
@@ -195,7 +199,10 @@ class EngineTest(unittest.TestCase):
 
         # WHEN a client asks the screen port for /ping, and the home Wi-Fi port for more
         # THEN /ping answers on the screen port only, and the home Wi-Fi port gives 404
+        # and both ports serve the setup page, so a Tailscale phone opens the same page
         self.assertEqual(status(screen_port, "/ping"), 200)
+        for port in (screen_port, home_wifi_port):
+            self.assertEqual(status(port, "/setup/invented-code"), 200)
         for path in ("/", "/api/overview", "/ping"):
             with self.subTest(path=path):
                 self.assertEqual(status(home_wifi_port, path), 404)

@@ -140,28 +140,34 @@ class ConnectApiTest(unittest.TestCase):
 
 
 class PairPhoneTest(unittest.TestCase):
-    def test_the_phone_page_holds_both_automations_with_the_upload_token(self) -> None:
-        # GIVEN phone access on the home Wi-Fi
-        wifi = HomeWifi(Path(tempfile.mkdtemp()) / "tfs.db")
-        connected: list[str] = []
-        with (
-            mock.patch.object(connect, "connect_source", lambda name, _: connected.append(name)),
-            mock.patch.object(connect.password_store, "get", lambda _: "upload-token"),
-            mock.patch.object(connect, "wifi_host", lambda: "192.0.2.5"),
-            mock.patch.object(start, "wifi_blocked", lambda: None),
-        ):
-            # WHEN the welcome pairs Health Auto Export
-            link = connect.pair_phone("health_auto_export", wifi, 48200)
+    def test_the_phone_page_and_its_automations_use_one_address(self) -> None:
+        tailnet = "https://laptop.example-tailnet.ts.net:8444/"
+        for served, home in ((None, "http://192.0.2.5:48200/"), (tailnet, tailnet)):
+            with self.subTest(served=served):
+                # GIVEN home Wi-Fi, or Tailscale Serve while Windows blocks the Wi-Fi
+                wifi = HomeWifi(Path(tempfile.mkdtemp()) / "tfs.db")
+                blocked = "Wi-Fi blocked" if served else None
+                with (
+                    mock.patch.object(connect, "connect_source") as connect_source,
+                    mock.patch.object(connect.password_store, "get", return_value="upload-token"),
+                    mock.patch.object(connect, "wifi_host", return_value="192.0.2.5"),
+                    mock.patch.object(start, "wifi_blocked", return_value=blocked),
+                    mock.patch.object(connect._tailscale, "phone_link", return_value=served),
+                ):
+                    # WHEN the welcome pairs Health Auto Export
+                    link = connect.pair_phone("health_auto_export", wifi, 48200)
 
-        # THEN the app is connected and its page is served at the scanned link
-        assert wifi.setup is not None
-        code, visit = wifi.setup
-        self.assertEqual(connected, ["health_auto_export"])
-        self.assertEqual(link, f"http://192.0.2.5:48200/setup/{code}")
-        page = visit().body.decode()
-        self.assertEqual(page.count("com.HealthExport://automation"), 2)
-        self.assertIn("upload-token", page)
-        self.assertNotIn("press Enter", page)
+                # THEN the scanned link and both automations use the same single address
+                assert wifi.setup is not None
+                code, visit = wifi.setup
+                connect_source.assert_called_once_with("health_auto_export", {})
+                self.assertEqual(link, f"{home}setup/{code}")
+                page = visit().body.decode()
+                pushes = quote(f"{home}push/health_auto_export", safe="")
+                self.assertEqual(page.count(f"com.HealthExport://automation?url={pushes}&"), 2)
+                self.assertNotIn("%28", page)
+                self.assertIn("upload-token", page)
+                self.assertNotIn("press Enter", page)
 
     def test_a_firewall_block_stops_pairing_before_the_phone_gets_a_code(self) -> None:
         # GIVEN Windows blocks Python on home networks
@@ -171,6 +177,7 @@ class PairPhoneTest(unittest.TestCase):
             mock.patch.object(connect, "connect_source", lambda name, _: connected.append(name)),
             mock.patch.object(start, "_firewall_state", lambda: (True, ["Python"])),
             mock.patch.object(start.sys, "platform", "win32"),
+            mock.patch.object(connect._tailscale, "phone_link", return_value=None),
             # WHEN the welcome pairs Health Auto Export
             self.assertRaisesRegex(runner.ConnectorUserError, "Windows is blocking Python"),
         ):

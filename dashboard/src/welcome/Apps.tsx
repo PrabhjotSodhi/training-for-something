@@ -147,7 +147,7 @@ function PhoneSheet({ app, onClose }: { app: App; onClose: () => void }) {
         <div className="welcome-pair">
           <img className="welcome-qr" src={`data:image/svg+xml;charset=utf-8,${encodeURIComponent(phone.qr)}`} alt={`Code for ${phone.link}`} />
           <ol className="welcome-steps-list">
-            <li>Scan the code with your iPhone camera. Your iPhone must be on this Wi-Fi.</li>
+            <li>Scan the code with your iPhone camera. {new URL(phone.link).hostname.endsWith(".ts.net") ? "Turn on Tailscale on your iPhone." : "Your iPhone must be on this Wi-Fi."}</li>
             <li>Tap Add automation on your iPhone, once for health metrics and once for workouts.</li>
             <li>Export your history in {app.label}. This sheet shows Connected when it arrives.</li>
           </ol>

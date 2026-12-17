@@ -7,14 +7,118 @@ import { datesOf, PeriodSwitch, usePeriod, type Period } from "../ui/Period";
 import { Bars } from "./Bars";
 import { hm, METRICS, number, spanDays, unitOf, type BodyChart } from "./groups";
 import { About, Compare, LastNight, NightVitals, Weekday } from "./MetricCards";
+import { SleepPage, Stat } from "./SleepPage";
 import "../cards/sleep.css";
 import "../today/tiles.css";
 import "./body.css";
 
 const STAGE_NAMES: Record<string, string> = { deep: "Deep", core: "Core", rem: "REM" };
 
+type HeartDay = {
+  date: string;
+  buckets: { minute: number; average: number; low: number; high: number }[];
+  low: number | null;
+  high: number | null;
+  resting: number | null;
+  workouts: { label: string | null; start: string; end: string }[];
+};
+
+const whole = (bpm: number) => String(Math.round(bpm));
+const clock = (second: number) => {
+  const minute = Math.round(second / 60) % 1440, hour = Math.floor(minute / 60);
+  return `${hour % 12 || 12}${minute % 60 ? `:${String(minute % 60).padStart(2, "0")}` : ""} ${hour < 12 ? "AM" : "PM"}`;
+};
+/** Seconds from the day's midnight to a local time like 2026-12-16T17:34, kept inside the day. */
+const secondOf = (time: string, date: string) =>
+  Math.min(86_400, Math.max(0, (Date.parse(`${time}:00Z`) - Date.parse(`${date}T00:00:00Z`)) / 1000));
+
+/** One day's heart rate, the latest day with readings when no date is given. Keeps the last day while the next loads. */
+function useHeartDay(date: string | null) {
+  const [answer, setAnswer] = useState<{ heart: HeartDay; asked: string }>();
+  const [error, setError] = useState("");
+  useEffect(() => {
+    if (date === null) return;
+    setError("");
+    const abort = new AbortController();
+    getJson<HeartDay>(`/api/body/heart_rate/day${date ? `?date=${date}` : ""}`, { signal: abort.signal }).then(
+      (heart) => setAnswer({ heart, asked: date }),
+      (reason: Error) => { if (!abort.signal.aborted) setError(reason.message); },
+    );
+    return () => abort.abort();
+  }, [date]);
+  return { heart: answer?.heart, error, loading: date !== null && answer?.asked !== date };
+}
+
+/** The day from midnight to midnight: the average of each 10 minutes over its lowest to highest, workouts shaded. */
+function HeartDayChart({ heart }: { heart: HeartDay }) {
+  const seconds: number[] = [], values: (number | null)[] = [], lows: (number | null)[] = [], highs: (number | null)[] = [];
+  heart.buckets.forEach((bucket, index) => {
+    // Readings over half an hour apart are not joined.
+    if (index && bucket.minute - heart.buckets[index - 1].minute > 30) {
+      seconds.push((bucket.minute - 10) * 60); values.push(null); lows.push(null); highs.push(null);
+    }
+    seconds.push(bucket.minute * 60); values.push(bucket.average); lows.push(bucket.low); highs.push(bucket.high);
+  });
+  const shade = heart.workouts.map((workout): [number, number] => [secondOf(workout.start, heart.date), secondOf(workout.end, heart.date)]);
+  return (
+    <>
+      <LineChart name="Average" seconds={seconds} values={values} lows={lows} highs={highs} shade={shade}
+        duration={86_400} clock={clock} format={whole} height={240} />
+      {heart.workouts.length > 0 && (
+        <ul className="metric-key">
+          {heart.workouts.map((workout, index) => (
+            <li key={index}>
+              <i className="key-normal" />
+              {workout.label ?? "Workout"}, {clock(shade[index][0])} to {clock(shade[index][1])}
+            </li>
+          ))}
+        </ul>
+      )}
+    </>
+  );
+}
+
+/** One day of heart rate on the Sleep page's grid: the range and resting rate over the curve, the day's extremes beside it. */
+function HeartDayView({ heart, refreshing }: { heart: HeartDay; refreshing: boolean }) {
+  const lowest = heart.buckets.find((bucket) => bucket.low === heart.low);
+  const highest = heart.buckets.find((bucket) => bucket.high === heart.high);
+  const date = new Date(`${heart.date}T12:00`).toLocaleDateString("en-NZ", { weekday: "long", day: "numeric", month: "short" });
+  return (
+    <div className={`grid metric-layout${refreshing ? " refreshing" : ""}`} aria-busy={refreshing}>
+      <div className="metric-column span-2">
+        <section className="card metric-card sleep-glow">
+          <header className="sleep-head">
+            <div>
+              <p className="sleep-big">{heart.low == null ? "No readings" : <>{whole(heart.low)}–{whole(heart.high!)}<small> bpm</small></>}</p>
+              <p className="sleep-sub">{date}</p>
+            </div>
+            {heart.resting != null && <div className="sleep-usual"><b>Resting</b><p>{whole(heart.resting)} bpm</p></div>}
+          </header>
+          {heart.buckets.length > 0 && <HeartDayChart heart={heart} />}
+        </section>
+      </div>
+      <div className="metric-column">
+        {lowest && highest && (
+          <section className="card metric-card sleep-side">
+            <h2 className="sleep-h">Day</h2>
+            <div className="sleep-grid sleep-extras">
+              <Stat name={`Lowest at ${clock(lowest.minute * 60)}`} value={`${whole(lowest.low)} bpm`} />
+              <Stat name={`Highest at ${clock(highest.minute * 60)}`} value={`${whole(highest.high)} bpm`} />
+            </div>
+          </section>
+        )}
+        <section className="card metric-card sleep-about"><h2 className="sleep-h">About heart rate</h2><p>{METRICS.heart_rate.about}</p></section>
+      </div>
+    </div>
+  );
+}
+
 /** One metric's full chart, opened from its Body tile at #body/<metric>. */
 export function Metric() {
+  return location.hash.slice("#body/".length) === "sleep_asleep" ? <SleepPage /> : <MetricChart />;
+}
+
+function MetricChart() {
   const key = location.hash.slice("#body/".length);
   const info = METRICS[key];
   // The chart keeps the dates it answers, so the page knows while the next one loads.
@@ -23,10 +127,14 @@ export function Metric() {
   const [error, setError] = useState("");
   // The period picked on Body carries over, so opening a tile keeps its range.
   const [picked, setPeriod] = usePeriod();
-  // Today has no chart of its own, so a metric opens on a month.
-  const period: Period = "latest" in picked ? { range: "1M" } : picked;
+  // Heart rate shows one day in detail. Other metrics have no today view, so they open on a month.
+  const daily = key === "heart_rate";
+  const period: Period = "latest" in picked && !daily ? { range: "1M" } : picked;
   const today = chart?.today ?? new Date().toLocaleDateString("en-CA");
-  const { start, end } = datesOf(period, today);
+  const { start, end, latest } = datesOf(period, today);
+  const one = daily && (latest || start === end);
+  const heartDay = useHeartDay(one ? (latest ? "" : end) : null);
+  const heart = one ? heartDay.heart : undefined;
 
   useEffect(() => {
     if (!info?.kind) return;
@@ -45,16 +153,17 @@ export function Metric() {
   const format = (value: number) => (info.kind === "stack" ? hm(value) : number(value));
   const length = chart ? spanDays(chart.start, chart.end) : 0;
   const endLabel = chart && chart.end !== chart.today ? day(chart.end) : undefined;
-  const refreshing = !error && answer?.dates !== `${start} ${end}`;
+  const refreshing = !error && (answer?.dates !== `${start} ${end}` || heartDay.loading);
 
   return (
-    <section className="metric">
+    <section className={`metric${heart ? " sleep-page" : ""}`}>
       <header className="metric-head">
         <h1>{info.label}</h1>
-        <PeriodSwitch busy={refreshing} period={period} today={today} first={chart?.first} offerToday={false} onPick={setPeriod} />
+        <PeriodSwitch busy={refreshing} period={period} today={today} first={chart?.first} offerToday={daily} daily={daily} onPick={setPeriod} />
       </header>
-      {error && <p className="error">{error}</p>}
-      {chart && !error && (
+      {(error || (one && heartDay.error)) && <p className="error">{error || heartDay.error}</p>}
+      {chart && heart && !error && <HeartDayView heart={heart} refreshing={refreshing} />}
+      {chart && !heart && !error && (
         <div className={`grid metric-layout${refreshing ? " refreshing" : ""}`} aria-busy={refreshing}>
           <div className="metric-column span-2">
             <div className="metric-hero">

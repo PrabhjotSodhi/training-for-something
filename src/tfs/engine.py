@@ -40,6 +40,7 @@ from tfs.web.server import (
     ServeIdentity,
     WebServer,
     make_server,
+    setup_router,
 )
 from tfs.web.settings import settings_reader
 from tfs.web.uploads import uploads_router
@@ -166,6 +167,7 @@ class Engine:
                 *dashboard["routers"],
                 connect_router(screen["sign_in"], pair=pair),
                 computer_router(),
+                *([setup_router(self.home_wifi)] if self.home_wifi else []),
             ]
             servers.append(_bind(SCREEN_HOST, self._screen_port, handler, **screen))
             if self.home_wifi:

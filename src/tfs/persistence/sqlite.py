@@ -51,6 +51,8 @@ def connect(path: Path, role: str = "default") -> sqlite3.Connection:
     if role == "import":
         # Leave checkpoints to the end of the import unless the log reaches a million pages.
         conn.execute("PRAGMA wal_autocheckpoint=1000000")
+        # A batch dirties a page of the id index per record, which spills the default 2 MiB cache.
+        conn.execute("PRAGMA cache_size=-262144")
     elif role == "save":
         # A Save never runs a checkpoint, so its speed does not depend on the disk.
         # SQLite also checkpoints when the last connection closes, so turn that off too.
