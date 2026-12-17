@@ -11,9 +11,11 @@ and answers your questions through the AI tool you already use.
 [![License: AGPL v3](https://img.shields.io/badge/license-AGPL--3.0-blue)](LICENSE)
 [![Release](https://img.shields.io/github/v/release/PrabhjotSodhi/training-for-something)](https://github.com/PrabhjotSodhi/training-for-something/releases)
 
-<sub><a href="docs/media/training-for-something.mp4?raw=1">Watch the demo (50 seconds)</a> · <a href="#install">Install</a> · <a href="#features">Features</a> · <a href="#works-with">Works with</a> · <a href="#questions">Questions</a> · <a href="#developers">Developers</a></sub>
+<sub><a href="#install">Install</a> · <a href="#features">Features</a> · <a href="#works-with">Works with</a> · <a href="#questions">Questions</a> · <a href="#developers">Developers</a></sub>
 
 </div>
+
+https://github.com/user-attachments/assets/9bbd6ee7-d8c6-45a7-b10e-2f0720eb0b26
 
 <a name="install"></a>
 <br>
