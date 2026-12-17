@@ -1,0 +1,145 @@
+/* Time asleep. Stages keep their own purple in both themes. The goal colour is the glow, "Your usual" and the big marker. */
+.sleep-page {
+  --goal-text: oklch(from var(--goal) 0.4 c h);
+  --glow: 14%;
+}
+
+:root[data-theme="dark"] .sleep-page {
+  --goal-text: oklch(from var(--goal) 0.9 calc(c * 0.3) h);
+  --glow: 24%;
+}
+
+.sleep-page { position: relative; z-index: 0; }
+.sleep-page p,
+.sleep-page h2 { margin: 0; }
+.sleep-page [data-stage="deep"] { background: var(--sleep-deep); }
+.sleep-page [data-stage="core"] { background: var(--sleep-core); }
+.sleep-page [data-stage="rem"] { background: var(--sleep-rem); }
+.sleep-page [data-stage="awake"] { background: var(--sleep-awake); }
+
+.sleep-glow {
+  background: radial-gradient(90% 40% at 15% 0%, color-mix(in oklch, var(--goal) var(--glow), transparent), transparent 75%), var(--card);
+}
+
+.sleep-head { display: flex; justify-content: space-between; align-items: flex-start; gap: var(--space-2); margin-bottom: var(--space-3); }
+.sleep-big { font: var(--number); letter-spacing: -0.02em; }
+.sleep-big small { font: var(--body); color: var(--muted); letter-spacing: 0; }
+.sleep-sub { margin-top: calc(var(--space-1) / 2); font: var(--body); color: var(--muted); }
+.sleep-usual { text-align: right; font: 600 14px/1.4 "Plus Jakarta Sans", sans-serif; }
+.sleep-usual b { color: var(--goal-text); }
+.sleep-usual p { color: var(--muted); }
+
+.sleep-sec { margin-bottom: calc(var(--space-3) + var(--space-1) / 2); }
+.sleep-sec:last-child { margin-bottom: 0; }
+.sleep-h { margin-bottom: calc(var(--space-2) + var(--seam)); font: 700 15px/1.3 "Plus Jakarta Sans", sans-serif; }
+.sleep-grid { display: grid; gap: calc(var(--space-2) + var(--space-1) / 2) var(--space-2); }
+.sleep-two { grid-template-columns: repeat(2, minmax(0, 1fr)); margin-bottom: calc(var(--space-2) + var(--seam)); }
+.sleep-extras { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.sleep-four { grid-template-columns: repeat(4, minmax(0, 1fr)); margin-top: var(--space-2); }
+.sleep-summary { grid-template-columns: repeat(2, minmax(0, 1fr)); margin-top: 0; }
+.sleep-stat { display: flex; flex-direction: column; font: 600 12px/1.4 "Plus Jakarta Sans", sans-serif; color: var(--muted); }
+.sleep-stat b { font: 700 19px/1.25 "Plus Jakarta Sans", sans-serif; color: var(--ink); }
+.sleep-four .sleep-stat b { font: 700 16px/1.25 "Plus Jakarta Sans", sans-serif; }
+.sleep-stat small { font: 600 12px/1.2 "Plus Jakarta Sans", sans-serif; color: var(--muted); }
+.sleep-stat i { display: inline-block; width: 8px; height: 8px; margin-right: calc(var(--space-1) - var(--seam)); border-radius: 50%; }
+.sleep-wait { min-height: 360px; }
+
+.sleep-lanes { position: relative; height: 138px; }
+.sleep-link { position: absolute; width: 1.5px; background: var(--sleep-link); }
+.sleep-stretch { position: absolute; min-width: 5px; height: 22px; border-radius: calc(var(--radius-chip) * 5 / 6); }
+.sleep-stretch::after { content: ""; position: absolute; inset: -8px -6px; }
+.sleep-stretch:focus-visible,
+.sleep-bar > div:focus-visible,
+.sleep-vital:focus-visible,
+.sleep-day:focus-visible { outline: 2px solid var(--ink); outline-offset: 2px; }
+.sleep-axis { position: relative; height: 16px; margin-top: calc(var(--space-1) - var(--seam)); color: var(--muted); font: 500 11px/16px "Plus Jakarta Sans", sans-serif; }
+.sleep-axis span { position: absolute; transform: translateX(-50%); white-space: nowrap; }
+.sleep-axis .end { color: var(--ink); font-weight: 700; transform: none; }
+.sleep-axis .plain { transform: none; }
+.sleep-axis-flat { margin-top: var(--space-1); }
+
+.sleep-bar { display: flex; gap: var(--seam); height: 12px; }
+.sleep-bar > div { position: relative; border-radius: calc(var(--radius-chip) - var(--seam)); }
+.sleep-bar > div::after { content: ""; position: absolute; inset: -8px 0; }
+
+.sleep-plot { --gutter: calc(var(--space-4) + var(--space-2)); position: relative; height: 280px; margin-top: var(--space-1); padding-right: var(--gutter); }
+.sleep-hours { position: absolute; inset: 0; pointer-events: none; }
+.sleep-hours i { position: absolute; left: 0; right: var(--gutter); height: 0; border-top: 1px solid color-mix(in srgb, var(--line) 50%, transparent); }
+.sleep-hours i[data-major] { border-top-color: var(--line); }
+.sleep-hours span { position: absolute; left: calc(100% + var(--space-1)); top: -8px; white-space: nowrap; color: var(--muted); font: 500 11px/16px "Plus Jakarta Sans", sans-serif; font-style: normal; }
+.sleep-nights { position: relative; display: flex; height: 100%; }
+.sleep-night { --bar: 10px; position: relative; flex: 1; min-width: 0; cursor: pointer; }
+.sleep-nights[data-staged] .sleep-night { --bar: 24px; }
+.sleep-night:focus-visible { outline: 2px solid var(--ink); outline-offset: -2px; border-radius: var(--radius-chip); }
+.sleep-span { position: absolute; left: 50%; width: var(--bar); margin-left: calc(var(--bar) / -2); overflow: hidden; border-radius: calc(var(--radius-chip) / 2); background: var(--sleep-core); transition: opacity 0.12s; }
+.sleep-nights[data-staged] .sleep-span { border-radius: calc(var(--radius-chip) * 5 / 6); }
+.sleep-span > i { position: absolute; left: 0; right: 0; min-height: 1px; }
+.sleep-nights[data-peek] .sleep-night:not([data-on]) .sleep-span { opacity: 0.3; }
+.sleep-night > .bars-hover { top: 0; bottom: auto; left: calc(50% + var(--bar) / 2 + var(--space-1)); transform: none; }
+.sleep-night[data-side="left"] > .bars-hover { left: auto; right: calc(50% + var(--bar) / 2 + var(--space-1)); }
+.sleep-days { display: flex; margin-top: var(--space-1); padding-right: var(--gutter, calc(var(--space-4) + var(--space-2))); }
+.sleep-days > div { flex: 1; min-width: 0; text-align: center; font: 600 12px/1.4 "Plus Jakarta Sans", sans-serif; color: var(--muted); }
+.sleep-days b { display: block; font: 700 15px/1.3 "Plus Jakarta Sans", sans-serif; color: var(--ink); }
+.sleep-dates { margin-right: calc(var(--space-4) + var(--space-2)); }
+
+.sleep-week { display: grid; grid-template-columns: repeat(7, 1fr); gap: calc(var(--space-1) / 2); }
+.sleep-day { position: relative; display: flex; flex-direction: column; align-items: center; gap: calc(var(--space-1) / 2); font: 600 12px/1.2 "Plus Jakarta Sans", sans-serif; color: var(--muted); }
+.sleep-day b { color: var(--ink); font-weight: 700; }
+.sleep-day-bar { position: relative; width: 100%; height: 64px; }
+.sleep-day-bar::before { content: ""; position: absolute; left: 0; right: 0; top: 50%; height: 1px; background: var(--line); }
+.sleep-day-bar i { position: absolute; left: 22%; right: 22%; border-radius: calc(var(--radius-chip) / 2); background: var(--sleep-core); }
+.sleep-day-bar i.up { bottom: 50%; }
+.sleep-day-bar i.down { top: 50%; background: var(--sleep-awake); }
+.sleep-weekday { margin-top: calc(var(--space-3) + var(--space-1) / 2); }
+.sleep-weekday .sleep-h { margin-bottom: calc(var(--space-1) + var(--seam)); }
+
+.sleep-vitals { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: calc(var(--space-4) - var(--space-1)); }
+.sleep-vital { position: relative; }
+.sleep-vital-top { display: flex; justify-content: space-between; align-items: baseline; gap: var(--space-1); font: 600 13px/1.3 "Plus Jakarta Sans", sans-serif; color: var(--muted); }
+.sleep-vital-top em { margin-left: var(--space-1); font-style: normal; color: var(--ink); }
+.sleep-vital-top b { font: 700 19px/1.25 "Plus Jakarta Sans", sans-serif; color: var(--ink); }
+.sleep-vital-top small { font: 600 12px/1 "Plus Jakarta Sans", sans-serif; color: var(--muted); }
+.sleep-band { position: relative; height: 12px; margin-top: var(--space-1); border-radius: var(--radius-chip); background: var(--line); }
+.sleep-normal { position: absolute; top: 0; bottom: 0; border-radius: var(--radius-chip); background: color-mix(in srgb, var(--ink) 22%, transparent); }
+.sleep-past { position: absolute; top: 3px; width: 6px; height: 6px; margin-left: -3px; border-radius: 50%; background: var(--muted); }
+.sleep-past::after { content: ""; position: absolute; inset: -8px; }
+.sleep-past:focus-visible { outline: 2px solid var(--ink); outline-offset: 2px; }
+.sleep-spread { position: absolute; top: 3px; height: 6px; border-radius: calc(var(--radius-chip) / 2); background: var(--muted); }
+.sleep-now { position: absolute; top: -2px; width: 16px; height: 16px; margin-left: -8px; border-radius: 50%; background: var(--goal-text); box-shadow: 0 0 0 2px var(--card); }
+
+.sleep-about p { font: var(--body); color: var(--muted); }
+
+.sleep-page [data-edge="start"] .bars-hover,
+.sleep-page [data-edge="start"] > .bars-hover { left: 0; transform: none; }
+.sleep-page [data-edge="end"] .bars-hover,
+.sleep-page [data-edge="end"] > .bars-hover { left: auto; right: 0; transform: none; }
+
+.sleep-vital .bars-hover { bottom: calc(100% + 4px); }
+.sleep-past .bars-hover { bottom: calc(100% + 36px); }
+
+/* Wide: numbers spread across the card. */
+@media (min-width: 900px) {
+  .sleep-two { grid-template-columns: repeat(2, max-content); gap: calc(var(--space-2) + var(--space-1) / 2) calc(var(--space-4) + var(--space-1) * 2); }
+  .sleep-four { grid-template-columns: repeat(4, max-content); gap: calc(var(--space-2) + var(--space-1) / 2) calc(var(--space-4) + var(--space-1) * 2); }
+  .sleep-side .sleep-four { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+
+/* Phone: one column. Night or period sits right under the main card, then the readings, then About. */
+@media (max-width: 899.98px) {
+  .sleep-page .metric-layout { display: flex; flex-direction: column; align-items: stretch; gap: var(--gap); }
+  .sleep-page .metric-column { display: contents; }
+  .sleep-glow { order: 1; }
+  .sleep-side { order: 2; }
+  .sleep-vcard { order: 3; }
+  .sleep-about { order: 4; }
+  .sleep-vitals { grid-template-columns: 1fr; }
+  .sleep-plot, .sleep-days, .sleep-dates { --gutter: calc(var(--space-3) + var(--space-2)); }
+  .sleep-plot { height: 240px; }
+  .sleep-dates { margin-right: var(--gutter); }
+  .sleep-dates[data-weekly] span:nth-child(even) { display: none; }
+  .sleep-days span { display: block; }
+  .sleep-days b { display: none; }
+  .sleep-night { --bar: 5px; }
+  .sleep-nights[data-staged] .sleep-night { --bar: 16px; }
+  .sleep-big { font: 700 30px/0.95 "Plus Jakarta Sans", sans-serif; }
+}

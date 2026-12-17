@@ -5,9 +5,16 @@ from contextlib import closing
 from datetime import UTC, date, datetime, timedelta
 from pathlib import Path
 
-from tests.helpers import insert_file, insert_measurement, open_database
+from tests.helpers import insert_file, insert_measurement, insert_workout, open_database
 from tfs import config
-from tfs.web.body import body_router, read_body, read_chart
+from tfs.web.body import (
+    body_router,
+    read_body,
+    read_chart,
+    read_heart_day,
+    read_night,
+    read_nights,
+)
 from tfs.web.server import make_server
 
 TODAY = date(2026, 11, 24)
@@ -37,6 +44,27 @@ class BodyTest(unittest.TestCase):
             **columns,
         )
 
+    def night(self, day: str, stretches: list[tuple[str, str, str]]) -> None:
+        """A night sent stretch by stretch: (stage, start, end) in UTC, staged stretches also asleep."""
+        self.conn.execute(
+            "INSERT INTO day_facts VALUES (?, 'sleep_asleep', 7, 'h', 'watch/sleep/-/-', 'full', 'f1')",
+            (day,),
+        )
+        for stage, start, end in stretches:
+            metrics = ["sleep_awake"] if stage == "awake" else ["sleep_asleep", f"sleep_{stage}"]
+            for metric in metrics:
+                insert_measurement(
+                    self.conn,
+                    f"{metric}|{start}",
+                    "watch",
+                    metric,
+                    start,
+                    {"value": 1, "sleep_stage": True},
+                    stream="sleep",
+                    end_utc=end,
+                    local_date=day,
+                )
+
     def test_tiles_show_only_metrics_with_data_and_one_hrv(self) -> None:
         self.fact(0, "hrv_sdnn", 60)
         self.fact(0, "hrv_rmssd", 40)
@@ -56,6 +84,20 @@ class BodyTest(unittest.TestCase):
             [p.value for p in metrics["steps"].points], [None] * 4 + [8000, None, None]
         )
         self.assertEqual(metrics["sleep_asleep"].latest.stages, {"deep": 1.0, "rem": 1.5})
+
+    def test_distance_time_and_speed_show_in_the_units_people_read(self) -> None:
+        self.fact(0, "walking_running_distance", 5200)
+        self.fact(0, "exercise_time", 1800)
+        self.fact(0, "walking_speed", 1.5)
+
+        metrics = {m.key: m for m in read_body(self.path, TODAY).metrics}
+        chart = read_chart(self.path, "walking_running_distance", "W", TODAY)
+
+        self.assertEqual(
+            [(m.unit, m.latest.value) for m in metrics.values()],
+            [("km", 5.2), ("min", 30), ("km/h", 5.4)],
+        )
+        self.assertEqual(chart.weekdays[TODAY.weekday()], 5.2)
 
     def test_a_period_gives_tiles_its_days_and_their_average(self) -> None:
         self.fact(0, "steps", 9000)
@@ -167,6 +209,16 @@ class BodyTest(unittest.TestCase):
         self.assertEqual(vital.past, [56, 52])
         self.assertEqual(vital.past_dates, ["2026-11-18", "2026-11-22"])
 
+    def test_a_picked_range_gives_one_dot_per_night_and_their_mean(self) -> None:
+        self.fact(0, "sleep_asleep", 7)
+        for ago, value in ((0, 50), (1, 52), (2, 54), (9, 70)):
+            self.fact(ago, "resting_hr", value)
+
+        start = date.fromisoformat(TODAY.isoformat()) - timedelta(days=3)
+        vital = read_chart(self.path, "sleep_asleep", "M", TODAY, start=start).night["resting_hr"]
+
+        self.assertEqual((vital.value, vital.past), (52, [54, 52, 50]))
+
     def test_sleep_chart_reads_weekdays_by_evening_and_the_night_vitals(self) -> None:
         # 24 November 2026 is a Tuesday morning, so Monday night.
         for days_ago, hours in ((0, 7.0), (1, 6.0), (7, 8.0)):
@@ -206,6 +258,171 @@ class BodyTest(unittest.TestCase):
         )
         self.assertIsNone(read_chart(self.path, "wrist_temperature", "M", TODAY).weekdays)
 
+    def test_a_night_reads_bedtime_wake_awakenings_and_vitals_while_asleep(self) -> None:
+        # GIVEN a night with awake stretches before sleep, inside it and after the final wake
+        self.night(
+            "2026-11-24",
+            [
+                ("awake", "2026-11-23T21:50:00Z", "2026-11-23T22:00:00Z"),
+                ("core", "2026-11-23T22:00:00Z", "2026-11-23T23:00:00Z"),
+                ("awake", "2026-11-23T23:00:00Z", "2026-11-23T23:10:00Z"),
+                ("deep", "2026-11-23T23:10:00Z", "2026-11-24T01:00:00Z"),
+                ("awake", "2026-11-24T01:00:00Z", "2026-11-24T01:05:00Z"),
+                ("rem", "2026-11-24T01:05:00Z", "2026-11-24T06:00:00Z"),
+                ("awake", "2026-11-24T06:00:00Z", "2026-11-24T06:20:00Z"),
+            ],
+        )
+        # AND heart rate and breathing readings before, during and after it
+        for key, start, values in (
+            ("hr-before", "2026-11-23T21:00:00Z", {"value": 40}),
+            ("hr-1", "2026-11-23T23:30:00Z", {"value": 60, "min": 48, "max": 70}),
+            ("hr-2", "2026-11-24T03:00:00Z", {"value": 50}),
+            ("hr-after", "2026-11-24T07:00:00Z", {"value": 30}),
+        ):
+            insert_measurement(self.conn, key, "watch", "heart_rate", start, values)
+        for key, start, value in (("br-1", "02", 14), ("br-2", "04", 16), ("br-after", "08", 30)):
+            insert_measurement(
+                self.conn,
+                key,
+                "watch",
+                "respiratory_rate",
+                f"2026-11-24T{start}:00:00Z",
+                {"value": value},
+            )
+
+        night = read_night(self.path, TODAY)
+
+        # THEN only the two awake stretches between bedtime and wake count
+        self.assertEqual(
+            night.model_dump(exclude={"segments"}),
+            {
+                "date": "2026-11-24",
+                "bedtime": "2026-11-23T22:00",
+                "wake": "2026-11-24T06:00",
+                "awakenings": 2,
+                "awake_minutes": 15,
+                "heart_rate_average": 55.0,
+                "heart_rate_lowest": 48,
+                "respiratory_rate_average": 15.0,
+            },
+        )
+
+    def test_nights_give_the_spread_of_bedtimes_and_wake_times(self) -> None:
+        # GIVEN two nights in stretches, a summary night going to bed after midnight with a
+        # summarized stage and a reading, and a night with no sleep records
+        for day, bed, wake in (
+            ("2026-11-21", "2026-11-20T23:00:00Z", "2026-11-21T06:00:00Z"),
+            ("2026-11-22", "2026-11-21T23:30:00Z", "2026-11-22T06:00:00Z"),
+        ):
+            self.night(day, [("core", bed, wake)])
+        self.night("2026-11-23", [])
+        for metric, values in (
+            ("sleep_asleep", {"value": 6.5, "sleep_summary": True}),
+            ("sleep_core", {"value": 1, "sleep_summary_key": "summary"}),
+        ):
+            insert_measurement(
+                self.conn,
+                f"summary|{metric}",
+                "watch",
+                metric,
+                "2026-11-23T00:30:00Z",
+                values,
+                stream="sleep",
+                end_utc="2026-11-23T07:00:00Z",
+            )
+        self.beat("hr", 1, 3, 52)
+        self.fact(0, "sleep_asleep", 7)
+
+        nights = read_nights(self.path, TODAY, end=TODAY)
+
+        # THEN the summary gives bedtime, wake and vitals but no awakenings, and the spread is the
+        # standard deviation in minutes
+        self.assertEqual(
+            [(n.date, n.bedtime, n.wake, n.awakenings, n.heart_rate_lowest) for n in nights.nights],
+            [
+                ("2026-11-21", "2026-11-20T23:00", "2026-11-21T06:00", 0, None),
+                ("2026-11-22", "2026-11-21T23:30", "2026-11-22T06:00", 0, None),
+                ("2026-11-23", "2026-11-23T00:30", "2026-11-23T07:00", None, 52),
+                ("2026-11-24", None, None, None, None),
+            ],
+        )
+        self.assertEqual(
+            (nights.start, nights.bedtime_spread, nights.wake_spread), ("2026-11-18", 37, 28)
+        )
+        self.assertIsNone(read_nights(self.path, TODAY, start=TODAY).bedtime_spread)
+
+    def test_a_heart_rate_day_buckets_local_time_from_one_app_and_shades_workouts(self) -> None:
+        # GIVEN a day 13 hours ahead of UTC: readings at 06:01 and 06:08 local, one at 23:55 local,
+        # a zero and a removed reading, a second app with fewer readings, a workout sent without
+        # its offset and resting HR
+        local = {"local_date": "2026-11-23"}
+        reading = {"value": 60, "min": 55, "max": 66}
+        insert_measurement(
+            self.conn, "a", "watch", "heart_rate", "2026-11-22T17:01:00Z", reading, **local
+        )
+        insert_measurement(
+            self.conn, "b", "watch", "heart_rate", "2026-11-22T17:08:00Z", {"value": 70}, **local
+        )
+        insert_measurement(
+            self.conn, "c", "watch", "heart_rate", "2026-11-23T10:55:00Z", {"value": 90}, **local
+        )
+        insert_measurement(
+            self.conn, "zero", "watch", "heart_rate", "2026-11-22T18:00:00Z", {"value": 0}, **local
+        )
+        insert_measurement(
+            self.conn,
+            "gone",
+            "watch",
+            "heart_rate",
+            "2026-11-22T19:00:00Z",
+            {"value": 190},
+            deleted_at="2026-11-23T00:00:00Z",
+            **local,
+        )
+        insert_measurement(
+            self.conn, "copy", "phone", "heart_rate", "2026-11-22T17:02:00Z", {"value": 40}, **local
+        )
+        insert_workout(
+            self.conn,
+            "run",
+            "watch",
+            start="2026-11-22T18:00:00Z",
+            local_date="2026-11-23",
+        )
+        chosen = {
+            "label": {"value": "Run", "record_id": "run"},
+            "duration_s": {"value": 1800, "record_id": "run"},
+        }
+        self.conn.execute(
+            "INSERT INTO session_groups VALUES ('run', '2026-11-23', 'run', '2026-11-22T18:00:00Z', ?)",
+            (json.dumps(chosen),),
+        )
+        self.conn.execute("INSERT INTO session_group_members VALUES ('run', 'run')")
+        self.conn.execute(
+            "UPDATE source_records SET utc_offset_min = 780 WHERE kind = 'measurement'"
+        )
+        self.fact(1, "resting_hr", 52)
+        self.conn.commit()
+
+        # WHEN the latest day is read
+        heart = read_heart_day(self.path, TODAY, None)
+
+        # THEN the readings fall in 10 minute buckets of local time, from the app with the most
+        self.assertEqual(
+            [bucket.model_dump() for bucket in heart.buckets],
+            [
+                {"minute": 360, "average": 65, "low": 55, "high": 70},
+                {"minute": 1430, "average": 90, "low": 90, "high": 90},
+            ],
+        )
+        self.assertEqual(
+            (heart.date, heart.low, heart.high, heart.resting), ("2026-11-23", 55, 90, 52)
+        )
+        self.assertEqual(
+            [w.model_dump() for w in heart.workouts],
+            [{"label": "Run", "start": "2026-11-23T07:00", "end": "2026-11-23T07:30"}],
+        )
+
     def test_route_reads_the_range_and_refuses_food(self) -> None:
         self.fact(0, "steps", 9000)
         self.fact(0, "protein", 120)
@@ -233,6 +450,11 @@ class BodyTest(unittest.TestCase):
         self.assertEqual(get("/api/body/steps?range=D")[0], 422)
         self.assertEqual(get("/api/body/steps?start=2026-11-24&end=2026-11-20")[0], 422)
         self.assertEqual(get("/api/body/steps?start=2026-11-20")[1]["start"], "2026-11-20")
+        status, nights = get("/api/body/sleep_asleep/nights?start=2026-11-20")
+        self.assertEqual((status, nights["start"], nights["nights"]), (200, "2026-11-20", []))
+        status, heart = get("/api/body/heart_rate/day?date=2026-11-20")
+        self.assertEqual((status, heart["buckets"], heart["low"]), (200, [], None))
+        self.assertEqual(get("/api/body/heart_rate/day")[0], 404)
 
 
 if __name__ == "__main__":

@@ -125,6 +125,7 @@ class TfsHomeTestCase(unittest.TestCase):
     def setUp(self):
         # Looking up this computer's own name can stall for about 35 seconds on CI runners.
         self.enterContext(mock.patch("tfs.web.server.own_addresses", return_value=set()))
+        self.enterContext(mock.patch("tfs.cli._tailscale._run", return_value=None))
         self.powershell = self.enterContext(
             mock.patch.object(start, "_powershell", return_value='{"allowed":true,"blocks":[]}')
         )
@@ -478,11 +479,11 @@ function Get-NetIPAddress { @{PrefixLength=24} }
             filled,
             [
                 "com.HealthExport://automation?url=http%3A%2F%2Fstudio.local%3A47824"
-                "%2Fpush%2Fhealth_auto_export&name=TFS%20metrics%20%28Wi-Fi%29&datatype=healthMetrics"
-                "&enabled=true&format=json&exportversion=v2&period=lastsync&aggregatesleep=false"
+                "%2Fpush%2Fhealth_auto_export&name=TFS%20metrics&datatype=healthMetrics"
+                "&enabled=true&format=json&exportversion=v2&period=lastsync&aggregatedata=false&aggregatesleep=false"
                 "&headers=Authorization,Bearer%20tok-invented,X-TFS-Setup,sample",
                 "com.HealthExport://automation?url=http%3A%2F%2Fstudio.local%3A47824"
-                "%2Fpush%2Fhealth_auto_export&name=TFS%20workouts%20%28Wi-Fi%29&datatype=workouts"
+                "%2Fpush%2Fhealth_auto_export&name=TFS%20workouts&datatype=workouts"
                 "&enabled=true&format=json&exportversion=v2&period=lastsync"
                 "&headers=Authorization,Bearer%20tok-invented,X-TFS-Setup,sample",
             ],
@@ -748,7 +749,7 @@ class TailscaleTest(TfsHomeTestCase):
         engine.return_value.stop.assert_called_once_with()
         return output.getvalue()
 
-    def test_phone_page_offers_each_automation_for_each_available_route(self):
+    def test_phone_page_sends_every_automation_to_one_address(self):
         self.wifi = self.enterContext(wifi_listener())
         port = config.HOME_WIFI_PORT
         pages = []
@@ -763,14 +764,20 @@ class TailscaleTest(TfsHomeTestCase):
                 client.request("GET", urlsplit(url).path)
                 pages.append(client.getresponse().read().decode())
 
-        for phone in (True, False):
+        tailnet = f"https://{self.host}/"
+        wifi = f"http://127.0.0.1:{port}/"
+        for served, phone, addresses in (
+            (True, False, [f"https://{self.host}:8444/"]),
+            (False, True, [wifi, tailnet]),
+            (False, False, [wifi]),
+        ):
             with (
-                self.subTest(phone=phone),
+                self.subTest(served=served, phone=phone),
                 tempfile.TemporaryDirectory() as home,
                 mock.patch.dict(os.environ, TFS_HOME=home),
             ):
-                # GIVEN a fresh phone setup with or without private access
-                self.routes = self.route(self.target, port=8444)
+                # GIVEN Tailscale already serves TFS, or the person accepts or declines it later
+                self.routes = self.route(self.target, port=8444) if served else {}
                 pages.clear()
 
                 # WHEN the person opens the setup page
@@ -779,31 +786,27 @@ class TailscaleTest(TfsHomeTestCase):
                     mock.patch.object(setup, "print_qr", side_effect=read_page),
                 ):
                     out = self.run_cli(phone=phone, apps=["health_auto_export"])
-                self.assertLess(
-                    out.index("What are you training for?"), out.index("View TFS on your phone")
-                )
+                self.assertEqual("View TFS on your phone" in out, not served)
                 self.assertLess(
                     out.index("Health Auto Export (1 of 1)"),
                     out.index("What are you training for?"),
                 )
-                # THEN each button installs a distinct automation with its route's address
-                routes = {"Wi-Fi": f"http://127.0.0.1:{port}/"}
-                if phone:
-                    routes["Tailscale"] = f"https://{self.host}:8444/"
-                self.assertEqual(len(pages), len(routes))
-                for (route, base), page in zip(routes.items(), pages, strict=True):
+                self.assertEqual("delete the older TFS automations" in out, phone)
+                # THEN every page sends both automations to the one address in use at the time
+                self.assertEqual(len(pages), len(addresses))
+                for index, (base, page) in enumerate(zip(addresses, pages, strict=True)):
                     parser = Hrefs()
                     parser.feed(page)
                     queries = [parse_qs(urlsplit(link).query) for link in parser.found]
                     self.assertEqual(
                         [(q["name"][0], q["url"][0]) for q in queries],
                         [
-                            (f"TFS {kind} ({route})", f"{base}push/health_auto_export")
+                            (f"TFS {kind}", f"{base}push/health_auto_export")
                             for kind in ("metrics", "workouts")
                         ],
                     )
                     self.assertTrue(all(q["period"] == ["lastsync"] for q in queries))
-                    if route == "Wi-Fi":
+                    if index == 0:
                         self.assertIn("all available history", page)
                         self.assertLess(page.index("Manual Upload"), page.index("Begin Export"))
                         self.assertLess(page.index("Since Last Sync"), page.index("Manual Upload"))
@@ -829,7 +832,7 @@ class TailscaleTest(TfsHomeTestCase):
                         )
                     else:
                         self.assertNotIn("Manual Upload", page)
-                    self.assertEqual("Tailscale app is connected" in page, route == "Tailscale")
+                    self.assertEqual("Tailscale app is connected" in page, base != wifi)
 
     def test_blocked_wifi_offers_only_the_available_tailscale_automations(self):
         # GIVEN Windows blocks Python and the person accepts or declines Tailscale
@@ -845,6 +848,7 @@ class TailscaleTest(TfsHomeTestCase):
                 mock.patch.object(setup, "_wait_for_scan", side_effect=AssertionError),
                 mock.patch.object(setup, "print_qr") as qr,
             ):
+                self.routes = {}
                 # WHEN setup connects the push source
                 out = self.run_cli(phone=accept, apps=["health_auto_export"])
                 # THEN every automation code goes straight to the private route
@@ -867,7 +871,9 @@ class TailscaleTest(TfsHomeTestCase):
         )
         self.assertNotIn("Do you have a Tailscale account?", setup_output)
         self.assertIn(f"Push URL (Tailscale):     https://{self.host}/push/", setup_output)
-        self.assertIn("already", self.run_cli().lower())
+        rerun = self.run_cli()
+        self.assertNotIn("Tailscale is already on this computer", rerun)
+        self.assertIn(f"Push URL (Tailscale):     https://{self.host}/push/", rerun)
         banner = self.run_cli("start")
         # THEN only the first setup changed Serve and start shows both links
         self.assertEqual(
@@ -959,7 +965,7 @@ class TailscaleTest(TfsHomeTestCase):
         # GIVEN no program, then an installation that needs one more sign-in attempt
         self.state = {"BackendState": "NeedsLogin"}
         self.wifi = HomeWifi(config.db_path())
-        programs = iter([None, "tailscale", "tailscale"])
+        programs = iter([None, None, "tailscale", "tailscale"])
 
         def signed_in(*_):
             if self.commands.call_count:

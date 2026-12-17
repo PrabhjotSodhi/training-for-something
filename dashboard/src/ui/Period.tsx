@@ -93,7 +93,7 @@ function QuickPicks({ picks, pressed, onPick }: { picks: { name: string; label?:
 }
 
 /** Dates for Training, Body and a metric: quick picks for today and the ranges, or any dates on the calendar. Arrows move by the period's own length. */
-export function PeriodSwitch({ period, today, busy, first = shift(today, -730), offerToday = true, onPick }: {
+export function PeriodSwitch({ period, today, busy, first = shift(today, -730), offerToday = true, daily = false, onPick }: {
   period: Period;
   today: string;
   busy?: boolean;
@@ -101,11 +101,15 @@ export function PeriodSwitch({ period, today, busy, first = shift(today, -730), 
   first?: string;
   /** False on a chart, which has no today view. */
   offerToday?: boolean;
+  /** True where Today shows one day, so the arrows step a day from it. */
+  daily?: boolean;
   onPick: (next: Period) => void;
 }) {
   const [picking, setPicking] = useState(false);
   const { start, end, latest } = datesOf(period, today);
   const length = span(start, end);
+  const from = daily && latest ? today : start;
+  const size = daily && latest ? 1 : length;
   const picks: { name: string; label?: string; period: Period }[] = [
     ...(offerToday ? [{ name: "Today", period: { latest: true } as const }] : []),
     ...RANGES.map((range) => ({ name: range, label: RANGE_NAMES[range], period: { range } })),
@@ -115,17 +119,17 @@ export function PeriodSwitch({ period, today, busy, first = shift(today, -730), 
     "latest" in pick ? latest : "range" in pick && "range" in period && pick.range === period.range && end === today);
 
   function step(forward: boolean) {
-    const moved = forward ? shift(end, length) : shift(start, -1);
+    const moved = forward ? shift(end, size) : shift(from, -1);
     const last = moved > today ? today : moved;
     if ("range" in period) onPick({ range: period.range, end: last });
-    // The 7 days up to today are Today, so stepping back there shows readings again.
-    else if (last === today && length === 7) onPick({ latest: true });
-    else onPick({ start: shift(last, 1 - length), end: last });
+    // Today covers 7 days, or one where daily, so stepping back there shows readings again.
+    else if (last === today && size === (daily ? 1 : 7)) onPick({ latest: true });
+    else onPick({ start: shift(last, 1 - size), end: last });
   }
 
   return (
     <>
-      <DateButton busy={busy} text={latest ? "Today" : periodLabel(start, end, today)} earlier={start > first} later={end < today}
+      <DateButton busy={busy} text={latest ? "Today" : periodLabel(start, end, today)} earlier={from > first} later={end < today}
         onEarlier={() => step(false)} onLater={() => step(true)} onOpen={() => setPicking(true)} />
       <Sheet open={picking} title="Dates" onClose={() => setPicking(false)}>
         <QuickPicks picks={picks} pressed={pressed} onPick={(index) => { onPick(picks[index].period); setPicking(false); }} />

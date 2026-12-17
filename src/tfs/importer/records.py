@@ -48,14 +48,16 @@ _PART_FIELDS = (
     "avg_hr",
 )
 
-_UPSERT = """
+_INSERT = """
 INSERT INTO source_records (id, connector, stream, key, kind, revision_at, arrival_seq,
   file_sha256, reader_version, start_utc, end_utc, utc_offset_min, local_date, label, family,
   metric, values_json, origin_app, origin_device, plan_ref, deleted_at)
 VALUES (:id, :connector, :stream, :key, :kind, :revision_at, :arrival_seq, :file_sha256,
   :reader_version, :start_utc, :end_utc, :utc_offset_min, :local_date, :label, :family,
   :metric, :values_json, :origin_app, :origin_device, :plan_ref, :deleted_at)
-ON CONFLICT (id) DO UPDATE SET
+"""
+# With foreign keys on, an upsert costs about four plain inserts, so a new row skips it.
+_UPSERT = f"""{_INSERT}ON CONFLICT (id) DO UPDATE SET
   kind = excluded.kind, revision_at = excluded.revision_at, arrival_seq = excluded.arrival_seq,
   file_sha256 = excluded.file_sha256, reader_version = excluded.reader_version,
   start_utc = excluded.start_utc, end_utc = excluded.end_utc,
@@ -127,10 +129,9 @@ def store(
                     continue
                 valid.append(rec)
             rids = [record_id(connector, rec["stream"], rec["key"]) for rec in valid]
-            known = _known(
-                conn,
-                [rid for rid, rec in zip(rids, valid, strict=True) if rec["kind"] != "deleted"],
-            )
+            live = [rid for rid, rec in zip(rids, valid, strict=True) if rec["kind"] != "deleted"]
+            known = _known(conn, live)
+            repeated = {rid for rid, count in Counter(live).items() if count > 1}
             # Most apps never send deletes, so skip a lookup per record when none can apply.
             deletes = any(rec["kind"] == "deleted" for rec in valid) or (
                 conn.execute(
@@ -152,11 +153,12 @@ def store(
                         changed_dates=changed_dates,
                     )
                     continue
+                # A key seen twice in one batch is read again after its first write.
                 rowid = _store_one(
                     conn,
                     rec,
                     rid,
-                    known,
+                    _row(conn, rid) if rid in repeated else known.get(rid),
                     source,
                     revision=revision,
                     tz=tz,
@@ -250,7 +252,7 @@ def _store_one(
     conn: sqlite3.Connection,
     rec: dict,
     rid: str,
-    known: dict[str, sqlite3.Row],
+    stored: sqlite3.Row | None,
     source: _File,
     *,
     revision: str,
@@ -261,8 +263,6 @@ def _store_one(
 ) -> int | None:
     """Store one record. Return the row's rowid when it was kept as it is."""
     connector, file_sha256, arrival_seq, reader_version = source
-    # A key seen twice in one batch is read again after its first write.
-    stored = known.pop(rid) if rid in known else _row(conn, rid)
     delete = _stored_delete(conn, connector, rec) if deletes else None
     hidden = delete is not None and delete >= (revision, arrival_seq)
     local_date = rec.get("local_date") or (
@@ -300,7 +300,7 @@ def _store_one(
         result.replaced += 1
     else:
         result.inserted += 1
-    conn.execute(_UPSERT, row)
+    conn.execute(_INSERT if stored is None else _UPSERT, row)
     changed_dates.add(local_date)
     if rec["kind"] == "session":
         conn.executemany(_INSERT_PART, [_part_row(rid, part) for part in rec.get("parts", [])])

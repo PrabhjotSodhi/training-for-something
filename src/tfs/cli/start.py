@@ -357,7 +357,7 @@ def render_banner(
         lines.append(f"  Push URL (this computer): http://{host}:{port}/push/{name}")
         if phone_url:
             lines.append(f"  Push URL (Tailscale):     {phone_url}push/{name}")
-        if home_wifi_host is not None:
+        elif home_wifi_host is not None:
             lines.append(
                 f"  Push URL (home Wi-Fi):    http://{home_wifi_host}:{home_wifi_port}/push/{name}"
             )

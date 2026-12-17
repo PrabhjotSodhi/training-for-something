@@ -27,6 +27,11 @@
   --scrim: rgb(0 0 0 / 0.4);
   --scrim-light: rgb(0 0 0 / 0.12);
   --knob-edge: rgb(0 0 0 / 0.08);
+  --sleep-deep: #3a0f6e;
+  --sleep-core: #8a3fd8;
+  --sleep-rem: #b678ee;
+  --sleep-awake: #c4731f;
+  --sleep-link: rgb(0 0 0 / 0.15);
 
   /* Paper: type, rows and glass on the goal gradient. */
   --paper: #ffffff;
@@ -131,6 +136,11 @@
   --fill: rgb(120 120 128 / 0.24);
   --band: rgb(120 120 128 / 0.22);
   --stage-awake: rgb(235 235 245 / 0.32);
+  --sleep-deep: #9a6af0;
+  --sleep-core: #b77cf2;
+  --sleep-rem: #e7c6ff;
+  --sleep-awake: #ffb987;
+  --sleep-link: rgb(255 255 255 / 0.25);
 
   --glass-blur: blur(24px) saturate(160%);
   --glass-fill: rgb(28 28 30 / 0.55);
@@ -278,6 +288,12 @@ body {
   margin-bottom: 7px;
   padding-bottom: 7px;
   border-bottom: 1px solid color-mix(in srgb, var(--card) 20%, transparent);
+}
+
+.hover b:only-child {
+  margin: 0;
+  padding: 0;
+  border: 0;
 }
 
 .hover span {

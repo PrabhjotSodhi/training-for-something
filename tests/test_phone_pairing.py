@@ -90,6 +90,21 @@ class PhonePairingTest(unittest.TestCase):
                     self.assertNotIn(b"Invented", body)
                     self.assertNotIn("Set-Cookie", headers)
 
+    def test_unpaired_phones_can_fetch_the_home_screen_files(self):
+        # GIVEN a built dashboard with its manifest and icon
+        dashboard = self.home / "dashboard"
+        (dashboard / "manifest.webmanifest").write_text('{"name": "Invented"}')
+        (dashboard / "icon-192.png").write_bytes(b"Invented icon")
+        port = self.engine_port()
+        for path, media_type in (
+            ("/manifest.webmanifest", "application/manifest+json"),
+            ("/icon-192.png", "image/png"),
+        ):
+            # WHEN a browser without the pairing cookie fetches them to add TFS to the home screen
+            status, headers, _ = self.request(port, path)
+            # THEN it gets each file with its content type
+            self.assertEqual((status, headers["Content-Type"]), (200, media_type))
+
     def test_setup_pairing_survives_start_until_the_owner_forgets_phones(self):
         # GIVEN a link made during setup
         server = self.setup_server()

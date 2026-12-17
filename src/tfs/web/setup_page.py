@@ -20,14 +20,11 @@ SERVER_LIFETIME_S = 600
 WIFI_CHECK_PATH = "/setup/wifi-check"
 
 
-def fill_link(
-    template: str, push_url: str, token: str, route: str = "Wi-Fi", *, receipt: str = ""
-) -> str:
-    """Fill a manifest link with its encoded push address, token and route."""
+def fill_link(template: str, push_url: str, token: str, *, receipt: str = "") -> str:
+    """Fill a manifest link with its encoded push address and token."""
     return (
         template.replace("{push_url}", quote(push_url, safe=""))
         .replace("{token}", quote(token, safe=""))
-        .replace("{route}", quote(route, safe=""))
         .replace("{receipt}", quote(receipt, safe=""))
     )
 

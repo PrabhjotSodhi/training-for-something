@@ -12,6 +12,7 @@ from fastapi.concurrency import run_in_threadpool
 from pydantic import BaseModel
 
 from tfs import config, password_store, providers
+from tfs.cli import _tailscale
 from tfs.cli.connect import connect_source, disconnect_source
 from tfs.cli.phones import forget_phones
 from tfs.connectors.core import runner
@@ -20,7 +21,7 @@ from tfs.persistence.migrations import BackupFailedError, DatabaseTooNewError
 from tfs.providers import mcp_tools
 from tfs.web import setup_page
 from tfs.web.pairing import wifi_host
-from tfs.web.server import BrowserSignIn, HomeWifi
+from tfs.web.server import BrowserSignIn, HomeWifi, ServeIdentity
 from tfs.web.setup_page import fill_link
 
 CONNECT_ERRORS = (
@@ -63,11 +64,13 @@ def pair_phone(name: str, wifi: HomeWifi, port: int) -> str:
     # start imports the engine, which imports this module.
     from tfs.cli.start import wifi_blocked
 
-    if problem := wifi_blocked():
+    # A fresh identity, because reading status clears the live login until it finishes.
+    tailnet = _tailscale.phone_link(ServeIdentity())
+    if not tailnet and (problem := wifi_blocked()):
         raise runner.ConnectorUserError(problem)
     setup = manifest.get("setup", {})
     connect_source(name, {})
-    home = f"http://{wifi_host()}:{port}/"
+    home = tailnet or f"http://{wifi_host()}:{port}/"
     token = password_store.get("push_token") or ""
     buttons = [
         (f"Add {link['label']}", fill_link(link["url"], f"{home}push/{name}", token))
@@ -79,7 +82,11 @@ def pair_phone(name: str, wifi: HomeWifi, port: int) -> str:
     )
     steps = [*setup.get("steps", [])[:-1], finish]
     page = setup_page.render_page(
-        f"Connect {manifest['label']}", buttons, steps=steps, introduction=manifest.get("about", "")
+        f"Connect {manifest['label']}",
+        buttons,
+        tailscale=bool(tailnet),
+        steps=steps,
+        introduction=manifest.get("about", ""),
     )
     code = secrets.token_urlsafe(6)
     setup_page.publish(wifi, code, page)

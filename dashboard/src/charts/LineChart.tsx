@@ -1,4 +1,4 @@
-import { Area, ComposedChart, Line, ReferenceDot, ReferenceLine, Tooltip, XAxis, YAxis } from "recharts";
+import { Area, ComposedChart, Line, ReferenceArea, ReferenceDot, ReferenceLine, Tooltip, XAxis, YAxis } from "recharts";
 import { ChartFrame, day, gutter, HEIGHT, MARGIN } from "./ChartFrame";
 
 const DAY = 86_400_000;
@@ -20,6 +20,11 @@ type DateSeries = {
 type ElapsedSeries = {
   seconds: number[];
   values: (number | null)[];
+  /** Each reading's lowest and highest, drawn as a band around the line. */
+  lows?: (number | null)[];
+  highs?: (number | null)[];
+  /** Stretches from one second to another, shaded behind the line. */
+  shade?: [number, number][];
   duration: number;
   clock: (second: number) => string;
 };
@@ -44,7 +49,7 @@ export function LineChart({ name, format, unit, height = HEIGHT, usual, ...serie
     : { start: series.start, endLabel: series.endLabel };
   // Same-day readings get a 1 ms nudge. Workout readings use their recorded seconds.
   const points: (Reading & { x: number; date?: string })[] = elapsed
-    ? series.seconds.map((x, index) => ({ x, value: series.values[index] ?? null }))
+    ? series.seconds.map((x, index) => ({ x, value: series.values[index] ?? null, low: series.lows?.[index], high: series.highs?.[index] }))
     : series.points.map((point, index) => ({ ...point, x: time(point.date) + index }));
   const domain = elapsed ? [0, series.duration]
     : series.start === series.end && points.length === 1
@@ -82,8 +87,10 @@ export function LineChart({ name, format, unit, height = HEIGHT, usual, ...serie
   const banded = readings.filter((row) => row.low != null && row.high != null).at(-1);
   const values = readings.flatMap((row) => [row.value!, ...[row.low, row.high].filter((n): n is number => n != null)]);
   const span = Math.max(...values) - Math.min(...values) || 1;
-  const bottom = Math.min(...values) - span * 0.35;
-  const top = Math.max(...values) + span * 0.35;
+  // A dated line keeps room for its band. Elapsed readings fill the plot.
+  const pad = span * (elapsed ? 0.08 : 0.35);
+  const bottom = Math.min(...values) - pad;
+  const top = Math.max(...values) + pad;
   const at = (value: number) => MARGIN + ((top - value) / (top - bottom)) * (height - MARGIN * 2);
   const shown = readings.map((row) => row.value!);
   const labels = !last
@@ -101,8 +108,8 @@ export function LineChart({ name, format, unit, height = HEIGHT, usual, ...serie
     (!elapsed && series.joinDays > 1) || (segments[index - 1] !== segments[index] && segments[index + 1] !== segments[index]);
   const withUnit = (value: number) => (unit ? `${format(value)} ${unit}` : format(value));
 
-  const low = Math.min(...shown);
-  const high = Math.max(...shown);
+  const low = Math.min(...values);
+  const high = Math.max(...values);
   const levels = !elapsed || !last ? [] : [high, (high + low) / 2, low]
     .filter((value, i, all) => !i || format(value) !== format(all[i - 1]));
 
@@ -111,6 +118,7 @@ export function LineChart({ name, format, unit, height = HEIGHT, usual, ...serie
       <ComposedChart data={withSegments} margin={{ top: MARGIN, right: 0, bottom: MARGIN, left: 0 }}>
         <XAxis dataKey="x" type="number" domain={domain} hide />
         <YAxis domain={[bottom, top]} hide />
+        {elapsed && series.shade?.map(([from, to], index) => <ReferenceArea key={index} x1={from} x2={to} fill="var(--goal-soft)" fillOpacity={1} ifOverflow="hidden" />)}
         {levels.map((value) => <ReferenceLine key={value} y={value} stroke="var(--line)" strokeDasharray="3 3" />)}
         <Area
           dataKey="band"

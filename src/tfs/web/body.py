@@ -6,7 +6,7 @@ from collections.abc import Callable
 from contextlib import closing
 from datetime import date, datetime, timedelta
 from pathlib import Path
-from statistics import mean
+from statistics import mean, pstdev
 from typing import Annotated, Literal
 
 from fastapi import APIRouter, HTTPException, Query
@@ -39,11 +39,35 @@ BANDED = {
     "waist",
     "blood_glucose",
 }
+# Stored units that read better another way: (unit shown, stored value times this).
+DISPLAY = {
+    "walking_running_distance": ("km", 1 / 1000),
+    "exercise_time": ("min", 1 / 60),
+    "stand_time": ("min", 1 / 60),
+    "time_in_daylight": ("min", 1 / 60),
+    "walking_speed": ("km/h", 3.6),
+}
 # 6M and Y show one point a week, so 26 and 52 points.
 RANGES = {"W": 7, "M": 30, "6M": 182, "Y": 364}
 # Metrics with a By weekday card, and how many days back each day's value belongs.
 # A night is dated by the morning, so it counts toward the evening before.
-WEEKDAY_SHIFT = {"sleep_asleep": 1, "steps": 0, "active_energy": 0}
+WEEKDAY_SHIFT = {
+    "sleep_asleep": 1,
+    **dict.fromkeys(
+        (
+            "steps",
+            "active_energy",
+            "resting_energy",
+            "walking_running_distance",
+            "flights_climbed",
+            "exercise_time",
+            "stand_time",
+            "stand_hours",
+            "time_in_daylight",
+        ),
+        0,
+    ),
+}
 NIGHT_VITALS = (
     "hrv_sdnn",
     "hrv_rmssd",
@@ -134,7 +158,8 @@ def _days(db_path: Path, since: date | None) -> dict[str, dict[date, dict]]:
         for day, metric, value, _, source in reader.execute(
             "SELECT local_date, metric, value, unit, source FROM coach_v1_day_facts"
         ):
-            days[metric][date.fromisoformat(day)] = {"value": value, "source": source}
+            scale = DISPLAY.get(metric, (None, 1))[1]
+            days[metric][date.fromisoformat(day)] = {"value": value * scale, "source": source}
     for day, entry in days["sleep_asleep"].items():
         entry["stages"] = {
             stage.removeprefix("sleep_"): days[stage][day]["value"]
@@ -192,7 +217,7 @@ def _metric(metric: str, days: dict[date, dict], end: date, length: int) -> Body
         latest.value = days[day]["latest"]
     return BodyMetric(
         key=metric,
-        unit=METRICS[metric].unit,
+        unit=DISPLAY[metric][0] if metric in DISPLAY else METRICS[metric].unit,
         latest=latest,
         normal=_normal(metric, days, day),
         points=_points(days, end, length),
@@ -218,18 +243,24 @@ def _weekdays(days: dict[date, dict], shift: int) -> list[float | None]:
     return [round(mean(group), 2) if group else None for group in groups]
 
 
-def _night(days: dict[str, dict[date, dict]], day: date) -> dict[str, NightVital]:
+def _night(
+    days: dict[str, dict[date, dict]], day: date, since: date | None = None
+) -> dict[str, NightVital]:
     """The vitals of one night, their normal and the 7 nights before it, oldest first.
+    With `since`, the nights from there to `day`: their mean and one dot per night.
     Wrist temp is the change from the 30 nights before it."""
     night = {}
-    past = [day - timedelta(days=offset) for offset in range(7, 0, -1)]
+    first = since or day
+    window = [first + timedelta(days=offset) for offset in range((day - first).days + 1)]
+    past = window if since else [day - timedelta(days=offset) for offset in range(7, 0, -1)]
     for metric in NIGHT_VITALS:
         readings = days.get(metric, {})
-        if day not in readings:
-            continue
         dates = [d for d in past if d in readings]
+        if not dates if since else day not in readings:
+            continue
+        value = mean(readings[d]["value"] for d in dates) if since else readings[day]["value"]
         night[metric] = NightVital(
-            value=readings[day]["value"],
+            value=round(value, 2) if since else value,
             normal=_normal(metric, days[metric], day),
             past=[readings[d]["value"] for d in dates],
             past_dates=[d.isoformat() for d in dates],
@@ -240,7 +271,7 @@ def _night(days: dict[str, dict[date, dict]], day: date) -> dict[str, NightVital
         before = [
             entry["value"]
             for d, entry in days["wrist_temperature"].items()
-            if day - timedelta(days=30) <= d < day
+            if first - timedelta(days=30) <= d < first
         ]
         # Like the watch, wait five nights before calling anything normal.
         if len(before) >= 5:
@@ -301,6 +332,7 @@ def read_chart(
     length = (end - start).days + 1 if start else RANGES[span]
     if length < 1:
         raise HTTPException(422, "The start date is after the end date.")
+    picked = start is not None and length > 1
     start = end - timedelta(days=length - 1)
     before = start - timedelta(days=length)
     oldest = shown = None
@@ -329,22 +361,44 @@ def read_chart(
         average=_merge(start, list(period.values())),
         previous=_merge(before, [e for d, e in own.items() if before <= d < start]),
         weekdays=None if shift is None else _weekdays(period, shift),
-        night=_night(days, date.fromisoformat(chart.latest.date))
+        night=_night(days, date.fromisoformat(chart.latest.date), start if picked else None)
         if metric == "sleep_asleep"
         else None,
     )
 
 
-# The stretches of a night. A summary and its stages span the whole night, so they are left out.
+# The sleep records of the nights in a range, flagged when a summary, with the source each came
+# from. A summary's stages span the whole night too, so they are left out.
 _STRETCHES = """
-SELECT metric, start_utc, end_utc, coalesce(utc_offset_min, 0) FROM source_records
-WHERE kind = 'measurement' AND deleted_at IS NULL AND local_date = :day AND end_utc IS NOT NULL
+SELECT local_date, metric, start_utc, end_utc, coalesce(utc_offset_min, 0),
+  json_extract(values_json, '$.sleep_summary') IS NOT NULL,
+  connector || '/' || stream || '/' || coalesce(origin_app, '-') || '/' || coalesce(origin_device, '-')
+FROM source_records
+WHERE kind = 'measurement' AND deleted_at IS NULL AND local_date BETWEEN :first AND :last
   AND metric IN ('sleep_asleep', 'sleep_awake', 'sleep_rem', 'sleep_core', 'sleep_deep')
-  AND json_extract(values_json, '$.sleep_summary') IS NULL
-  AND json_extract(values_json, '$.sleep_summary_key') IS NULL
-  AND connector || '/' || stream || '/' || coalesce(origin_app, '-') || '/'
-    || coalesce(origin_device, '-') IN (SELECT value FROM json_each(:sources))
+  AND end_utc IS NOT NULL AND json_extract(values_json, '$.sleep_summary_key') IS NULL
 ORDER BY start_utc
+"""
+# Heart rate and breathing readings taken between bedtime and wake, from any source. Each night
+# is [night, bedtime date, bedtime utc, wake utc].
+_ASLEEP_VITALS = """
+WITH night AS (
+  SELECT value ->> 0 AS day, value ->> 1 AS first, value ->> 2 AS start, value ->> 3 AS end
+  FROM json_each(:nights)
+), reading AS (
+  SELECT night.day, metric, json_extract(values_json, '$.value') AS value,
+    coalesce(json_extract(values_json, '$.min'), json_extract(values_json, '$.value')) AS low
+  FROM night CROSS JOIN source_records INDEXED BY heart_rate_by_day
+    ON local_date IN (night.first, night.day) AND start_utc >= night.start AND start_utc < night.end
+  WHERE kind = 'measurement' AND metric = 'heart_rate' AND deleted_at IS NULL
+  UNION ALL
+  SELECT night.day, metric, json_extract(values_json, '$.value'), NULL
+  FROM night CROSS JOIN source_records INDEXED BY source_records_metric_day
+    ON metric = 'respiratory_rate' AND local_date IN (night.first, night.day)
+    AND start_utc >= night.start AND start_utc < night.end
+  WHERE kind = 'measurement' AND deleted_at IS NULL
+)
+SELECT day, metric, avg(value), min(low) FROM reading WHERE value > 0 GROUP BY day, metric
 """
 
 
@@ -357,35 +411,238 @@ class SleepSegment(BaseModel):
 class SleepNight(BaseModel):
     date: str
     segments: list[SleepSegment]
+    bedtime: str | None = None
+    wake: str | None = None
+    awakenings: int | None = None
+    awake_minutes: int | None = None
+    heart_rate_average: float | None = None
+    heart_rate_lowest: float | None = None
+    respiratory_rate_average: float | None = None
+
+
+class SleepNights(BaseModel):
+    start: str
+    end: str
+    nights: list[SleepNight]
+    # The standard deviation of bedtimes and of wake times, in minutes. Needs two nights.
+    bedtime_spread: int | None
+    wake_spread: int | None
 
 
 def read_night(db_path: Path, day: date | None) -> SleepNight:
-    """The stretches of one night in local time, in order, from the source that gave that night
-    its total. Empty when that source sent only a summary. With no day, the latest night TFS has."""
+    """One night, with no day the latest night TFS has."""
     with closing(connect(db_path, "read_only")) as conn:
         row = conn.execute(
-            "SELECT local_date, source FROM day_facts WHERE metric = 'sleep_asleep'"
+            "SELECT local_date FROM day_facts WHERE metric = 'sleep_asleep'"
             " AND (? IS NULL OR local_date = ?) ORDER BY local_date DESC LIMIT 1",
             (day and day.isoformat(),) * 2,
         ).fetchone()
         if row is None:
             raise HTTPException(404, "TFS has no sleep for this night.")
-        night, source = row
-        rows = conn.execute(_STRETCHES, {"day": night, "sources": json.dumps(source.split(" + "))})
-        # A staged stretch is also stored as asleep. Keep its stage; plain asleep has no stage.
-        stretches: dict[tuple[str, str], tuple[str, int]] = {}
-        for metric, start, end, offset in rows:
-            if metric != "sleep_asleep" or (start, end) not in stretches:
-                stretches[start, end] = (metric.removeprefix("sleep_"), offset)
-    segments = [
-        SleepSegment(stage=stage, start=_local(start, offset), end=_local(end, offset))
-        for (start, end), (stage, offset) in stretches.items()
+        return _sleep_nights(conn, row[0], row[0])[0]
+
+
+def read_nights(
+    db_path: Path, today: date, start: date | None = None, end: date | None = None
+) -> SleepNights:
+    """The nights from start to end, the 7 nights up to end without a start, and how much
+    their bedtimes and wake times vary."""
+    end = min(end or today, today)
+    start = start or end - timedelta(days=RANGES["W"] - 1)
+    if start > end:
+        raise HTTPException(422, "The start date is after the end date.")
+    with closing(connect(db_path, "read_only")) as conn:
+        nights = _sleep_nights(conn, start.isoformat(), end.isoformat())
+    return SleepNights(
+        start=start.isoformat(),
+        end=end.isoformat(),
+        nights=nights,
+        bedtime_spread=_spread([(n.date, n.bedtime) for n in nights if n.bedtime]),
+        wake_spread=_spread([(n.date, n.wake) for n in nights if n.wake]),
+    )
+
+
+def _sleep_nights(conn, first: str, last: str) -> list[SleepNight]:
+    """Each night from the source that gave it its total, with its stretches in local time.
+    Bedtime is the start of the first stretch asleep and wake the end of the last. Awake stretches
+    before bedtime or after wake are not awakenings. A night sent only as a summary takes bedtime
+    and wake from it and has no stretches or awakenings."""
+    sources = {
+        night: source.split(" + ")
+        for night, source in conn.execute(
+            "SELECT local_date, source FROM day_facts WHERE metric = 'sleep_asleep'"
+            " AND local_date BETWEEN ? AND ? ORDER BY local_date",
+            (first, last),
+        )
+    }
+    # A staged stretch is also stored as asleep. Keep its stage; plain asleep has no stage.
+    stretches: dict[str, dict[tuple[str, str], tuple[str, int]]] = {night: {} for night in sources}
+    summaries: dict[str, tuple[str, str, int]] = {}
+    for night, metric, start, end, offset, summary, source in conn.execute(
+        _STRETCHES, {"first": first, "last": last}
+    ):
+        if source not in sources.get(night, ()):
+            continue
+        if summary:
+            summaries[night] = (start, end, offset)
+        elif metric != "sleep_asleep" or (start, end) not in stretches[night]:
+            stretches[night][start, end] = (metric.removeprefix("sleep_"), offset)
+    nights, windows = {}, []
+    for night, own in stretches.items():
+        sleep = nights[night] = SleepNight(
+            date=night,
+            segments=[
+                SleepSegment(stage=stage, start=_local(start, offset), end=_local(end, offset))
+                for (start, end), (stage, offset) in own.items()
+            ],
+        )
+        asleep = [(start, end) for (start, end), (stage, _) in own.items() if stage != "awake"]
+        if asleep:
+            first_stretch, last_stretch = min(asleep), max(asleep, key=lambda stretch: stretch[1])
+            bed, wake = first_stretch[0], last_stretch[1]
+            sleep.bedtime = _local(bed, own[first_stretch][1])
+            sleep.wake = _local(wake, own[last_stretch][1])
+            awake = [
+                _utc(end) - _utc(start)
+                for (start, end), (stage, _) in own.items()
+                if stage == "awake" and bed <= start and end <= wake
+            ]
+            sleep.awakenings = len(awake)
+            sleep.awake_minutes = round(sum(awake, timedelta()).total_seconds() / 60)
+        elif night in summaries:
+            bed, wake, offset = summaries[night]
+            sleep.bedtime, sleep.wake = _local(bed, offset), _local(wake, offset)
+        else:
+            continue
+        windows.append([night, sleep.bedtime[:10], bed, wake])
+    for night, metric, average, low in conn.execute(
+        _ASLEEP_VITALS, {"nights": json.dumps(windows)}
+    ):
+        sleep = nights[night]
+        if metric == "heart_rate":
+            sleep.heart_rate_average, sleep.heart_rate_lowest = round(average, 1), round(low)
+        else:
+            sleep.respiratory_rate_average = round(average, 1)
+    return list(nights.values())
+
+
+# One connector per day, the one with the most readings, as the daily mean rule picks.
+_HEART_SAMPLES = """
+SELECT start_utc, coalesce(utc_offset_min, 0), json_extract(values_json, '$.value'),
+  coalesce(json_extract(values_json, '$.min'), json_extract(values_json, '$.value')),
+  coalesce(json_extract(values_json, '$.max'), json_extract(values_json, '$.value'))
+FROM source_records INDEXED BY heart_rate_by_day
+WHERE kind = 'measurement' AND metric = 'heart_rate' AND deleted_at IS NULL AND local_date = :day
+  AND json_extract(values_json, '$.value') > 0 AND connector = (
+    SELECT connector FROM source_records INDEXED BY heart_rate_by_day
+    WHERE kind = 'measurement' AND metric = 'heart_rate' AND deleted_at IS NULL
+      AND local_date = :day AND json_extract(values_json, '$.value') > 0
+    GROUP BY connector ORDER BY count(*) DESC, connector LIMIT 1)
+"""
+# Readings come every few minutes at rest, so 10 minutes holds two or more and keeps a real range.
+BUCKET_MIN = 10
+
+
+class HeartBucket(BaseModel):
+    minute: int
+    average: float
+    low: float
+    high: float
+
+
+class HeartWorkout(BaseModel):
+    label: str | None
+    start: str
+    end: str
+
+
+class HeartDay(BaseModel):
+    date: str
+    buckets: list[HeartBucket]
+    low: float | None
+    high: float | None
+    resting: float | None
+    workouts: list[HeartWorkout]
+
+
+def read_heart_day(db_path: Path, today: date, day: date | None) -> HeartDay:
+    """One day's readings in 10 minute buckets of local time, its low, high and resting heart
+    rate, and its workouts. With no day, the latest day with readings."""
+    with closing(connect(db_path, "read_only")) as conn:
+        if day is None:
+            row = conn.execute(
+                f"{_HEART_READING} ORDER BY local_date DESC LIMIT 1", (today.isoformat(),)
+            ).fetchone()
+            if row is None:
+                raise HTTPException(404, "TFS has no heart rate readings.")
+            day = date.fromisoformat(row[0])
+        samples = conn.execute(_HEART_SAMPLES, {"day": day.isoformat()}).fetchall()
+        resting = conn.execute(
+            "SELECT value FROM day_facts WHERE metric = 'resting_hr' AND local_date = ? LIMIT 1",
+            (day.isoformat(),),
+        ).fetchone()
+    midnight = datetime.combine(day, datetime.min.time())
+    readings: dict[int, list[tuple[float, float, float]]] = defaultdict(list)
+    for start, offset, value, low, high in samples:
+        minute = int((_utc(start).replace(tzinfo=None) - midnight).total_seconds() // 60) + offset
+        if 0 <= minute < 1440:
+            readings[minute - minute % BUCKET_MIN].append((value, low, high))
+    buckets = [
+        HeartBucket(
+            minute=minute,
+            average=round(mean(reading[0] for reading in bucket), 1),
+            low=min(reading[1] for reading in bucket),
+            high=max(reading[2] for reading in bucket),
+        )
+        for minute, bucket in sorted(readings.items())
     ]
-    return SleepNight(date=night, segments=segments)
+    # A workout app that sends no offset is read in the watch's.
+    fallback = samples[0][1] if samples else 0
+    workouts = []
+    with closing(open_reader(db_path)) as reader:
+        for label, start, offset, minutes in reader.execute(
+            "SELECT label, start_utc, utc_offset_min, duration_min FROM coach_v1_workouts"
+            " WHERE local_date = ? AND duration_min > 0 ORDER BY start_utc",
+            (day.isoformat(),),
+        ):
+            shift = fallback if offset is None else offset
+            begin = _utc(start).replace(tzinfo=None) + timedelta(minutes=shift)
+            finish = begin + timedelta(minutes=minutes)
+            workouts.append(
+                HeartWorkout(
+                    label=label,
+                    start=begin.isoformat(timespec="minutes"),
+                    end=finish.isoformat(timespec="minutes"),
+                )
+            )
+    return HeartDay(
+        date=day.isoformat(),
+        buckets=buckets,
+        low=min((bucket.low for bucket in buckets), default=None),
+        high=max((bucket.high for bucket in buckets), default=None),
+        resting=resting[0] if resting else None,
+        workouts=workouts,
+    )
+
+
+def _spread(times: list[tuple[str, str]]) -> int | None:
+    """The standard deviation of local times, each counted in minutes from 18:00 the evening
+    before its night, so times either side of midnight stay close."""
+    if len(times) < 2:
+        return None
+    minutes = [
+        (datetime.fromisoformat(time) - datetime.fromisoformat(night)).total_seconds() / 60 + 360
+        for night, time in times
+    ]
+    return round(pstdev(minutes))
+
+
+def _utc(text: str) -> datetime:
+    return datetime.fromisoformat(text.replace("Z", "+00:00"))
 
 
 def _local(utc: str, offset: int) -> str:
-    moment = datetime.fromisoformat(utc.replace("Z", "+00:00")) + timedelta(minutes=offset)
+    moment = _utc(utc) + timedelta(minutes=offset)
     return moment.replace(tzinfo=None).isoformat(timespec="minutes")
 
 
@@ -400,6 +657,14 @@ def body_router(db_path: Path, now: Callable[[], datetime]) -> APIRouter:
     @router.get("/sleep_asleep/night")
     def night(day: Annotated[date | None, Query(alias="date")] = None) -> SleepNight:
         return read_night(db_path, day)
+
+    @router.get("/heart_rate/day")
+    def heart_day(day: Annotated[date | None, Query(alias="date")] = None) -> HeartDay:
+        return read_heart_day(db_path, now().date(), day)
+
+    @router.get("/sleep_asleep/nights")
+    def nights(start: date | None = None, end: date | None = None) -> SleepNights:
+        return read_nights(db_path, now().date(), start, end)
 
     @router.get("/{metric}")
     def chart(

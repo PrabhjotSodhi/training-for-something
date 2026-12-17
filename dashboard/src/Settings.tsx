@@ -173,10 +173,22 @@ export function Settings() {
   const [appearance, setChoice] = useState(document.documentElement.dataset.appearance);
   const [data, setData] = useState<Connections>();
   const [error, setError] = useState("");
+  // An app can send data while this page is open, so coming back to the window reads it again.
+  const [loads, setLoads] = useState(0);
+  useEffect(() => {
+    const again = () => document.visibilityState === "visible" && setLoads((count) => count + 1);
+    window.addEventListener("focus", again);
+    document.addEventListener("visibilitychange", again);
+    return () => {
+      window.removeEventListener("focus", again);
+      document.removeEventListener("visibilitychange", again);
+    };
+  }, []);
   useEffect(() => {
     const controller = new AbortController();
     async function load() {
-      for (const url of ["/api/settings?check_tools=false", "/api/settings"]) {
+      // The quick read without tool checks is only for the first draw. Later reads keep the page as it is until the full answer comes.
+      for (const url of loads ? ["/api/settings"] : ["/api/settings?check_tools=false", "/api/settings"]) {
         const response = await fetch(url, { signal: controller.signal, cache: "no-store" });
         if (!response.ok) throw new Error(`TFS answered ${response.status}`);
         setData(await response.json());
@@ -186,7 +198,7 @@ export function Settings() {
       if (!controller.signal.aborted) setError(reason.message);
     });
     return () => controller.abort();
-  }, []);
+  }, [loads]);
   const [open, setOpen] = useState<string>();
   const [toast, setToast] = useState<string>();
   const [forgetting, setForgetting] = useState(false);
@@ -232,11 +244,11 @@ export function Settings() {
             </Group>
             <Group title="Phones">
               {data.phones.length
-                ? <>
-                  {data.phones.map((phone, index) => <PhoneRow key={index} phone={phone} />)}
-                  <button type="button" className="row settings-danger" onClick={() => setForgetting(true)}>Forget all phones</button>
-                </>
+                ? data.phones.map((phone, index) => <PhoneRow key={index} phone={phone} />)
                 : <Row label="Home Wi-Fi">None</Row>}
+              <Row label="Add to Home Screen">Recommended: Share in Safari, menu in Chrome</Row>
+              {data.phones.length > 0
+                && <button type="button" className="row settings-danger" onClick={() => setForgetting(true)}>Forget all phones</button>}
             </Group>
             <Group title="About">
               <Row label="Version">TFS {data.version}</Row>

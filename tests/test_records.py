@@ -91,6 +91,15 @@ class StoreTest(unittest.TestCase):
         self.assertEqual(len(self.rows()), 1)
         self.assertEqual((second.inserted, second.replaced, second.unchanged), (0, 0, 1))
 
+    def test_a_key_twice_in_one_batch_keeps_the_first(self):
+        # GIVEN one batch that holds the same key twice
+        records = [STEPS, changed(STEPS, values={"value": 9000, "unit": "count"})]
+        # WHEN it is stored
+        result = self.store(records)
+        # THEN the second copy is compared with the first instead of inserted again
+        self.assertEqual((result.inserted, result.replaced, result.unchanged), (1, 0, 1))
+        self.assertEqual(self.value_of(), STEPS["values"]["value"])
+
     def test_a_later_arrival_replaces_and_an_earlier_one_does_not_come_back(self):
         self.store([STEPS], arrival=1)
         newer = self.store([changed(STEPS, values={"value": 9000, "unit": "count"})], arrival=2)

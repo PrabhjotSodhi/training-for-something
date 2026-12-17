@@ -16,6 +16,19 @@ _NOT_A_PAYLOAD = "Not a Health Auto Export payload."
 _METRIC_BY_NAME = {
     "step_count": "steps",
     "active_energy": "active_energy",
+    "basal_energy_burned": "resting_energy",
+    "walking_running_distance": "walking_running_distance",
+    "flights_climbed": "flights_climbed",
+    "apple_exercise_time": "exercise_time",
+    "apple_stand_time": "stand_time",
+    "apple_stand_hour": "stand_hours",
+    "time_in_daylight": "time_in_daylight",
+    "walking_speed": "walking_speed",
+    "walking_step_length": "walking_step_length",
+    "respiratory_rate": "respiratory_rate",
+    "blood_oxygen_saturation": "blood_oxygen",
+    "apple_sleeping_wrist_temperature": "wrist_temperature",
+    "breathing_disturbances": "breathing_disturbances",
     "dietary_energy": "dietary_energy",
     "protein": "protein",
     "carbohydrates": "carbohydrates",
@@ -62,6 +75,21 @@ _SLEEP_STAGE_METRICS = {
     "Awake": ("sleep_awake",),
 }
 _NOT_AGGREGATED = "Turn on Aggregate Sleep Data in Health Auto Export."
+# Unsummarized exports send these every few seconds. One record per minute keeps every total with far fewer rows.
+_PER_MINUTE = {
+    "step_count",
+    "active_energy",
+    "basal_energy_burned",
+    "walking_running_distance",
+    "flights_climbed",
+    "apple_exercise_time",
+    "apple_stand_time",
+    "time_in_daylight",
+}
+# The shared converter returns these units under another name.
+_CONVERTED_UNIT = {"respiratory_rate": "bpm", "breathing_disturbances": "count"}
+# Measured while asleep, so they date to the morning like sleep does.
+_NIGHT_METRICS = ("respiratory_rate", "wrist_temperature", "breathing_disturbances")
 
 
 class _SkipError(Exception):
@@ -121,16 +149,24 @@ def _measurements(metrics: list[dict], skipped: Counter) -> Iterator[dict]:
         samples = entry.get("data")
         if not isinstance(samples, list):
             raise ValueError(_NOT_A_PAYLOAD)
+        minutes: dict[str, dict] = {}
         for sample in samples:
             try:
                 if not isinstance(sample, dict):
                     raise _SkipError(_NOT_A_NUMBER)
                 if name == "sleep_analysis":
                     yield from _sleep(entry.get("units"), sample)
+                elif name in _PER_MINUTE:
+                    record = _measurement(name, entry.get("units"), sample)
+                    if same := minutes.get(record["key"]):
+                        same["values"]["value"] += record["values"]["value"]
+                    else:
+                        minutes[record["key"]] = record
                 else:
                     yield _measurement(name, entry.get("units"), sample)
             except _SkipError as skip:
                 skipped["sample", str(skip)] += 1
+        yield from minutes.values()
 
 
 def _sessions(workouts: list, skipped: Counter) -> Iterator[dict]:
@@ -295,7 +331,10 @@ def _workout_number(raw: object, units: object, target: str) -> float | None:
 def _measurement(name: str, units: object, sample: dict) -> dict:
     metric = _METRIC_BY_NAME[name]
     target = METRICS[metric].unit
+    converted = _CONVERTED_UNIT.get(metric, target)
     text = sample.get("date")
+    if name in _PER_MINUTE and isinstance(text, str) and text[16:17] == ":":
+        text = text[:17] + "00" + text[19:]
     start = _local_time(text)
     if metric == "heart_rate":
         values = {"value": _number(sample.get("Avg"), units, target)}
@@ -303,9 +342,12 @@ def _measurement(name: str, units: object, sample: dict) -> dict:
             if bound.capitalize() in sample:
                 values[bound] = _number(sample[bound.capitalize()], units, target)
     else:
-        values = {"value": _number(sample.get("qty"), units, target)}
+        values = {"value": _number(sample.get("qty"), units, converted)}
     values["unit"] = target
     start_utc, offset_min, local_date = utc_fields(start)
+    if metric in _NIGHT_METRICS:
+        end = _local_time(sample.get("end", text))
+        local_date = (end + timedelta(hours=6)).date().isoformat()
     return _record(name, text, sample, metric, values, (start_utc, None, offset_min, local_date))
 
 

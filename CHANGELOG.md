@@ -43,6 +43,8 @@ Versions follow Python's PEP 440. Each release starts with "Breaking changes". E
 - Every sheet has a toolbar with close on the left and confirm on the right, and a large title. Sheets use the page colour with white cards.
 - The Overview week moves to next week once this week has no sessions left.
 - Dashboard changes need a write header sent from the dashboard's own address. Other pages get a refusal and nothing runs.
+- Phones use one TFS address. When Tailscale Serve is set up, the phone setup page, its Health Auto Export automations and the start banner use the Tailscale address only, at home and away. Home Wi-Fi is used only without Tailscale. The automations are called TFS metrics and TFS workouts. To move older automations, run setup, tick Health Auto Export, add both automations again, then delete the older TFS automations in Health Auto Export.
+- Setup recommends adding TFS to your phone's home screen, with the steps for iPhone and Android.
 
 ### Known gaps
 
