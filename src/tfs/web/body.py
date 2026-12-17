@@ -64,6 +64,8 @@ WEEKDAY_SHIFT = {
             "stand_time",
             "stand_hours",
             "time_in_daylight",
+            "hrv_sdnn",
+            "hrv_rmssd",
         ),
         0,
     ),

@@ -25,7 +25,7 @@ const gap = (a: string, b: string) => Math.round((Date.parse(b) - Date.parse(a))
 const format = (iso: string, options: Intl.DateTimeFormatOptions) => new Date(`${iso}T12:00`).toLocaleDateString("en-NZ", options);
 const dayName = (iso: string) => format(iso, { weekday: "long", day: "numeric", month: "short" });
 const nightName = (iso: string) => format(iso, { weekday: "short", day: "numeric", month: "short" });
-const short = (iso: string) => format(iso, { day: "numeric", month: "short" });
+export const short = (iso: string) => format(iso, { day: "numeric", month: "short" });
 const hm = (hours: number) => { const total = Math.round(hours * 60); return `${Math.floor(total / 60)}h ${String(total % 60).padStart(2, "0")}m`; };
 const mins = (m: number) => (m < 60 ? `${Math.max(1, Math.round(m))} min` : hm(m / 60));
 const signed = (m: number) => `${m < 0 ? "−" : "+"}${Math.abs(Math.round(m))} min`;
@@ -45,6 +45,30 @@ const sum = (stages: Stages) => Object.values(stages).reduce((a, b) => a + b, 0)
 export const Stat = ({ name, value, note, dot }: { name: ReactNode; value: string; note?: string; dot?: string }) => (
   <div className="sleep-stat"><span>{dot && <i data-stage={dot} />}{name}</span><b>{value}{note && <small> {note}</small>}</b></div>
 );
+
+/** Each weekday's change from the period's average as a bar up or down, each with its own tooltip. */
+export function WeekdayBars({ changes, hover, label, tip }: {
+  changes: (number | null)[]; hover: Hover; label: (change: number) => string; tip: (day: number) => ReactNode;
+}) {
+  const widest = Math.max(1, ...changes.map((c) => Math.abs(c ?? 0)));
+  return (
+    <div className="sleep-weekday">
+      <h2 className="sleep-h">By weekday</h2>
+      <div className="sleep-week">
+        {WEEK.map((d, i) => {
+          const c = changes[i], key = `w${d}`;
+          return (
+            <div key={d} className="sleep-day" data-edge={edge((i + 0.5) / 7)} {...(c != null ? hover.bind(key) : {})}>
+              <div className="sleep-day-bar">{c != null && <i className={c >= 0 ? "up" : "down"} style={{ height: `${(Math.abs(c) / widest) * 50}%` }} />}</div>
+              <span>{d}</span><b>{c == null ? "–" : label(c)}</b>
+              {c != null && hover.tip(key, tip(i))}
+            </div>
+          );
+        })}
+      </div>
+    </div>
+  );
+}
 
 /** The average of the last 30 nights, shown as Your usual. */
 function useUsual(today: string | undefined) {
@@ -300,7 +324,6 @@ function RangeView({ chart, onNight, onWeek, hover, frame }: {
   const unit = step >= 7 ? "week" : "night";
   const wk = chart.weekdays;
   const changes = wk ? wk.map((m) => (m == null ? null : Math.round((m - avg) * 60))) : [];
-  const widest = Math.max(1, ...changes.map((c) => Math.abs(c ?? 0)));
   const open = (p: BodyPoint) => (step > 1 ? onWeek(p.date, shift(p.date, step - 1)) : onNight(p.date));
   const totals: Stages = {};
   for (const s of order) if (chart.average.stages?.[s]) totals[s] = chart.average.stages[s] * 60;
@@ -333,21 +356,8 @@ function RangeView({ chart, onNight, onWeek, hover, frame }: {
           <Stat name={`Highest ${unit}`} value={hm(Math.max(...sums))} />
         </div>
         {days >= 14 && wk && (
-          <div className="sleep-weekday">
-            <h2 className="sleep-h">By weekday</h2>
-            <div className="sleep-week">
-              {WEEK.map((d, i) => {
-                const c = changes[i], key = `w${d}`;
-                return (
-                  <div key={d} className="sleep-day" data-edge={edge((i + 0.5) / 7)} {...(c != null ? hover.bind(key) : {})}>
-                    <div className="sleep-day-bar">{c != null && <i className={c >= 0 ? "up" : "down"} style={{ height: `${(Math.abs(c) / widest) * 50}%` }} />}</div>
-                    <span>{d}</span><b>{c == null ? "–" : `${c < 0 ? "−" : "+"}${Math.abs(c)}`}</b>
-                    {c != null && hover.tip(key, <><b>{d}<i>{hm(wk[i]!)}</i></b><span>From average<i>{signed(c)}</i></span></>)}
-                  </div>
-                );
-              })}
-            </div>
-          </div>
+          <WeekdayBars changes={changes} hover={hover} label={(c) => `${c < 0 ? "−" : "+"}${Math.abs(c)}`}
+            tip={(i) => <><b>{WEEK[i]}<i>{hm(wk[i]!)}</i></b><span>From average<i>{signed(changes[i]!)}</i></span></>} />
         )}
       </>
     ),
