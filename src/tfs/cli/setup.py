@@ -41,6 +41,7 @@ if sys.platform == "win32":
     _NO_CONSOLE = (NoConsoleScreenBufferError,)
 
 _SCAN_HINT_S = 30
+_EARLY_OPEN_S = 20
 _HOME_SCREEN = (
     "Recommended: add TFS to your phone's home screen so you never type this address.\n"
     "  iPhone: in Safari, tap Share, then Add to Home Screen.\n"
@@ -478,9 +479,12 @@ def _import_apps(
         else:
             uploads.update(result)
     print("Finishing local imports before opening the dashboard...", flush=True)
-    drain()
+    finished = _drain_or_open_early(drain, wifi.db)
     if incomplete:
         return f"Setup could not finish importing from {', '.join(incomplete)}. Check the message above."
+    if not finished:
+        print("Your newest data is in. Older history keeps importing while TFS runs.")
+        return None
     if uploads and not _history_ready(wifi.db, uploads):
         return (
             "Some uploaded data could not be imported. Keep TFS running. "
@@ -523,6 +527,23 @@ def _set_up_app(
         print(f"  {error}", file=sys.stderr)
         return None
     return uploads
+
+
+def _drain_or_open_early(drain: Callable[[], None], db: Path) -> bool:
+    """Wait for the queued imports and return whether they finished.
+
+    A long history imports newest month first, so once the wait passes _EARLY_OPEN_S and the
+    dashboard has days, it opens on them while older months keep arriving.
+    """
+    draining = threading.Thread(target=drain, daemon=True)
+    draining.start()
+    draining.join(_EARLY_OPEN_S)
+    while draining.is_alive():
+        with contextlib.closing(sqlite.connect(db, "read_only")) as conn:
+            if conn.execute("SELECT 1 FROM day_facts LIMIT 1").fetchone():
+                return False
+        draining.join(1)
+    return True
 
 
 def _history_ready(db: Path, uploads: set[str]) -> bool:

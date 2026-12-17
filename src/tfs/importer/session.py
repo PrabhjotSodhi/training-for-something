@@ -11,6 +11,8 @@ from concurrent.futures import Future, ThreadPoolExecutor, wait
 from dataclasses import dataclass, field
 from datetime import tzinfo
 from importlib.util import find_spec
+from itertools import groupby
+from operator import itemgetter
 from pathlib import Path
 from types import TracebackType
 from typing import BinaryIO
@@ -234,16 +236,20 @@ def read_file(
             reading = pool.submit(
                 runner.run, row["connector"], "read", payload, timeout_s=timeout_s, module=module
             )
-            stored = records.store(
-                conn,
-                connector=row["connector"],
-                file_sha256=sha256,
-                arrival_seq=row["arrival_seq"],
-                received_at=row["received_at"],
-                reader_version=version,
-                records=_decode(_follow(lines, reading)),
-                tz=tz,
-            )
+            stored = records.StoreResult()
+            for number, part in enumerate(_parts(_decode(_follow(lines, reading)))):
+                if number:
+                    rebuild_pending(conn, tz=tz)
+                stored += records.store(
+                    conn,
+                    connector=row["connector"],
+                    file_sha256=sha256,
+                    arrival_seq=row["arrival_seq"],
+                    received_at=row["received_at"],
+                    reader_version=version,
+                    records=part,
+                    tz=tz,
+                )
         try:
             reply = reading.result()
         except (
@@ -340,7 +346,7 @@ def rebuild_pending(conn: sqlite3.Connection, *, tz: tzinfo | None = None) -> in
         " SELECT local_date FROM day_facts WHERE coverage = 'partial'"
     )
     months = conn.execute(
-        "SELECT DISTINCT substr(local_date, 1, 7) FROM rebuild_dates ORDER BY 1"
+        "SELECT DISTINCT substr(local_date, 1, 7) FROM rebuild_dates ORDER BY 1 DESC"
     ).fetchall()
     rebuilt = 0
     for (month,) in months:
@@ -570,6 +576,28 @@ def _decode(lines: Iterator[bytes]) -> Iterator[dict]:
     for line in lines:
         if line.strip():
             yield json.loads(line)
+
+
+def _parts(recs: Iterator[dict]) -> Iterator[Iterator[dict]]:
+    """Split records where they reach a month older than any before. Use each part up in turn.
+
+    A reader that writes its newest month first gets one part per month, so the dashboard
+    shows each month before the next older one is stored. Records in date order stay whole.
+    """
+    part, oldest = 0, None
+
+    def numbered() -> Iterator[tuple[int, dict]]:
+        nonlocal part, oldest
+        for rec in recs:
+            month = (rec.get("local_date") or rec.get("start_utc") or "")[:7]
+            if month and oldest and month < oldest:
+                part += 1
+            if month and (oldest is None or month < oldest):
+                oldest = month
+            yield part, rec
+
+    for _, group in groupby(numbered(), key=itemgetter(0)):
+        yield (rec for _, rec in group)
 
 
 def _rejected_message(rejected: Counter[str]) -> str | None:

@@ -1,8 +1,11 @@
 """Reads an Apple Health export (export.zip or export.xml) into measurement and session records."""
 
+import contextlib
+import io
 import json
 import math
 import re
+import tempfile
 import zipfile
 import zlib
 from collections import Counter
@@ -16,6 +19,7 @@ from xml.etree import ElementTree
 from tfs.connectors.core.contract import METRICS, convert, parse_local_time, utc_fields
 
 _STREAM = "records"
+_START_MONTH = re.compile(rb' startDate="(\d{4}-\d{2})')
 _METRIC_BY_TYPE = {
     "HKQuantityTypeIdentifierStepCount": "steps",
     "HKQuantityTypeIdentifierActiveEnergyBurned": "active_energy",
@@ -99,10 +103,15 @@ def read(path: str, fmt: str, out_path: str) -> dict:
     try:
         if fmt != "file":
             raise ValueError(f"format must be file, got {fmt!r}")
-        with _open_export(path) as export, Path(out_path).open("w", encoding="utf-8") as out:
-            for record in _records(export, skipped):
-                out.write(json.dumps(record) + "\n")
-                count += 1
+        with (
+            Path(out_path).open("w", encoding="utf-8") as out,
+            tempfile.TemporaryDirectory(dir=Path(out_path).parent) as folder,
+        ):
+            for export in _newest_month_first(path, Path(folder)):
+                for record in _records(export, skipped):
+                    out.write(json.dumps(record) + "\n")
+                    count += 1
+                out.flush()
     except _DAMAGED as error:
         return _unreadable(out_path, f"The export is incomplete or damaged: {error}.")
     except ValueError as error:
@@ -112,6 +121,64 @@ def read(path: str, fmt: str, out_path: str) -> dict:
         for reason, number in skipped.items()
     )
     return {"status": "partial" if skipped else "ok", "count": count, "message": message or None}
+
+
+def _newest_month_first(path: str, folder: Path) -> Iterator[BinaryIO]:
+    """Yield the export's records and workouts as one small export per start month, newest first.
+
+    One line scan copies each top-level Record and Workout into its month's file, so the
+    newest month is parsed without parsing the years before it. An export that is not laid
+    out one tag per line, as Apple writes it, is yielded whole.
+    """
+    with _open_export(path) as export, contextlib.ExitStack() as files:
+        months, ended = _split_by_month(export, folder, files)
+    if not months:
+        with _open_export(path) as export:
+            yield export
+        return
+    if not ended:
+        raise ElementTree.ParseError("the file ends early")
+    for month in sorted(months, reverse=True):
+        file = folder / month.decode()
+        yield io.BytesIO(b"<HealthData>\n" + file.read_bytes() + b"</HealthData>\n")
+        file.unlink()
+
+
+def _split_by_month(
+    export: BinaryIO, folder: Path, files: contextlib.ExitStack
+) -> tuple[set[bytes], bool]:
+    """Copy each top-level Record and Workout into its start month's file in folder.
+
+    Return the months found and whether the export reached its closing tag.
+    """
+    months: dict[bytes, BinaryIO] = {}
+    target, closing, skipping, ended = None, None, None, False
+    for line in export:
+        tag = line.strip()
+        if skipping:
+            skipping = None if tag == skipping else skipping
+            continue
+        if closing:
+            target.write(line)
+            closing = None if tag == closing else closing
+            continue
+        ended = ended or tag == b"</HealthData>"
+        name = re.match(rb"<(\w+)", tag)
+        if not name or name[1] == b"HealthData":
+            continue
+        ends = tag.endswith(b"/>")
+        if name[1] in (b"Record", b"Workout"):
+            start = _START_MONTH.search(tag)
+            month = start[1] if start else b"0000-00"
+            if month not in months:
+                months[month] = files.enter_context((folder / month.decode()).open("wb"))
+            target = months[month]
+            target.write(line)
+            closing = None if ends else b"</" + name[1] + b">"
+        elif not ends:
+            # Correlations hold copies of top-level Records, so skip what they nest.
+            skipping = b"</" + name[1] + b">"
+    return set(months), ended
 
 
 def _unreadable(out_path: str, message: str) -> dict:

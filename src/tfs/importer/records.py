@@ -85,6 +85,14 @@ class StoreResult:
     deleted: int = 0
     rejected: Counter[str] = field(default_factory=Counter)
 
+    def __iadd__(self, other: "StoreResult") -> "StoreResult":
+        self.inserted += other.inserted
+        self.replaced += other.replaced
+        self.unchanged += other.unchanged
+        self.deleted += other.deleted
+        self.rejected.update(other.rejected)
+        return self
+
 
 def store(
     conn: sqlite3.Connection,
