@@ -15,6 +15,8 @@ const sports: Record<string, string> = {
 const states = { done: "Done", planned: "Planned", missed: "Missed", unknown: "Unconfirmed" };
 
 const number = (value: number) => value.toLocaleString(undefined, { maximumFractionDigits: 1 });
+// Minutes read as whole minutes. Kilometres keep one decimal.
+const amountOf = (value: number, unit: string) => (unit === "min" ? Math.round(value).toLocaleString() : number(value));
 const sportName = (sport: string) => sports[sport] ?? sport[0].toUpperCase() + sport.slice(1);
 
 export function Week({ week }: { week: WeekProps }) {
@@ -58,7 +60,7 @@ export function Week({ week }: { week: WeekProps }) {
                   </button>
                 )}
                 {day.sessions.map((session, index) => {
-                  const amount = `${number(session.amount)} ${session.unit}`;
+                  const amount = `${amountOf(session.amount, session.unit)} ${session.unit}`;
                   const time = session.minutes ? `${Math.round(session.minutes)} min` : "No time";
                   const sendable = session.state === "planned" && !!session.sends?.length;
                   const Tile = sendable ? "button" : "div";
@@ -107,7 +109,7 @@ export function Week({ week }: { week: WeekProps }) {
                   {sportName(total.sport)}
                 </span>
                 <span>
-                  <b>{number(total.done)}</b> {total.planned > 0 && `of ${number(total.planned)} `}
+                  <b>{amountOf(total.done, total.unit)}</b> {total.planned > 0 && `of ${amountOf(total.planned, total.unit)} `}
                   {total.unit}
                 </span>
               </div>

@@ -70,7 +70,7 @@ export function Plate({ plate }: { plate: PlateProps }) {
   return (
     <PlateShell colour={plate.colour}>
       <div className="plate-forecast">
-        <div className="plate-label">{forecast ? forecast.label : "Forecast"}</div>
+        <div className="plate-label">{forecast ? forecast.label : "Countdown"}</div>
         {forecast ? (
           <>
             <div className="plate-hero">
@@ -95,7 +95,8 @@ export function Plate({ plate }: { plate: PlateProps }) {
             </div>
           </>
         ) : (
-          <div className="plate-title">No forecast yet</div>
+          // Until the coach saves a forecast, the time left is the number that matters.
+          <div className="plate-hero">{data.days_to_go}<span className="plate-unit">{data.days_to_go === 1 ? "day to go" : "days to go"}</span></div>
         )}
       </div>
       <Readings rows={data.today} />
@@ -111,7 +112,7 @@ export function Plate({ plate }: { plate: PlateProps }) {
         </div>
         <div className="plate-road-bottom">
           <span>{data.week && `Week ${data.week} of ${data.weeks}`}</span>
-          <span>{data.days_to_go} days to go</span>
+          {forecast && <span>{data.days_to_go} days to go</span>}
         </div>
       </div>
     </PlateShell>
