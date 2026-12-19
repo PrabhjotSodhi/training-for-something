@@ -179,14 +179,14 @@ class PairPhoneTest(unittest.TestCase):
         folder = self.enterContext(tempfile.TemporaryDirectory())
         tailnet = "https://laptop.example-tailnet.ts.net:8444/"
 
-        def link(served: str | None, blocked: str | None) -> str:
+        def link(served: str | None, blocked: str | None, port: int | None = 48200) -> str:
             with (
                 mock.patch.dict("os.environ", {"TFS_HOME": folder}),
                 mock.patch("tfs.web.pairing.wifi_host", return_value="192.0.2.5"),
                 mock.patch.object(start, "wifi_blocked", return_value=blocked),
                 mock.patch.object(connect._tailscale, "phone_link", return_value=served),
             ):
-                return connect.pair_dashboard(48200)
+                return connect.pair_dashboard(port)
 
         # GIVEN Tailscale Serve, WHEN Settings asks for a link, THEN the phone gets its address
         self.assertEqual(link(tailnet, "Wi-Fi blocked"), tailnet)
@@ -199,6 +199,10 @@ class PairPhoneTest(unittest.TestCase):
         # GIVEN Windows blocks home Wi-Fi, WHEN Settings asks, THEN it says why
         with self.assertRaisesRegex(runner.ConnectorUserError, "Wi-Fi blocked"):
             link(None, "Wi-Fi blocked")
+
+        # GIVEN no Tailscale and the Wi-Fi door off, WHEN Settings asks, THEN it says how to open it
+        with self.assertRaisesRegex(runner.ConnectorUserError, "start --home-wifi"):
+            link(None, None, port=None)
 
     def test_a_firewall_block_stops_pairing_before_the_phone_gets_a_code(self) -> None:
         # GIVEN Windows blocks Python on home networks

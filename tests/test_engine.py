@@ -207,6 +207,36 @@ class EngineTest(unittest.TestCase):
             with self.subTest(path=path):
                 self.assertEqual(status(home_wifi_port, path), 404)
 
+    def test_tailscale_serve_pairs_a_phone_while_home_wifi_is_off(self) -> None:
+        # GIVEN Tailscale Serve sends a phone to the screen port and the Wi-Fi door is off
+        tailnet = "https://studio.example.ts.net:8444/"
+        screen = free_port()
+        running = self.new_engine(screen_port=screen)
+        running.start()
+        self.enterContext(mock.patch("tfs.web.connect._tailscale.phone_link", return_value=tailnet))
+        self.enterContext(mock.patch("tfs.web.connect.connect_source"))
+
+        def request(method: str, path: str) -> tuple[int, bytes]:
+            with contextlib.closing(
+                http.client.HTTPConnection(config.SCREEN_HOST, screen, timeout=5)
+            ) as client:
+                headers = {"Origin": f"http://{config.SCREEN_HOST}:{screen}", "X-TFS-Write": "1"}
+                client.request(method, path, "{}" if method == "POST" else None, headers)
+                response = client.getresponse()
+                return response.status, response.read()
+
+        # WHEN Settings pairs a phone, and an app sheet pairs Health Auto Export
+        dashboard = request("POST", "/api/phones/pair")
+        app = request("POST", "/api/apps/health_auto_export/pair")
+
+        # THEN both get the Tailscale address, and the app's phone page opens through it
+        self.assertEqual(dashboard[0], 200)
+        self.assertEqual(json.loads(dashboard[1])["link"], tailnet)
+        self.assertEqual(app[0], 200)
+        link = json.loads(app[1])["link"]
+        self.assertTrue(link.startswith(f"{tailnet}setup/"))
+        self.assertEqual(request("GET", link.removeprefix(tailnet[:-1]))[0], 200)
+
     def test_same_readings_over_wifi_and_tailscale_count_once(self) -> None:
         # GIVEN two routes to the same engine and three invented step readings
         wifi, screen = free_port(), free_port()
