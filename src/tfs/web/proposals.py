@@ -16,6 +16,7 @@ from tfs.connectors.core.contract import to_utc_text
 from tfs.persistence.sqlite import connect, transaction
 from tfs.proposals import apply
 from tfs.proposals.actions import PAST_DATE
+from tfs.web.overview import _text
 
 STALE = "Your plan changed since this suggestion. Ask your coach again."
 PASSED = "This suggestion uses a day that has passed. Ask your coach again."
@@ -30,7 +31,10 @@ class Source(BaseModel):
 
 
 class Change(BaseModel):
-    """One row of a suggestion: what it adds, removes, moves or changes, and on which day."""
+    """One row of a suggestion: what it adds, removes, moves or changes, and on which day.
+
+    A saved goal's new forecast holds its range in `day`, so the screen shows it like a day.
+    """
 
     kind: Literal["goal", "add", "remove", "move", "change"]
     label: str
@@ -116,6 +120,27 @@ def _listed(actions: list[dict]) -> list[int]:
     return listed
 
 
+def _range(forecast) -> str:
+    unit = forecast["unit"]
+    text = f"{_text(forecast['low'], unit)} to {_text(forecast['high'], unit)}"
+    return text if unit == "minutes" else f"{text} {unit}"
+
+
+def _forecast(conn: sqlite3.Connection, action: dict) -> Change:
+    """A saved goal's new forecast range in place of the day, with the old range struck."""
+    goal = conn.execute("SELECT target_json FROM goals WHERE id=?", (action["item"],)).fetchone()
+    old = conn.execute(
+        "SELECT low, high, unit FROM coach_forecasts WHERE goal_id=?", (action["item"],)
+    ).fetchone()
+    new, was = _range(action), old and _range(old)
+    return Change(
+        kind="goal",
+        label=json.loads(goal[0])["description"],
+        day=new,
+        was_label=was if was != new else None,
+    )
+
+
 def _changes(conn: sqlite3.Connection, proposal: dict, preview: dict) -> list[Change]:
     after = {item["id"]: item for item in preview["items"]}
     parts: dict[str, list] = {}
@@ -126,6 +151,9 @@ def _changes(conn: sqlite3.Connection, proposal: dict, preview: dict) -> list[Ch
             rows.append(
                 Change(kind="goal", label=action["target"]["description"], day=_day(action["date"]))
             )
+            continue
+        if action["action"] == "set_forecast":
+            rows.append(_forecast(conn, action))
             continue
         item = after[action["item"]]
         label, day = item["label"], _day(item["local_date"])

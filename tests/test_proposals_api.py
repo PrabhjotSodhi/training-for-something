@@ -259,6 +259,44 @@ class ProposalsApiTest(unittest.TestCase):
         self.assertIsNone(self.conn.execute("SELECT 1 FROM goals").fetchone())
         self.assertIsNone(self.conn.execute("SELECT 1 FROM coach_forecasts").fetchone())
 
+    def test_a_forecast_for_a_saved_goal_shows_its_old_and_new_range_and_saves(self):
+        # GIVEN a saved goal forecast at 100 to 110 min, and a suggestion to narrow it and move practice
+        self.conn.execute(
+            "INSERT INTO goals VALUES ('half', 'Race', '2026-06-01', '{\"description\": \"Half\"}')"
+        )
+        self.conn.execute(
+            "INSERT INTO coach_forecasts VALUES"
+            " ('half', 100, 110, 'min', 'Recent runs', '[]', '2026-02-01')"
+        )
+        forecast = {
+            "action": "set_forecast",
+            "item": "half",
+            "low": 95,
+            "high": 105,
+            "unit": "min",
+            "method": "Recent runs",
+        }
+        suggestion = self.suggest(MOVE)
+        proposal = {"plan_version": 1, "why": "Faster", "sources": [], "actions": [forecast, MOVE]}
+        preview = apply.preview(self.path, proposal, now=NOW)
+        proposal["delivery_targets"] = preview["delivery_targets"]
+        self.conn.execute(
+            "UPDATE pending_proposals SET proposal_json=?, preview_json=?",
+            (json.dumps(proposal), json.dumps(preview)),
+        )
+        # WHEN the screen lists it
+        listed = self.request("GET", "/api/proposals")[1][0]["changes"]
+        # THEN the forecast is one goal row with its new range and the old one struck
+        rows = [(row["kind"], row["label"], row["day"], row["was_label"]) for row in listed]
+        self.assertEqual(rows[0], ("goal", "Half", "95 to 105 min", "100 to 110 min"))
+        # WHEN the person drops the move and taps Save
+        status, _ = self.request("POST", f"/api/proposals/{suggestion}/save", {"drop": [1]})
+        # THEN only the new forecast is saved
+        self.assertEqual(status, 200)
+        saved = self.conn.execute("SELECT low, high FROM coach_forecasts").fetchall()
+        self.assertEqual([tuple(row) for row in saved], [(95, 105)])
+        self.assertEqual(self.plan()[0][3], "2026-03-02")
+
     def test_a_plan_changed_since_the_suggestion_marks_it_stale_and_changes_nothing(self):
         # GIVEN a suggestion, then a plan change saved in chat
         suggestion = self.suggest(MOVE)
