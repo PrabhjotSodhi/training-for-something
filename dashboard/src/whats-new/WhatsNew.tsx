@@ -152,11 +152,11 @@ const agent = navigator.userAgent;
 const apple = /iPhone|iPad|iPod/.test(agent) || (agent.includes("Macintosh") && navigator.maxTouchPoints > 1);
 const android = agent.includes("Android");
 
-/** A phone or tablet browser, not TFS opened from its Home Screen icon. */
-function inPhoneBrowser() {
-  const installed = matchMedia("(display-mode: standalone)").matches || (navigator as { standalone?: boolean }).standalone === true;
-  return matchMedia("(pointer: coarse)").matches && !installed;
-}
+/** TFS opened from its Home Screen icon. */
+export const installed = () =>
+  matchMedia("(display-mode: standalone)").matches || (navigator as { standalone?: boolean }).standalone === true;
+
+const inPhoneBrowser = () => matchMedia("(pointer: coarse)").matches && !installed();
 
 const appleSteps: Row[] = [
   { icon: Share, title: "Tap Share in Safari", text: "It sits at the bottom. If you cannot see it, tap the three dots first." },

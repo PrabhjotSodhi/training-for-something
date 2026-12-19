@@ -15,6 +15,7 @@ import "./welcome/welcome.css";
 import { ArrowUpRight, ChevronRight, Smartphone } from "lucide-react";
 import { Icon } from "./ui/Icon";
 import { useGlide } from "./ui/glide";
+import { installed } from "./whats-new/WhatsNew";
 
 type Connections = components["schemas"]["Settings"];
 type Appearance = "system" | "light" | "dark";
@@ -66,7 +67,7 @@ function PairPhoneSheet({ open, onClose }: { open: boolean; onClose: () => void 
           {new URL(phone.link).hostname.endsWith(".ts.net") ? <>
             <p className="pair-address">{phone.link}</p>
             <ol className="welcome-steps-list">
-              <li>Turn on Tailscale on your phone.</li>
+              <li>Turn on <a href="https://tailscale.com/download" target="_blank" rel="noopener noreferrer">Tailscale</a> on your phone.</li>
               <li>Open this address on your phone. Scan the code with your camera, or type it.</li>
               <li>Add TFS to your Home Screen: Share in Safari, or the menu in Chrome.</li>
             </ol>
@@ -291,12 +292,12 @@ export function Settings() {
                   <Icon of={ChevronRight} />
                 </button>
               ) : <Row label="Pair a phone">Only on this computer</Row>}
-              <div className="row settings-home-screen">
+              {!installed() && <div className="row settings-home-screen">
                 <span className="row-text">
                   <span>Add to Home Screen</span>
                   <span>Recommended: Share in Safari, menu in Chrome</span>
                 </span>
-              </div>
+              </div>}
               {data.phones.length > 0
                 && <button type="button" className="row settings-danger" onClick={() => setForgetting(true)}>Forget all phones</button>}
             </Group>

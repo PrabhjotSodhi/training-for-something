@@ -427,6 +427,10 @@ html:has(.welcome) { scrollbar-gutter: auto; }
   padding-left: var(--space-3);
 }
 
+.welcome-steps-list a {
+  color: inherit;
+}
+
 .welcome-steps-list li + li {
   margin-top: var(--space-1);
 }
