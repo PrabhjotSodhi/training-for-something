@@ -12,7 +12,7 @@ from fastapi.concurrency import run_in_threadpool
 from pydantic import BaseModel
 
 from tfs import config, password_store, providers
-from tfs.cli import _tailscale
+from tfs.cli import _tailscale, terminal_command
 from tfs.cli.connect import connect_source, disconnect_source
 from tfs.cli.phones import forget_phones
 from tfs.connectors.core import runner
@@ -56,17 +56,24 @@ class PhoneLink(BaseModel):
     qr: str
 
 
-def pair_phone(name: str, wifi: HomeWifi, port: int) -> str:
+def _wifi_problem(port: int | None) -> str | None:
+    """Say why a phone cannot reach TFS over home Wi-Fi. None when it can."""
+    if port is None:
+        return f"TFS is not open to phones on your Wi-Fi. Close TFS, then start it with {terminal_command('start --home-wifi')}"
+    # start imports the engine, which imports this module.
+    from tfs.cli.start import wifi_blocked
+
+    return wifi_blocked()
+
+
+def pair_phone(name: str, wifi: HomeWifi, port: int | None) -> str:
     """Connect a phone app and publish its automation page. Return the link the phone scans."""
     manifest = load_manifests().get(name)
     if manifest is None:
         raise runner.ConnectorUserError("TFS has no app by that name.")
-    # start imports the engine, which imports this module.
-    from tfs.cli.start import wifi_blocked
-
     # A fresh identity, because reading status clears the live login until it finishes.
     tailnet = _tailscale.phone_link(ServeIdentity())
-    if not tailnet and (problem := wifi_blocked()):
+    if not tailnet and (problem := _wifi_problem(port)):
         raise runner.ConnectorUserError(problem)
     setup = manifest.get("setup", {})
     connect_source(name, {})
@@ -93,13 +100,11 @@ def pair_phone(name: str, wifi: HomeWifi, port: int) -> str:
     return f"{home}setup/{code}"
 
 
-def pair_dashboard(port: int) -> str:
+def pair_dashboard(port: int | None) -> str:
     """Return the link a phone scans to open the dashboard: Tailscale, or a one-time Wi-Fi link."""
-    from tfs.cli.start import wifi_blocked
-
     if tailnet := _tailscale.phone_link(ServeIdentity()):
         return tailnet
-    if problem := wifi_blocked():
+    if problem := _wifi_problem(port):
         raise runner.ConnectorUserError(problem)
     return make_pairing_link(port=port)
 

@@ -33,11 +33,9 @@ from tfs.web.proposals import proposals_router
 from tfs.web.push import make_push_handler
 from tfs.web.sends import sends_router
 from tfs.web.server import (
-    BrowserSignIn,
     DashboardReaders,
     HomeWifi,
     PushHandler,
-    ServeIdentity,
     WebServer,
     make_server,
     setup_router,
@@ -102,10 +100,11 @@ class Engine:
         self._update_notice = update_notice
         self._on_backup = on_backup
         self._on_listening = on_listening
-        self.home_wifi = HomeWifi(data_dir / "tfs.db") if home_wifi else None
-        self.serve_identity = self.home_wifi.serve_identity if self.home_wifi else ServeIdentity()
+        # Phone pages and their sign-in exist with home Wi-Fi off too: Tailscale Serve reaches the screen port.
+        self.home_wifi = HomeWifi(data_dir / "tfs.db")
+        self.serve_identity = self.home_wifi.serve_identity
         self._screen_port = screen_port
-        self._home_wifi_port = home_wifi_port
+        self._home_wifi_port = home_wifi_port if home_wifi else None
         self._now_fn = now_fn or (lambda: datetime.now(UTC))
         self._tz = tz
         self.backup_path: Path | None = None
@@ -130,7 +129,7 @@ class Engine:
             conn_factory=lambda: connect(db_path, "save"),
             now_fn=self._now_fn,
             on_saved=lambda sha256: self._jobs.put(False),
-            upload_receipts=self.home_wifi.upload_receipts if self.home_wifi else None,
+            upload_receipts=self.home_wifi.upload_receipts,
         )
 
         def local_now() -> datetime:
@@ -157,26 +156,19 @@ class Engine:
         try:
             screen = dashboard.copy()
             screen["serve_identity"] = self.serve_identity
-            screen["sign_in"] = self.home_wifi.sign_in if self.home_wifi else BrowserSignIn()
-            pair = (
-                partial(pair_phone, wifi=self.home_wifi, port=self._home_wifi_port)
-                if self.home_wifi
-                else None
-            )
+            screen["sign_in"] = self.home_wifi.sign_in
             screen["routers"] = [
                 *dashboard["routers"],
                 connect_router(
                     screen["sign_in"],
-                    pair=pair,
-                    pair_dashboard=partial(pair_dashboard, self._home_wifi_port)
-                    if self.home_wifi
-                    else None,
+                    pair=partial(pair_phone, wifi=self.home_wifi, port=self._home_wifi_port),
+                    pair_dashboard=partial(pair_dashboard, self._home_wifi_port),
                 ),
                 computer_router(),
-                *([setup_router(self.home_wifi)] if self.home_wifi else []),
+                setup_router(self.home_wifi),
             ]
             servers.append(_bind(SCREEN_HOST, self._screen_port, handler, **screen))
-            if self.home_wifi:
+            if self._home_wifi_port is not None:
                 servers.append(
                     _bind(
                         HOME_WIFI_HOST,
