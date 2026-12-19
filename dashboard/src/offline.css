@@ -1,0 +1,31 @@
+/* The page the service worker shows when a phone cannot reach TFS. */
+@import "./theme.css";
+@import "./ui/ui.css";
+
+.offline {
+  box-sizing: border-box;
+  display: grid;
+  align-content: center;
+  justify-items: center;
+  gap: var(--space-2);
+  min-height: 100dvh;
+  padding: var(--space-4) var(--space-3);
+  text-align: center;
+}
+
+.offline h1 {
+  margin: 0;
+  font: var(--number);
+  letter-spacing: -0.04em;
+}
+
+.offline p {
+  max-width: 34ch;
+  margin: 0 0 var(--space-2);
+  color: var(--muted);
+}
+
+.offline a {
+  color: var(--ink);
+  font-weight: 700;
+}

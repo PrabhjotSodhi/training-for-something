@@ -48,6 +48,8 @@ HOME_SCREEN_FILES = {
     "icon-192.png": "image/png",
     "icon-512.png": "image/png",
     "apple-touch-icon.png": "image/png",
+    "sw.js": "text/javascript",
+    "offline.html": "text/html",
 }
 
 logger = logging.getLogger(__name__)
@@ -230,7 +232,8 @@ def _add_dashboard(
     async def dashboard() -> Response:
         if not (DASHBOARD_DIR / "index.html").is_file():
             return PlainTextResponse(BUILD_HINT)
-        return FileResponse(DASHBOARD_DIR / "index.html")
+        # The browser checks with TFS on every open, so it never shows an old copy.
+        return FileResponse(DASHBOARD_DIR / "index.html", headers={"Cache-Control": "no-cache"})
 
     if overview:
         app.get("/api/overview", response_model=Overview, response_model_exclude_unset=True)(
@@ -279,6 +282,7 @@ def _send_file(path: Path, media_type: str) -> Callable[[], Awaitable[Response]]
 
 def _add_home_screen_files(app: FastAPI) -> None:
     # Browsers fetch the manifest without cookies, so these files skip the phone pairing check.
+    # The service worker and its offline page hold no data either.
     for name, media_type in HOME_SCREEN_FILES.items():
         if (DASHBOARD_DIR / name).is_file():
             app.get(f"/{name}")(_send_file(DASHBOARD_DIR / name, media_type))

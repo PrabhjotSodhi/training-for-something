@@ -1,0 +1,27 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+    <meta name="color-scheme" content="light dark" />
+    <meta name="theme-color" content="#f5f5f7" media="(prefers-color-scheme: light)" />
+    <meta name="theme-color" content="#0a0a0b" media="(prefers-color-scheme: dark)" />
+    <script>
+      (() => {
+        let saved;
+        try { saved = localStorage.getItem("tfs-appearance"); } catch {}
+        const dark = saved === "dark" || (saved !== "light" && matchMedia("(prefers-color-scheme: dark)").matches);
+        document.documentElement.dataset.theme = dark ? "dark" : "light";
+      })();
+    </script>
+    <link rel="stylesheet" href="/src/offline.css" />
+    <title>Can’t reach your TFS</title>
+  </head>
+  <body>
+    <main class="offline">
+      <h1>Can’t reach your TFS</h1>
+      <p>Turn on <a href="https://tailscale.com/download" target="_blank" rel="noopener noreferrer">Tailscale</a> on this phone, then try again. Your computer also needs to be on with TFS running.</p>
+      <button type="button" class="button primary" onclick="location.reload()">Try again</button>
+    </main>
+  </body>
+</html>

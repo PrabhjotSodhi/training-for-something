@@ -28,6 +28,12 @@
         };
       })();
     </script>
+    <script>
+      // Phones keep an offline page through Tailscale's HTTPS address. The computer's own screen needs none.
+      if (isSecureContext && "serviceWorker" in navigator && !["localhost", "127.0.0.1"].includes(location.hostname)) {
+        navigator.serviceWorker.register("/sw.js");
+      }
+    </script>
     <title>Training For Something</title>
   </head>
   <body>
