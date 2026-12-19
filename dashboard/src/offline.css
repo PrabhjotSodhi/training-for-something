@@ -21,6 +21,7 @@
 
 .offline p {
   max-width: 34ch;
+  text-wrap: balance;
   margin: 0 0 var(--space-2);
   color: var(--muted);
 }
