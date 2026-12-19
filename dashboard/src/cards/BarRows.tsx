@@ -1,4 +1,4 @@
-import { useId, useState, type KeyboardEvent, type PointerEvent, type ReactNode } from "react";
+import { useEffect, useId, useRef, useState, type KeyboardEvent, type PointerEvent, type ReactNode } from "react";
 import "./barrows.css";
 
 export type BarRow = {
@@ -40,16 +40,28 @@ function Bar({ row, max }: { row: BarRow; max: number }) {
 export function useRowHover() {
   const id = useId();
   const [open, setOpen] = useState<string | null>(null);
+  const tapped = useRef(false);
   const close = () => setOpen(null);
+  // A tap opens a reading without focus, since iOS rings any element a script focuses. The next tap anywhere closes it.
+  // Capture runs before the tapped row's own handler, so a tap on another row moves the reading there.
+  useEffect(() => {
+    if (!open || !tapped.current) return;
+    const away = () => {
+      tapped.current = false;
+      setOpen(null);
+    };
+    document.addEventListener("pointerdown", away, { capture: true, once: true });
+    return () => document.removeEventListener("pointerdown", away, { capture: true });
+  }, [open]);
   const bind = (key: string) => ({
     tabIndex: 0,
     "data-row-hover": true,
     "aria-describedby": open === key ? id : undefined,
     onPointerEnter: (event: PointerEvent) => { if (event.pointerType !== "touch") setOpen(key); },
     onPointerLeave: (event: PointerEvent) => { if (event.pointerType !== "touch") close(); },
-    onPointerDown: (event: PointerEvent<HTMLElement>) => {
+    onPointerDown: (event: PointerEvent) => {
       if (event.pointerType === "touch") {
-        event.currentTarget.focus({ preventScroll: true });
+        tapped.current = true;
         setOpen(key);
       }
     },

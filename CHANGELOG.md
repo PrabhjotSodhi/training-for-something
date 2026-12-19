@@ -13,6 +13,14 @@ Versions follow Python's PEP 440. Each release starts with "Breaking changes". E
 
 - With Tailscale Serve set up, Pair a phone shows the TFS address as text and as a code, and says to open it with Tailscale on. The Tailscale login lets your own phone in, so it needs no one-time code.
 - On a phone, Pair a phone says Only on this computer before you tap it.
+- Today has one title. Your greeting and the day's weather sit under it in grey.
+- On a phone, tapping a reading shows its tooltip with no ring around it. A tap anywhere else closes it.
+- Switching pages in the tab bar fades the page in place, and the highlight glides to the new tab. With Reduce Motion on, both change at once.
+- Buttons and tabs give a little when pressed. Hover tints show only with a mouse or trackpad, so a tapped button on a phone no longer stays tinted.
+- Sheets open with no button marked as picked. The sheet itself takes focus, so screen readers read its title and Tab reaches Close next.
+- While a sheet is open, the page behind it stays still. On a phone the keyboard pushes the sheet up, so its top bar stays in view.
+- Log a meal says Describe what you ate. Its field is rounded with a line edge, and the photo button offers your photo library as well as the camera.
+- After your AI reads a lab report, the add sheet closes so you can check the results. Saved results show under Body, Blood, Labs.
 
 ## 0.1.2, 2026-12-19
 
