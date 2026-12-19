@@ -278,7 +278,12 @@ export function Settings() {
                 <span className="row-label">Pair a phone</span>
                 <Icon of={ChevronRight} />
               </button>
-              <Row label="Add to Home Screen">Recommended: Share in Safari, menu in Chrome</Row>
+              <div className="row settings-home-screen">
+                <span className="row-text">
+                  <span>Add to Home Screen</span>
+                  <span>Recommended: Share in Safari, menu in Chrome</span>
+                </span>
+              </div>
               {data.phones.length > 0
                 && <button type="button" className="row settings-danger" onClick={() => setForgetting(true)}>Forget all phones</button>}
             </Group>
