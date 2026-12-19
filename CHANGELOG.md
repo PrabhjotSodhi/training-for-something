@@ -2,12 +2,16 @@
 
 Versions follow Python's PEP 440. Each release starts with "Breaking changes". Each breaking change says what to use instead. Changes to `coach_v1` views and the ask TFS tool come first.
 
-## Unreleased
+## 0.1.2, 2026-12-19
+
+TFS now has a dashboard with Today, Training, Body and Food pages, a welcome screen that plans your first week, coach suggestions you review and save, food logging, lab reports, and Polar and Withings. Report bugs on GitHub Issues.
 
 ### Added
 
+- New `coach_v1` views. `coach_v1_workout_minutes` gives one row per minute of a workout with its heart rate, speed, altitude, power and cadence. `coach_v1_meals`, `coach_v1_meal_items` and `coach_v1_food_days` hold confirmed meals and daily food totals. `coach_v1_lab_results` holds confirmed lab results. `coach_v1_pending_proposals` lists open coach suggestions.
+- When a planned session this week is missed, TFS waits for your workout apps to sync, then asks your AI tool in the background for a fix and keeps it as a coach suggestion. Background questions get read-only access.
 - A welcome screen for new people, in calm optional steps. You give your first name and town, say what you are training for in your own words, and connect your apps and AI tool. TFS waits for app data, then asks your AI tool for a first week, which may also set your goal. You check the week and Save it.
-- Coach suggestions open from a button next to Settings. Each change shows its sport, its name and the old value struck through. Tap a change for its distance, time and the apps it sends to. Swipe a change left to drop it, and Save applies only the changes left. A suggestion for a day that has passed says so.
+- Coach suggestions open from a button next to Settings. Each change shows its sport, its name and the old value struck through. Tap a change for its distance, time and the apps it sends to. Swipe a change left, or click Drop on a computer, to drop it after a confirm. Save applies only the changes left. Dropping the last change dismisses the suggestion, with Undo for 5 seconds. A forecast for a saved goal shows its new range with the old one struck through. A suggestion for a day that has passed says so.
 - The dashboard greets you by first name above the plate. It shows sunrise and sunset, worked out on your computer. When you switch weather on, it adds the current temperature from Open-Meteo, asked at most once an hour.
 - Settings has a You group for your first name, town and the weather switch. TFS looks up your town through Open-Meteo only when you ask, and keeps a coarse position rounded to a tenth of a degree.
 - Polar connector. Connect your own Polar AccessLink client in setup to import workouts, sleep and stages, nightly HRV, steps, active energy, weight and VO2 max every hour.
@@ -28,10 +32,20 @@ Versions follow Python's PEP 440. Each release starts with "Breaking changes". E
 - Weather and town name credits are link rows in About.
 - The dashboard has four pages: Today, Training, Body and Food. A sidebar holds them on a computer and a tab bar on a phone. On a phone, Today shows compact tiles for today's session, sleep, food, the week and trends.
 - A "+" button opens Log a meal and Lab report. Pushed pages such as Labs and Settings have a round back button, and Escape goes to the same place.
-- The Body page shows every stored body metric as a tile. Each opens a chart with W, M, 6M and Y ranges, past ranges, custom dates and a compare with the range before. Night vitals show your normal as a band.
+- The Body page shows every stored body metric as a tile. Each opens a chart with a This period card: the period before, the change, the lowest and highest day and weekday bars. Night vitals show your normal as a band. Hover, tap or focus a reading to see its date and value.
+- Food, Body and Training share one date control at the top right. Today shows the latest readings. Other periods, such as the last 30 days or custom dates, show each metric's average and fill Training's cards with that period.
+- A Sleep page draws each night from bedtime to wake, with stages, awakenings, heart rate while asleep, and the spread of your bedtimes and wake times. Heart rate has a day view in 10 minute averages with workouts shaded.
+- Training shows training load, weekly running distance for 12 weeks and your recent workouts. Search your exercises beside the lift chart. Before any workout syncs, Training shows which apps it waits on.
+- Each recent workout opens its own page: totals, heart rate zones, recovery, weather, pace, heart rate, climb, cadence, power, running form, the route and km splits. A lift with no heart rate uses the watch readings taken during it.
+- TFS reads second by second workout readings from Polar and Garmin FIT files and from Health Auto Export workouts. Health exports add running power, stride length, vertical oscillation and ground contact time.
+- Health Auto Export adds resting energy, distance, flights climbed, exercise and stand time, daylight, walking speed, step length, breathing rate, blood oxygen, wrist temperature and breathing disturbances. New automations send every stretch of a night with its stage.
+- A full screen 2026 recap opens from the sidebar: your year's totals as a story, each compared with something everyone knows.
+- The weather line shows the current UV index.
+- A toast draws its check as it arrives. Your first meal and a week with every session done get confetti. The dashboard notes what synced since your last visit.
+- Settings marks an app that has stopped sending data with a red dot.
 - Apple Health imports respiratory rate, blood oxygen, wrist temperature and breathing disturbances.
 - Log a meal opens on your recent meals. Tap + to log one again. A photo sets the time it was taken. Swipe a food row left to remove it.
-- `GET /api/body`, `GET /api/body/{metric}`, `GET /api/food/recent` and `POST /api/food/meals/{id}/again`. `POST /api/proposals/{id}/save` takes an optional `drop` list of change numbers.
+- `GET /api/body`, `GET /api/body/{metric}`, `GET /api/food/recent` and `POST /api/food/meals/{id}/again`. `POST /api/proposals/{id}/save` takes an optional `drop` list of change numbers. `GET /api/training`, `GET /api/training/workouts/{id}`, `GET /api/training/recap`, `GET /api/body/sleep_asleep/night` and `GET /api/body/heart_rate/day`. `GET /api/body` and `GET /api/training` take `start` and `end`.
 - Browser sign-in works with providers that grant one long-lived token without a refresh token, and with providers that wrap token replies in their own status.
 
 ### Changed
@@ -50,9 +64,23 @@ Versions follow Python's PEP 440. Each release starts with "Breaking changes". E
 - Dashboard changes need a write header sent from the dashboard's own address. Other pages get a refusal and nothing runs.
 - Phones use one TFS address. When Tailscale Serve is set up, the phone setup page, its Health Auto Export automations and the start banner use the Tailscale address only, at home and away. Home Wi-Fi is used only without Tailscale. The automations are called TFS metrics and TFS workouts. To move older automations, run setup, tick Health Auto Export, add both automations again, then delete the older TFS automations in Health Auto Export.
 - Setup recommends adding TFS to your phone's home screen, with the steps for iPhone and Android.
+- Importing a year of history is about 4.6 times faster.
+- With no forecast yet, the plate's big number is the days left to your goal. Week tiles and totals show whole minutes.
+- A past session TFS cannot confirm reads Unconfirmed, never Planned.
+- Drop, meal delete, Disconnect and lab report delete ask first in one shared confirm.
+- Controls, tiles and rows share one press and hover motion. Tooltips use the reverse of the page colours. The first page of a visit brings its cards in one by one. Reduced motion skips all of it.
+- The plate's moving colours start from a new look each visit.
+- Pairing a phone says when the Windows firewall would block it, instead of showing a code that cannot work.
+- When a delivery, schedule or fetch fails, the log names the error class. It still leaves out the message, so tokens and paths stay out of the log.
+
+### Fixed
+
+- An automatic update that finds setup running tries again ten minutes later, instead of waiting for the next day's check.
+- When an app's reader changes, its data stays on screen during the reread, and only rows that changed are written.
 
 ### Known gaps
 
+- Tailscale setup and Apple Health export file import are terminal only.
 - Reading photos and PDFs needs an AI tool that can read files. Screens say so when the connected one cannot.
 - Older lab results are drawn against the latest printed range.
 - Polar and Withings have not been tried with a real account. Polar shows only workouts uploaded after you connect, up to 30 days back.
