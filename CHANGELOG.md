@@ -22,7 +22,7 @@ TFS now has a dashboard with Today, Training, Body and Food pages, a welcome scr
 - Pair a phone in Settings shows a one-time code that lets a phone open the dashboard. `POST /api/phones/pair` backs it.
 - The first-week plan from the welcome can include a forecast for its new goal, saved with the goal and week.
 - Log food from a photo or a sentence. Your AI tool estimates each food. Fix portions, then Confirm. On days with confirmed meals, TFS meals replace imported food totals.
-- A Food page with today's calories and macros, each meal, glucose when present, a 7 day grid and a 30 day line. The Overview gets a Food card when there is recent food data.
+- A Food page with today's calories and macros, each meal, glucose when present, a 7 day grid and a 30 day line. Today gets a Food card when there is recent food data.
 - Upload a lab report as a PDF or photo. Your AI tool reads every marker as printed. Check each row, fix what is wrong, and Save.
 - A Labs page that leads with the markers outside their printed range and how far out each one is. Every marker is listed A to Z with search, and opens its results over time against the printed range.
 - Appearance in Settings shows your own goal plate at the top, live. Theme is a System, Light and Dark switch, and Plate colour is a row of four swatches.
@@ -45,7 +45,7 @@ TFS now has a dashboard with Today, Training, Body and Food pages, a welcome scr
 - Settings marks an app that has stopped sending data with a red dot.
 - Apple Health imports respiratory rate, blood oxygen, wrist temperature and breathing disturbances.
 - Log a meal opens on your recent meals. Tap + to log one again. A photo sets the time it was taken. Swipe a food row left to remove it.
-- `GET /api/body`, `GET /api/body/{metric}`, `GET /api/food/recent` and `POST /api/food/meals/{id}/again`. `POST /api/proposals/{id}/save` takes an optional `drop` list of change numbers. `GET /api/training`, `GET /api/training/workouts/{id}`, `GET /api/training/recap`, `GET /api/body/sleep_asleep/night` and `GET /api/body/heart_rate/day`. `GET /api/body` and `GET /api/training` take `start` and `end`.
+- New routes: `GET /api/body` and `GET /api/training`, both with optional `start` and `end`, plus `GET /api/body/{metric}`, `GET /api/body/sleep_asleep/night`, `GET /api/body/heart_rate/day`, `GET /api/training/workouts/{id}`, `GET /api/training/recap`, `GET /api/food/recent` and `POST /api/food/meals/{id}/again`. `POST /api/proposals/{id}/save` takes an optional `drop` list of change numbers.
 - Browser sign-in works with providers that grant one long-lived token without a refresh token, and with providers that wrap token replies in their own status.
 
 ### Changed
@@ -60,7 +60,7 @@ TFS now has a dashboard with Today, Training, Body and Food pages, a welcome scr
 - Welcome, meal and lab errors use the notice card.
 - Floating controls use a glass look. Cards and the plate stay solid. Without blur support, or with Reduce Transparency on, controls are solid.
 - Every sheet has a toolbar with close on the left and confirm on the right, and a large title. Sheets use the page colour with white cards.
-- The Overview week moves to next week once this week has no sessions left.
+- Today's week card moves to next week once this week has no sessions left.
 - Dashboard changes need a write header sent from the dashboard's own address. Other pages get a refusal and nothing runs.
 - Phones use one TFS address. When Tailscale Serve is set up, the phone setup page, its Health Auto Export automations and the start banner use the Tailscale address only, at home and away. Home Wi-Fi is used only without Tailscale. The automations are called TFS metrics and TFS workouts. To move older automations, run setup, tick Health Auto Export, add both automations again, then delete the older TFS automations in Health Auto Export.
 - Setup recommends adding TFS to your phone's home screen, with the steps for iPhone and Android.
