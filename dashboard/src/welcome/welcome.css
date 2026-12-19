@@ -49,22 +49,6 @@ html:has(.welcome) { scrollbar-gutter: auto; }
   justify-self: end;
 }
 
-.welcome-steps {
-  width: 88px;
-  height: 4px;
-  overflow: hidden;
-  border-radius: var(--radius-chip);
-  background: var(--hair);
-}
-
-.welcome-steps span {
-  display: block;
-  height: 100%;
-  border-radius: var(--radius-chip);
-  background: var(--ink);
-  transition: width 300ms var(--ease-punch);
-}
-
 .welcome-body {
   box-sizing: border-box;
   width: 100%;
@@ -443,6 +427,10 @@ html:has(.welcome) { scrollbar-gutter: auto; }
   padding-left: var(--space-3);
 }
 
+.welcome-steps-list a {
+  color: inherit;
+}
+
 .welcome-steps-list li + li {
   margin-top: var(--space-1);
 }
@@ -595,7 +583,6 @@ html:has(.welcome) { scrollbar-gutter: auto; }
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .welcome-steps span { transition: none; }
   .welcome-tile { transform: none; }
   .welcome-mask > span,
   .welcome-reel,

@@ -4,6 +4,7 @@ import { Plate } from "../cards/Plate";
 import { Greeting } from "../greeting/Greeting";
 import { TodayTiles } from "../today/Tiles";
 import { needsWelcome } from "../welcome/seen";
+import { UpdateSheets } from "../whats-new/WhatsNew";
 import { Cards } from "./Cards";
 import { useOverview } from "./useOverview";
 
@@ -11,10 +12,14 @@ export function Today() {
   const view = useOverview();
   const overview = view.overview;
 
+  const loaded = !!overview;
   const firstRun = !!overview?.first_run;
+  // The welcome comes first. Update notes wait until it is not due, so a new install never sees them.
+  const [welcomeChecked, setWelcomeChecked] = useState(false);
   useEffect(() => {
-    if (firstRun) needsWelcome().then((needed) => needed && (location.hash = "#welcome"));
-  }, [firstRun]);
+    if (!loaded) return;
+    (firstRun ? needsWelcome() : Promise.resolve(false)).then((needed) => needed ? (location.hash = "#welcome") : setWelcomeChecked(true));
+  }, [loaded, firstRun]);
 
   return (
     <>
@@ -28,6 +33,7 @@ export function Today() {
       {overview && <TodayTiles cards={overview.cards} />}
       {overview?.first_run && <FirstRun firstRun={overview.first_run} />}
     </Cards>
+    {welcomeChecked && <UpdateSheets />}
     </>
   );
 }

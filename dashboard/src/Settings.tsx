@@ -15,6 +15,7 @@ import "./welcome/welcome.css";
 import { ArrowUpRight, ChevronRight, Smartphone } from "lucide-react";
 import { Icon } from "./ui/Icon";
 import { useGlide } from "./ui/glide";
+import { installed } from "./whats-new/WhatsNew";
 
 type Connections = components["schemas"]["Settings"];
 type Appearance = "system" | "light" | "dark";
@@ -47,7 +48,7 @@ function PhoneRow({ phone }: { phone: components["schemas"]["PairedPhone"] }) {
   return <Row label={kind} tile={tile}>{value || "Paired"}</Row>;
 }
 
-/** A one-time code that lets one phone open this dashboard. */
+/** The phone's address to open: the Tailscale address, or a one-time Wi-Fi code. */
 function PairPhoneSheet({ open, onClose }: { open: boolean; onClose: () => void }) {
   const [phone, setPhone] = useState<PhoneLink>();
   const [error, setError] = useState("");
@@ -63,10 +64,19 @@ function PairPhoneSheet({ open, onClose }: { open: boolean; onClose: () => void 
       {error ? <Notice>{error}</Notice> : phone ? (
         <div className="welcome-pair">
           <img className="welcome-qr" src={`data:image/svg+xml;charset=utf-8,${encodeURIComponent(phone.qr)}`} alt={`Code for ${phone.link}`} />
-          <ol className="welcome-steps-list">
-            <li>Scan the code with your phone camera. {new URL(phone.link).hostname.endsWith(".ts.net") ? "Turn on Tailscale on your phone." : "Your phone must be on this Wi-Fi. The code works once, for 10 minutes."}</li>
-            <li>Add TFS to your Home Screen: Share in Safari, or the menu in Chrome.</li>
-          </ol>
+          {new URL(phone.link).hostname.endsWith(".ts.net") ? <>
+            <p className="pair-address">{phone.link}</p>
+            <ol className="welcome-steps-list">
+              <li>Turn on <a href="https://tailscale.com/download" target="_blank" rel="noopener noreferrer">Tailscale</a> on your phone.</li>
+              <li>Open this address on your phone. Scan the code with your camera, or type it.</li>
+              <li>Add TFS to your Home Screen: Share in Safari, or the menu in Chrome.</li>
+            </ol>
+          </> : (
+            <ol className="welcome-steps-list">
+              <li>Scan the code with your phone camera. Your phone must be on this Wi-Fi. The code works once, for 10 minutes.</li>
+              <li>Add TFS to your Home Screen: Share in Safari, or the menu in Chrome.</li>
+            </ol>
+          )}
         </div>
       ) : <Spinner />}
     </Sheet>
@@ -185,6 +195,8 @@ function LinkRow({ label, href, children }: { label: string; href: string; child
 }
 
 // The phone's copy of the dashboard has no routes for these, so the computer's screen is the only place they work.
+// That screen answers only on the loopback address. Tailscale and home Wi-Fi reach TFS by other names.
+const onThisComputer = ["localhost", "127.0.0.1"].includes(location.hostname);
 const failure = (reason: Error) => reason instanceof HttpError && reason.status === 404 ? "Only on this computer" : `Not saved: ${reason.message}`;
 
 function arrival(timestamp: string) {
@@ -274,16 +286,18 @@ export function Settings() {
               {data.phones.length
                 ? data.phones.map((phone, index) => <PhoneRow key={index} phone={phone} />)
                 : <Row label="Home Wi-Fi">None</Row>}
-              <button type="button" className="row" onClick={() => setPairing(true)}>
-                <span className="row-label">Pair a phone</span>
-                <Icon of={ChevronRight} />
-              </button>
-              <div className="row settings-home-screen">
+              {onThisComputer ? (
+                <button type="button" className="row" onClick={() => setPairing(true)}>
+                  <span className="row-label">Pair a phone</span>
+                  <Icon of={ChevronRight} />
+                </button>
+              ) : <Row label="Pair a phone">Only on this computer</Row>}
+              {!installed() && <div className="row settings-home-screen">
                 <span className="row-text">
                   <span>Add to Home Screen</span>
                   <span>Recommended: Share in Safari, menu in Chrome</span>
                 </span>
-              </div>
+              </div>}
               {data.phones.length > 0
                 && <button type="button" className="row settings-danger" onClick={() => setForgetting(true)}>Forget all phones</button>}
             </Group>

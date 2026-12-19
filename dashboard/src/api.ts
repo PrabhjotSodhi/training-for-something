@@ -4,6 +4,74 @@
  */
 
 export interface paths {
+    "/manifest.webmanifest": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Send */
+        get: operations["send_manifest_webmanifest_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/icon-192.png": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Send */
+        get: operations["send_icon_192_png_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/icon-512.png": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Send */
+        get: operations["send_icon_512_png_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/apple-touch-icon.png": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Send */
+        get: operations["send_apple_touch_icon_png_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/ping": {
         parameters: {
             query?: never;
@@ -136,6 +204,24 @@ export interface paths {
         put?: never;
         /** Post Plate Colour */
         post: operations["post_plate_colour_api_profile_plate_colour_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/profile/whats-new": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get Whats New */
+        get: operations["get_whats_new_api_profile_whats_new_get"];
+        put?: never;
+        /** Post Whats New */
+        post: operations["post_whats_new_api_profile_whats_new_post"];
         delete?: never;
         options?: never;
         head?: never;
@@ -499,6 +585,57 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/body/sleep_asleep/night": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Night */
+        get: operations["night_api_body_sleep_asleep_night_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/body/heart_rate/day": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Heart Day */
+        get: operations["heart_day_api_body_heart_rate_day_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/body/sleep_asleep/nights": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Nights */
+        get: operations["nights_api_body_sleep_asleep_nights_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/body/{metric}": {
         parameters: {
             query?: never;
@@ -753,6 +890,8 @@ export interface components {
         /**
          * Change
          * @description One row of a suggestion: what it adds, removes, moves or changes, and on which day.
+         *
+         *     A saved goal's new forecast holds its range in `day`, so the screen shows it like a day.
          */
         Change: {
             /**
@@ -915,6 +1054,41 @@ export interface components {
         HTTPValidationError: {
             /** Detail */
             detail?: components["schemas"]["ValidationError"][];
+        };
+        /** HeartBucket */
+        HeartBucket: {
+            /** Minute */
+            minute: number;
+            /** Average */
+            average: number;
+            /** Low */
+            low: number;
+            /** High */
+            high: number;
+        };
+        /** HeartDay */
+        HeartDay: {
+            /** Date */
+            date: string;
+            /** Buckets */
+            buckets: components["schemas"]["HeartBucket"][];
+            /** Low */
+            low: number | null;
+            /** High */
+            high: number | null;
+            /** Resting */
+            resting: number | null;
+            /** Workouts */
+            workouts: components["schemas"]["HeartWorkout"][];
+        };
+        /** HeartWorkout */
+        HeartWorkout: {
+            /** Label */
+            label: string | null;
+            /** Start */
+            start: string;
+            /** End */
+            end: string;
         };
         /**
          * History
@@ -1478,6 +1652,11 @@ export interface components {
              */
             drop: number[];
         };
+        /** SeenNotes */
+        SeenNotes: {
+            /** Version */
+            version: string;
+        };
         /** SendBody */
         SendBody: {
             /** Target */
@@ -1557,26 +1736,22 @@ export interface components {
          */
         SleepData: {
             /** Nights */
-            nights: components["schemas"]["SleepNight"][];
+            nights: components["schemas"]["tfs__web__overview__SleepNight"][];
             /** Target H */
             target_h: number | null;
         };
-        /**
-         * SleepNight
-         * @description One night: hours asleep on the day the person woke up, or null with no data.
-         *
-         *     stages holds the hours of each reported stage (awake, rem, core, deep) and is empty
-         *     when the source sent none.
-         */
-        SleepNight: {
-            /** Date */
-            date: string;
-            /** Hours */
-            hours: number | null;
-            /** Stages */
-            stages: {
-                [key: string]: number;
-            };
+        /** SleepNights */
+        SleepNights: {
+            /** Start */
+            start: string;
+            /** End */
+            end: string;
+            /** Nights */
+            nights: components["schemas"]["tfs__web__body__SleepNight"][];
+            /** Bedtime Spread */
+            bedtime_spread: number | null;
+            /** Wake Spread */
+            wake_spread: number | null;
         };
         /**
          * SleepOverviewCard
@@ -1591,6 +1766,18 @@ export interface components {
             /** Target H */
             target_h?: number;
             data?: components["schemas"]["SleepData"] | null;
+        };
+        /** SleepSegment */
+        SleepSegment: {
+            /**
+             * Stage
+             * @enum {string}
+             */
+            stage: "awake" | "rem" | "core" | "deep" | "asleep";
+            /** Start */
+            start: string;
+            /** End */
+            end: string;
         };
         /** Source */
         Source: {
@@ -1912,6 +2099,11 @@ export interface components {
             /** Planner */
             planner: string | null;
         };
+        /** WhatsNew */
+        WhatsNew: {
+            /** Show */
+            show: boolean;
+        };
         /**
          * WorkingSet
          * @description One recorded set, with effort only when logged.
@@ -2019,6 +2211,27 @@ export interface components {
             /** Seconds */
             seconds: number;
         };
+        /** SleepNight */
+        tfs__web__body__SleepNight: {
+            /** Date */
+            date: string;
+            /** Segments */
+            segments: components["schemas"]["SleepSegment"][];
+            /** Bedtime */
+            bedtime?: string | null;
+            /** Wake */
+            wake?: string | null;
+            /** Awakenings */
+            awakenings?: number | null;
+            /** Awake Minutes */
+            awake_minutes?: number | null;
+            /** Heart Rate Average */
+            heart_rate_average?: number | null;
+            /** Heart Rate Lowest */
+            heart_rate_lowest?: number | null;
+            /** Respiratory Rate Average */
+            respiratory_rate_average?: number | null;
+        };
         /** Saved */
         tfs__web__food__Saved: {
             /** Id */
@@ -2034,6 +2247,23 @@ export interface components {
             /** Id */
             id: string;
         };
+        /**
+         * SleepNight
+         * @description One night: hours asleep on the day the person woke up, or null with no data.
+         *
+         *     stages holds the hours of each reported stage (awake, rem, core, deep) and is empty
+         *     when the source sent none.
+         */
+        tfs__web__overview__SleepNight: {
+            /** Date */
+            date: string;
+            /** Hours */
+            hours: number | null;
+            /** Stages */
+            stages: {
+                [key: string]: number;
+            };
+        };
     };
     responses: never;
     parameters: never;
@@ -2043,6 +2273,86 @@ export interface components {
 }
 export type $defs = Record<string, never>;
 export interface operations {
+    send_manifest_webmanifest_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": unknown;
+                };
+            };
+        };
+    };
+    send_icon_192_png_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": unknown;
+                };
+            };
+        };
+    };
+    send_icon_512_png_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": unknown;
+                };
+            };
+        };
+    };
+    send_apple_touch_icon_png_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": unknown;
+                };
+            };
+        };
+    };
     ping_ping_get: {
         parameters: {
             query?: never;
@@ -2309,6 +2619,70 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["PlateColour"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_whats_new_api_profile_whats_new_get: {
+        parameters: {
+            query: {
+                newest: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["WhatsNew"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    post_whats_new_api_profile_whats_new_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SeenNotes"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SeenNotes"];
                 };
             };
             /** @description Validation Error */
@@ -2933,6 +3307,100 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["Body"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    night_api_body_sleep_asleep_night_get: {
+        parameters: {
+            query?: {
+                date?: string | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["tfs__web__body__SleepNight"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    heart_day_api_body_heart_rate_day_get: {
+        parameters: {
+            query?: {
+                date?: string | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HeartDay"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    nights_api_body_sleep_asleep_nights_get: {
+        parameters: {
+            query?: {
+                start?: string | null;
+                end?: string | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SleepNights"];
                 };
             };
             /** @description Validation Error */

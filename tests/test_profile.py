@@ -148,3 +148,44 @@ class ProfileApiTest(unittest.TestCase):
         self.assertEqual(
             self.request("POST", "/api/profile/plate-colour", {"colour": "red"})[0], 422
         )
+
+    def test_whats_new_shows_the_newest_notes_once_on_any_device(self) -> None:
+        def shows(newest: str) -> bool:
+            status, body = self.request("GET", f"/api/profile/whats-new?newest={newest}")
+            self.assertEqual(status, 200)
+            return body["show"]
+
+        # GIVEN a data folder from before What's new existed
+        # WHEN the dashboard ships notes for 0.1.2, THEN they show
+        self.assertTrue(shows("0.1.2"))
+
+        # WHEN the person reads them on one device, THEN no device shows them again
+        self.request("POST", "/api/profile/whats-new", {"version": "0.1.2"})
+        self.assertFalse(shows("0.1.2"))
+
+        # GIVEN the person skips 0.1.3 and updates to 0.1.4
+        # WHEN the dashboard asks with its newest notes, THEN only those show, once
+        self.assertTrue(shows("0.1.4"))
+        self.request("POST", "/api/profile/whats-new", {"version": "0.1.4"})
+        self.assertFalse(shows("0.1.4"))
+
+        # WHEN an older dashboard marks its notes after a downgrade, THEN seen never goes back
+        self.request("POST", "/api/profile/whats-new", {"version": "0.1.10"})
+        self.request("POST", "/api/profile/whats-new", {"version": "0.1.2"})
+        self.assertFalse(shows("0.1.4"))
+        self.assertFalse(shows("0.1.10"))
+
+        # AND a version that is not a release number is refused
+        self.assertEqual(self.request("POST", "/api/profile/whats-new", {"version": "x"})[0], 422)
+        self.assertEqual(self.request("GET", "/api/profile/whats-new?newest=x")[0], 422)
+
+    def test_a_new_install_marks_the_notes_it_started_with_as_seen(self) -> None:
+        # GIVEN a new install, WHEN the welcome marks the dashboard's newest notes as seen
+        self.request("POST", "/api/profile/whats-new", {"version": "0.1.2"})
+        # AND the person then saves their name
+        self.request("POST", "/api/profile", {"first_name": "Sam"})
+
+        # THEN What's new waits for the next release
+        self.assertEqual(
+            self.request("GET", "/api/profile/whats-new?newest=0.1.2"), (200, {"show": False})
+        )

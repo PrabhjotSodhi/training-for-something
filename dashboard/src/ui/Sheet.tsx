@@ -15,6 +15,8 @@ type Props = {
   tall?: boolean;
   /** An Apple alert: small, centred on every screen and without a close button, since its own buttons close it. */
   alert?: boolean;
+  /** Content starts at the top edge, under the close button, with its own picture and heading. The title names the sheet for screen readers. */
+  cover?: boolean;
   children: ReactNode;
 };
 
@@ -25,7 +27,7 @@ const phone = () => matchMedia("(max-width: 599px)").matches;
 
 /** A modal panel: a bottom sheet on a phone, a centred panel on wider screens.
     A toolbar of glass buttons (close left, confirm right), then a large title at the top of the content. */
-export function Sheet({ open, title, onClose, saves, tall, alert, children }: Props) {
+export function Sheet({ open, title, onClose, saves, tall, alert, cover, children }: Props) {
   const dialog = useRef<HTMLDialogElement>(null);
   const [header, setHeader] = useState<HTMLElement | null>(null);
   const titleId = useId();
@@ -56,7 +58,7 @@ export function Sheet({ open, title, onClose, saves, tall, alert, children }: Pr
   return (
     <dialog
       ref={dialog}
-      className={["sheet scroll-hover", saves && "saves", tall && "tall", alert && "alert"].filter(Boolean).join(" ")}
+      className={["sheet scroll-hover", saves && "saves", tall && "tall", alert && "alert", cover && "cover"].filter(Boolean).join(" ")}
       aria-labelledby={titleId}
       onCancel={(event) => {
         // React passes a sheet's cancel up to the sheet it opened from, even through a portal.
