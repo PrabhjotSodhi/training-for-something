@@ -218,7 +218,7 @@ export function LogFood({ open, onClose, onSaved }: { open: boolean; onClose: ()
           >
             <TimeChip value={time} onChange={setTime} />
             <div className="log-bar-row">
-              <UploadButton accept={PHOTO} capture className="log-round glass" label="Add a photo" onFile={start}>
+              <UploadButton accept={PHOTO} className="log-round log-photo" label="Add a photo" onFile={start}>
                 <CameraIcon />
               </UploadButton>
               <div className="log-field profile-field">
@@ -228,7 +228,7 @@ export function LogFood({ open, onClose, onSaved }: { open: boolean; onClose: ()
                   ref={box}
                   aria-label="What did you eat?"
                   value={typed}
-                  placeholder="Meal"
+                  placeholder="Describe what you ate"
                   onChange={(event) => setTyped(event.target.value)}
                   onKeyDown={(event) => {
                     // Enter sends, like a message. Shift and Enter starts a new line.

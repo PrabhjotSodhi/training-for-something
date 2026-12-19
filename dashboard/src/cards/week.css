@@ -132,9 +132,12 @@ button.week-tile {
   white-space: normal;
 }
 
-.week-tile:hover .week-hover,
 .week-tile:focus-visible .week-hover {
   display: block;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .week-tile:hover .week-hover { display: block; }
 }
 
 .week-day:nth-child(n + 6) .week-hover {

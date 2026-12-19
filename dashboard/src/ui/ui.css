@@ -97,6 +97,9 @@
 
 .sheet-close:focus-visible { outline: 2px solid var(--ink); }
 
+/* The sheet holds focus when it opens (Sheet.tsx). A ring round the whole panel would add nothing. */
+.sheet:focus-visible { outline: none; }
+
 .sheet-body {
   padding: var(--space-2) var(--space-3) var(--space-3);
 }
@@ -198,20 +201,25 @@
 }
 
 @media (max-width: 599px) {
+  /* Sheet.tsx sets --visible and --below from the visual viewport, so an open keyboard pushes the sheet up and shortens it. */
   .sheet {
     width: 100%;
     max-width: 100%;
-    max-height: calc(100% - 48px);
-    margin: auto 0 0;
+    max-height: calc(var(--visible, 100%) - 48px);
+    margin: auto 0 var(--below, 0);
     border-width: 1px 0 0;
     border-radius: var(--radius-card) var(--radius-card) 0 0;
+  }
+
+  @media (prefers-reduced-motion: no-preference) {
+    .sheet[open] { transition: margin-bottom 250ms var(--ease-standard), max-height 250ms var(--ease-standard), height 250ms var(--ease-standard); }
   }
 
   .sheet-header {
     padding: var(--space-1) var(--space-2) 0;
   }
 
-  .sheet.tall { height: calc(100% - 48px); }
+  .sheet.tall { height: calc(var(--visible, 100%) - 48px); }
 
   .sheet-body {
     padding: var(--space-2) var(--space-2) calc(var(--space-3) + env(safe-area-inset-bottom));
@@ -738,8 +746,10 @@ html button[aria-busy="true"]:disabled { opacity: 1; }
 }
 
 /* Hover previews the pick in the goal colour and leaves the picked ends as they are. */
-.calendar-day:hover:not(:disabled, .is-end) span {
-  background: var(--goal-tint);
+@media (hover: hover) and (pointer: fine) {
+  .calendar-day:hover:not(:disabled, .is-end) span {
+    background: var(--goal-tint);
+  }
 }
 
 .calendar-day.is-within {
@@ -819,6 +829,10 @@ html button[aria-busy="true"]:disabled { opacity: 1; }
   padding-right: var(--send-gap);
 }
 
+/* A capsule while it holds one line, like a message field. On the page colour of a sheet it takes the card fill and a line edge. */
+.log-field.profile-field { border-radius: calc(var(--touch) / 2); }
+.sheet .log-field.profile-field { background: var(--card); border-color: var(--line); }
+
 .log-field.profile-field:focus-within { border-color: var(--goal); }
 
 .log-field :is(textarea, input) {
@@ -869,9 +883,15 @@ html button[aria-busy="true"]:disabled { opacity: 1; }
 }
 
 .log-send:disabled {
-  background: var(--line);
+  background: var(--fill);
   color: var(--muted);
   cursor: default;
+}
+
+/* The photo button beside the field shares its fill and edge. */
+.log-photo {
+  border: 1px solid var(--line);
+  background: var(--card);
 }
 
 /* Motion. Everything you can press gives a little and springs back, and a pointer over it tints it.
@@ -886,17 +906,20 @@ html button[aria-busy="true"]:disabled { opacity: 1; }
   .metric-ranges button, .trend-chip, .stepper button, .lift-pick,
   a.tile, button.tile, button.week-tile, .welcome-tile, .welcome-app,
   a.row, button.row, .meal-row, .log-recent-row, .meal-item-head, .sidebar-nav a, .sidebar-add, .sidebar-coach,
-  a.lab-row, button.lab-row) {
+  a.lab-row, button.lab-row, .tab-bar a, .add-menu button) {
+  /* The press state is the feedback, so the grey flash iOS adds on a tap stays off. */
+  -webkit-tap-highlight-color: transparent;
   /* Important because a control's own background shorthand would reset the layer. */
   background-image: linear-gradient(var(--tint), var(--tint)) !important;
   transition: scale 500ms var(--ease-elastic), --tint 150ms var(--ease-standard), background-color 180ms var(--ease-standard), color 150ms var(--ease-standard);
 }
 
-@media (hover: hover) {
+/* Hover is for a mouse or trackpad only. A phone browser keeps a tapped control in :hover until the next tap. */
+@media (hover: hover) and (pointer: fine) {
   :where(.button:not(.text), .round-button, .add-button, .log-round, .sheet-close, .metric-arrow,
     .metric-ranges button[aria-pressed="false"], .trend-chip:not([aria-selected="true"], [aria-checked="true"]), .stepper button, .lift-pick,
     a.row, button.row, .meal-row, .log-recent-row, .meal-item-head, .sidebar-nav a, .sidebar-add, .sidebar-coach,
-    a.lab-row, button.lab-row):hover:not(:disabled) {
+    a.lab-row, button.lab-row, .add-menu button):hover:not(:disabled) {
     --tint: color-mix(in srgb, var(--ink) 7%, transparent);
   }
 
@@ -906,7 +929,7 @@ html button[aria-busy="true"]:disabled { opacity: 1; }
 }
 
 :where(.button:not(.text), .round-button, .add-button, .log-round, .sheet-close, .metric-arrow,
-  .metric-ranges button, .trend-chip, .stepper button, .lift-pick):active:not(:disabled) {
+  .metric-ranges button, .trend-chip, .stepper button, .lift-pick, .tab-bar a):active:not(:disabled) {
   scale: 0.95;
   transition: scale 120ms var(--ease-standard), --tint 450ms var(--ease-punch);
 }
@@ -918,7 +941,7 @@ html button[aria-busy="true"]:disabled { opacity: 1; }
 
 /* Rows fill the width, so they darken on press instead of shrinking. */
 :where(a.row, button.row, .meal-row, .log-recent-row, .meal-item-head, .sidebar-nav a, .sidebar-add, .sidebar-coach,
-  a.lab-row, button.lab-row):active:not(:disabled) {
+  a.lab-row, button.lab-row, .add-menu button):active:not(:disabled) {
   --tint: color-mix(in srgb, var(--ink) 11%, transparent);
 }
 
@@ -938,7 +961,7 @@ html button[aria-busy="true"]:disabled { opacity: 1; }
 [data-glide] { position: relative; }
 
 [data-glide-on] > .glider { opacity: 1; }
-[data-glide-ready] > .glider { transition: translate 180ms var(--ease-standard), width 180ms var(--ease-standard), opacity 120ms var(--ease-standard); }
+[data-glide-ready] > .glider { transition: translate 300ms var(--ease-punch), width 300ms var(--ease-punch), opacity 120ms var(--ease-standard); }
 
 @media (prefers-reduced-motion: reduce) {
   [data-glide-ready] > .glider { transition: none; }
