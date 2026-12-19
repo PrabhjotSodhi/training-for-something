@@ -14,6 +14,9 @@ Versions follow Python's PEP 440. Each release starts with "Breaking changes". E
 - Withings connector. Connect your own Withings app in setup to import weight, body fat, lean mass, height, sleep and stages, steps, active energy and workouts every hour.
 - Connect apps and AI tools from the dashboard on your computer. Settings lists connected ones first, with each company's own logo.
 - Pair a phone app from the dashboard. TFS publishes its automation page and shows a code to scan.
+- The installer asks where to set up. Press Enter to set up in your browser, or type `t` to set up in the terminal. Without a terminal to ask in, it picks the browser. `python -m tfs setup --browser` starts TFS with phone access on, asks Windows once for the firewall rule and opens the welcome.
+- Pair a phone in Settings shows a one-time code that lets a phone open the dashboard. `POST /api/phones/pair` backs it.
+- The first-week plan from the welcome can include a forecast for its new goal, saved with the goal and week.
 - Log food from a photo or a sentence. Your AI tool estimates each food. Fix portions, then Confirm. On days with confirmed meals, TFS meals replace imported food totals.
 - A Food page with today's calories and macros, each meal, glucose when present, a 7 day grid and a 30 day line. The Overview gets a Food card when there is recent food data.
 - Upload a lab report as a PDF or photo. Your AI tool reads every marker as printed. Check each row, fix what is wrong, and Save.

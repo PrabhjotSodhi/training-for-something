@@ -204,14 +204,22 @@ class ProposalsApiTest(unittest.TestCase):
         self.assertEqual([move[key] for key in numbers], [14000, 14000, 4800, 4800])
         self.assertEqual([change[key] for key in numbers], [10000, 14000, 3600, 4800])
 
-    def test_dropping_the_goal_keeps_its_sessions_and_saves(self):
-        # GIVEN a first plan: a goal, a session for it and a plate showing it
+    def test_dropping_the_goal_drops_its_forecast_keeps_its_sessions_and_saves(self):
+        # GIVEN a first plan: a goal, its forecast, a session for it and a plate showing it
         goal = {
             "action": "set_goal",
             "item": "half",
             "type": "Race",
             "date": "2026-06-01",
             "target": {"description": "Half"},
+        }
+        forecast = {
+            "action": "set_forecast",
+            "item": "half",
+            "low": 100,
+            "high": 110,
+            "unit": "min",
+            "method": "Recent runs",
         }
         add = {
             "action": "add_session",
@@ -231,7 +239,7 @@ class ProposalsApiTest(unittest.TestCase):
             "plan_version": 1,
             "why": "First week",
             "sources": [],
-            "actions": [goal, add, overview],
+            "actions": [goal, forecast, add, overview],
         }
         preview = apply.preview(self.path, first, now=NOW)
         first["delivery_targets"] = preview["delivery_targets"]
@@ -239,12 +247,17 @@ class ProposalsApiTest(unittest.TestCase):
             "UPDATE pending_proposals SET proposal_json=?, preview_json=?",
             (json.dumps(first), json.dumps(preview)),
         )
+        # WHEN the screen lists it
+        listed = self.request("GET", "/api/proposals")[1][0]["changes"]
+        # THEN the forecast shares the goal's row
+        self.assertEqual([change["kind"] for change in listed], ["goal", "add"])
         # WHEN the person drops the goal row and taps Save
         status, _ = self.request("POST", f"/api/proposals/{suggestion}/save", {"drop": [0]})
-        # THEN the session is saved and no goal is
+        # THEN the session is saved and no goal or forecast is
         self.assertEqual(status, 200)
         self.assertIn("easy", dict(self.conn.execute("SELECT id, 1 FROM plan_items")))
         self.assertIsNone(self.conn.execute("SELECT 1 FROM goals").fetchone())
+        self.assertIsNone(self.conn.execute("SELECT 1 FROM coach_forecasts").fetchone())
 
     def test_a_plan_changed_since_the_suggestion_marks_it_stale_and_changes_nothing(self):
         # GIVEN a suggestion, then a plan change saved in chat

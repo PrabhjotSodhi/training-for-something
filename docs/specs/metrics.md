@@ -36,14 +36,3 @@ Using recent training load as a fourth readiness input is planned for later.
 ## Forecasts
 
 In the beta, the coach can propose a forecast range for any goal with `set_forecast`. Once you approve it, the dashboard shows the saved estimate. Until then it shows "No forecast yet".
-
-### Formula forecasts (planned)
-
-| Goal | Method | Shows |
-|---|---|---|
-| Endurance race (marathon, half, Ironman legs) | Riegel's formula from recent best efforts at shorter distances, widened by how old and how far those efforts are | A finish time range |
-| Powerlifting | Estimated one-rep max (Epley) from recent top sets, per lift, summed | A total range |
-| Lean physique | Body weight trend over the last 4 weeks, extended to the goal date | A weight range on the date |
-| Longevity | VO2 max now and its trend | VO2 max and percentile |
-
-Ironman adds a fixed transition estimate to the three leg forecasts.

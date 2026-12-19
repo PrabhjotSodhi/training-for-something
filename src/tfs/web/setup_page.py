@@ -131,8 +131,8 @@ def scan_page() -> str:
     """Explain how to grant this browser dashboard access."""
     return _page(
         "Pair your phone",
-        '<p class="card">On your computer, find <strong>View TFS on your phone</strong> in '
-        "<strong>python -m tfs setup</strong>. Scan the QR code in that step with your phone camera.</p>"
+        '<p class="card">On your computer, open TFS, then Settings, then <strong>Pair a phone</strong>. '
+        "Scan the QR code with your phone camera.</p>"
         '<p class="hint">Already paired? Open the dashboard in the browser you paired.</p>',
     )
 
@@ -142,7 +142,7 @@ def ended_link_page(*, pairing: bool) -> str:
     title = "This pairing link is no longer valid" if pairing else "This setup link has ended"
     message = (
         "Pairing codes work once and expire after 10 minutes. For a new browser, scan a fresh "
-        "code from the View TFS on your phone step on your computer."
+        "code from Pair a phone in Settings on your computer."
         if pairing
         else "To continue an import, scan the current setup code on your computer."
     )

@@ -26,7 +26,7 @@ from tfs.persistence.migrations import migrate
 from tfs.persistence.sqlite import connect, transaction
 from tfs.scheduling import jobs, scheduler, triggers
 from tfs.web import body, food, labs, training
-from tfs.web.connect import computer_router, connect_router, pair_phone
+from tfs.web.connect import computer_router, connect_router, pair_dashboard, pair_phone
 from tfs.web.overview import Overview, read_greeting, read_overview
 from tfs.web.profile import profile_router
 from tfs.web.proposals import proposals_router
@@ -165,7 +165,13 @@ class Engine:
             )
             screen["routers"] = [
                 *dashboard["routers"],
-                connect_router(screen["sign_in"], pair=pair),
+                connect_router(
+                    screen["sign_in"],
+                    pair=pair,
+                    pair_dashboard=partial(pair_dashboard, self._home_wifi_port)
+                    if self.home_wifi
+                    else None,
+                ),
                 computer_router(),
                 *([setup_router(self.home_wifi)] if self.home_wifi else []),
             ]

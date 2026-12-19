@@ -237,6 +237,30 @@ function Get-NetIPAddress { @{PrefixLength=24} }
             code = main(["setup"])
         return code, out.getvalue(), err.getvalue(), started
 
+    def test_browser_setup_needs_no_terminal_and_opens_the_welcome(self):
+        # GIVEN no terminal to type in, on Windows without the TFS firewall rule yet
+        out = io.StringIO()
+        with (
+            mock.patch("sys.stdin", mock.Mock(isatty=lambda: False)),
+            mock.patch("tfs.cli.setup.questionary") as asked,
+            mock.patch.object(start.sys, "platform", "win32"),
+            mock.patch.object(start, "_firewall_state", side_effect=[(False, []), (True, [])]),
+            mock.patch.object(start, "_elevate_firewall") as elevate,
+            mock.patch("tfs.cli.setup.start.run", side_effect=run_without_engine) as started,
+            contextlib.redirect_stdout(out),
+        ):
+            # WHEN the installer starts setup in the browser
+            code = main(["setup", "--browser"])
+
+        # THEN Windows is asked once, and TFS starts with phone access and opens the dashboard
+        self.assertEqual(code, 0)
+        elevate.assert_called_once_with()
+        self.assertEqual(asked.mock_calls, [])
+        args = started.call_args.args[0]
+        self.assertEqual((args.home_wifi, args.open), (True, True))
+        url = f"http://{config.SCREEN_HOST}:{config.SCREEN_PORT}/"
+        self.assertIn(f"Finish setup in your browser: {url}", out.getvalue())
+
     def test_unsuccessful_file_import_keeps_dashboard_closed(self):
         code, output, _, started = self.run_setup(
             FakeQuestionary(["apple_health"], str(self.home / "missing.zip")),

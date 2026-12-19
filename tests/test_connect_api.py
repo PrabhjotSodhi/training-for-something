@@ -35,6 +35,7 @@ class ConnectApiTest(unittest.TestCase):
             connect_tool=lambda label: self.problem,
             disconnect_app=lambda name: self.notice,
             pair=lambda name: f"http://192.0.2.5:48200/setup/{name}-code",
+            pair_dashboard=lambda: "http://192.0.2.5:48200/pair/one-time-code",
         )
         server = make_server(
             config.SCREEN_HOST,
@@ -128,15 +129,20 @@ class ConnectApiTest(unittest.TestCase):
         self.assertEqual(connected, (200, {"ok": True}))
         self.assertEqual(failed, (422, {"ok": False, "error": self.problem}))
 
-    def test_a_phone_app_gets_a_link_and_a_code_to_scan(self) -> None:
-        # GIVEN the welcome's Health Auto Export sheet
-        # WHEN the person taps Pair iPhone
-        status, body = self.post("/api/apps/health_auto_export/pair", {})
+    def test_a_phone_app_or_a_phone_gets_a_link_and_a_code_to_scan(self) -> None:
+        for path, link in (
+            ("/api/apps/health_auto_export/pair", "/setup/health_auto_export-code"),
+            ("/api/phones/pair", "/pair/one-time-code"),
+        ):
+            with self.subTest(path):
+                # GIVEN the Health Auto Export sheet, or Pair a phone in Settings
+                # WHEN the person asks for a code
+                status, body = self.post(path, {})
 
-        # THEN the screen gets the phone link and a QR code to show
-        self.assertEqual(status, 200)
-        self.assertEqual(body["link"], "http://192.0.2.5:48200/setup/health_auto_export-code")
-        self.assertTrue(body["qr"].startswith("<svg"))
+                # THEN the screen gets the phone link and a QR code to show
+                self.assertEqual(status, 200)
+                self.assertEqual(body["link"], f"http://192.0.2.5:48200{link}")
+                self.assertTrue(body["qr"].startswith("<svg"))
 
 
 class PairPhoneTest(unittest.TestCase):
@@ -168,6 +174,31 @@ class PairPhoneTest(unittest.TestCase):
                 self.assertNotIn("%28", page)
                 self.assertIn("upload-token", page)
                 self.assertNotIn("press Enter", page)
+
+    def test_a_phone_opens_the_dashboard_through_tailscale_or_a_one_time_wifi_code(self) -> None:
+        folder = self.enterContext(tempfile.TemporaryDirectory())
+        tailnet = "https://laptop.example-tailnet.ts.net:8444/"
+
+        def link(served: str | None, blocked: str | None) -> str:
+            with (
+                mock.patch.dict("os.environ", {"TFS_HOME": folder}),
+                mock.patch("tfs.web.pairing.wifi_host", return_value="192.0.2.5"),
+                mock.patch.object(start, "wifi_blocked", return_value=blocked),
+                mock.patch.object(connect._tailscale, "phone_link", return_value=served),
+            ):
+                return connect.pair_dashboard(48200)
+
+        # GIVEN Tailscale Serve, WHEN Settings asks for a link, THEN the phone gets its address
+        self.assertEqual(link(tailnet, "Wi-Fi blocked"), tailnet)
+
+        # GIVEN home Wi-Fi, WHEN Settings asks, THEN the phone gets a one-time pairing code
+        self.assertTrue(link(None, None).startswith("http://192.0.2.5:48200/pair/"))
+        with closing(sqlite.connect(Path(folder) / "tfs.db", "read_only")) as conn:
+            self.assertEqual(conn.execute("SELECT COUNT(*) FROM phone_pairings").fetchone()[0], 1)
+
+        # GIVEN Windows blocks home Wi-Fi, WHEN Settings asks, THEN it says why
+        with self.assertRaisesRegex(runner.ConnectorUserError, "Wi-Fi blocked"):
+            link(None, "Wi-Fi blocked")
 
     def test_a_firewall_block_stops_pairing_before_the_phone_gets_a_code(self) -> None:
         # GIVEN Windows blocks Python on home networks

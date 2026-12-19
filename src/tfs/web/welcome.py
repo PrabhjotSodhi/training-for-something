@@ -93,7 +93,14 @@ def _store_first_plan(
         first, last = now.date().isoformat(), (now.date() + timedelta(days=6)).isoformat()
         actions = proposal["actions"]
         goals = actions[:1] if actions and actions[0].get("action") == "set_goal" else []
-        sessions = actions[len(goals) :]
+        forecasts = [
+            action
+            for action in actions[1:2]
+            if goals
+            and action.get("action") == "set_forecast"
+            and action.get("item") == goals[0].get("item")
+        ]
+        sessions = actions[len(goals) + len(forecasts) :]
         if not sessions or any(
             action.get("action") != "add_session" or not first <= action.get("date", "") <= last
             for action in sessions
@@ -179,7 +186,9 @@ def start_plan(
         " training. Return one proposal in a fenced JSON block with plan_version (read"
         " coach_v1_plan_state), why, sources and actions. If I have no goal yet, start with one"
         ' set_goal action: "action", "item" (a new id), "type", "date" (a future YYYY-MM-DD) and'
-        ' "target" ({"description"}, plus "value" and "unit" when there is a clear number). Then'
+        ' "target" ({"description"}, plus "value" and "unit" when there is a clear number). Follow'
+        ' it with one set_forecast action for that goal: "action", "item" (the goal id), "low"'
+        ' and "high" (your estimated range), "unit" and "method" (how you estimated it). Then'
         f" use only add_session, dated {first} to {last}. An add_session action has"
         ' "action", "item" (a new id), "date" (YYYY-MM-DD), "family"'
         f' (one of {", ".join(FAMILIES)}), "label", "parts" (each with "part_kind" and any of'

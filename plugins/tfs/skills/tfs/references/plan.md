@@ -8,7 +8,9 @@ To take back a saved change, propose the opposite change, such as `remove_sessio
 
 The client permission prompt is the consent boundary. An AI-generated approval flag is not consent, and always-allow client settings can skip the prompt. The installed AI CLI is trusted software with the person's operating-system access; TFS tools are not an OS sandbox. Keep save configured to require approval. Do not edit files or use another route to change the person's data.
 
-Supported local changes are set_goal, set_limit, add_session, move_session, change_session, remove_session, restore_session, mark_done, unlink_plan_match and set_overview. Corrections and other action types are not available through these tools yet.
+Supported local changes are set_goal, set_forecast, set_limit, add_session, move_session, change_session, remove_session, restore_session, mark_done, unlink_plan_match and set_overview. Corrections and other action types are not available through these tools yet.
+
+Whenever you propose set_goal, also propose set_forecast for it: the goal id as item, a low and high estimate, the unit and how you estimated it.
 
 A routine holds one session. When a second session is sent into the same routine, the earlier one shows as not sent.
 

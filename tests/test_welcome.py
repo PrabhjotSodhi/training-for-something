@@ -64,7 +64,7 @@ class WelcomeApiTest(unittest.TestCase):
         event = json.dumps({"type": "result", "subtype": "success", "result": text})
         self.script.write_text(f"print({event!r})\n", encoding="utf-8")
 
-    def first_plan(self, day: str = "2026-12-07") -> str:
+    def first_plan(self, day: str = "2026-12-07", forecast_for: str | None = None) -> str:
         goal = {
             "action": "set_goal",
             "item": "auckland-marathon",
@@ -94,6 +94,16 @@ class WelcomeApiTest(unittest.TestCase):
             "sources": [],
             "actions": [goal, easy, strength],
         }
+        if forecast_for:
+            forecast = {
+                "action": "set_forecast",
+                "item": forecast_for,
+                "low": 225,
+                "high": 245,
+                "unit": "min",
+                "method": "Recent long runs",
+            }
+            proposal["actions"].insert(1, forecast)
         return f"Here is your first plan.\n```json\n{json.dumps(proposal)}\n```"
 
     def plan(self, request: dict = MARATHON) -> tuple[int, dict]:
@@ -150,6 +160,26 @@ class WelcomeApiTest(unittest.TestCase):
         self.assertEqual(self.conn.execute("SELECT count(*) FROM plan_items").fetchone()[0], 2)
         plate = read_overview(self.path, NOW).plate
         self.assertEqual((plate.goal_id, plate.colour), ("auckland-marathon", "blue"))
+
+    def test_a_forecast_for_the_new_goal_is_saved_with_the_goal_and_week(self) -> None:
+        # GIVEN an AI tool that returns a goal, a forecast for it and a first week
+        self.answer(self.first_plan(forecast_for="auckland-marathon"))
+        run, status = self.plan()
+        self.assertEqual(status["status"], "ready")
+
+        # WHEN the person taps Save
+        saved, _ = self.request("POST", f"/api/proposals/{run}/save")
+
+        # THEN the goal, its forecast and both sessions are saved
+        self.assertEqual(saved, 200)
+        self.assertEqual(
+            self.conn.execute("SELECT id FROM goals").fetchone()[0], "auckland-marathon"
+        )
+        forecasts = self.conn.execute("SELECT goal_id, low, high, unit FROM coach_forecasts")
+        self.assertEqual(
+            [tuple(row) for row in forecasts], [("auckland-marathon", 225, 245, "min")]
+        )
+        self.assertEqual(self.conn.execute("SELECT count(*) FROM plan_items").fetchone()[0], 2)
 
     def test_the_plan_waits_for_a_connected_app_until_asked_to_build_without_it(self) -> None:
         # GIVEN Garmin is connected and has sent no data yet
@@ -280,6 +310,7 @@ class WelcomeApiTest(unittest.TestCase):
         failing_tool = "import sys; sys.exit(3)\n"
         for case, answer in (
             ("a session outside the first week", self.first_plan("2026-12-20")),
+            ("a forecast for another goal", self.first_plan(forecast_for="sydney-marathon")),
             ("prose with no JSON", "Rest well this week."),
             ("the tool fails", None),
         ):

@@ -102,14 +102,15 @@ def _details(
 def _listed(actions: list[dict]) -> list[int]:
     """The index of each action the screen lists as a change, in order.
 
-    A later action on a session added in the same suggestion folds into that session's Add line.
+    A later action on a session or goal added in the same suggestion, such as the goal's
+    forecast, folds into that session's Add line or the goal's line.
     """
     added: set[str] = set()
     listed = []
     for index, action in enumerate(actions):
         if action["action"] == "set_overview" or action.get("item") in added:
             continue
-        if action["action"] == "add_session":
+        if action["action"] in ("add_session", "set_goal"):
             added.add(action["item"])
         listed.append(index)
     return listed
@@ -202,11 +203,11 @@ def _keep(proposal: dict, drop: frozenset[int]) -> dict:
     if len(drop) == len(listed):
         raise ValueError(EMPTY)
     dropped = {listed[n] for n in drop}
-    # Dropping an Add also drops the later actions folded into its line.
+    # Dropping an Add or a goal also drops the later actions folded into its line.
     gone = {
         proposal["actions"][i]["item"]
         for i in dropped
-        if proposal["actions"][i]["action"] == "add_session"
+        if proposal["actions"][i]["action"] in ("add_session", "set_goal")
     }
     goals = {
         proposal["actions"][i]["item"]
