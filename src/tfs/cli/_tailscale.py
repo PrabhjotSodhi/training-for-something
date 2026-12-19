@@ -1,4 +1,4 @@
-"""Find private phone links and set up Tailscale Serve."""
+"""Find private phone links, name tailnet devices and set up Tailscale Serve."""
 
 import json
 import os
@@ -117,6 +117,20 @@ def phone_link(identity: ServeIdentity) -> str | None:
     if (program := _program()) and (host := _hostname(program, identity)):
         return _link(host, _ports(program, host) or {})
     return None
+
+
+def whois(address: str) -> tuple[str, str, str | None] | None:
+    """Name the tailnet device at this address: stable id, name and system. None when unknown."""
+    program = _program()
+    try:
+        node = json.loads((program and _run(program, "whois", "--json", address)) or "")["Node"]
+        hostinfo = node.get("Hostinfo") or {}
+        node_id, name, os = node["StableID"], node["ComputedName"], hostinfo.get("OS")
+    except (ValueError, KeyError, TypeError, AttributeError):
+        return None
+    if not isinstance(node_id, str) or not isinstance(name, str) or not name:
+        return None
+    return node_id, name, os if isinstance(os, str) and os else None
 
 
 def _shell_program(program: str) -> str:

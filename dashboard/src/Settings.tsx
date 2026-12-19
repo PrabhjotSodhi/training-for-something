@@ -12,7 +12,8 @@ import { ConnectSheet, type PhoneLink } from "./welcome/Apps";
 import { Notice } from "./ui/Notice";
 import "./settings.css";
 import "./welcome/welcome.css";
-import { ArrowUpRight, ChevronRight, Smartphone } from "lucide-react";
+import { ArrowUpRight, ChevronRight, Laptop, Smartphone } from "lucide-react";
+import { Confirm } from "./ui/Confirm";
 import { Icon } from "./ui/Icon";
 import { useGlide } from "./ui/glide";
 import { installed } from "./whats-new/WhatsNew";
@@ -46,6 +47,28 @@ function PhoneRow({ phone }: { phone: components["schemas"]["PairedPhone"] }) {
     <Icon of={Smartphone} size={20} />
   </span>;
   return <Row label={kind} tile={tile}>{value || "Paired"}</Row>;
+}
+
+type Device = components["schemas"]["TailscaleDevice"];
+const systems: Record<string, string> = { windows: "Windows", linux: "Linux", android: "Android" };
+
+/** A device that opened TFS through Tailscale: its system and when TFS last saw it. */
+function DeviceRow({ device, onRemove, onAllow }: { device: Device; onRemove?: () => void; onAllow?: () => void }) {
+  const phone = device.os === "iOS" || device.os === "android";
+  const system = device.os && (systems[device.os] ?? device.os);
+  const state = device.removed ? "Removed" : arrival(device.last_seen_at, "Last seen");
+  return (
+    <div className="row">
+      <span className="logo-tile" aria-hidden="true"><Icon of={phone ? Smartphone : Laptop} size={20} /></span>
+      <span className="row-text">
+        <span>{device.name}</span>
+        <span>{device.removed && <StatusDot active={false} quiet />}{[system, state].filter(Boolean).join(" · ")}</span>
+      </span>
+      {device.removed
+        ? onAllow && <button type="button" className="button text device-action allow" onClick={onAllow}>Allow again</button>
+        : onRemove && <button type="button" className="button text device-action" onClick={onRemove}>Remove</button>}
+    </div>
+  );
 }
 
 /** The phone's address to open: the Tailscale address, or a one-time Wi-Fi code. */
@@ -199,13 +222,13 @@ function LinkRow({ label, href, children }: { label: string; href: string; child
 const onThisComputer = ["localhost", "127.0.0.1"].includes(location.hostname);
 const failure = (reason: Error) => reason instanceof HttpError && reason.status === 404 ? "Only on this computer" : `Not saved: ${reason.message}`;
 
-function arrival(timestamp: string) {
+function arrival(timestamp: string, label = "Last data") {
   const minutes = Math.max(0, Math.floor((Date.now() - Date.parse(timestamp)) / 60000));
-  if (minutes < 1) return "Last data just now";
-  if (minutes < 60) return `Last data ${minutes} min ago`;
-  if (minutes < 1440) return `Last data ${Math.floor(minutes / 60)} h ago`;
+  if (minutes < 1) return `${label} just now`;
+  if (minutes < 60) return `${label} ${minutes} min ago`;
+  if (minutes < 1440) return `${label} ${Math.floor(minutes / 60)} h ago`;
   const days = Math.floor(minutes / 1440);
-  return `Last data ${days} ${days === 1 ? "day" : "days"} ago`;
+  return `${label} ${days} ${days === 1 ? "day" : "days"} ago`;
 }
 
 export function Settings() {
@@ -243,6 +266,7 @@ export function Settings() {
   const [forgetting, setForgetting] = useState(false);
   const [pairing, setPairing] = useState(false);
   const [busy, setBusy] = useState(false);
+  const [removing, setRemoving] = useState<Device>();
   const autoUpdate = () => data && postJson<{ on: boolean }>("/api/settings/auto-update", { on: !data.auto_update }).then(
     (saved) => setData({ ...data, auto_update: saved.on }),
     (reason: Error) => setToast(failure(reason)),
@@ -256,6 +280,18 @@ export function Settings() {
       },
       (reason: Error) => setToast(failure(reason)),
     ).finally(() => setBusy(false));
+  };
+  const setRemoved = (device: Device, removed: boolean) => {
+    setBusy(true);
+    postJson(`/api/devices/${encodeURIComponent(device.node_id)}/${removed ? "remove" : "allow"}`).then(
+      () => setData((current) => current && {
+        ...current, devices: current.devices.map((each) => each.node_id === device.node_id ? { ...each, removed } : each),
+      }),
+      (reason: Error) => setToast(failure(reason)),
+    ).finally(() => {
+      setBusy(false);
+      setRemoving(undefined);
+    });
   };
   const closeSheet = () => {
     setOpen(undefined);
@@ -282,10 +318,12 @@ export function Settings() {
                 active={app.connected && !!app.last_received_at} quiet={app.quiet} onOpen={() => setOpen(app.name)}
                 state={app.connected ? app.last_received_at ? arrival(app.last_received_at) : "Waiting for first data" : "Not connected"} />)}
             </Group>
-            <Group title="Phones">
-              {data.phones.length
-                ? data.phones.map((phone, index) => <PhoneRow key={index} phone={phone} />)
-                : <Row label="Home Wi-Fi">None</Row>}
+            <Group title="Devices">
+              {data.devices.map((device) => <DeviceRow key={device.node_id} device={device}
+                onRemove={onThisComputer ? () => setRemoving(device) : undefined}
+                onAllow={onThisComputer ? () => setRemoved(device, false) : undefined} />)}
+              {data.phones.map((phone, index) => <PhoneRow key={index} phone={phone} />)}
+              {!data.devices.length && !data.phones.length && <Row label="Phones">None yet</Row>}
               {onThisComputer ? (
                 <button type="button" className="row" onClick={() => setPairing(true)}>
                   <span className="row-label">Pair a phone</span>
@@ -336,6 +374,10 @@ export function Settings() {
           setPairing(false);
           setLoads((count) => count + 1);
         }} />
+        <Confirm open={!!removing} title={`Remove ${removing?.name ?? "this device"}?`}
+          body="It can't open TFS, even on Tailscale, until you allow it again here."
+          action="Remove" busy={busy ? "Removing…" : undefined}
+          onConfirm={() => removing && setRemoved(removing, true)} onCancel={() => setRemoving(undefined)} />
         <Sheet open={forgetting} title="Forget all phones?" onClose={() => setForgetting(false)}>
           <p className="welcome-sheet-state">Every paired phone loses access to TFS. You can pair a phone again here.</p>
           <div className="food-actions">

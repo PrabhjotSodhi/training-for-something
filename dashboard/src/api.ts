@@ -1722,6 +1722,8 @@ export interface components {
             tools: components["schemas"]["ToolStatus"][];
             /** Phones */
             phones: components["schemas"]["PairedPhone"][];
+            /** Devices */
+            devices: components["schemas"]["TailscaleDevice"][];
             /** Version */
             version: string;
             /**
@@ -1824,6 +1826,19 @@ export interface components {
             outside: components["schemas"]["Result"][];
             /** All In Range */
             all_in_range: boolean;
+        };
+        /** TailscaleDevice */
+        TailscaleDevice: {
+            /** Node Id */
+            node_id: string;
+            /** Name */
+            name: string;
+            /** Os */
+            os: string | null;
+            /** Last Seen At */
+            last_seen_at: string;
+            /** Removed */
+            removed: boolean;
         };
         /** Target */
         Target: {
