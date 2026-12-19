@@ -314,7 +314,7 @@ class OverviewApiTest(unittest.TestCase):
         forecast = data["forecast"]
         self.assertEqual(
             (forecast["label"], forecast["low"], forecast["high"]),
-            ("Coach estimate", "2:55", "3:05"),
+            ("Prediction", "2:55", "3:05"),
         )
         self.assertEqual((forecast["start"], forecast["end"], forecast["target"]), (25, 75, 50))
         # AND 141 days remain in week 3 of 23

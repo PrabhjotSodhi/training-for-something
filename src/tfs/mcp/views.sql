@@ -144,7 +144,7 @@ SELECT id AS goal_id, type, local_date, target_json FROM main.goals;
 
 CREATE TEMP VIEW coach_v1_forecasts AS
 SELECT goal_id, low, high, unit, method, sources_json, local_date,
-  'Coach estimate' AS label FROM main.coach_forecasts;
+  'Prediction' AS label FROM main.coach_forecasts;
 
 CREATE TEMP VIEW coach_v1_overview AS
 SELECT layout_json FROM main.overview_layout;

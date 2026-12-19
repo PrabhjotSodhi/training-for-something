@@ -378,7 +378,7 @@ class ProposalsTest(unittest.TestCase):
                     "minutes",
                     "Scale recent station times",
                     "2026-11-07",
-                    "Coach estimate",
+                    "Prediction",
                 ]
             ],
         )
