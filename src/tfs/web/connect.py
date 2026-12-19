@@ -20,7 +20,7 @@ from tfs.connectors.core.contract import load_manifests
 from tfs.persistence.migrations import BackupFailedError, DatabaseTooNewError
 from tfs.providers import mcp_tools
 from tfs.web import setup_page
-from tfs.web.pairing import wifi_host
+from tfs.web.pairing import make_pairing_link, wifi_host
 from tfs.web.server import BrowserSignIn, HomeWifi, ServeIdentity
 from tfs.web.setup_page import fill_link
 
@@ -93,6 +93,29 @@ def pair_phone(name: str, wifi: HomeWifi, port: int) -> str:
     return f"{home}setup/{code}"
 
 
+def pair_dashboard(port: int) -> str:
+    """Return the link a phone scans to open the dashboard: Tailscale, or a one-time Wi-Fi link."""
+    from tfs.cli.start import wifi_blocked
+
+    if tailnet := _tailscale.phone_link(ServeIdentity()):
+        return tailnet
+    if problem := wifi_blocked():
+        raise runner.ConnectorUserError(problem)
+    return make_pairing_link(port=port)
+
+
+async def _scan(pair: Callable[[], str] | None) -> PhoneLink:
+    """Make the link a phone scans, with its QR code. Engines without phone access have no pair."""
+    if pair is None:
+        raise HTTPException(409, "Phone access is off, so your phone cannot reach TFS.")
+    try:
+        link = await run_in_threadpool(pair)
+    except CONNECT_ERRORS as error:
+        raise HTTPException(422, str(error)) from error
+    svg = qrcode.make(link, image_factory=qrcode.image.svg.SvgPathImage, border=2)
+    return PhoneLink(link=link, qr=svg.to_string(encoding="unicode"))
+
+
 def connect_tool(label: str) -> str | None:
     """Connect one AI tool to TFS. Return the problem, or None when it reaches TFS."""
     tool = next((tool for tool in providers.ALL_TOOLS if tool.label == label), None)
@@ -147,6 +170,7 @@ def connect_router(
     connect_tool: Callable[[str], str | None] = connect_tool,
     disconnect_app: Callable[[str], str | None] = disconnect_source,
     pair: Callable[[str], str] | None = None,
+    pair_dashboard: Callable[[], str] | None = None,
 ) -> APIRouter:
     """Routes that connect apps and AI tools. Only the computer's own screen gets them."""
     router = APIRouter(dependencies=[Depends(_screen_only)])
@@ -169,14 +193,11 @@ def connect_router(
 
     @router.post("/api/apps/{name}/pair")
     async def post_pair(name: str) -> PhoneLink:
-        if pair is None:
-            raise HTTPException(409, "Phone access is off, so your iPhone cannot reach TFS.")
-        try:
-            link = await run_in_threadpool(pair, name)
-        except CONNECT_ERRORS as error:
-            raise HTTPException(422, str(error)) from error
-        svg = qrcode.make(link, image_factory=qrcode.image.svg.SvgPathImage, border=2)
-        return PhoneLink(link=link, qr=svg.to_string(encoding="unicode"))
+        return await _scan(pair and partial(pair, name))
+
+    @router.post("/api/phones/pair")
+    async def post_pair_phone() -> PhoneLink:
+        return await _scan(pair_dashboard)
 
     @router.post("/api/tools/{label}/connect")
     async def post_tool(label: str) -> Done:

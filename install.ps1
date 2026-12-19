@@ -1,4 +1,4 @@
-# Installs uv if missing, then the newest TFS release wheel, then runs Python setup.
+# Installs uv if missing, then the newest TFS release wheel, then starts setup in the browser or this terminal.
 $ErrorActionPreference = 'Stop'
 [Net.ServicePointManager]::SecurityProtocol = [Net.SecurityProtocolType]::Tls12
 
@@ -71,5 +71,10 @@ if (Test-Path -LiteralPath $legacyPython) {
 }
 
 Write-Host '4/4 Starting python -m tfs setup'
-& $python -m tfs setup
+$setup = @('setup', '--browser')
+if (-not [Console]::IsInputRedirected) {
+    try { $answer = Read-Host 'Set up in your browser? Press Enter, or type t to set up in this terminal' } catch { $answer = '' }
+    if ($answer -eq 't') { $setup = @('setup') }
+}
+& $python -m tfs @setup
 exit $LASTEXITCODE

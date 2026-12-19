@@ -119,7 +119,7 @@ function problem(reason: unknown) {
   return reason instanceof Error ? reason.message : String(reason);
 }
 
-type PhoneLink = { link: string; qr: string };
+export type PhoneLink = { link: string; qr: string };
 
 /** A phone app: TFS shows a code, the phone opens the steps and adds the automations. */
 function PhoneSheet({ app, onClose }: { app: App; onClose: () => void }) {
@@ -245,7 +245,7 @@ function AppSheet({ app, onClose }: { app: App; onClose: () => void }) {
             </label>
           ))}
           {app.way === "sign_in" && <p className="card-note">Connect opens {app.label} in your browser to sign in.</p>}
-          {app.way === "file" && <p className="card-note">Then drop the export file on your Overview.</p>}
+          {app.way === "file" && <p className="card-note">Then import it in a terminal: python -m tfs import, then the file's path.</p>}
           {error && <Notice>{error}</Notice>}
           {canConnect && (
             <button className="button primary welcome-connect-button" disabled={busy} aria-busy={busy}>

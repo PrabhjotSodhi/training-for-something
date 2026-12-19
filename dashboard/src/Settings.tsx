@@ -8,7 +8,8 @@ import { AppLogo, connectedFirst } from "./ui/AppLogo";
 import { Sheet } from "./ui/Sheet";
 import { Spinner } from "./ui/Spinner";
 import { Toast } from "./ui/Toast";
-import { ConnectSheet } from "./welcome/Apps";
+import { ConnectSheet, type PhoneLink } from "./welcome/Apps";
+import { Notice } from "./ui/Notice";
 import "./settings.css";
 import "./welcome/welcome.css";
 import { ArrowUpRight, ChevronRight, Smartphone } from "lucide-react";
@@ -44,6 +45,32 @@ function PhoneRow({ phone }: { phone: components["schemas"]["PairedPhone"] }) {
     <Icon of={Smartphone} size={20} />
   </span>;
   return <Row label={kind} tile={tile}>{value || "Paired"}</Row>;
+}
+
+/** A one-time code that lets one phone open this dashboard. */
+function PairPhoneSheet({ open, onClose }: { open: boolean; onClose: () => void }) {
+  const [phone, setPhone] = useState<PhoneLink>();
+  const [error, setError] = useState("");
+  useEffect(() => {
+    if (!open) return;
+    setPhone(undefined);
+    setError("");
+    postJson<PhoneLink>("/api/phones/pair").then(setPhone, (reason: Error) =>
+      setError(reason instanceof HttpError && reason.status === 404 ? "Only on this computer" : reason.message));
+  }, [open]);
+  return (
+    <Sheet open={open} title="Pair a phone" onClose={onClose}>
+      {error ? <Notice>{error}</Notice> : phone ? (
+        <div className="welcome-pair">
+          <img className="welcome-qr" src={`data:image/svg+xml;charset=utf-8,${encodeURIComponent(phone.qr)}`} alt={`Code for ${phone.link}`} />
+          <ol className="welcome-steps-list">
+            <li>Scan the code with your phone camera. {new URL(phone.link).hostname.endsWith(".ts.net") ? "Turn on Tailscale on your phone." : "Your phone must be on this Wi-Fi. The code works once, for 10 minutes."}</li>
+            <li>Add TFS to your Home Screen: Share in Safari, or the menu in Chrome.</li>
+          </ol>
+        </div>
+      ) : <Spinner />}
+    </Sheet>
+  );
 }
 
 function StatusDot({ active, quiet }: { active: boolean; quiet?: boolean }) {
@@ -202,6 +229,7 @@ export function Settings() {
   const [open, setOpen] = useState<string>();
   const [toast, setToast] = useState<string>();
   const [forgetting, setForgetting] = useState(false);
+  const [pairing, setPairing] = useState(false);
   const [busy, setBusy] = useState(false);
   const autoUpdate = () => data && postJson<{ on: boolean }>("/api/settings/auto-update", { on: !data.auto_update }).then(
     (saved) => setData({ ...data, auto_update: saved.on }),
@@ -246,6 +274,10 @@ export function Settings() {
               {data.phones.length
                 ? data.phones.map((phone, index) => <PhoneRow key={index} phone={phone} />)
                 : <Row label="Home Wi-Fi">None</Row>}
+              <button type="button" className="row" onClick={() => setPairing(true)}>
+                <span className="row-label">Pair a phone</span>
+                <Icon of={ChevronRight} />
+              </button>
               <Row label="Add to Home Screen">Recommended: Share in Safari, menu in Chrome</Row>
               {data.phones.length > 0
                 && <button type="button" className="row settings-danger" onClick={() => setForgetting(true)}>Forget all phones</button>}
@@ -281,8 +313,12 @@ export function Settings() {
           onClose={closeSheet} onToolConnected={connected => setData({
             ...data, tools: data.tools.map(tool => tool.label === connected.label ? { ...tool, status: "Connected" } : tool),
           })} />
+        <PairPhoneSheet open={pairing} onClose={() => {
+          setPairing(false);
+          setLoads((count) => count + 1);
+        }} />
         <Sheet open={forgetting} title="Forget all phones?" onClose={() => setForgetting(false)}>
-          <p className="welcome-sheet-state">Every paired phone loses access to TFS. You can pair a phone again from Apps.</p>
+          <p className="welcome-sheet-state">Every paired phone loses access to TFS. You can pair a phone again here.</p>
           <div className="food-actions">
             <button type="button" className="button" disabled={busy} onClick={() => setForgetting(false)}>Keep phones</button>
             <button type="button" className="button primary" disabled={busy} aria-busy={busy} onClick={forgetPhones}>

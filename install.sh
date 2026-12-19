@@ -1,5 +1,5 @@
 #!/bin/sh
-# Installs uv if missing, then the newest TFS release wheel, then runs Python setup.
+# Installs uv if missing, then the newest TFS release wheel, then starts setup in the browser or this terminal.
 set -eu
 
 fail() { echo "$1" >&2; exit 1; }
@@ -27,6 +27,10 @@ legacy="$(uv tool dir)/training-for-something/bin/python"
 if [ -x "$legacy" ]; then uv tool uninstall training-for-something; fi
 
 echo "4/4 Starting python -m tfs setup"
-# When piped from curl, setup needs the terminal for keyboard input.
-if ( : </dev/tty ) 2>/dev/null; then exec "$python" -m tfs setup </dev/tty; fi
-exec "$python" -m tfs setup
+# When piped from curl, the choice and terminal setup need the terminal for keyboard input.
+if ( : </dev/tty ) 2>/dev/null; then
+  printf "Set up in your browser? Press Enter, or type t to set up in this terminal: "
+  read -r answer </dev/tty || answer=""
+  case "$answer" in t|T) exec "$python" -m tfs setup </dev/tty ;; esac
+fi
+exec "$python" -m tfs setup --browser

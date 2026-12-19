@@ -67,11 +67,16 @@ _CONNECT_ERRORS = (
 def add_parser(subparsers: argparse._SubParsersAction) -> None:
     """Register the `setup` command."""
     parser = subparsers.add_parser("setup", help="connect AI tools and apps, then start TFS")
+    parser.add_argument(
+        "--browser", action="store_true", help="start TFS and finish setup in your browser"
+    )
     parser.set_defaults(run=run)
 
 
 def run(args: argparse.Namespace) -> int:
     """Walk the person through setup and return the exit code."""
+    if args.browser:
+        return _browser_setup()
     if not sys.stdin.isatty():
         print("Run python -m tfs setup in a terminal.", file=sys.stderr)
         return 1
@@ -126,6 +131,25 @@ def run(args: argparse.Namespace) -> int:
         return 1
     except (DatabaseTooNewError, BackupFailedError, update.UpdateLockError) as error:
         print(f"  {error}", file=sys.stderr)
+        return 1
+
+
+def _browser_setup() -> int:
+    """Start TFS with phone access on and open the dashboard, whose welcome finishes setup."""
+    url = f"http://{config.SCREEN_HOST}:{config.SCREEN_PORT}/"
+    footer = (
+        f"Finish setup in your browser: {url}\n"
+        "Keep this window open. TFS receives phone data only while it runs.\n"
+        f"To use TFS on your phone away from home, run {terminal_command('setup')} later."
+    )
+    try:
+        start._check_firewall(setup=True)
+        return start.run(
+            argparse.Namespace(home_wifi=True, open=True),
+            finish_setup=lambda wifi, drain: (footer, _tailscale.phone_link(wifi.serve_identity)),
+        )
+    except KeyboardInterrupt:
+        print("\nSetup stopped.", file=sys.stderr)
         return 1
 
 

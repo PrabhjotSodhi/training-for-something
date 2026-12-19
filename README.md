@@ -45,7 +45,7 @@ Windows, in PowerShell:
 $f = "$env:TEMP\tfs-install-$(Get-Random).ps1"; curl.exe -fsSLo $f https://raw.githubusercontent.com/PrabhjotSodhi/training-for-something/main/install.ps1; if ($?) { powershell -ExecutionPolicy ByPass -File $f }; Remove-Item $f -ErrorAction Ignore
 ```
 
-Setup walks you through each app. For Health Auto Export, keep your phone and computer on the same home Wi-Fi and scan the setup code once. Setup waits until your history is imported, then opens the dashboard.
+At the end, the installer asks where to set up. Press Enter to set up in your browser: TFS starts and opens a welcome that connects your AI tools and apps, then builds your first week. Type `t` to set up in the terminal instead. It walks you through each app. For Health Auto Export, keep your phone and computer on the same home Wi-Fi and scan the setup code once. Terminal setup waits until your history is imported, then opens the dashboard.
 
 To migrate from 0.1.0a3 or earlier, stop TFS, close your AI tools and rerun the same installer. It keeps your training data.
 
@@ -154,7 +154,7 @@ Setup opens the dashboard and keeps running in that terminal. After you stop it 
 <details>
 <summary><b>How do I view TFS on my phone?</b></summary>
 
-Scan the pairing code on your home Wi-Fi. On Windows, setup asks for admin approval when it needs to add or repair its own firewall rule. Home Wi-Fi traffic is not encrypted, so add Tailscale to view TFS away from home with encrypted traffic. Run `python -m tfs phones forget` to remove access for all paired phones.
+On your home Wi-Fi, scan the pairing code from Pair a phone in Settings, or from terminal setup. On Windows, setup asks for admin approval when it needs to add or repair its own firewall rule. Home Wi-Fi traffic is not encrypted, so add Tailscale with `python -m tfs setup` to view TFS away from home with encrypted traffic. Run `python -m tfs phones forget` to remove access for all paired phones.
 
 </details>
 
