@@ -17,6 +17,8 @@ export function Today() {
   }, [firstRun]);
 
   return (
+    <>
+    <div className="page-tools"><h1 className="page-title">Today</h1></div>
     <Cards page="today" {...view}>
       {overview?.update_notice && <p className="new-version" role="status">{overview.update_notice}</p>}
       {overview?.new_version && overview.update_command &&
@@ -26,6 +28,7 @@ export function Today() {
       {overview && <TodayTiles cards={overview.cards} />}
       {overview?.first_run && <FirstRun firstRun={overview.first_run} />}
     </Cards>
+    </>
   );
 }
 

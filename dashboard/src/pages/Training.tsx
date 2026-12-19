@@ -23,8 +23,11 @@ const SAMPLE_MUSCLES = {
 const SPORTS: Record<string, LucideIcon> = { run: PersonRunning, strength: Dumbbell };
 const km = (value: number) => value.toLocaleString(undefined, { maximumFractionDigits: 1 });
 
-/** This week's km, or the period's total when one is picked. */
+/** This week's km over the usual week, or the period's total when one is picked. */
 function RunDistance({ weeks, runKm, total }: { weeks: string[]; runKm: number[]; total: boolean }) {
+  // The usual week is the average of the weeks before this one, from the first week with a run.
+  const before = runKm.slice(runKm.findIndex(Boolean), -1);
+  const usual = !total && before.length ? before.reduce((sum, value) => sum + value, 0) / before.length : undefined;
   return (
     <div className="trend">
       <div className="trend-head">
@@ -35,7 +38,7 @@ function RunDistance({ weeks, runKm, total }: { weeks: string[]; runKm: number[]
         {km(total ? runKm.reduce((sum, value) => sum + value, 0) : runKm.at(-1)!)}
         <span>km</span>
       </div>
-      <WeeklyBars weeks={weeks} values={runKm} verb="Ran" unit="km" format={km} />
+      <WeeklyBars weeks={weeks} values={runKm} verb="Ran" unit="km" format={km} usual={usual} />
     </div>
   );
 }
@@ -101,6 +104,7 @@ export function Training() {
     <InPeriod.Provider value={!latest}>
     <ChartEnd.Provider value={answer && !latest && answer.end < answer.training.today ? answer.end : undefined}>
     <div className="page-tools">
+      <h1 className="page-title">Training</h1>
       <PeriodSwitch busy={refreshing} period={period} today={today} onPick={setPeriod} />
     </div>
     {failed && <p className="error">{failed}</p>}

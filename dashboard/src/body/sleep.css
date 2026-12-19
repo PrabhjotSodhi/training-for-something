@@ -61,6 +61,9 @@
 .sleep-bar { display: flex; gap: var(--seam); height: 12px; }
 .sleep-bar > div { position: relative; border-radius: calc(var(--radius-chip) - var(--seam)); }
 .sleep-bar > div::after { content: ""; position: absolute; inset: -8px 0; }
+/* These marks reach a 44 px tap area through ::after, so the touch min height must not grow them over their labels. */
+.sleep-page :is(.sleep-bar > div, .sleep-stretch, .sleep-past) { min-height: 0; }
+@media (pointer: coarse) { .sleep-bar > div::after { inset: -16px 0; } }
 
 .sleep-plot { --gutter: calc(var(--space-4) + var(--space-2)); position: relative; height: 280px; margin-top: var(--space-1); padding-right: var(--gutter); }
 .sleep-hours { position: absolute; inset: 0; pointer-events: none; }

@@ -128,11 +128,14 @@ export function Food() {
   };
 
   if (reason) return <p className="error">The page cannot reach TFS: {reason}</p>;
+  // Nothing in the last 30 days and nothing on the day: one card asks for the first meal.
+  const empty = day && trend && !day.meals.length && day.glucose_mmol == null && trend.every((each) => each.kcal == null);
 
   return (
     <>
       <div className="page-tools">
-        {day && trend ? (
+        <h1 className="page-title">Food</h1>
+        {empty ? null : day && trend ? (
           <DayPicker date={day.date} today={day.today} first={trend[0].date}
             onPick={(picked) => { setCounting(false); setDate(picked); }}
             below={(each) => {
@@ -140,12 +143,23 @@ export function Food() {
               return value != null && <small className="calendar-value">{kcal(value)}</small>;
             }} />
         ) : <div className="metric-step" />}
-        <button type="button" className="button primary" onClick={() => setLogging(true)}>
-          Log food
-        </button>
+        {!empty && (
+          <button type="button" className="button primary" onClick={() => setLogging(true)}>
+            Log food
+          </button>
+        )}
       </div>
 
-      {!day || !trend ? (
+      {empty ? (
+        <div className="card food-start">
+          <div className="food-empty">
+            <span className="food-empty-icon"><Icon of={Utensils} /></span>
+            <h2 className="card-title">No food logged yet</h2>
+            <p>Log a meal from a photo or a few words. Calories and macros show here.</p>
+            <button type="button" className="button primary" onClick={() => setLogging(true)}>Log food</button>
+          </div>
+        </div>
+      ) : !day || !trend ? (
         <div className="grid cards">
           <div className="card" />
           <div className="card" />
