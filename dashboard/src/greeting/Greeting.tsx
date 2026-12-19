@@ -17,7 +17,7 @@ export function Greeting({ greeting }: { greeting: GreetingData }) {
   const showTown = town && (greeting.temperature !== null || greeting.uv_index != null || greeting.sunrise);
   return (
     <header className="greeting">
-      <h1 className="greeting-words">{greeting.words}</h1>
+      <p className="greeting-words">{greeting.words}</p>
       {(showTown || greeting.sunrise) && (
         <ul className="greeting-facts">
           {showTown && (

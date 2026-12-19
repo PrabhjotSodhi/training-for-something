@@ -89,10 +89,11 @@ export function Shell() {
       skipEntrance.current = false;
       return;
     }
+    // A pushed page slides in from the side. A tab swaps in place, so it only fades, like a native tab bar.
     const enter = route.pushed
       ? [{ opacity: 0, transform: "translateX(24px)" }, { opacity: 1, transform: "none" }]
-      : [{ opacity: 0, transform: "translateY(12px)" }, { opacity: 1, transform: "none" }];
-    play(main.current!, enter, route.pushed ? { duration: 220, easing: ease.punch } : { duration: 160, easing: ease.standard, fill: "none" });
+      : [{ opacity: 0 }, { opacity: 1 }];
+    play(main.current!, enter, route.pushed ? { duration: 220, easing: ease.punch } : { duration: 150, easing: ease.standard, fill: "none" });
   }, [hash, route.pushed]);
 
   return (

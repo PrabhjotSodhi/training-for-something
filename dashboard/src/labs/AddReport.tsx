@@ -55,6 +55,7 @@ export function AddReport({ open, onClose }: { open: boolean; onClose: () => voi
       setUpload(next);
       if (next.state === "ready") {
         openUpload.current = undefined;
+        onClose();
         location.hash = `#lab-review/${next.id}`;
       } else if (next.state !== "working") setStep("failed");
     };

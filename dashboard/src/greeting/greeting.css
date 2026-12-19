@@ -1,17 +1,16 @@
+/* The greeting is the subtitle of the page title: muted text under Today, with the day's facts after it. */
 .greeting {
   display: flex;
   flex-wrap: wrap;
-  align-items: baseline;
-  justify-content: space-between;
+  align-items: center;
   gap: var(--space-1) var(--space-3);
-  margin: var(--space-1) 0 var(--space-3);
+  margin: calc(var(--space-2) * -1) 0 var(--space-3);
+  color: var(--muted);
   animation: greeting-in 300ms var(--ease-standard) both;
 }
 
 .greeting-words {
   margin: 0;
-  font: var(--number);
-  letter-spacing: -0.04em;
 }
 
 .greeting-facts {
@@ -21,7 +20,6 @@
   margin: 0;
   padding: 0;
   list-style: none;
-  color: var(--muted);
 }
 
 .greeting-facts li {
@@ -49,14 +47,15 @@
 }
 
 @media (max-width: 699px) {
-  .greeting-facts {
-    gap: var(--space-1) var(--space-2);
+  .greeting {
+    gap: var(--seam) var(--space-2);
+    margin: calc(var(--space-1) * -1) 0 var(--space-2);
   }
 
-  .greeting {
-    flex-direction: column;
-    gap: var(--space-2);
-    margin-bottom: var(--space-2);
+  .greeting-words { flex-basis: 100%; }
+
+  .greeting-facts {
+    gap: var(--space-1) var(--space-2);
   }
 }
 
