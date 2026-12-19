@@ -43,8 +43,8 @@
 .recap26-label { color: var(--ink-2); font: var(--caption); }
 .recap26-hero { margin-top: var(--space-1); font: 700 min(128px, 17cqh)/0.95 "Plus Jakarta Sans", sans-serif; letter-spacing: -0.045em; white-space: nowrap; }
 .recap26-unit { margin-left: 0.25em; color: var(--ink-2); font: var(--body); letter-spacing: 0; }
-.recap26-word { font: 700 min(104px, 13.5cqh)/0.95 "Plus Jakarta Sans", sans-serif; }
-.recap26-year { font: 700 min(170px, 24cqh)/0.95 "Plus Jakarta Sans", sans-serif; }
+.recap26-word { font: 700 min(104px, 13.5cqh, 17cqw)/0.95 "Plus Jakarta Sans", sans-serif; }
+.recap26-year { font: 700 min(170px, 24cqh, 36cqw)/0.95 "Plus Jakarta Sans", sans-serif; }
 .recap26-say { margin-top: var(--space-2); font: 700 28px/1.12 "Plus Jakarta Sans", sans-serif; letter-spacing: -0.02em; text-wrap: balance; }
 .recap26-tight { margin-top: 0; }
 .recap26-first { margin-top: var(--space-1); }

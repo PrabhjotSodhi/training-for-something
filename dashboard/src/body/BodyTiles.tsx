@@ -50,6 +50,7 @@ export function BodyTiles() {
 
   const tools = (
     <div className="page-tools">
+      <h1 className="page-title">Body</h1>
       <PeriodSwitch busy={refreshing} period={period} today={today} onPick={setPeriod} />
     </div>
   );
