@@ -62,6 +62,9 @@
 .status-dot.active { background: var(--goal); }
 .status-dot.quiet { background: var(--red); }
 
+/* Matches the one-line rows around it in the Phones group. */
+.settings-home-screen .row-text > :first-child { font-weight: inherit; }
+
 /* Only a phone or tablet can add TFS to its Home Screen. */
 @media (pointer: fine) {
   .settings-home-screen { display: none; }
