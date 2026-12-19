@@ -246,6 +246,7 @@ function Get-NetIPAddress { @{PrefixLength=24} }
             mock.patch.object(start.sys, "platform", "win32"),
             mock.patch.object(start, "_firewall_state", side_effect=[(False, []), (True, [])]),
             mock.patch.object(start, "_elevate_firewall") as elevate,
+            mock.patch.object(_tailscale, "_program", return_value=None),
             mock.patch("tfs.cli.setup.start.run", side_effect=run_without_engine) as started,
             contextlib.redirect_stdout(out),
         ):
