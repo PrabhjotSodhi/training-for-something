@@ -74,7 +74,7 @@ function SessionTile({ week }: { week: WeekProps }) {
       {session?.exercises?.length ? <Exercises exercises={session.exercises} /> : session && (
         <div className="tile-numbers">
           {session.amount > 0 && <Value value={number(session.amount)} unit={session.unit} />}
-          {session.minutes != null && <Value value={String(Math.round(session.minutes))} unit="min" />}
+          {session.minutes != null && session.unit !== "min" && <Value value={String(Math.round(session.minutes))} unit="min" />}
         </div>
       )}
     </Tile>
