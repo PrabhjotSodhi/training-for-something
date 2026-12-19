@@ -1,0 +1,125 @@
+/* What's new and Use TFS like an app: pages of a picture, a heading, a line and rows. */
+.wn { display: flex; flex-direction: column; }
+
+.wn-art {
+  position: relative;
+  height: 400px;
+  margin: 0 calc(var(--space-3) * -1) var(--space-3);
+  overflow: hidden;
+  display: grid;
+}
+
+.wn:has(.wn-rows) .wn-art { height: 228px; }
+/* A one page update keeps the sheet to its content. */
+.sheet:not(.tall) .wn-art { height: 300px; }
+.sheet:not(.tall) .wn:has(.wn-rows) .wn-art { height: 228px; }
+
+.wn-art .plate { min-height: 0; height: 100%; margin: 0; border-radius: 0; }
+.wn-art .plate-body { display: flex; flex-direction: column; justify-content: flex-end; padding: var(--space-3); }
+
+.wn-mark { align-self: center; margin: auto; width: 128px; fill: var(--paper); }
+
+/* The Sleep page glow, centred behind the card. */
+.wn-glow {
+  --glow: 28%;
+  display: grid;
+  place-items: center;
+  padding: var(--space-4) var(--space-3) var(--space-2);
+  background: radial-gradient(60% 70% at 50% 60%, color-mix(in oklch, var(--goal) var(--glow), transparent), transparent 80%), var(--page);
+}
+
+:root[data-theme="dark"] .wn-glow { --glow: 55%; }
+
+.wn-card {
+  box-sizing: border-box;
+  width: min(320px, 100%);
+  padding: var(--space-3);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-card);
+  background: var(--card);
+  box-shadow: 0 24px 64px -24px color-mix(in oklch, var(--goal) 50%, transparent);
+}
+
+.wn-card-top { display: flex; justify-content: space-between; color: var(--muted); font: var(--caption); }
+.wn-number { margin: var(--space-1) 0 var(--space-2); font: var(--number); letter-spacing: -0.02em; }
+
+.wn-night { position: relative; height: 48px; }
+.wn-night i { position: absolute; height: 25%; box-sizing: border-box; border: 1px solid var(--card); border-radius: var(--radius-chip); }
+.wn-stage-0 { background: var(--stage-awake); }
+.wn-stage-1 { background: var(--sleep-rem); }
+.wn-stage-2 { background: var(--sleep-core); }
+.wn-stage-3 { background: var(--sleep-deep); }
+
+.wn-macros { display: flex; gap: var(--seam); height: 12px; }
+.wn-macros i { border-radius: var(--radius-chip); }
+.wn-legend { display: flex; gap: var(--space-2); margin-top: var(--space-2); color: var(--muted); font: var(--caption); }
+.wn-legend span { display: flex; align-items: center; gap: var(--space-1); }
+.wn-legend i { width: 8px; height: 8px; border-radius: 50%; }
+
+.wn-title { margin: 0; }
+.wn-text { margin: var(--space-1) 0 0; color: var(--muted); }
+
+/* The version sits on the plate picture, bottom left, in the plate's own type. */
+.wn-version { display: flex; flex-direction: column; color: var(--ink); }
+.wn-version > span:last-child { font: var(--number); letter-spacing: -0.04em; }
+
+/* The Home Screen icon: a rounded square of the plate. */
+.wn-app-icon { width: 120px; height: 120px; border-radius: var(--radius-card); overflow: hidden; box-shadow: 0 24px 64px -24px color-mix(in oklch, var(--goal) 60%, transparent); }
+.wn-art .wn-app-icon .plate { border-radius: 0; }
+.wn-app-icon .plate-body { justify-content: center; padding: 0; }
+.wn-app-icon .wn-mark { width: 96px; }
+
+.wn-rows { display: grid; gap: var(--space-3); margin: var(--space-3) 0 0; padding: 0; list-style: none; }
+.wn-rows li { display: flex; gap: var(--space-2); align-items: flex-start; }
+.wn-rows li div { display: flex; flex-direction: column; }
+.wn-rows li span:not(.wn-icon) { color: var(--muted); }
+
+.wn-icon {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: var(--touch);
+  height: var(--touch);
+  border-radius: var(--radius-inner);
+  background: var(--goal-tint);
+  color: var(--goal-ink);
+}
+
+.wn-footer {
+  --hair: var(--line);
+  --ink: var(--page-ink);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--space-3);
+  margin-top: auto;
+  padding-top: var(--space-3);
+}
+
+.wn-next { width: 100%; }
+
+/* Each page comes in: the art settles, the title rises out of its mask, then the text and rows. */
+@media (prefers-reduced-motion: no-preference) {
+  .wn-art { animation: wn-settle 700ms var(--ease-open) both; }
+  .wn-card { animation: wn-rise 700ms var(--ease-punch) 80ms both; }
+  .wn-night i { animation: wn-grow 600ms var(--ease-punch) calc(200ms + var(--i) * 30ms) both; transform-origin: left; }
+  .wn-macros i { animation: wn-grow 700ms var(--ease-punch) calc(240ms + var(--i) * 60ms) both; transform-origin: left; }
+  .wn-mark rect { animation: wn-rise 700ms var(--ease-open) 120ms both; }
+  .wn-mark .wn-cursor { animation: wn-grow 500ms var(--ease-elastic) 520ms both; transform-box: fill-box; transform-origin: left; }
+  .wn-mask { overflow: hidden; padding-bottom: 0.08em; }
+  .wn-title { animation: wn-up 700ms var(--ease-open) 80ms both; }
+  .wn-text, .wn-version { animation: wn-rise 500ms var(--ease-punch) 160ms both; }
+  .wn-rows li { animation: wn-rise 500ms var(--ease-punch) calc(240ms + var(--i) * 60ms) both; }
+}
+
+@keyframes wn-settle { from { opacity: 0; scale: 1.04; } }
+@keyframes wn-rise { from { opacity: 0; transform: translateY(16px); } }
+@keyframes wn-up { from { transform: translateY(110%); } }
+@keyframes wn-grow { from { transform: scaleX(0); } }
+
+@media (max-width: 599px) {
+  .wn-art { height: 360px; margin-inline: calc(var(--space-2) * -1); }
+  .wn:has(.wn-rows) .wn-art { height: 232px; }
+  .sheet:not(.tall) .wn-art { height: 280px; }
+  .sheet:not(.tall) .wn:has(.wn-rows) .wn-art { height: 208px; }
+}

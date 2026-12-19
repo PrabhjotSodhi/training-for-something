@@ -156,7 +156,7 @@ export function Welcome() {
             </button>
           ) : <span className="welcome-back-space" />}
           {dot >= 0 ? (
-            <div className="welcome-steps" role="progressbar" aria-label="Setup" aria-valuemin={1} aria-valuemax={DOTS.length} aria-valuenow={dot + 1}>
+            <div className="step-progress" role="progressbar" aria-label="Setup" aria-valuemin={1} aria-valuemax={DOTS.length} aria-valuenow={dot + 1}>
               <span style={{ width: `${((dot + 1) / DOTS.length) * 100}%` }} />
             </div>
           ) : <span />}

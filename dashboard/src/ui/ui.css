@@ -161,6 +161,42 @@
   font-weight: 700;
 }
 
+/* A cover sheet: the content runs to the top edge, under the close button. */
+.sheet.cover > .sheet-header { position: absolute; inset: 0 0 auto; z-index: 1; }
+.sheet.cover > .sheet-header::before { display: none; }
+.sheet.cover > .sheet-body { padding-top: 0; }
+
+.sheet.cover > .sheet-body > .sheet-title {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: 0;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+/* Progress through steps or pages: a short track that fills. */
+.step-progress {
+  width: 88px;
+  height: 4px;
+  overflow: hidden;
+  border-radius: var(--radius-chip);
+  background: var(--hair, var(--line));
+}
+
+.step-progress span {
+  display: block;
+  height: 100%;
+  border-radius: var(--radius-chip);
+  background: var(--ink);
+  transition: width 300ms var(--ease-punch);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .step-progress span { transition: none; }
+}
+
 @media (max-width: 599px) {
   .sheet {
     width: 100%;

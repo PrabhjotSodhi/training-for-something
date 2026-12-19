@@ -65,6 +65,18 @@
 /* Matches the one-line rows around it in the Phones group. */
 .settings-home-screen .row-text > :first-child { font-weight: inherit; }
 
+/* The phone's Tailscale address, as text a person can type or copy. */
+.pair-address {
+  justify-self: stretch;
+  margin: 0;
+  padding: var(--space-2) var(--space-3);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-inner);
+  background: var(--card);
+  overflow-wrap: anywhere;
+  user-select: all;
+}
+
 /* Only a phone or tablet can add TFS to its Home Screen. */
 @media (pointer: fine) {
   .settings-home-screen { display: none; }

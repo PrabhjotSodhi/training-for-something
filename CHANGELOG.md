@@ -2,6 +2,18 @@
 
 Versions follow Python's PEP 440. Each release starts with "Breaking changes". Each breaking change says what to use instead. Changes to `coach_v1` views and the ask TFS tool come first.
 
+## Unreleased
+
+### Added
+
+- What's new opens once after an update, over Today. A small release has one page with Done. A big one has pages with Continue and a progress bar. Someone who skipped versions sees only the newest notes. A new install starts with them read. Reading them on the computer or a phone marks them read on both. `GET` and `POST /api/profile/whats-new` back it.
+- The first time TFS opens in a phone browser, a sheet recommends adding it to the Home Screen, with the steps for Safari or Chrome. It never shows on a computer or once TFS runs from its icon. The Add to Home Screen row in Settings stays.
+
+### Changed
+
+- With Tailscale Serve set up, Pair a phone shows the TFS address as text and as a code, and says to open it with Tailscale on. The Tailscale login lets your own phone in, so it needs no one-time code.
+- On a phone, Pair a phone says Only on this computer before you tap it.
+
 ## 0.1.2, 2026-12-19
 
 TFS now has a dashboard with Today, Training, Body and Food pages, a welcome screen that plans your first week, coach suggestions you review and save, food logging, lab reports, and Polar and Withings. Report bugs on GitHub Issues.

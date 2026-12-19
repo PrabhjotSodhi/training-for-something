@@ -1,11 +1,12 @@
-"""The person's first name, town and plate colour, kept on this computer, and the one town search."""
+"""The person's first name, town, plate colour and the release notes they read, kept on this
+computer, and the one town search."""
 
 import json
 import sqlite3
 from collections.abc import Callable
 from contextlib import closing
 from pathlib import Path
-from typing import Literal
+from typing import Annotated, Literal
 from urllib.parse import urlencode
 
 from fastapi import APIRouter, HTTPException
@@ -44,6 +45,17 @@ class PlateColour(BaseModel):
     """The plate colour the person picked. The goal's colour shows until they pick one."""
 
     colour: PlateColourName
+
+
+Release = Annotated[str, Field(pattern=r"^[0-9]{1,4}\.[0-9]{1,4}\.[0-9]{1,4}$")]
+
+
+class SeenNotes(BaseModel):
+    version: Release
+
+
+class WhatsNew(BaseModel):
+    show: bool
 
 
 class TownSearch(BaseModel):
@@ -114,6 +126,31 @@ def save_plate_colour(db_path: Path, picked: PlateColour) -> None:
         )
 
 
+def _number(version: str) -> tuple[int, ...]:
+    return tuple(int(part) for part in version.split("."))
+
+
+def whats_new_due(db_path: Path, newest: str) -> WhatsNew:
+    """Show the dashboard's newest release notes until someone reads them on any device."""
+    with closing(connect(db_path, "read_only")) as conn:
+        row = conn.execute("SELECT seen_version FROM profile").fetchone()
+    seen = row[0] if row else None
+    return WhatsNew(show=seen is None or _number(newest) > _number(seen))
+
+
+def mark_notes_seen(db_path: Path, version: str) -> None:
+    """Remember the newest release notes read. An older dashboard never moves this back."""
+    with closing(connect(db_path, "save")) as conn, transaction(conn):
+        row = conn.execute("SELECT seen_version FROM profile").fetchone()
+        if row and row[0] and _number(row[0]) >= _number(version):
+            return
+        conn.execute(
+            "INSERT INTO profile (id, seen_version) VALUES (1, ?)"
+            " ON CONFLICT (id) DO UPDATE SET seen_version=excluded.seen_version",
+            (version,),
+        )
+
+
 def find_town(town: str, fetch: Callable[[str], dict]) -> list[Town]:
     """Ask Open-Meteo for up to five places with this name. Only the typed text is sent."""
     query = urlencode({"name": town.strip(), "count": 5, "language": "en", "format": "json"})
@@ -132,7 +169,7 @@ def find_town(town: str, fetch: Callable[[str], dict]) -> list[Town]:
 
 
 def profile_router(db_path: Path, fetch: Callable[[str], dict] = fetch_json) -> APIRouter:
-    """Routes for the person's name, town and weather choice."""
+    """Routes for the person's name, town, weather choice, plate colour and release notes."""
     router = APIRouter()
 
     @router.get("/api/profile")
@@ -152,6 +189,15 @@ def profile_router(db_path: Path, fetch: Callable[[str], dict] = fetch_json) -> 
     async def post_plate_colour(picked: PlateColour) -> PlateColour:
         await run_in_threadpool(save_plate_colour, db_path, picked)
         return picked
+
+    @router.get("/api/profile/whats-new")
+    async def get_whats_new(newest: Release) -> WhatsNew:
+        return await run_in_threadpool(whats_new_due, db_path, newest)
+
+    @router.post("/api/profile/whats-new")
+    async def post_whats_new(seen: SeenNotes) -> SeenNotes:
+        await run_in_threadpool(mark_notes_seen, db_path, seen.version)
+        return seen
 
     @router.post("/api/profile/find-town")
     async def post_find_town(search: TownSearch) -> list[Town]:
