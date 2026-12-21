@@ -9,8 +9,25 @@
   justify-items: center;
   gap: var(--space-2);
   min-height: 100dvh;
-  padding: var(--space-4) var(--space-3);
+  padding:
+    max(var(--space-4), env(safe-area-inset-top))
+    max(var(--space-3), env(safe-area-inset-right))
+    max(var(--space-4), env(safe-area-inset-bottom))
+    max(var(--space-3), env(safe-area-inset-left));
   text-align: center;
+}
+
+/* The app icon on the goal plate. The plate itself is a WebGL gradient, so CSS draws a still one here. */
+.offline svg {
+  width: 120px;
+  margin-bottom: var(--space-3);
+  border-radius: var(--radius-card);
+  background:
+    radial-gradient(circle at 85% 10%, var(--goal), transparent 65%),
+    radial-gradient(circle at 5% 95%, var(--goal-ink), transparent 60%),
+    var(--goal-deep);
+  box-shadow: 0 24px 64px -24px color-mix(in oklch, var(--goal) 60%, transparent);
+  fill: var(--paper);
 }
 
 .offline h1 {
@@ -20,9 +37,7 @@
 }
 
 .offline p {
-  max-width: 34ch;
-  text-wrap: balance;
-  margin: 0 0 var(--space-2);
+  margin: 0 0 var(--space-3);
   color: var(--muted);
 }
 

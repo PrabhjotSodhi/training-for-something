@@ -8,7 +8,7 @@ Versions follow Python's PEP 440. Each release starts with "Breaking changes". E
 
 - What's new opens once after an update, over Today. A small release has one page with Done. A big one has pages with Continue and a progress bar. Someone who skipped versions sees only the newest notes. A new install starts with them read. Reading them on the computer or a phone marks them read on both. `GET` and `POST /api/profile/whats-new` back it.
 - The first time TFS opens in a phone browser, a sheet recommends adding it to the Home Screen, with the steps for Safari or Chrome. It never shows on a computer or once TFS runs from its icon. The Add to Home Screen row in Settings stays.
-- When a phone cannot reach TFS, the Home Screen app and Safari show a Can’t reach your TFS page with a Tailscale download link and Try again, in place of the browser's error. It shows after one visit to the Tailscale address, when Tailscale is off, the computer is asleep or TFS is stopped. A small service worker keeps only that page and its styles, never your data. It does not run on the computer's own screen or on home Wi-Fi.
+- When a phone cannot reach TFS, the Home Screen app and Safari show a full screen page with the TFS icon in your plate colour and Try again, in place of the browser's error. It says Can’t reach your TFS, with a Tailscale download link, when Tailscale is off or the computer is asleep. It says TFS isn’t running when the computer answers but TFS is stopped. It works after one visit to the Tailscale address. A small service worker keeps only that page and its styles, never your data. It does not run on the computer's own screen or on home Wi-Fi.
 
 ### Changed
 

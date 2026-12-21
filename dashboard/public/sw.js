@@ -27,11 +27,17 @@ async function keepOfflinePage() {
   }
 }
 
+/** The offline page, marked so it says TFS is stopped. */
+async function stopped(page) {
+  const html = (await page.text()).replace("<html", "<html data-stopped");
+  return new Response(html, { headers: { "Content-Type": "text/html; charset=utf-8" } });
+}
+
 /** Ask TFS first. Show the offline page when the network fails, Serve finds TFS stopped, or nothing answers. */
 async function open(request) {
   const page = await caches.match(OFFLINE);
   const network = fetch(request).then(
-    (response) => (page && response.status >= 502 && response.status <= 504 ? page : response),
+    (response) => (page && response.status >= 502 && response.status <= 504 ? stopped(page) : response),
     (error) => page ?? Promise.reject(error),
   );
   if (!page) return network;

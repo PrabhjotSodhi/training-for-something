@@ -32,6 +32,11 @@
       // Phones keep an offline page through Tailscale's HTTPS address. The computer's own screen needs none.
       if (isSecureContext && "serviceWorker" in navigator && !["localhost", "127.0.0.1"].includes(location.hostname)) {
         navigator.serviceWorker.register("/sw.js");
+        // The offline page cannot ask TFS for the plate colour, so keep the last one here.
+        const root = document.documentElement;
+        new MutationObserver(() => {
+          try { localStorage.setItem("tfs-goal", root.dataset.goal); } catch {}
+        }).observe(root, { attributeFilter: ["data-goal"] });
       }
     </script>
     <title>Training For Something</title>
