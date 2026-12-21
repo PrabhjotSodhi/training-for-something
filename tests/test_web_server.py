@@ -16,7 +16,7 @@ from fastapi import APIRouter
 from tests.helpers import open_database
 from tfs import config, providers
 from tfs.web.server import HomeWifi, ServeIdentity, make_server
-from tfs.web.settings import settings_reader
+from tfs.web.settings import ToolChecks, settings_reader
 
 # Client side only. A broken server fails a test instead of hanging it.
 SAFETY_TIMEOUT_S = 10
@@ -86,12 +86,15 @@ class RoutesTest(ServerTestCase):
                 {"mcpServers": {"tfs": {"command": sys.executable, "args": ["-m", "tfs", "mcp"]}}}
             )
         )
-        self.start(settings=settings_reader(db))
+        tools = ToolChecks()
+        self.start(settings=settings_reader(db, tools))
         with (
             mock.patch.object(providers, "find", side_effect=lambda tool: tool.command),
             mock.patch.object(providers.mcp_tools, "find", return_value=None),
             mock.patch.object(
-                providers, "run_command", side_effect=[(True, providers.PLUGIN), (True, "")] * 2
+                providers,
+                "run_command",
+                side_effect=lambda argv: (True, providers.PLUGIN if argv[0] == "claude" else ""),
             ) as run,
             mock.patch("tfs.web.settings.monotonic", return_value=100) as clock,
         ):
@@ -103,9 +106,19 @@ class RoutesTest(ServerTestCase):
             self.assertEqual(json.loads(self.request("GET", "/api/settings")[1]), result)
             # THEN each installed program ran once and a fresh visit after expiry checks again
             self.assertEqual(run.call_count, 2)
+            # AND the fast rows hold the last answer, even once it is old
             clock.return_value += 1
+            stale = json.loads(self.request("GET", "/api/settings?check_tools=false")[1])
+            self.assertEqual(stale["tools"], result["tools"])
+            self.assertEqual(run.call_count, 2)
             self.request("GET", "/api/settings")
             self.assertEqual(run.call_count, 4)
+            # WHEN one tool fails to connect and then connects
+            for problem, status in (("No.", "Found, not connected"), (None, "Connected")):
+                self.assertEqual(tools.connect(lambda _, answer=problem: answer, "Codex"), problem)
+                # THEN the fast rows show its true state at once
+                rows = json.loads(self.request("GET", "/api/settings?check_tools=false")[1])
+                self.assertIn({"label": "Codex", "status": status}, rows["tools"])
         self.assertEqual(fast["phones"], [{"device": None, "paired_at": None}])
         self.assertTrue(all(tool["status"] is None for tool in fast["tools"]))
         self.assertEqual(

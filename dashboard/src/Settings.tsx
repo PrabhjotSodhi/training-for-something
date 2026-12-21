@@ -226,7 +226,7 @@ export function Settings() {
   useEffect(() => {
     const controller = new AbortController();
     async function load() {
-      // The quick read without tool checks is only for the first draw. Later reads keep the page as it is until the full answer comes.
+      // The quick read holds the last known tool states and is only for the first draw. Later reads keep the page as it is until the full answer comes.
       for (const url of loads ? ["/api/settings"] : ["/api/settings?check_tools=false", "/api/settings"]) {
         const response = await fetch(url, { signal: controller.signal, cache: "no-store" });
         if (!response.ok) throw new Error(`TFS answered ${response.status}`);

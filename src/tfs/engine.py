@@ -26,7 +26,13 @@ from tfs.persistence.migrations import migrate
 from tfs.persistence.sqlite import connect, transaction
 from tfs.scheduling import jobs, scheduler, triggers
 from tfs.web import body, food, labs, training
-from tfs.web.connect import computer_router, connect_router, pair_dashboard, pair_phone
+from tfs.web.connect import (
+    computer_router,
+    connect_router,
+    connect_tool,
+    pair_dashboard,
+    pair_phone,
+)
 from tfs.web.overview import Overview, read_greeting, read_overview
 from tfs.web.profile import profile_router
 from tfs.web.proposals import proposals_router
@@ -40,7 +46,7 @@ from tfs.web.server import (
     make_server,
     setup_router,
 )
-from tfs.web.settings import settings_reader
+from tfs.web.settings import ToolChecks, settings_reader
 from tfs.web.uploads import uploads_router
 from tfs.web.weather import Weather
 from tfs.web.welcome import welcome_router
@@ -147,9 +153,10 @@ class Engine:
                 result.update_command = terminal_command("update")
             return result
 
+        tools = ToolChecks()
         dashboard = DashboardReaders(
             overview=overview,
-            settings=settings_reader(db_path),
+            settings=settings_reader(db_path, tools),
             routers=dashboard_routers(db_path, local_now, self._queue_extraction),
         )
         servers: list[WebServer] = []
@@ -161,6 +168,7 @@ class Engine:
                 *dashboard["routers"],
                 connect_router(
                     screen["sign_in"],
+                    connect_tool=partial(tools.connect, connect_tool),
                     pair=partial(pair_phone, wifi=self.home_wifi, port=self._home_wifi_port),
                     pair_dashboard=partial(pair_dashboard, self._home_wifi_port),
                 ),

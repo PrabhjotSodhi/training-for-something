@@ -21,6 +21,7 @@ Versions follow Python's PEP 440. Each release starts with "Breaking changes". E
 - While a sheet is open, the page behind it stays still. On a phone the keyboard pushes the sheet up, so its top bar stays in view.
 - Log a meal says Describe what you ate. Its field is rounded with a line edge, and the photo button offers your photo library as well as the camera.
 - After your AI reads a lab report, the add sheet closes so you can check the results. Saved results show under Body, Blood, Labs.
+- Settings shows each AI tool's last known state straight away and checks again quietly behind it. The check is faster too: TFS asks all tools at once, and no longer makes Codex download its whole public plugin list.
 
 ## 0.1.2, 2026-12-19
 
