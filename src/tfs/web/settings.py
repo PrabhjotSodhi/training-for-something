@@ -50,7 +50,6 @@ class TailscaleDevice(BaseModel):
     name: str
     os: str | None
     last_seen_at: str
-    removed: bool
 
 
 class Settings(BaseModel):
@@ -110,12 +109,10 @@ def settings_reader(db: Path) -> Callable[[bool], Settings]:
                 )
             ]
             devices = [
-                TailscaleDevice(
-                    node_id=node_id, name=name, os=os, last_seen_at=seen, removed=bool(removed)
-                )
-                for node_id, name, os, seen, removed in conn.execute(
-                    "SELECT node_id, name, os, last_seen_at, removed_at IS NOT NULL"
-                    " FROM tailscale_devices ORDER BY last_seen_at DESC, name"
+                TailscaleDevice(node_id=node_id, name=name, os=os, last_seen_at=seen)
+                for node_id, name, os, seen in conn.execute(
+                    "SELECT node_id, name, os, last_seen_at FROM tailscale_devices"
+                    " WHERE removed_at IS NULL ORDER BY last_seen_at DESC, name"
                 )
             ]
         apps = [

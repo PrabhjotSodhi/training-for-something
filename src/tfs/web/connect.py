@@ -4,7 +4,6 @@ import secrets
 from collections.abc import Callable
 from functools import partial
 from pathlib import Path
-from typing import Literal
 
 import qrcode
 import qrcode.image.svg
@@ -167,9 +166,9 @@ def computer_router(devices: Devices) -> APIRouter:
         await run_in_threadpool(forget_phones)
         return Done(ok=True)
 
-    @router.post("/api/devices/{node_id}/{action}")
-    async def post_device(node_id: str, action: Literal["remove", "allow"]) -> Done:
-        if not await run_in_threadpool(devices.set_removed, node_id, action == "remove"):
+    @router.post("/api/devices/{node_id}/remove")
+    async def post_remove_device(node_id: str) -> Done:
+        if not await run_in_threadpool(devices.remove, node_id):
             raise HTTPException(404, "TFS has not seen that device.")
         return Done(ok=True)
 

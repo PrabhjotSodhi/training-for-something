@@ -59,7 +59,7 @@ class DevicesTest(unittest.TestCase):
             response = c.getresponse()
             return response.status, response.read().decode()
 
-    def test_a_removed_device_is_refused_until_the_computer_allows_it_again(self) -> None:
+    def test_a_removed_device_is_refused_and_leaves_the_list(self) -> None:
         # GIVEN a phone and a laptop that opened TFS through Tailscale
         self.send("GET", "/ping", PHONE)
         self.send("GET", "/ping", LAPTOP)
@@ -67,7 +67,7 @@ class DevicesTest(unittest.TestCase):
         # WHEN the computer removes the phone
         removed = self.send("POST", "/api/devices/nPHONE1CNTRL/remove")
 
-        # THEN the phone gets the removed page and no data, the laptop still gets in
+        # THEN the phone gets the removed page and no data, the laptop still gets in and is the only one listed
         page = self.send("GET", "/", PHONE)
         self.assertEqual(removed[0], 200)
         self.assertEqual(page[0], 403)
@@ -76,19 +76,9 @@ class DevicesTest(unittest.TestCase):
         self.assertEqual(self.send("GET", "/ping", LAPTOP), (200, "tfs"))
         listed = json.loads(self.send("GET", "/api/settings?check_tools=false")[1])["devices"]
         self.assertEqual(
-            [(d["name"], d["os"], d["last_seen_at"], d["removed"]) for d in listed],
-            [
-                ("my-iphone", "iOS", "2026-12-20T09:30:00Z", True),
-                ("work-laptop", "macOS", "2026-12-20T09:30:00Z", False),
-            ],
+            [(d["name"], d["os"], d["last_seen_at"]) for d in listed],
+            [("work-laptop", "macOS", "2026-12-20T09:30:00Z")],
         )
-
-        # WHEN the computer allows the phone again
-        allowed = self.send("POST", "/api/devices/nPHONE1CNTRL/allow")
-
-        # THEN the phone gets in again
-        self.assertEqual(allowed[0], 200)
-        self.assertEqual(self.send("GET", "/ping", PHONE), (200, "tfs"))
 
     def test_a_removed_device_stays_out_when_tailscale_cannot_name_it(self) -> None:
         # GIVEN a removed phone, then a Tailscale that answers no lookups

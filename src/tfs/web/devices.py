@@ -15,7 +15,7 @@ RECHECK_AFTER = timedelta(minutes=1)
 
 
 class Devices:
-    """Note each Tailscale device that opens TFS. The computer can remove one and allow it again."""
+    """Note each Tailscale device that opens TFS. The computer can remove one for good."""
 
     def __init__(
         self,
@@ -62,12 +62,12 @@ class Devices:
             self._checked[address] = (now, removed)
         return removed
 
-    def set_removed(self, node_id: str, removed: bool) -> bool:
-        """Remove a device or allow it again. Return False when TFS never saw it."""
+    def remove(self, node_id: str) -> bool:
+        """Keep this device out of TFS. Return False when TFS never saw it or already removed it."""
         with closing(connect(self._db)) as conn, transaction(conn):
             changed = conn.execute(
-                "UPDATE tailscale_devices SET removed_at = ? WHERE node_id = ?",
-                (to_utc_text(self._now()) if removed else None, node_id),
+                "UPDATE tailscale_devices SET removed_at = ? WHERE node_id = ? AND removed_at IS NULL",
+                (to_utc_text(self._now()), node_id),
             ).rowcount
         with self._lock:
             self._checked.clear()

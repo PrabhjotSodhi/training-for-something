@@ -53,20 +53,17 @@ type Device = components["schemas"]["TailscaleDevice"];
 const systems: Record<string, string> = { windows: "Windows", linux: "Linux", android: "Android" };
 
 /** A device that opened TFS through Tailscale: its system and when TFS last saw it. */
-function DeviceRow({ device, onRemove, onAllow }: { device: Device; onRemove?: () => void; onAllow?: () => void }) {
+function DeviceRow({ device, onRemove }: { device: Device; onRemove?: () => void }) {
   const phone = device.os === "iOS" || device.os === "android";
   const system = device.os && (systems[device.os] ?? device.os);
-  const state = device.removed ? "Removed" : arrival(device.last_seen_at, "Last seen");
   return (
     <div className="row">
       <span className="logo-tile" aria-hidden="true"><Icon of={phone ? Smartphone : Laptop} size={20} /></span>
       <span className="row-text">
         <span>{device.name}</span>
-        <span>{device.removed && <StatusDot active={false} quiet />}{[system, state].filter(Boolean).join(" · ")}</span>
+        <span>{[system, arrival(device.last_seen_at, "Last seen")].filter(Boolean).join(" · ")}</span>
       </span>
-      {device.removed
-        ? onAllow && <button type="button" className="button text device-action allow" onClick={onAllow}>Allow again</button>
-        : onRemove && <button type="button" className="button text device-action" onClick={onRemove}>Remove</button>}
+      {onRemove && <button type="button" className="button text device-action" onClick={onRemove}>Remove</button>}
     </div>
   );
 }
@@ -281,11 +278,11 @@ export function Settings() {
       (reason: Error) => setToast(failure(reason)),
     ).finally(() => setBusy(false));
   };
-  const setRemoved = (device: Device, removed: boolean) => {
+  const removeDevice = (device: Device) => {
     setBusy(true);
-    postJson(`/api/devices/${encodeURIComponent(device.node_id)}/${removed ? "remove" : "allow"}`).then(
+    postJson(`/api/devices/${encodeURIComponent(device.node_id)}/remove`).then(
       () => setData((current) => current && {
-        ...current, devices: current.devices.map((each) => each.node_id === device.node_id ? { ...each, removed } : each),
+        ...current, devices: current.devices.filter((each) => each.node_id !== device.node_id),
       }),
       (reason: Error) => setToast(failure(reason)),
     ).finally(() => {
@@ -320,8 +317,7 @@ export function Settings() {
             </Group>
             <Group title="Devices">
               {data.devices.map((device) => <DeviceRow key={device.node_id} device={device}
-                onRemove={onThisComputer ? () => setRemoving(device) : undefined}
-                onAllow={onThisComputer ? () => setRemoved(device, false) : undefined} />)}
+                onRemove={onThisComputer ? () => setRemoving(device) : undefined} />)}
               {data.phones.map((phone, index) => <PhoneRow key={index} phone={phone} />)}
               {!data.devices.length && !data.phones.length && <Row label="Phones">None yet</Row>}
               {onThisComputer ? (
@@ -375,9 +371,9 @@ export function Settings() {
           setLoads((count) => count + 1);
         }} />
         <Confirm open={!!removing} title={`Remove ${removing?.name ?? "this device"}?`}
-          body="It can't open TFS, even on Tailscale, until you allow it again here."
+          body="It can't open TFS again, even on Tailscale."
           action="Remove" busy={busy ? "Removing…" : undefined}
-          onConfirm={() => removing && setRemoved(removing, true)} onCancel={() => setRemoving(undefined)} />
+          onConfirm={() => removing && removeDevice(removing)} onCancel={() => setRemoving(undefined)} />
         <Sheet open={forgetting} title="Forget all phones?" onClose={() => setForgetting(false)}>
           <p className="welcome-sheet-state">Every paired phone loses access to TFS. You can pair a phone again here.</p>
           <div className="food-actions">

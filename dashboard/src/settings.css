@@ -176,14 +176,12 @@
 
 .settings-danger { color: var(--red); }
 
-/* Remove and Allow again sit at the end of a device row, in place of the grey value. */
+/* Remove sits at the end of a device row, in place of the grey value. */
 .settings-rows .row > .button.device-action {
   min-height: var(--touch);
   padding-inline: var(--space-1);
   color: var(--red);
 }
-
-.settings-rows .row > .button.device-action.allow { color: var(--goal-ink); }
 
 /* A phone shows no action, so the name and state keep their place on the left. */
 .settings-rows .row > .row-text:last-child { color: var(--ink); text-align: left; }

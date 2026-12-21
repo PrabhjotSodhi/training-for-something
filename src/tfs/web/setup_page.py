@@ -138,11 +138,9 @@ def scan_page() -> str:
 
 
 def removed_device_page() -> str:
-    """Tell a removed Tailscale device how it gets back in."""
+    """Tell a removed Tailscale device that TFS keeps it out."""
     return _page(
-        "This device was removed",
-        '<p class="card">Your computer removed this device from TFS. To use TFS here again, '
-        "open Settings on your computer and choose <strong>Allow again</strong>.</p>",
+        "This device was removed", '<p class="card">Your computer removed this device from TFS.</p>'
     )
 
 

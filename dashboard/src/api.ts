@@ -1837,8 +1837,6 @@ export interface components {
             os: string | null;
             /** Last Seen At */
             last_seen_at: string;
-            /** Removed */
-            removed: boolean;
         };
         /** Target */
         Target: {
