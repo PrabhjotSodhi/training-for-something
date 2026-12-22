@@ -26,9 +26,11 @@ let entered = false;
 /** The first page of a visit rises in card by card once its data is drawn. Later pages only fade in (Shell). */
 export function useEntrance(ready: boolean) {
   useLayoutEffect(() => {
-    const main = document.querySelector("main.page");
-    if (!ready || entered || !main) return;
+    if (!ready || entered) return;
     entered = true;
+    // A page that loads under a swipe has no entrance of its own.
+    const main = document.querySelector("main.page:not([data-layer])");
+    if (!main) return;
     const all = [...main.querySelectorAll(".plate, .card, .tile, .body-group-name")];
     const items = all.filter((item) => !all.some((other) => other !== item && other.contains(item)));
     items.forEach((item, index) =>

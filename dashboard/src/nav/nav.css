@@ -624,6 +624,41 @@ button.round-button {
   }
 }
 
+/* Two phone pages on screen (stack.ts): one slides over the other, under the tab bar. */
+.shell:has(> [data-layer]) { overflow-x: clip; }
+
+.shell > [data-layer] {
+  position: relative;
+  z-index: 0;
+  width: 100%;
+  will-change: transform;
+}
+
+.shell > [data-layer="over"] {
+  z-index: 2;
+  min-height: 100lvh;
+  background: var(--page);
+}
+
+.shell > [data-layer][inert] {
+  position: fixed;
+  left: 0;
+}
+
+.page-shade {
+  position: fixed;
+  z-index: 1;
+  inset: 0;
+  background: var(--scrim);
+  /* A tap goes through to the page that is coming back. */
+  pointer-events: none;
+}
+
+@media (max-width: 899px) and (pointer: coarse) {
+  /* A sideways finger on a pushed page goes back. */
+  .page:has(> .pushed-head) { touch-action: pan-y pinch-zoom; }
+}
+
 /* The shell centres the layout. A grid item with auto margins would shrink to its content. */
 .shell > .page {
   margin: 0;
