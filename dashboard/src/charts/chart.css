@@ -8,6 +8,8 @@
 .chart-area {
   flex: 1;
   min-width: 0;
+  /* A sideways finger reads the chart. */
+  touch-action: pan-y pinch-zoom;
 }
 
 .chart-area .recharts-wrapper,

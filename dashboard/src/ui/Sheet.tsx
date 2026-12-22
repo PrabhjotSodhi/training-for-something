@@ -1,5 +1,7 @@
-import { createContext, useEffect, useId, useRef, useState, type ReactNode } from "react";
+import { createContext, useEffect, useId, useLayoutEffect, useRef, useState, type ReactNode } from "react";
 import { ease, play } from "./motion";
+import { phoneSheet } from "./sheetMotion";
+import { touch } from "./spring";
 import "./glass.css";
 import "./ui.css";
 import { X } from "lucide-react";
@@ -52,9 +54,34 @@ export function Sheet({ open, title, onClose, saves, tall, alert, cover, childre
   const dialog = useRef<HTMLDialogElement>(null);
   const [header, setHeader] = useState<HTMLElement | null>(null);
   const titleId = useId();
+  const motion = useRef<ReturnType<typeof phoneSheet>>(undefined);
+  const latest = useRef({ open, onClose });
+  latest.current = { open, onClose };
 
-  useEffect(() => {
+  // A page can leave the screen with its sheet open. An open dialog would block the page that follows.
+  useLayoutEffect(() => {
     const element = dialog.current!;
+    return () => {
+      motion.current?.stop();
+      motion.current = undefined;
+      if (!element.open) return;
+      element.close();
+      if (latest.current.open) latest.current.onClose();
+    };
+  }, []);
+
+  useLayoutEffect(() => {
+    const element = dialog.current!;
+    if (phone() && touch() && !alert) {
+      if (open) {
+        motion.current ??= phoneSheet(element, () => latest.current.onClose());
+        motion.current.rise();
+        element.focus({ preventScroll: true });
+      } else if (element.open) {
+        motion.current!.fall().then((left) => { if (left && !latest.current.open) element.close(); });
+      }
+      return;
+    }
     const rise = phone() && !alert
       ? [{ transform: "translateY(100%)" }, { transform: "none" }]
       : [{ opacity: 0, transform: "translateY(24px)" }, { opacity: 1, transform: "none" }];
@@ -79,7 +106,7 @@ export function Sheet({ open, title, onClose, saves, tall, alert, cover, childre
     }
   }, [open]);
 
-  useEffect(() => {
+  useLayoutEffect(() => {
     if (!open) return;
     holdPage(true);
     return () => holdPage(false);
@@ -120,7 +147,13 @@ export function Sheet({ open, title, onClose, saves, tall, alert, cover, childre
         if (event.key === "Escape") event.stopPropagation();
       }}
       onClick={(event) => {
-        if (event.target === event.currentTarget) onClose();
+        const sheet = event.currentTarget;
+        const passes = motion.current?.passes(event.target as Element);
+        if (open && event.target === sheet) onClose();
+        if (!passes) return;
+        // The tap was for the page behind, so it does not wait for the sheet to be gone.
+        sheet.close();
+        document.elementFromPoint(event.clientX, event.clientY)?.closest<HTMLElement>("a, button, label, input")?.click();
       }}
     >
       {!alert && (

@@ -5,6 +5,7 @@ import { LineChart } from "../charts/LineChart";
 import { getJson } from "../http";
 import { Empty } from "../ui/Empty";
 import { keepsData, LoadError, useBack } from "../ui/Reach";
+import { keptAnswer } from "../pages/kept";
 import { DayPicker } from "../ui/Period";
 import { Toast } from "../ui/Toast";
 import { useCountUp } from "./countUp";
@@ -79,16 +80,15 @@ function MealRows({ meals, onOpen, onLog }: { meals: Meal[]; onOpen: (meal: Meal
   );
 }
 
-// Today's last answers, so the page opened again draws at once instead of shifting as it loads.
-let lastDay: FoodDay | undefined;
-let lastTrend: Totals[] | undefined;
+const lastDay = keptAnswer<FoodDay>();
+const lastTrend = keptAnswer<Totals[]>();
 
 /** The Food page: one day's numbers and meals, the last 7 days and the last 30 days of calories. */
 export function Food() {
   const [date, setDate] = useState<string>();
-  const [day, setDay] = useState(lastDay);
+  const [day, setDay] = useState(lastDay.get);
   useEntrance(!!day);
-  const [trend, setTrend] = useState(lastTrend);
+  const [trend, setTrend] = useState(lastTrend.get);
   const [reason, setReason] = useState<Error>();
   const back = useBack();
   const [loads, setLoads] = useState(0);
@@ -103,7 +103,7 @@ export function Food() {
     setReason(undefined);
     getJson<FoodDay>(`/api/food${date ? `?date=${date}` : ""}`).then((fresh) => {
       if (!live) return;
-      if (fresh.date === fresh.today) lastDay = fresh;
+      if (fresh.date === fresh.today) lastDay.set(fresh);
       setDay(fresh);
     }, (error: Error) => live && setReason(error));
     return () => { live = false; };
@@ -115,8 +115,7 @@ export function Food() {
     let live = true;
     getJson<FoodTrend>("/api/food/trend?days=30").then((result) => {
       if (!live) return;
-      lastTrend = result.days;
-      setTrend(result.days);
+      setTrend(lastTrend.set(result.days));
     }, (error: Error) => live && setReason(error));
     return () => { live = false; };
   }, [today, loads, back]);
