@@ -20,7 +20,7 @@ PHONE, LAPTOP = "100.64.0.2", "100.64.0.3"
 
 class DevicesTest(unittest.TestCase):
     def setUp(self) -> None:
-        db = Path(self.enterContext(tempfile.TemporaryDirectory())) / "tfs.db"
+        db = self.db = Path(self.enterContext(tempfile.TemporaryDirectory())) / "tfs.db"
         with closing(sqlite.connect(db)) as conn:
             migrate(conn)
         self.tailnet = {
@@ -92,6 +92,18 @@ class DevicesTest(unittest.TestCase):
 
         # THEN only the removed phone is refused
         self.assertEqual((phone[0], stranger[0]), (403, 200))
+
+    def test_pages_open_and_removed_devices_stay_out_while_tfs_saves(self) -> None:
+        # GIVEN a removed phone, and a sync that is busy saving
+        self.send("GET", "/ping", PHONE)
+        self.send("POST", "/api/devices/nPHONE1CNTRL/remove")
+        with closing(sqlite.connect(self.db)) as busy, sqlite.transaction(busy):
+            # WHEN both devices open TFS
+            laptop = self.send("GET", "/ping", LAPTOP)
+            phone = self.send("GET", "/ping", PHONE)
+
+        # THEN the laptop gets in and the phone does not
+        self.assertEqual((laptop[0], phone[0]), (200, 403))
 
     def test_only_the_computer_screen_removes_a_device(self) -> None:
         # GIVEN a phone and a laptop that opened TFS through Tailscale
