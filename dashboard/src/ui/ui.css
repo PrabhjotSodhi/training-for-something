@@ -529,6 +529,31 @@
 
 .session-app { display: flex; align-items: center; gap: var(--space-1); margin: var(--space-3) 0 var(--space-1); font: var(--body); font-weight: 700; }
 
+/* The centred view for a place with nothing in it yet (Empty.tsx). */
+.empty {
+  flex: 1;
+  display: grid;
+  place-content: center;
+  justify-items: center;
+  gap: var(--space-1);
+  min-height: 160px;
+  color: var(--muted);
+  text-align: center;
+}
+
+.empty .card-title { margin: var(--space-1) 0 0; color: var(--ink); }
+.empty p { max-width: 36ch; margin: 0; }
+.empty .button { margin-top: var(--space-2); }
+
+.empty-icon {
+  display: grid;
+  place-items: center;
+  width: var(--touch);
+  height: var(--touch);
+  border-radius: var(--radius-pill);
+  background: var(--fill);
+}
+
 /* Swipe rows (SwipeRow.tsx): the red button waits under the row and shows as the row slides left. */
 .swipe-row {
   position: relative;
@@ -910,7 +935,7 @@ html button[aria-busy="true"]:disabled { opacity: 1; }
 
 :where(.button:not(.text), .round-button, .add-button, .log-round, .sheet-close, .metric-arrow,
   .metric-ranges button, .trend-chip, .stepper button, .lift-pick,
-  a.tile, button.tile, button.week-tile, .welcome-tile, .welcome-app,
+  a.tile, button.tile, .welcome-tile, .welcome-app,
   a.row, button.row, .meal-row, .log-recent-row, .meal-item-head, .sidebar-nav a, .sidebar-add, .sidebar-coach,
   a.lab-row, button.lab-row, .tab-bar a, .add-menu button) {
   /* The press state is the feedback, so the grey flash iOS adds on a tap stays off. */
@@ -929,7 +954,7 @@ html button[aria-busy="true"]:disabled { opacity: 1; }
     --tint: color-mix(in srgb, var(--ink) 7%, transparent);
   }
 
-  :where(a.tile, button.tile, button.week-tile, .welcome-tile, .welcome-app):hover:not(:disabled) {
+  :where(a.tile, button.tile, .welcome-tile, .welcome-app):hover:not(:disabled) {
     --tint: color-mix(in srgb, var(--ink) 4%, transparent);
   }
 }
@@ -940,7 +965,7 @@ html button[aria-busy="true"]:disabled { opacity: 1; }
   transition: scale 120ms var(--ease-standard), --tint 450ms var(--ease-punch);
 }
 
-:where(a.tile, button.tile, button.week-tile, .welcome-tile, .welcome-app):active:not(:disabled) {
+:where(a.tile, button.tile, .welcome-tile, .welcome-app):active:not(:disabled) {
   scale: 0.98;
   transition: scale 120ms var(--ease-standard), --tint 450ms var(--ease-punch);
 }
