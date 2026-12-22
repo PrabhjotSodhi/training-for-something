@@ -196,7 +196,8 @@ def add_parser(subparsers: argparse._SubParsersAction) -> None:
         help="serve paired phones and take pushes on your home Wi-Fi",
     )
     parser.add_argument("--open", action="store_true", help=argparse.SUPPRESS)
-    parser.set_defaults(run=run)
+    parser.add_argument("--hidden", action="store_true", help=argparse.SUPPRESS)
+    parser.set_defaults(run=lambda args: 0 if args.hidden and _hide() else run(args))
 
 
 def run(
@@ -279,7 +280,7 @@ def run(
         # Ctrl+C interrupts sleep at once. `tfs update` stops TFS by deleting the running file.
         while running.exists() and not updates:
             sleep(1)
-        print("TFS stopped for an update.", flush=True)
+        print("TFS stopped.", flush=True)
     except KeyboardInterrupt:
         if finish_setup and footer is None:
             raise
@@ -288,6 +289,18 @@ def run(
         engine.stop()
         running.unlink(missing_ok=True)
     return update.hand_off_auto(data_dir, updates[0], flags) if updates else 0
+
+
+def _hide() -> bool:
+    """Run with no window or output. Say whether another process took over."""
+    if sys.platform == "win32":
+        # A console with no window, so the programs TFS runs open no window either.
+        python = Path(sys.executable).with_name("python.exe")
+        subprocess.Popen([python, "-m", "tfs", "start"], creationflags=subprocess.CREATE_NO_WINDOW)
+        return True
+    # The banner holds the push token, which must not reach the system log.
+    os.dup2(os.open(os.devnull, os.O_WRONLY), 1)
+    return False
 
 
 def _home_wifi_enabled() -> bool:

@@ -11,7 +11,7 @@ from fastapi import APIRouter, Depends, HTTPException, Request
 from fastapi.concurrency import run_in_threadpool
 from pydantic import BaseModel
 
-from tfs import config, password_store, providers
+from tfs import config, password_store, providers, sign_in_start
 from tfs.cli import _tailscale, terminal_command
 from tfs.cli.connect import connect_source, disconnect_source
 from tfs.cli.phones import forget_phones
@@ -42,7 +42,7 @@ class Done(BaseModel):
     ok: bool
 
 
-class AutoUpdate(BaseModel):
+class Switch(BaseModel):
     on: bool
 
 
@@ -156,9 +156,14 @@ def computer_router() -> APIRouter:
     router = APIRouter(dependencies=[Depends(_screen_only)])
 
     @router.post("/api/settings/auto-update")
-    async def post_auto_update(choice: AutoUpdate) -> AutoUpdate:
+    async def post_auto_update(choice: Switch) -> Switch:
         await run_in_threadpool(config.set_auto, config.data_dir(), choice.on)
-        return AutoUpdate(on=config.auto_enabled(config.data_dir()))
+        return Switch(on=config.auto_enabled(config.data_dir()))
+
+    @router.post("/api/settings/start-at-sign-in")
+    async def post_start_at_sign_in(choice: Switch) -> Switch:
+        await run_in_threadpool(sign_in_start.turn, choice.on)
+        return choice
 
     @router.post("/api/phones/forget")
     async def post_forget_phones() -> Done:

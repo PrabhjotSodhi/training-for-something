@@ -146,6 +146,8 @@ Keep the `save` tool set to ask for permission. An always allow setting skips th
 
 Setup opens the dashboard and keeps running in that terminal. After you stop it with Ctrl+C, open a new terminal, select the TFS environment, and run `python -m tfs start --open`. TFS updates itself. To turn that off, run `python -m tfs update --auto off`.
 
+To have TFS always running, open Settings and turn on Start TFS when I sign in. It then runs with no window. Stop it with `python -m tfs stop`.
+
 - PowerShell: `$env:Path = "$env:LOCALAPPDATA\TFS-Python\Scripts;$env:Path"`
 - macOS or Linux: `. "$HOME/.tfs-python/bin/activate"`
 

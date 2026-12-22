@@ -8,6 +8,7 @@ Versions follow Python's PEP 440. Each release starts with "Breaking changes". E
 
 - What's new opens once after an update, over Today. A small release has one page with Done. A big one has pages with Continue and a progress bar. Someone who skipped versions sees only the newest notes. A new install starts with them read. Reading them on the computer or a phone marks them read on both. `GET` and `POST /api/profile/whats-new` back it.
 - The first time TFS opens in a phone browser, a sheet recommends adding it to the Home Screen, with the steps for Safari or Chrome. It never shows on a computer or once TFS runs from its icon. The Add to Home Screen row in Settings stays.
+- Settings has a switch to start TFS when you sign in to your computer. It is off until you turn it on, and TFS then runs with no window. `tfs stop` stops TFS.
 
 ### Changed
 

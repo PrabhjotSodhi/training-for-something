@@ -76,7 +76,7 @@ def run(args: argparse.Namespace) -> int:
         fetch=_fetch,
         uv=shutil.which("uv"),
         helpers=_helpers if windows else list,
-        stop=_stop,
+        stop=stop,
         install=_hand_off if windows else _install,
     )
 
@@ -385,7 +385,7 @@ def _updater_ids(processes: dict[int, dict]) -> list[int]:
     return ids
 
 
-def _stop() -> bool:
+def stop() -> bool:
     """Stop a running `tfs start`, wait until it has ended and say whether one ran."""
     if not tfs_answers_ping(config.SCREEN_PORT):
         return False
@@ -393,7 +393,7 @@ def _stop() -> bool:
     try:
         start_id = int(running.read_text())
     except (OSError, ValueError):
-        print("Press Ctrl+C where TFS runs, and the update continues.", flush=True)
+        print("Press Ctrl+C where TFS runs to continue.", flush=True)
         while tfs_answers_ping(config.SCREEN_PORT):
             sleep(POLL_SECONDS)
         return True
@@ -584,7 +584,10 @@ def _windows_handoff(script: str, *, keep_open: bool) -> None:
     script = f"Wait-Process -Id {waits} -ErrorAction SilentlyContinue\n" + script
     subprocess.Popen(
         [powershell, *(["-NoExit"] if keep_open else []), "-NoProfile", "-Command", script],
-        creationflags=subprocess.CREATE_NEW_CONSOLE,
+        # TFS started at sign-in has no window, and its update opens none.
+        creationflags=subprocess.CREATE_NEW_CONSOLE
+        if ctypes.windll.kernel32.GetConsoleWindow()
+        else subprocess.CREATE_NO_WINDOW,
     )
 
 

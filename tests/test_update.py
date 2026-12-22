@@ -235,7 +235,7 @@ class StopTest(unittest.TestCase):
             mock.patch.object(update, "tfs_answers_ping", side_effect=pings),
             contextlib.redirect_stdout(io.StringIO()),
         ):
-            return update._stop()
+            return update.stop()
 
     def test_stop_waits_for_the_tfs_process_to_end(self) -> None:
         # GIVEN
