@@ -7,6 +7,7 @@ import { day } from "../charts/ChartFrame";
 import { LineChart } from "../charts/LineChart";
 import type { components } from "../api";
 import { getJson } from "../http";
+import { LoadError, useBack } from "../ui/Reach";
 import { Exercises, Spark, TileReading, TileStats } from "../today/Tiles";
 import { Locked } from "../ui/Locked";
 import "../body/body.css";
@@ -46,16 +47,21 @@ const average = (values: Readings) => {
 export function Workout() {
   const id = decodeURIComponent(location.hash.slice("#training/".length));
   const [workout, setWorkout] = useState<WorkoutDetail>();
-  const [error, setError] = useState("");
+  const [error, setError] = useState<Error>();
+  const back = useBack();
   useEffect(() => {
     const abort = new AbortController();
-    getJson<WorkoutDetail>(`/api/training/workouts/${encodeURIComponent(id)}`, { signal: abort.signal }).then(setWorkout, (reason: Error) => {
-      if (!abort.signal.aborted) setError(reason.message);
+    getJson<WorkoutDetail>(`/api/training/workouts/${encodeURIComponent(id)}`, { signal: abort.signal }).then((fresh) => { setWorkout(fresh); setError(undefined); }, (reason: Error) => {
+      if (!abort.signal.aborted) setError(reason);
     });
     return () => abort.abort();
-  }, [id]);
-  if (error) return <p className="error">{error}</p>;
-  return workout ? <WorkoutView workout={workout} /> : null;
+  }, [id, back]);
+  return (
+    <>
+      <LoadError error={error} data={!!workout} />
+      {workout && <WorkoutView workout={workout} />}
+    </>
+  );
 }
 
 /** Body's tiles for a workout: each total, and each reading through the workout as a line to point at. */

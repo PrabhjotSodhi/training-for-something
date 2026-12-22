@@ -6,6 +6,7 @@ import { CoachPopover, useSuggestions } from "./nav/Coach";
 import { PageHead, PushedHead, Sidebar, TabBar } from "./nav/Nav";
 import { backOf, resolveRoute } from "./routes";
 import { ease, play } from "./ui/motion";
+import { Reach } from "./ui/Reach";
 import { Toast } from "./ui/Toast";
 import { onAnnounce } from "./ui/celebrate";
 import "./ui/ui.css";
@@ -102,7 +103,9 @@ export function Shell() {
       <main ref={main} className="page">
         {!route.pushed && route.tab && <PageHead title={route.tab} coach={!!coach.first} />}
         {route.pushed && back && <PushedHead back={back} coach={!!coach.first} settings={route.tab !== "Settings"} />}
-        <route.page key={`${hash} ${saves}`} />
+        <Reach>
+          <route.page key={`${hash} ${saves}`} />
+        </Reach>
       </main>
       {!route.bare && <TabBar active={route.tab} />}
       <AddMenu onSaved={saved} />

@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import { getJson, postJson } from "../http";
+import { keepsData, LoadError, useBack } from "../ui/Reach";
 import { Sheet } from "../ui/Sheet";
 import { RangeChart } from "./RangeChart";
 import { MarkerRow } from "./Reading";
@@ -11,15 +12,17 @@ import { Confirm } from "../ui/Confirm";
 export function MarkerDetail({ name }: { name: string }) {
   const [history, setHistory] = useState<History>();
   const [error, setError] = useState("");
+  const [failed, setFailed] = useState<Error>();
+  const back = useBack();
   const [picked, setPicked] = useState<Result>();
   const [deleting, setDeleting] = useState(false);
   const [busy, setBusy] = useState(false);
   useEffect(() => {
     const abort = new AbortController();
     getJson<History>("/api/labs/marker?name=" + encodeURIComponent(name), { signal: abort.signal })
-      .then(setHistory, (reason: Error) => { if (!abort.signal.aborted) setError(reason.message); });
+      .then((fresh) => { setHistory(fresh); setFailed(undefined); }, (reason: Error) => { if (!abort.signal.aborted) setFailed(reason); });
     return () => abort.abort();
-  }, [name]);
+  }, [name, back]);
 
   async function deleteReport() {
     if (!picked || busy) return;
@@ -44,7 +47,8 @@ export function MarkerDetail({ name }: { name: string }) {
         <h1>{name}</h1>
       </header>
       {error && <p className="error" role="alert">{error}</p>}
-      {!latest && !error && <div className="grid cards"><div className="card" /><div className="card" /></div>}
+      <LoadError error={failed} data={!!history} />
+      {!latest && !error && keepsData(failed) && <div className="grid cards"><div className="card" /><div className="card" /></div>}
       {latest && history && (
         <div className="grid cards">
           <section className={`card lab-trend${outside(latest) ? " outside" : ""}`}>

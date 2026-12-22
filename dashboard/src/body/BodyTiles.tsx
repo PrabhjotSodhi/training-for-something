@@ -4,6 +4,7 @@ import { useEffect, useState, type CSSProperties, type PointerEvent, type ReactN
 import { STAGES } from "../cards/Sleep";
 import { day } from "../charts/ChartFrame";
 import { getJson } from "../http";
+import { keepsData, LoadError, useBack } from "../ui/Reach";
 import { outside, type Markers } from "../labs/types";
 import { icons, Label, Spark } from "../today/Tiles";
 import { GROUPS, hoursMinutes, METRICS, number, unitOf, type Body, type BodyMetric, type Icon } from "./groups";
@@ -25,28 +26,29 @@ export function BodyTiles() {
   const body = answer?.body;
   useEntrance(!!body);
   const [labs, setLabs] = useState(lastLabs);
-  const [error, setError] = useState("");
+  const [error, setError] = useState<Error>();
+  const back = useBack();
   const [period, setPeriod] = usePeriod();
   const today = body?.today ?? new Date().toLocaleDateString("en-CA");
   const dates = datesOf(period, today);
   const query = dates.latest ? "" : `?start=${dates.start}&end=${dates.end}`;
   const refreshing = !error && answer?.query !== query;
   useEffect(() => {
-    setError("");
+    setError(undefined);
     const abort = new AbortController();
     getJson<Body>(`/api/body${query}`, { signal: abort.signal }).then(
       (body) => setAnswer((lastBody = { body, query })),
-      (reason: Error) => { if (!abort.signal.aborted) setError(reason.message); },
+      (reason: Error) => { if (!abort.signal.aborted) setError(reason); },
     );
     return () => abort.abort();
-  }, [query]);
+  }, [query, back]);
 
   // The latest lab report is independent of the selected dates.
   useEffect(() => {
     const abort = new AbortController();
     getJson<Markers>("/api/labs", { signal: abort.signal }).then((fresh) => setLabs((lastLabs = fresh)), () => undefined);
     return () => abort.abort();
-  }, []);
+  }, [back]);
 
   const tools = (
     <div className="page-tools">
@@ -55,12 +57,14 @@ export function BodyTiles() {
     </div>
   );
   // The control stays above an error, so a period the server refused can be changed.
-  if (error) return <>{tools}<p className="error">{error}</p></>;
-  if (!body) return <>{tools}<div className="grid body-grid"><div className="tile body-wait" /><div className="tile body-wait" /></div></>;
+  const failed = <LoadError error={error} data={!!body} />;
+  if (!keepsData(error)) return <>{tools}{failed}</>;
+  if (!body) return <>{tools}{failed}<div className="grid body-grid"><div className="tile body-wait" /><div className="tile body-wait" /></div></>;
   const byKey = new Map(body.metrics.map((metric) => [metric.key, metric]));
   return (
     <>
     {tools}
+    {failed}
     <div className={`body-groups${refreshing ? " refreshing" : ""}`} aria-busy={refreshing}>
       {GROUPS.map(([name, keys]) => {
         const tiles = keys.flatMap((key) => byKey.get(key) ?? []);

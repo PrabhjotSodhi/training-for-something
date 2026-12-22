@@ -1,0 +1,59 @@
+/* The full screen for when TFS is out of reach. offline.html and ui/Reach.tsx both use it. */
+
+.offline-cover {
+  position: fixed;
+  inset: 0;
+  overflow: auto;
+  background: var(--page);
+}
+
+/* The app behind keeps its state and any typed text, out of sight and out of the tab order. */
+body:has(> .offline-cover) > #root { visibility: hidden; }
+
+.offline-stopped,
+[data-stopped] .offline-lost { display: none; }
+[data-stopped] .offline-stopped { display: block; }
+
+.offline {
+  box-sizing: border-box;
+  display: grid;
+  align-content: center;
+  justify-items: center;
+  gap: var(--space-2);
+  min-height: 100dvh;
+  padding:
+    max(var(--space-4), env(safe-area-inset-top))
+    max(var(--space-3), env(safe-area-inset-right))
+    max(var(--space-4), env(safe-area-inset-bottom))
+    max(var(--space-3), env(safe-area-inset-left));
+  text-align: center;
+}
+
+/* The app icon on the goal plate. The plate itself is a WebGL gradient, so CSS draws a still one here. */
+.offline svg {
+  width: 120px;
+  margin-bottom: var(--space-3);
+  border-radius: var(--radius-card);
+  background:
+    radial-gradient(circle at 85% 10%, var(--goal), transparent 65%),
+    radial-gradient(circle at 5% 95%, var(--goal-ink), transparent 60%),
+    var(--goal-deep);
+  box-shadow: 0 24px 64px -24px color-mix(in oklch, var(--goal) 60%, transparent);
+  fill: var(--paper);
+}
+
+.offline h1 {
+  margin: 0 0 var(--space-2);
+  font: var(--number);
+  letter-spacing: -0.04em;
+}
+
+.offline p {
+  margin: 0 0 var(--space-3);
+  color: var(--muted);
+}
+
+.offline a {
+  color: var(--ink);
+  font-weight: 700;
+}

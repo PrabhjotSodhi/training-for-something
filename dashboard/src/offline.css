@@ -1,47 +1,4 @@
 /* The page the service worker shows when a phone cannot reach TFS. */
 @import "./theme.css";
 @import "./ui/ui.css";
-
-.offline {
-  box-sizing: border-box;
-  display: grid;
-  align-content: center;
-  justify-items: center;
-  gap: var(--space-2);
-  min-height: 100dvh;
-  padding:
-    max(var(--space-4), env(safe-area-inset-top))
-    max(var(--space-3), env(safe-area-inset-right))
-    max(var(--space-4), env(safe-area-inset-bottom))
-    max(var(--space-3), env(safe-area-inset-left));
-  text-align: center;
-}
-
-/* The app icon on the goal plate. The plate itself is a WebGL gradient, so CSS draws a still one here. */
-.offline svg {
-  width: 120px;
-  margin-bottom: var(--space-3);
-  border-radius: var(--radius-card);
-  background:
-    radial-gradient(circle at 85% 10%, var(--goal), transparent 65%),
-    radial-gradient(circle at 5% 95%, var(--goal-ink), transparent 60%),
-    var(--goal-deep);
-  box-shadow: 0 24px 64px -24px color-mix(in oklch, var(--goal) 60%, transparent);
-  fill: var(--paper);
-}
-
-.offline h1 {
-  margin: 0;
-  font: var(--number);
-  letter-spacing: -0.04em;
-}
-
-.offline p {
-  margin: 0 0 var(--space-3);
-  color: var(--muted);
-}
-
-.offline a {
-  color: var(--ink);
-  font-weight: 700;
-}
+@import "./ui/offline.css";

@@ -25,16 +25,20 @@
         <rect x="35.5" y="22" width="9" height="52" rx="1" />
         <rect x="52" y="66" width="26" height="8" rx="4" />
       </svg>
-      <h1>Can’t reach your TFS</h1>
-      <p>Connect to <a href="https://tailscale.com/download" target="_blank" rel="noopener noreferrer">Tailscale</a> on this phone,<br />then tap Try again.</p>
-      <button type="button" class="button primary large" onclick="location.reload()">Try again</button>
+      <div class="offline-lost">
+        <h1>Can’t reach your TFS</h1>
+        <p>Connect to <a href="https://tailscale.com/download" target="_blank" rel="noopener noreferrer">Tailscale</a> on this phone,<br />then tap Try again.</p>
+      </div>
+      <div class="offline-stopped">
+        <h1>TFS isn’t running</h1>
+        <p>Start TFS on your computer,<br />then tap Try again.</p>
+      </div>
+      <button type="button" class="button primary large">Try again</button>
     </main>
     <script>
       // sw.js marks the page when Tailscale works but TFS on the computer does not answer.
-      if ("stopped" in document.documentElement.dataset) {
-        document.title = document.querySelector("h1").textContent = "TFS isn’t running";
-        document.querySelector("p").innerHTML = "Start TFS on your computer,<br />then tap Try again.";
-      }
+      if ("stopped" in document.documentElement.dataset) document.title = "TFS isn’t running";
+      document.querySelector("button").onclick = () => location.reload();
     </script>
   </body>
 </html>

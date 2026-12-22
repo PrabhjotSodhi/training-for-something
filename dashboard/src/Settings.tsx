@@ -3,7 +3,8 @@ import type { components } from "./api";
 import { colours as plateMesh, PlateShell, type PlateProps } from "./cards/Plate";
 import "./cards/trend.css";
 import { You } from "./greeting/You";
-import { getJson, HttpError, postJson } from "./http";
+import { getJson, HttpError, onThisComputer, postJson, SLOW_MS, WAIT_MS } from "./http";
+import { LoadError, useBack } from "./ui/Reach";
 import { AppLogo, connectedFirst } from "./ui/AppLogo";
 import { Sheet } from "./ui/Sheet";
 import { Spinner } from "./ui/Spinner";
@@ -195,8 +196,6 @@ function LinkRow({ label, href, children }: { label: string; href: string; child
 }
 
 // The phone's copy of the dashboard has no routes for these, so the computer's screen is the only place they work.
-// That screen answers only on the loopback address. Tailscale and home Wi-Fi reach TFS by other names.
-const onThisComputer = ["localhost", "127.0.0.1"].includes(location.hostname);
 const failure = (reason: Error) => reason instanceof HttpError && reason.status === 404 ? "Only on this computer" : `Not saved: ${reason.message}`;
 
 function arrival(timestamp: string) {
@@ -211,7 +210,8 @@ function arrival(timestamp: string) {
 export function Settings() {
   const [appearance, setChoice] = useState(document.documentElement.dataset.appearance);
   const [data, setData] = useState<Connections>();
-  const [error, setError] = useState("");
+  const [error, setError] = useState<Error>();
+  const back = useBack();
   // An app can send data while this page is open, so coming back to the window reads it again.
   const [loads, setLoads] = useState(0);
   useEffect(() => {
@@ -228,16 +228,15 @@ export function Settings() {
     async function load() {
       // The quick read without tool checks is only for the first draw. Later reads keep the page as it is until the full answer comes.
       for (const url of loads ? ["/api/settings"] : ["/api/settings?check_tools=false", "/api/settings"]) {
-        const response = await fetch(url, { signal: controller.signal, cache: "no-store" });
-        if (!response.ok) throw new Error(`TFS answered ${response.status}`);
-        setData(await response.json());
+        setData(await getJson<Connections>(url, { signal: controller.signal, cache: "no-store" }, url.endsWith("false") ? WAIT_MS : SLOW_MS));
+        setError(undefined);
       }
     }
     load().catch((reason: Error) => {
-      if (!controller.signal.aborted) setError(reason.message);
+      if (!controller.signal.aborted) setError(reason);
     });
     return () => controller.abort();
-  }, [loads]);
+  }, [loads, back]);
   const [open, setOpen] = useState<string>();
   const [toast, setToast] = useState<string>();
   const [forgetting, setForgetting] = useState(false);
@@ -270,7 +269,7 @@ export function Settings() {
       <header className="settings-title">
         <h1>Settings</h1>
       </header>
-      {error && <p className="error" role="alert">The page cannot reach TFS: {error}</p>}
+      <LoadError error={error} data={!!data} />
       <div className="grid settings-groups">
         <div className="settings-column">
           <Group title="You">
