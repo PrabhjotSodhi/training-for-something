@@ -80,15 +80,17 @@ Every card takes one goal colour from the layout's plate, orange with no plate: 
 
 ## This week card
 
-1. The card spans both columns. It shows Monday to Sunday of the current week, one column per day, today's column marked.
-2. Each session is one tile. Its height follows its time. The tile shows the session name and its amount with the sport's unit: km for run and ride, m for swim, sets for strength. Time shows only in the hover, which also opens on keyboard focus.
-3. Tiles tell the states apart by look. A done session fills with the goal colour: strength is hatched, ride is the deep shade, swim the light shade. A planned session is grey. A planned session today is outlined in the goal colour. A missed session has a dashed outline and reads "Missed".
-4. A sport with no unit, or a session with no distance or sets, shows minutes.
-5. A done session counts its own distance, or every set it holds. A workout matched to a plan item shows once, on that item's tile. A workout with no plan item is its own done tile.
-6. A planned session with no matched workout is missed 12 hours after its day ends. Until then, and while any enabled source is stale or a workout with no sport family arrived that day, it stays planned. A missed session still counts as planned.
-7. A day with no session says "Rest" while a plan is saved, and nothing without one.
-8. A column on the right shows sessions done this week, like "3 of 8 sessions". Under it each sport shows done of planned with a bar, like "22 of 78 km". With no plan item that week the count is only the sessions done, and a sport with nothing planned shows only what is done, like "7.2 km", with no bar.
-9. A week with no session shows one empty state in place of the days. With no plan saved it says "No plan yet" and copies a message for the coach. With a plan it says "No sessions this week". Workouts done with no plan saved keep the days, with "No plan yet" and the same button under them.
+1. The card spans both columns and shows Monday to Sunday of the current week as a list. Phone Today, phone Training and the computer all use the same list.
+2. Above the list sit the sessions done, like "3 of 8", and done of planned for each sport in its own unit: km for run and ride, m for swim, sets for strength. With no plan item that week they show only what is done, and so does a sport with nothing planned.
+3. Each day shows its weekday and date once. Each session is its own row with its full name, its amount and time, and its state. A long name wraps and is never cut. Today's day is tinted in the goal colour.
+4. A state is an icon and a word: Done, Planned, Missed or Unconfirmed. Colour never carries it alone.
+5. A sport with no unit, or a session with no distance or sets, shows only its minutes. A value nobody recorded is left out.
+6. A done session counts its own distance, or every set it holds. A workout matched to a plan item shows once, on that item's row. A workout with no plan item is its own done row.
+7. A planned session with no matched workout is missed 12 hours after its day ends. Until then, and while any enabled source is stale or a workout with no sport family arrived that day, it reads Unconfirmed. A missed session still counts as planned.
+8. A day with no session is a shorter grey "Rest" row while a plan is saved. With no plan, days without a session are left out.
+9. A row opens its session. A session done by a workout opens that workout's page. Any other opens what to do: every exercise with its sets, reps and weight, or each part in order with its distance, time and target heart rate. Parts that repeat back to back show once under "6 times". Then comes the coach's reason and the app it can go to.
+10. From 1100 px wide, what to do sits beside the list. It starts on today's first planned session, or else the next planned one. On narrower screens it opens in a sheet.
+11. A week with no session shows the shared empty view, "No sessions this week". While no plan is saved it has a button that copies a message for the coach. Workouts done with no plan saved keep their rows, with the same view under them, titled "Nothing planned this week". On Today with no goal, the button stays off the card wherever the first-run panel shows its own.
 
 ## Sleep card
 

@@ -22,7 +22,8 @@ Versions follow Python's PEP 440. Each release starts with "Breaking changes". E
 - Log a meal says Describe what you ate. Its field is rounded with a line edge, and the photo button offers your photo library as well as the camera.
 - After your AI reads a lab report, the add sheet closes so you can check the results. Saved results show under Body, Blood, Labs.
 - Settings shows each AI tool's last known state straight away and checks again quietly behind it. The check is faster too: TFS asks all tools at once, and no longer makes Codex download its whole public plugin list.
-- With no plan saved, the week on Today and Training says No plan yet and has a button that copies a message for your coach. A week with nothing in your plan says No sessions this week. Days no longer say Rest while there is no plan.
+- This week is a list on Today and Training, with one row per session: its day, full name, distance or sets, time, and whether it is done, planned or missed. Tap a planned session to see what to do, with every exercise or each part of a run, and why your coach picked it. A done session opens its workout. On a computer the session shows beside the list.
+- A week with nothing in it says No sessions this week. With no plan saved, it has a button that copies a message for your coach, and days no longer say Rest.
 
 ## 0.1.2, 2026-12-19
 
