@@ -504,6 +504,53 @@ class OverviewApiTest(unittest.TestCase):
         self.assertEqual(week["planned_sessions"], 0)
         self.assertFalse(week["next_week"])
 
+    def test_a_planned_session_lists_its_parts_in_order_with_the_coachs_reason(self):
+        # GIVEN an interval run whose second part has a name and a target heart rate
+        self.plan("p1", "2026-11-25", "run", "Intervals", 2)
+        self.conn.execute(
+            "INSERT INTO session_parts (plan_item_id, seq, part_kind, label, duration_s,"
+            " distance_m, avg_hr) VALUES ('p1', 1, 'interval', '1 km fast', 270, 1000, 165)"
+        )
+        # AND a lift with one named set
+        self.plan("p2", "2026-11-26", "strength", "Upper body", 0)
+        self.conn.execute("DELETE FROM session_parts WHERE plan_item_id = 'p2'")
+        self.conn.execute(
+            "INSERT INTO session_parts (plan_item_id, seq, part_kind, label, reps)"
+            " VALUES ('p2', 1, 'set', 'Bench press', 6)"
+        )
+        # WHEN the overview is requested
+        days = self.week()["days"]
+        # THEN the run has both parts in order, with only the values the plan holds
+        run = days[2]["sessions"][0]
+        self.assertEqual(
+            run["parts"],
+            [
+                {"kind": "run", "km": 2},
+                {"kind": "interval", "label": "1 km fast", "km": 1, "minutes": 4.5, "avg_hr": 165},
+            ],
+        )
+        self.assertEqual(run["why"], "w")
+        # AND a named set is an exercise, never a part
+        lift = days[3]["sessions"][0]
+        self.assertIsNone(lift["parts"])
+        self.assertEqual([e["name"] for e in lift["exercises"]], ["Bench press"])
+
+    def test_a_done_session_carries_the_id_of_its_workout(self):
+        # GIVEN a planned run matched to a workout, and a run with no plan item
+        self.workout("w1", "2026-11-23", "run", "Morning run", 50, km=8)
+        self.plan("p1", "2026-11-23", "run", "Easy run", 8, matched="w1")
+        self.workout("w2", "2026-11-24", "run", "Extra run", 20, km=3)
+        # AND a run marked done by hand, and one still planned
+        self.plan("p2", "2026-11-25", "run", "Tempo run", 7)
+        self.conn.execute("UPDATE plan_items SET status = 'done' WHERE id = 'p2'")
+        self.plan("p3", "2026-11-28", "run", "Long run", 14)
+        # WHEN the overview is requested
+        sessions = [s for day in self.week()["days"] for s in day["sessions"]]
+        # THEN only sessions with a workout carry its id
+        self.assertEqual([s.get("workout") for s in sessions], ["w1", "w2", None, None])
+        # AND the one marked by hand keeps what was planned
+        self.assertEqual(sessions[2]["parts"], [{"kind": "run", "km": 7}])
+
     def test_the_week_carries_a_message_for_the_coach_only_while_no_plan_is_saved(self):
         # GIVEN no goal and no plan
         # THEN the message asks for a goal first

@@ -1369,6 +1369,26 @@ export interface components {
              */
             volume_kg: number;
         };
+        /**
+         * PlanPart
+         * @description One planned part that is not a named exercise set, with only the targets the plan holds.
+         */
+        PlanPart: {
+            /** Kind */
+            kind: string;
+            /** Label */
+            label?: string | null;
+            /** Km */
+            km?: number | null;
+            /** Minutes */
+            minutes?: number | null;
+            /** Reps */
+            reps?: number | null;
+            /** Weight Kg */
+            weight_kg?: number | null;
+            /** Avg Hr */
+            avg_hr?: number | null;
+        };
         /** PlanRequest */
         PlanRequest: {
             /** Type */
@@ -2054,10 +2074,11 @@ export interface components {
         };
         /**
          * WeekSession
-         * @description One tile: a done, planned, missed or unknown session in its sport's unit.
+         * @description One row: a done, planned, missed or unknown session in its sport's unit.
          *
          *     A past session that TFS cannot yet call done or missed is unknown, never planned.
-         *     item, sends and exercises are set for a plan item that is not done yet.
+         *     workout is set once a workout did the session. Without one, a plan item carries what to do in
+         *     parts and exercises, and the coach's why. item and sends are set until it is done.
          */
         WeekSession: {
             /** Name */
@@ -2081,6 +2102,12 @@ export interface components {
             sends?: components["schemas"]["SessionSend"][] | null;
             /** Exercises */
             exercises?: components["schemas"]["PlanExercise"][] | null;
+            /** Parts */
+            parts?: components["schemas"]["PlanPart"][] | null;
+            /** Why */
+            why?: string | null;
+            /** Workout */
+            workout?: string | null;
         };
         /**
          * WeekTotal
