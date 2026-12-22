@@ -90,7 +90,7 @@ TFS now has a dashboard with Today, Training, Body and Food pages, a welcome scr
 
 ### Known gaps
 
-- Starting TFS at sign-in has not been tried on a real Mac or Linux sign-in.
+- On Mac and Linux, starting TFS at sign-in was checked by running its sign-in entry, not by restarting the computer.
 - Tailscale setup and Apple Health export file import are terminal only.
 - Reading photos and PDFs needs an AI tool that can read files. Screens say so when the connected one cannot.
 - Older lab results are drawn against the latest printed range.
