@@ -906,7 +906,7 @@ html button[aria-busy="true"]:disabled { opacity: 1; }
   .metric-ranges button, .trend-chip, .stepper button, .lift-pick,
   a.tile, button.tile, button.week-tile, .welcome-tile, .welcome-app,
   a.row, button.row, .meal-row, .log-recent-row, .meal-item-head, .sidebar-nav a, .sidebar-add, .sidebar-coach,
-  a.lab-row, button.lab-row, .tab-bar a, .add-menu button) {
+  a.lab-row, button.lab-row, .add-menu button) {
   /* The press state is the feedback, so the grey flash iOS adds on a tap stays off. */
   -webkit-tap-highlight-color: transparent;
   /* Important because a control's own background shorthand would reset the layer. */
@@ -929,7 +929,7 @@ html button[aria-busy="true"]:disabled { opacity: 1; }
 }
 
 :where(.button:not(.text), .round-button, .add-button, .log-round, .sheet-close, .metric-arrow,
-  .metric-ranges button, .trend-chip, .stepper button, .lift-pick, .tab-bar a):active:not(:disabled) {
+  .metric-ranges button, .trend-chip, .stepper button, .lift-pick):active:not(:disabled) {
   scale: 0.95;
   transition: scale 120ms var(--ease-standard), --tint 450ms var(--ease-punch);
 }

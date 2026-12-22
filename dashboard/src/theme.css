@@ -98,6 +98,10 @@
   --glass-edge: rgb(255 255 255 / 0.6);
   --glass-highlight: inset 0 1px 0 rgb(255 255 255 / 0.8);
   --glass-shadow: 0 8px 24px rgb(0 0 0 / 0.08);
+  /* The tab highlight while a finger holds it. */
+  --lens: rgb(255 255 255 / 0.5);
+  --lens-edge: inset 0 0 0 1px rgb(255 255 255 / 0.95), inset 0 -5px 10px rgb(0 0 0 / 0.07), 0 4px 14px rgb(0 0 0 / 0.24);
+  --lens-light: rgb(255 255 255 / 0.85);
 
   /* Motion curves, the same as ui/motion.ts. Motion follows a person's action only. */
   --ease-standard: cubic-bezier(0.2, 0, 0, 1);
@@ -147,6 +151,9 @@
   --glass-edge: rgb(255 255 255 / 0.12);
   --glass-highlight: inset 0 1px 0 rgb(255 255 255 / 0.18);
   --glass-shadow: 0 8px 24px rgb(0 0 0 / 0.4);
+  --lens: rgb(255 255 255 / 0.14);
+  --lens-edge: inset 0 0 0 1px rgb(255 255 255 / 0.42), inset 0 -5px 10px rgb(255 255 255 / 0.1), 0 4px 14px rgb(0 0 0 / 0.5);
+  --lens-light: rgb(255 255 255 / 0.3);
 
   --goal: #ff9f0a;
   --goal-ink: var(--goal);

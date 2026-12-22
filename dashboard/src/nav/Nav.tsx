@@ -6,6 +6,7 @@ import "./nav.css";
 import { ChevronLeft } from "lucide-react";
 import { Icon } from "../ui/Icon";
 import { useGlide } from "../ui/glide";
+import { useLens } from "./lens";
 import { RecapLink } from "../recap/2026/Recap2026";
 
 type Props = { active?: Tab | "Settings"; coach: boolean };
@@ -40,13 +41,14 @@ export function Sidebar({ active, coach }: Props) {
 
 /** Under 900 px: the four pages in a floating glass bar, and "+" beside it. */
 export function TabBar({ active }: { active?: Tab | "Settings" }) {
-  const pages = useGlide<HTMLElement>(tabs.findIndex((tab) => tab.name === active));
+  const pages = useLens(tabs.findIndex((tab) => tab.name === active));
   return (
     <div className="tab-dock">
       <nav ref={pages} className="tab-bar glass" aria-label="Pages">
-        <span className="glider" />
+        <span className="lens-glow" />
+        <span className="lens"><i /><i /></span>
         {tabs.map((tab) => (
-          <a key={tab.name} data-glide href={tab.hash} aria-current={tab.name === active ? "page" : undefined}>
+          <a key={tab.name} href={tab.hash} aria-current={tab.name === active ? "page" : undefined}>
             <TabIcon name={tab.name} />
             {tab.name}
           </a>
