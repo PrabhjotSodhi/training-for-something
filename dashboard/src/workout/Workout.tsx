@@ -20,10 +20,10 @@ export type WorkoutDetail = components["schemas"]["WorkoutDetail"];
 
 // Invented samples behind the blur of a locked card.
 const SAMPLE_SETS = [
-  { name: "Squat", sets: 4, reps: 6, weight_kg: 100, volume_kg: 2400 },
-  { name: "Bench press", sets: 4, reps: 8, weight_kg: 70, volume_kg: 2240 },
-  { name: "Barbell row", sets: 3, reps: 10, weight_kg: 60, volume_kg: 1800 },
-  { name: "Overhead press", sets: 3, reps: 8, weight_kg: 40, volume_kg: 960 },
+  { name: "Squat", sets: 4, reps: 6, weight_kg: 100, volume_kg: 2400, entries: [] },
+  { name: "Bench press", sets: 4, reps: 8, weight_kg: 70, volume_kg: 2240, entries: [] },
+  { name: "Barbell row", sets: 3, reps: 10, weight_kg: 60, volume_kg: 1800, entries: [] },
+  { name: "Overhead press", sets: 3, reps: 8, weight_kg: 40, volume_kg: 960, entries: [] },
 ];
 const wave = (phase: number) => Array.from({ length: 24 }, (_, index) => Math.sin(index / 3 + phase));
 const SAMPLE_FORM: [string, LucideIcon, string, string][] = [
@@ -143,7 +143,7 @@ export function WorkoutView({ workout }: { workout: WorkoutDetail }) {
           {workout.exercises.length > 0 && (
             <div className="card metric-card">
               <Head title="Exercises" />
-              <Exercises exercises={workout.exercises} shown={Infinity} />
+              <Exercises exercises={workout.exercises} />
             </div>
           )}
           {workout.locked.includes("sets") && (

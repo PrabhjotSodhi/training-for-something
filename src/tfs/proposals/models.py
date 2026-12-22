@@ -62,11 +62,11 @@ class _Action(_Model):
 
 
 class AddSession(_Action):
-    """Plan a new session."""
+    """Plan a new session, or a rest day the coach means: family rest with no parts."""
 
     action: Literal["add_session"]
     date: Day
-    family: Literal[*FAMILIES]
+    family: Literal[*FAMILIES, "rest"]
     label: Text
     parts: list[Part]
     goal_ids: list[Text] = None

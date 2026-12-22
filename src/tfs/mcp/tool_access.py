@@ -79,6 +79,7 @@ VIEWS = {
         " status includes automatic workout completion; matched_workout_id and match_reason"
         " identify its evidence. matched_record_ids_json lists its active source IDs, sorted,"
         " for unlink_plan_match. Pending rebuilds hide automatic matches; manual done remains."
+        " family rest is a planned rest day: it has no parts and is never missed."
     ),
     "coach_v1_plan_parts": (
         "Planned targets in seq order, never imported workout parts. Duration is in minutes,"

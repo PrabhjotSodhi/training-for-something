@@ -19,6 +19,7 @@ PLUGIN = f"tfs@{MARKETPLACE}"
 _TIMEOUT_S = 120
 FIRST_MESSAGE = "Use TFS to help me set my first training goal. Ask me one question at a time."
 PLAN_MESSAGE = "Use TFS to build my first training plan for my goal. Ask me one question at a time."
+WEEK_MESSAGE = "Use TFS to plan my training for this week. Ask me one question at a time."
 
 
 class Provider(NamedTuple):

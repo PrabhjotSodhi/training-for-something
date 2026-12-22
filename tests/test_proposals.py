@@ -191,6 +191,24 @@ class ProposalsTest(unittest.TestCase):
             [("p1", "done"), ("p2", "removed")],
         )
 
+    def test_a_rest_day_saves_with_no_parts_and_goes_to_no_app(self) -> None:
+        # GIVEN a connected app that takes strength, and a rest day beside a lift
+        self.conn.execute("INSERT INTO sources (connector, enabled) VALUES ('hevy', 1)")
+        rest = {**ADD, "item": "r1", "family": "rest", "label": "Rest", "parts": []}
+        plan = proposal(ADD, rest)
+        plan["delivery_targets"] = preview(self.path, plan, now=NOW)["delivery_targets"]
+        # WHEN both are saved
+        self.save(plan)
+        # THEN only the lift goes to the app
+        self.assertEqual(plan["delivery_targets"], {"p1": ["hevy"]})
+        self.assertEqual([r[0] for r in self.conn.execute("SELECT item_id FROM jobs")], ["p1"])
+        # AND work on a rest day is refused, added or changed
+        with self.assertRaisesRegex(ValueError, "rest day has no parts"):
+            self.save(proposal({**rest, "item": "r2", "parts": ADD["parts"]}, version=1), "save-2")
+        change = {"action": "change_session", "item": "r1", "parts": ADD["parts"]}
+        with self.assertRaisesRegex(ValueError, "rest day has no parts"):
+            self.save(proposal(change, version=1), "save-3")
+
     def test_move_preserves_part_details_and_imported_rows(self) -> None:
         insert(self.conn, "files")
         insert(self.conn, "source_records")

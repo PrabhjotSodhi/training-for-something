@@ -1,79 +1,303 @@
-:is(.week, .week-detail) > .card-title { margin-bottom: var(--space-2); }
-.week > :not(.card-title) + .empty { margin-top: var(--space-3); }
-
-.week-split {
+.week-body {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
-  gap: var(--space-4);
+  grid-template-columns: minmax(0, 1fr) 210px;
+  gap: var(--space-3);
+  margin-top: var(--space-2);
 }
-
-.week-detail {
-  padding-left: var(--space-4);
-  border-left: 1px solid var(--line);
-}
-
-/* The send button floats over a sheet's scroll. Here it ends the card. */
-.week-detail .food-actions { position: static; }
-.week-detail .food-actions::before { content: none; }
 
 .week-days {
   display: grid;
-  align-content: start;
-  gap: var(--seam);
-  margin: var(--space-2) 0 0;
-  padding: 0;
-  list-style: none;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  gap: var(--space-1);
 }
 
-/* The date column is fixed, so every name starts on one line. */
 .week-day {
   display: grid;
-  grid-template-columns: 64px minmax(0, 1fr);
-  margin-inline: calc(var(--space-2) * -1);
-  padding-inline: var(--space-2);
-  border-radius: var(--radius-card);
+  align-content: start;
+  gap: var(--space-1);
+  min-width: 0;
+  min-height: 170px;
 }
 
-.week-date {
-  padding-top: var(--space-2);
-  color: var(--muted);
-  white-space: nowrap;
+.week-label {
+  margin-bottom: var(--space-1);
+  font: var(--caption);
+  font-weight: 700;
 }
 
-.week-date b { color: var(--ink); }
-.week-day[aria-current] { background: var(--goal-tint); }
-.week-day[aria-current] :is(.week-date, .week-date b) { color: var(--goal-ink); }
-
-.week-day:has(.week-rest) :is(.week-date, .week-date b, .week-rest) {
-  align-content: center;
-  height: 36px;
-  padding: 0;
+.week-label span {
   color: var(--muted);
   font-weight: 400;
 }
 
-.week-day[aria-current]:has(.week-rest) :is(.week-date, .week-date b) { color: var(--goal-ink); font-weight: 700; }
+.week-day.now .week-label,
+.week-day.now .week-label span {
+  color: var(--goal-ink);
+}
 
-.week-day .row[aria-current] { background-color: var(--fill); }
-
-.week-state {
-  display: flex;
-  flex: none;
-  align-items: center;
-  gap: calc(var(--space-1) / 2);
+.week-rest {
+  padding: var(--space-1) var(--seam);
   color: var(--muted);
   font: var(--caption);
 }
 
-.week-state.done { color: var(--goal-ink); font-weight: 700; }
-.week-state.missed { color: var(--red); }
+button.week-tile {
+  width: 100%;
+  border: 0;
+  text-align: left;
+  cursor: pointer;
+}
 
-.session-when { display: flex; align-items: center; gap: var(--space-1); margin: 0 0 var(--space-2); color: var(--muted); }
+.week-tile {
+  height: var(--tile-height);
+  position: relative;
+  box-sizing: border-box;
+  min-width: 0;
+  padding: var(--space-1) var(--space-1);
+  border-radius: var(--radius-control);
+  font: var(--caption);
+  background: var(--goal);
+  color: var(--on-goal);
+}
+
+.week-tile.strength.done {
+  background: var(--stripes-soft), var(--goal-light);
+  color: var(--goal-night);
+}
+
+.week-tile.ride.done {
+  background: var(--goal-deep);
+  color: var(--paper);
+}
+
+.week-tile.swim.done {
+  background: var(--goal-light);
+  color: var(--goal-night);
+}
+
+.week-tile.today {
+  background: var(--goal-tint);
+  box-shadow: inset 0 0 0 1.5px var(--goal);
+  color: var(--goal-ink);
+}
+
+.week-tile.planned {
+  background: var(--fill);
+  color: var(--muted);
+}
+
+.week-tile.missed,
+.week-tile.unknown {
+  background: none;
+  outline: 1.5px dashed var(--faint);
+  outline-offset: -1.5px;
+  color: var(--muted);
+}
+
+[data-theme="dark"] .week-tile.strength.done,
+[data-theme="dark"] .week-tile.swim.done {
+  color: var(--paper);
+}
+
+.week-name,
+.week-amount {
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.week-name {
+  font-weight: 700;
+}
+
+.week-amount {
+  opacity: 0.85;
+}
+
+.week-hover {
+  display: none;
+  position: absolute;
+  z-index: 1;
+  top: 0;
+  left: calc(100% + 8px);
+  width: max-content;
+  max-width: 220px;
+}
+
+.week-hover b {
+  white-space: normal;
+}
+
+.week-tile:focus-visible .week-hover {
+  display: block;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .week-tile:hover .week-hover { display: block; }
+}
+
+.week-day:nth-child(n + 6) .week-hover {
+  left: auto;
+  right: calc(100% + 8px);
+}
+
+.week-totals {
+  display: grid;
+  align-content: start;
+  gap: var(--seam);
+}
+
+.week-count {
+  font: var(--number);
+  letter-spacing: -0.04em;
+}
+
+.week-count span {
+  color: var(--muted);
+  font: var(--body);
+  letter-spacing: -0.005em;
+}
+
+.week-total {
+  margin-top: var(--space-3);
+  color: var(--muted);
+  font: var(--caption);
+}
+
+.week-total-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: var(--space-1);
+  white-space: nowrap;
+}
+
+.week-total-head b {
+  color: var(--ink);
+  font: var(--body);
+  font-weight: 700;
+}
+
+.week-swatch {
+  display: inline-block;
+  width: 10px;
+  height: 10px;
+  margin-right: var(--space-1);
+  border-radius: var(--radius-chip);
+  vertical-align: -0.5px;
+}
+
+.week-bar {
+  height: 4px;
+  margin-top: var(--space-1);
+  overflow: hidden;
+  border-radius: var(--radius-chip);
+  background: var(--fill);
+}
+
+.week-bar span {
+  display: block;
+  height: 100%;
+  border-radius: var(--radius-chip);
+}
+
+.week-swatch,
+.week-bar span {
+  background: var(--goal);
+}
+
+.week-total.strength :is(.week-swatch, .week-bar span) {
+  background: var(--stripes);
+}
+
+.week-total.ride :is(.week-swatch, .week-bar span) {
+  background: var(--goal-deep);
+}
+
+.week-total.swim :is(.week-swatch, .week-bar span) {
+  background: var(--goal-light);
+}
+
+.week-phone { display: none; }
+
+@media (max-width: 699px) {
+  .week-body { display: none; }
+  .week, .week-phone { display: flex; flex: 1; flex-direction: column; }
+  .week-phone .empty { padding-block: var(--space-2); }
+}
+
+.week-sums {
+  display: flex;
+  flex-wrap: wrap;
+  gap: calc(var(--space-1) / 2) var(--space-3);
+  margin-top: var(--space-1);
+}
+
+.week-sums .week-total { margin: 0; color: var(--ink); font: var(--body); }
+.week-sums .week-swatch { border-radius: calc(var(--radius-chip) / 2); }
+
+/* The clear border leaves a gap between days that still takes a tap. */
+.week-strip {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  margin: var(--space-2) calc(var(--seam) * -1) 0;
+}
+
+.week-strip button {
+  display: grid;
+  align-content: start;
+  gap: calc(var(--space-1) / 2);
+  min-height: 82px;
+  padding: var(--space-1) calc(var(--space-1) / 2);
+  border: solid transparent;
+  border-width: 0 var(--seam);
+  border-radius: var(--radius-inner);
+  background: none padding-box;
+  color: var(--muted);
+  font: var(--caption);
+  text-align: center;
+  cursor: pointer;
+}
+
+.week-strip b { margin: calc(var(--space-1) / -2) 0 var(--seam); color: var(--ink); font: var(--body); font-weight: 700; }
+.week-strip .now, .week-strip .now b { color: var(--goal-ink); }
+.week-strip [aria-pressed="true"] { background-color: var(--fill); }
+.week-strip .week-tile { height: 8px; padding: 0; border-radius: var(--radius-chip); }
+.week-strip [aria-pressed="true"] .planned { background: var(--faint); }
+
+.week-picked { display: grid; gap: var(--space-1); margin-top: var(--space-2); }
+/* As tall as one tile, so the page keeps its length when the pick moves. */
+.week-picked p { display: grid; place-content: center; min-height: 74px; margin: 0; color: var(--muted); }
+
+.week-picked .week-tile {
+  height: auto;
+  padding: var(--space-2) calc(var(--space-1) * 2);
+  border-radius: var(--radius-inner);
+  font: var(--body);
+  text-decoration: none;
+}
+
+.week-picked .week-tile b { display: block; }
+/* The press layer in ui.css is important, so the stripes have to join it. */
+.week-picked .strength.done { background-image: linear-gradient(var(--tint), var(--tint)), var(--stripes-soft) !important; }
+
+.week-strip button:focus-visible,
+.week-picked .week-tile:focus-visible {
+  outline: 2px solid var(--ink);
+  outline-offset: 2px;
+}
+
+/* The space edge to edge gives each day its touch size on a small phone. */
+@media (max-width: 375px) {
+  .week-strip { margin-inline: calc(var(--space-1) * -1); }
+}
+
+/* The first-run panel already holds this button. */
+.plate:has(.first-run-copy) ~ .cards .week .empty .button { display: none; }
+
+.session-when { margin: 0 0 var(--space-2); color: var(--muted); }
 .session-repeat { margin: var(--space-1) 0; padding: var(--space-2); border-radius: var(--radius-inner); background: var(--fill); }
 .session-repeat .rows { margin: 0; }
 .session-repeat .row:last-child { min-height: 0; padding-bottom: 0; }
 .session-why { margin: var(--space-3) 0 var(--space-1); }
 .session-why + p { margin: 0; }
-
-/* With no goal, the plate above already offers the copy button. A phone hides that one. */
-.plate:has(.first-run-copy) ~ .cards .week .empty .button { display: none; }

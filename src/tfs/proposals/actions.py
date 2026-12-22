@@ -141,6 +141,9 @@ def _session(
             _restore(conn, after["items"][item], action, today)
         else:
             _edit(after["items"][item], action, today)
+    state = after["items"][item]
+    if state["family"] == "rest" and (state["parts"] or state["send_into"]):
+        raise ValueError("A rest day has no parts and goes to no app. Add a session instead.")
 
 
 def _unlink(conn: sqlite3.Connection, action: dict, before: dict, after: dict) -> None:

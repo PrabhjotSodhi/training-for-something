@@ -22,7 +22,7 @@ A proposal holds one or more actions. Save applies all of them in one transactio
 
 | Action | What it changes | Save checks | Sends to apps |
 |---|---|---|---|
-| `add_session` | A new plan item | Date not in the past, known family | Yes, apps whose `sends` list the family |
+| `add_session` | A new plan item | Date not in the past, known family or `rest`. Rest has no parts and no app | Yes, apps whose `sends` list the family |
 | `move_session` | An item's date | Item exists and is not done | Yes, as an update |
 | `change_session` | An item's targets or label | Item exists and is not done | Yes, as an update |
 | `remove_session` | Marks an item removed | Item exists and is not done | Delete, or a `needs_you` to-do |

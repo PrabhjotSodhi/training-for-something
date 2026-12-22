@@ -1368,6 +1368,8 @@ export interface components {
              * @default 0
              */
             volume_kg: number;
+            /** Entries */
+            entries: components["schemas"]["WorkingSet"][];
         };
         /**
          * PlanPart
@@ -2028,8 +2030,7 @@ export interface components {
          *     next_week is true when this week has no planned session left and next week has one.
          *     week_done is true when this calendar week had planned sessions and every session in it is done,
          *     even while next week shows.
-         *     plan_message is what to send the coach while no plan is saved. A day with nothing on it is a
-         *     rest day only once there is a plan.
+         *     plan_message is what to send the coach when the week has no session and no planned rest.
          */
         WeekData: {
             /** Today */
@@ -2052,13 +2053,15 @@ export interface components {
         };
         /**
          * WeekDay
-         * @description One day of the week with its sessions.
+         * @description One day of the week with its sessions. rest is a planned rest day with no session on it.
          */
         WeekDay: {
             /** Date */
             date: string;
             /** Sessions */
             sessions: components["schemas"]["WeekSession"][];
+            /** Rest */
+            rest: boolean;
         };
         /**
          * WeekOverviewCard
@@ -2137,7 +2140,7 @@ export interface components {
         };
         /**
          * WorkingSet
-         * @description One recorded set, with effort only when logged.
+         * @description One set, with effort only when logged.
          */
         WorkingSet: {
             /** Reps */
@@ -2203,30 +2206,9 @@ export interface components {
             /** Splits */
             splits: components["schemas"]["Split"][];
             /** Exercises */
-            exercises: components["schemas"]["WorkoutExercise"][];
+            exercises: components["schemas"]["PlanExercise"][];
             /** Locked */
             locked: ("sets" | "form")[];
-        };
-        /**
-         * WorkoutExercise
-         * @description A workout row with its individual working sets in order.
-         */
-        WorkoutExercise: {
-            /** Name */
-            name: string;
-            /** Sets */
-            sets: number;
-            /** Reps */
-            reps: number | null;
-            /** Weight Kg */
-            weight_kg: number | null;
-            /**
-             * Volume Kg
-             * @default 0
-             */
-            volume_kg: number;
-            /** Entries */
-            entries: components["schemas"]["WorkingSet"][];
         };
         /**
          * Zone

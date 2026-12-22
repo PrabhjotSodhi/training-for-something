@@ -6,7 +6,7 @@ from pathlib import Path
 
 from tests.helpers import insert_file, insert_workout, open_database
 from tfs import config, providers
-from tfs.providers import FIRST_MESSAGE, PLAN_MESSAGE
+from tfs.providers import FIRST_MESSAGE, PLAN_MESSAGE, WEEK_MESSAGE
 from tfs.scores import load
 from tfs.web.overview import read_overview
 from tfs.web.server import make_server
@@ -420,8 +420,22 @@ class OverviewApiTest(unittest.TestCase):
         self.assertEqual(
             session["exercises"],
             [
-                {"name": "Squat", "sets": 3, "reps": 6, "weight_kg": 60, "volume_kg": 1080},
-                {"name": "Lunge", "sets": 3, "reps": None, "weight_kg": None, "volume_kg": 0},
+                {
+                    "name": "Squat",
+                    "sets": 3,
+                    "reps": 6,
+                    "weight_kg": 60,
+                    "volume_kg": 1080,
+                    "entries": [{"reps": 6, "weight_kg": 60, "rpe": None}] * 3,
+                },
+                {
+                    "name": "Lunge",
+                    "sets": 3,
+                    "reps": None,
+                    "weight_kg": None,
+                    "volume_kg": 0,
+                    "entries": [{"reps": r, "weight_kg": None, "rpe": None} for r in (10, 10, 8)],
+                },
             ],
         )
 
@@ -551,7 +565,7 @@ class OverviewApiTest(unittest.TestCase):
         # AND the one marked by hand keeps what was planned
         self.assertEqual(sessions[2]["parts"], [{"kind": "run", "km": 7}])
 
-    def test_the_week_carries_a_message_for_the_coach_only_while_no_plan_is_saved(self):
+    def test_an_empty_week_carries_the_next_message_for_the_coach(self):
         # GIVEN no goal and no plan
         # THEN the message asks for a goal first
         self.assertEqual(self.week()["plan_message"], FIRST_MESSAGE)
@@ -561,12 +575,30 @@ class OverviewApiTest(unittest.TestCase):
         self.assertEqual(self.week()["plan_message"], PLAN_MESSAGE)
         # WHEN a plan is saved with nothing this week
         self.plan("p1", "2026-11-10", "run", "Easy run", 8)
-        # THEN the empty week is part of a plan
+        # THEN it asks for this week
+        self.assertEqual(self.week()["plan_message"], WEEK_MESSAGE)
+        # WHEN this week holds only a rest day
+        self.plan("p2", "2026-11-25", "rest", "Rest", 0)
+        # THEN the week is planned
         self.assertNotIn("plan_message", self.week())
-        # WHEN every session is removed from the plan
-        self.conn.execute("UPDATE plan_items SET status = 'removed'")
-        # THEN no plan is left
-        self.assertEqual(self.week()["plan_message"], PLAN_MESSAGE)
+
+    def test_a_rest_day_counts_as_nothing_and_a_session_that_day_replaces_it(self):
+        # GIVEN yesterday's run done, then rest today and tomorrow
+        self.workout("w1", "2026-11-23", "run", "Morning run", 50, km=8)
+        self.plan("p1", "2026-11-23", "run", "Easy run", 8, matched="w1")
+        self.plan("r1", "2026-11-24", "rest", "Rest", 0)
+        self.plan("r2", "2026-11-25", "rest", "Rest", 0)
+        # AND a swim done today
+        self.workout("w2", "2026-11-24", "swim", "Swim", 30, km=1)
+        # WHEN the overview is requested
+        week = self.week()
+        # THEN tomorrow is rest, and today shows the swim instead
+        self.assertEqual([d["date"] for d in week["days"] if d["rest"]], ["2026-11-25"])
+        self.assertEqual([s["state"] for s in week["days"][1]["sessions"]], ["done"])
+        # AND rest is no planned session, so the week is done
+        self.assertEqual(week["planned_sessions"], 1)
+        self.assertTrue(week["week_done"])
+        self.assertEqual([total["sport"] for total in week["totals"]], ["run", "swim"])
 
     def test_the_week_shows_next_week_once_this_week_has_no_sessions_left(self):
         # GIVEN Monday's run done, nothing else planned this week, and a run next Wednesday

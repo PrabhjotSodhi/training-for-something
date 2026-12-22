@@ -333,33 +333,6 @@ class Zone(BaseModel):
     seconds: float
 
 
-class WorkingSet(BaseModel):
-    """One recorded set, with effort only when logged."""
-
-    reps: int | None
-    weight_kg: float | None
-    rpe: float | None
-
-
-class WorkoutExercise(PlanExercise):
-    """A workout row with its individual working sets in order."""
-
-    entries: list[WorkingSet]
-
-
-def _details(rows: list) -> list[WorkoutExercise]:
-    exercises = []
-    offset = 0
-    for exercise in fold_sets([list(row[:3]) for row in rows]):
-        entries = [
-            WorkingSet(reps=reps, weight_kg=kg, rpe=rpe)
-            for _, reps, kg, rpe in rows[offset : offset + exercise.sets]
-        ]
-        exercises.append(WorkoutExercise(**exercise.model_dump(), entries=entries))
-        offset += exercise.sets
-    return exercises
-
-
 class WorkoutDetail(BaseModel):
     """A workout's totals and its readings, thinned to about 120 points each on a shared time list.
 
@@ -389,7 +362,7 @@ class WorkoutDetail(BaseModel):
     streams: dict[str, list[float | None]]
     route: list[tuple[float, float]]
     splits: list[Split]
-    exercises: list[WorkoutExercise]
+    exercises: list[PlanExercise]
     locked: list[Literal["sets", "form"]]
 
 
@@ -480,7 +453,7 @@ def read_workout(db_path: Path, workout_id: str) -> WorkoutDetail:
         streams={metric: data for metric, data in thin.items() if metric not in ("lat", "lon")},
         route=route[:: max(1, -(-len(route) // ROUTE_POINTS))],
         splits=_splits(streams),
-        exercises=_details(sets),
+        exercises=fold_sets(sets),
         locked=_locked(family, bool(sets), streams, apps),
     )
 

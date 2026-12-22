@@ -3,8 +3,7 @@ import "./tiles.css";
 
 const number = (value: number) => value.toLocaleString(undefined, { maximumFractionDigits: 1 });
 
-type WorkingSet = { reps: number | null; weight_kg: number | null; rpe: number | null };
-type Exercise = NonNullable<WeekProps["days"][number]["sessions"][number]["exercises"]>[number] & { entries?: WorkingSet[] };
+type Exercise = NonNullable<WeekProps["days"][number]["sessions"][number]["exercises"]>[number];
 
 /** Show the total when a single rep count and weight cannot describe every set. */
 function sets({ sets, reps, weight_kg, volume_kg }: Exercise) {
@@ -15,9 +14,9 @@ function sets({ sets, reps, weight_kg, volume_kg }: Exercise) {
 
 function SetRows({ exercise }: { exercise: Exercise }) {
   const { entries } = exercise;
-  const effort = entries?.some((entry) => entry.rpe != null);
-  const varied = entries?.some((entry) => entry.reps !== entries[0].reps || entry.weight_kg !== entries[0].weight_kg);
-  if (!entries?.length || (!varied && !effort)) {
+  const effort = entries.some((entry) => entry.rpe != null);
+  const varied = entries.some((entry) => entry.reps !== entries[0].reps || entry.weight_kg !== entries[0].weight_kg);
+  if (!varied && !effort) {
     return <span>{sets(exercise)}</span>;
   }
   const reps = entries.some((entry) => entry.reps != null);
@@ -47,8 +46,8 @@ function SetRows({ exercise }: { exercise: Exercise }) {
   );
 }
 
-/** Feed style: totals first, then each exercise, or only the first `shown`. */
-export function Exercises({ exercises, shown = exercises.length }: { exercises: Exercise[]; shown?: number }) {
+/** Feed style: totals first, then each exercise. */
+export function Exercises({ exercises }: { exercises: Exercise[] }) {
   const volume = exercises.reduce((sum, e) => sum + (e.volume_kg ?? 0), 0);
   const stats: [string, string, string?][] = [["Exercises", String(exercises.length)], ["Sets", String(exercises.reduce((sum, e) => sum + e.sets, 0))]];
   if (volume > 0) stats.push(["Volume", number(volume), "kg"]);
@@ -56,13 +55,12 @@ export function Exercises({ exercises, shown = exercises.length }: { exercises: 
     <>
       <TileStats stats={stats} />
       <ul className="rows">
-        {exercises.slice(0, shown).map((exercise, index) => (
+        {exercises.map((exercise, index) => (
           <li key={`${index}-${exercise.name}`} className="row">
             <div className="row-text"><span>{exercise.name}</span><SetRows exercise={exercise} /></div>
           </li>
         ))}
       </ul>
-      {exercises.length > shown && <div className="tile-more">{exercises.length - shown} more</div>}
     </>
   );
 }

@@ -118,7 +118,7 @@ const ICONS = { race: Flag, easy: Heart, long: MapIcon, intervals: Zap, tempo: F
 
 /** Which icon a session gets, from its family and the words in its name. */
 function kind({ family, label }: PlanSession): keyof typeof ICONS {
-  if (/rest/i.test(label)) return "rest";
+  if (family === "rest" || /rest/i.test(label)) return "rest";
   if (family === "strength") return "strength";
   if (family !== "run") return "other";
   if (/interval|repeat|fartlek|hill/i.test(label)) return "intervals";

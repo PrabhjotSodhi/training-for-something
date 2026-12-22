@@ -32,7 +32,13 @@ Plus Jakarta Sans for everything, with tabular figures on numbers. The font file
 
 Below 700 px, cards fill one column with 16 px page margins. The goal name and date sit above the road, followed by the forecast and Today rows.
 
-Keep all seven days on one row. Show up to two small session tiles per day with their sport and state styles. Show any extra sessions as +N. Tap the day to read all its sessions below the row. Put weekly totals underneath. Hover details must also open on tap. Give each touch target at least 44 px in both directions.
+The week card is the same on Today and Training. Under its title, one line gives done of planned for each sport. Below it, seven days sit on one row, each with its weekday, date and one small mark per session in its tile look. A busy day makes the row taller, so no session is hidden. Tap a day to pick it. Today starts picked, or in next week the first day with a session.
+
+Under the row, each session of the picked day is a full-width tile with its name, amount and minutes. A missed one says "Missed". A done session opens its workout. Any other opens a sheet with every exercise or run part, the coach's reason and the app it can go to. A picked day with no session says "Rest" if the plan holds a rest day, "Nothing planned" from today on and "No sessions" before today.
+
+A week with no session and no planned rest shows the shared empty view, "No sessions this week", with a button that copies a message for the coach. On Today with no goal the button shows once, on the first-run panel where that is on screen.
+
+Hover details must also open on tap. Give each touch target at least 44 px in both directions. On a 320 px phone the seven days are narrower than that, and stay 82 px tall.
 
 ## Colour
 
@@ -80,17 +86,14 @@ Every card takes one goal colour from the layout's plate, orange with no plate: 
 
 ## This week card
 
-1. The card spans both columns and shows Monday to Sunday of the current week as a list. Phone Today, phone Training and the computer all use the same list.
-2. Above the list sit the sessions done, like "3 of 8", and done of planned for each sport in its own unit: km for run and ride, m for swim, sets for strength. With no plan item that week they show only what is done, and so does a sport with nothing planned.
-3. Each day shows its weekday and date once. Each session is its own row with its full name, its amount and time, and its state. A long name wraps and is never cut. Today's day is tinted in the goal colour.
-4. A state is an icon and a word: Done, Planned, Missed or Unconfirmed. Colour never carries it alone.
-5. A sport with no unit, or a session with no distance or sets, shows only its minutes. A value nobody recorded is left out.
-6. A done session counts its own distance, or every set it holds. A workout matched to a plan item shows once, on that item's row. A workout with no plan item is its own done row.
-7. A planned session with no matched workout is missed 12 hours after its day ends. Until then, and while any enabled source is stale or a workout with no sport family arrived that day, it reads Unconfirmed. A missed session still counts as planned.
-8. A day with no session is a shorter grey "Rest" row while a plan is saved. With no plan, days without a session are left out.
-9. A row opens its session. A session done by a workout opens that workout's page. Any other opens what to do: every exercise with its sets, reps and weight, or each part in order with its distance, time and target heart rate. Parts that repeat back to back show once under "6 times". Then comes the coach's reason and the app it can go to.
-10. From 1100 px wide, what to do sits beside the list. It starts on today's first planned session, or else the next planned one. On narrower screens it opens in a sheet.
-11. A week with no session shows the shared empty view, "No sessions this week". While no plan is saved it has a button that copies a message for the coach. Workouts done with no plan saved keep their rows, with the same view under them, titled "Nothing planned this week". On Today with no goal, the button stays off the card wherever the first-run panel shows its own.
+1. The card spans both columns. It shows Monday to Sunday of the current week, one column per day, today's column marked.
+2. Each session is one tile. Its height follows its time. The tile shows the session name and its amount with the sport's unit: km for run and ride, m for swim, sets for strength. Time shows only in the hover, which also opens on keyboard focus.
+3. Tiles tell the states apart by look. A done session fills with the goal colour: strength is hatched, ride is the deep shade, swim the light shade. A planned session is grey. A planned session today is outlined in the goal colour. A missed session has a dashed outline and reads "Missed".
+4. A sport with no unit, or a session with no distance or sets, shows minutes.
+5. A done session counts its own distance, or every set it holds. A workout matched to a plan item shows once, on that item's tile. A workout with no plan item is its own done tile.
+6. A planned session with no matched workout is missed 12 hours after its day ends. Until then, and while any enabled source is stale or a workout with no sport family arrived that day, it stays planned. A missed session still counts as planned.
+7. A rest day the plan holds says "Rest", unless a session is on it. Any other day with no session is blank under its date.
+8. A column on the right shows sessions done this week, like "3 of 8 sessions". Under it each sport shows done of planned with a bar, like "22 of 78 km". With no plan item that week the count is only the sessions done, and a sport with nothing planned shows only what is done, like "7.2 km", with no bar.
 
 ## Sleep card
 
@@ -112,7 +115,7 @@ Every card takes one goal colour from the layout's plate, orange with no plate: 
 
 ## Sets by muscle card
 
-1. The headline is the number of working sets this week, like "21 sets". With none it says "No sets this week" and shows no rows.
+1. The headline is the number of working sets this week, like "21 sets". With none it shows the shared empty view, "No sets this week".
 2. One row per muscle, most sets first: name, a bar in the goal colour scaled to the top muscle and the count. A muscle with no sets has no row.
 3. Only the primary muscle of each exercise counts. Warmup sets do not count. An exercise with no muscle tag counts under "other".
 

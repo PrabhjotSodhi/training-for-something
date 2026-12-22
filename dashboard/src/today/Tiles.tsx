@@ -1,17 +1,15 @@
-import { type ReactNode, useState } from "react";
+import type { ReactNode } from "react";
 import type { Card } from "../catalogue";
 import { STAGES, type SleepProps } from "../cards/Sleep";
 import type { TrendProps } from "../cards/Trend";
-import { SessionLink, SessionSheet } from "../cards/SessionSheet";
 import { Week, type WeekProps } from "../cards/Week";
 import type { Totals } from "../food/types";
 import "../cards/sleep.css";
 import "./tiles.css";
 import { Activity, Dumbbell, Heart, Moon, PersonRunning, Scale, Utensils, type LucideIcon } from "lucide-react";
 import { Icon } from "../ui/Icon";
-import { Exercises } from "./Exercises";
 
-/** Phone Today: small tiles in place of the Week and Food cards and the plate's Today list. Names, numbers and units only. */
+/** Phone Today: the week, then small tiles in place of the Food card and the plate's Today list. Names, numbers and units only. */
 export function TodayTiles({ cards }: { cards: Card[] }) {
   const week = pick(cards, "week") as WeekProps | undefined;
   const sleep = pick(cards, "sleep") as SleepProps | undefined;
@@ -25,14 +23,13 @@ export function TodayTiles({ cards }: { cards: Card[] }) {
 
   return (
     <div className="today-tiles">
-      {week && <SessionTile week={week} />}
+      {week && <div className="card"><Week week={week} /></div>}
       {(night || food?.kcal != null) && (
         <div className="grid tiles-2">
           {night && <SleepTile night={night} />}
           {food?.kcal != null && <FoodTile food={food} />}
         </div>
       )}
-      {week && <div className="card"><Week week={week} /></div>}
       {trends.length > 0 && <div className="grid tiles-2">{trends.map((trend) => <TrendTile key={trend.title} trend={trend} />)}</div>}
     </div>
   );
@@ -59,32 +56,6 @@ export function Label({ icon, children }: { icon: LucideIcon; children: ReactNod
 export const icons = { run: PersonRunning, lift: Dumbbell, moon: Moon, fork: Utensils, heart: Heart, wave: Activity, scale: Scale };
 
 const TREND_ICONS: Record<string, LucideIcon> = { "Resting heart rate": icons.heart, HRV: icons.wave, Weight: icons.scale };
-
-/** Today's first session. It opens like its row in the week does. */
-function SessionTile({ week }: { week: WeekProps }) {
-  const [open, setOpen] = useState(false);
-  const session = week.days.find((day) => day.date === week.today)?.sessions[0];
-  if (!session && week.plan_message) return null;
-  const inside = (
-    <>
-      <Label icon={session?.sport === "strength" ? icons.lift : icons.run}>Today</Label>
-      <div className="tile-name">{session?.name ?? "Rest"}</div>
-      {session?.exercises?.length ? <Exercises exercises={session.exercises} shown={4} /> : session && (
-        <div className="tile-numbers">
-          {session.amount > 0 && <Value value={number(session.amount)} unit={session.unit} />}
-          {session.minutes != null && session.unit !== "min" && <Value value={String(Math.round(session.minutes))} unit="min" />}
-        </div>
-      )}
-    </>
-  );
-  if (!session) return <div className="tile">{inside}</div>;
-  return (
-    <>
-      <SessionLink session={session} className="tile" onOpen={() => setOpen(true)}>{inside}</SessionLink>
-      <SessionSheet open={open ? session : undefined} day={week.today} onClose={() => setOpen(false)} />
-    </>
-  );
-}
 
 function Value({ value, unit }: { value: string; unit?: string | null }) {
   return (

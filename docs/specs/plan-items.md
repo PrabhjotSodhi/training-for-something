@@ -22,7 +22,7 @@ There is **one training calendar**, shared by every goal. A session can serve se
 | `version` | Goes up each time the item changes |
 | `plan_version` | The whole plan's version when this item was saved. Every saved change raises it. Proposals record it, and Save refuses a proposal built on an older one. |
 | `local_date`, `start_hint` | The day, and an optional time of day |
-| `family`, `label` | Sport family and the plan's own name for the session |
+| `family`, `label` | Sport family, or `rest` for a planned rest day, and the plan's own name for the session |
 | parts | Planned targets, in `session_parts` |
 | `goal_ids` | Goals this session serves |
 | `why`, `sources` | The coach's reason and its labelled sources |
@@ -46,6 +46,10 @@ There is **one training calendar**, shared by every goal. A session can serve se
 
 - **unknown** is not missed. It holds while the source that would show the workout is stale, or a workout with no sport family arrived that day.
 - **replaced:** saving a new version cancels the old version's unsent jobs. For an app that already has the old version, the new version goes out as an update, or a `needs_you` to-do when the app cannot update or delete.
+
+## Rest days
+
+An item with family `rest` is a rest day the coach means. A day with no item is only unplanned. A rest item has no parts and goes to no app. It is never missed, never matches a workout and counts in no total. A session on the same day shows in its place.
 
 ## Done matching
 

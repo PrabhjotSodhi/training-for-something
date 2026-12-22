@@ -101,6 +101,8 @@ button.tile:focus-visible {
   margin: 0;
 }
 
+.tile-stats + .tile-stats { margin-top: var(--space-2); }
+
 .tile-stats dt,
 .tile-stats dd span {
   color: var(--muted);
@@ -113,16 +115,6 @@ button.tile:focus-visible {
   margin: 0;
   font: var(--title);
   white-space: nowrap;
-}
-
-.tile-more {
-  color: var(--muted);
-  font: var(--body);
-}
-
-.tile-numbers {
-  display: flex;
-  gap: var(--space-3);
 }
 
 .tile-stages {
