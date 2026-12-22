@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from "react";
-import { getJson, postJson } from "../http";
+import { getJson, postJson, Unreachable } from "../http";
 import { Sheet } from "../ui/Sheet";
 import { UploadButton } from "../ui/UploadButton";
 import { sendUpload, watchUpload, type Upload } from "../upload";
@@ -60,6 +60,7 @@ export function LogFood({ open, onClose, onSaved }: { open: boolean; onClose: ()
   const box = useRef<HTMLTextAreaElement>(null);
 
   const sends = useRef(0);
+  const [unsent, setUnsent] = useState<File>();
 
   const discard = () => {
     sends.current += 1;
@@ -119,6 +120,7 @@ export function LogFood({ open, onClose, onSaved }: { open: boolean; onClose: ()
     setMealTime(time || taken || localInput(new Date()));
     discard();
     setError(undefined);
+    setUnsent(undefined);
     setUpload(undefined);
     setPhoto(typeof input === "string" ? undefined : URL.createObjectURL(input));
     setSentText(typeof input === "string" ? input : undefined);
@@ -133,7 +135,9 @@ export function LogFood({ open, onClose, onSaved }: { open: boolean; onClose: ()
       },
       (reason: Error) => {
         setError(reason.message);
-        setStep("failed");
+        // Typed words stay in the box and a photo stays on screen, ready to send again.
+        setUnsent(reason instanceof Unreachable && typeof input !== "string" ? input : undefined);
+        setStep(reason instanceof Unreachable && typeof input === "string" ? "write" : "failed");
       },
     );
   };
@@ -208,7 +212,6 @@ export function LogFood({ open, onClose, onSaved }: { open: boolean; onClose: ()
               </ul>
             </section>
           )}
-          {error && <Notice>{error}</Notice>}
           <form
             className="log-bar"
             onSubmit={(event) => {
@@ -216,6 +219,7 @@ export function LogFood({ open, onClose, onSaved }: { open: boolean; onClose: ()
               if (typed.trim()) start(typed.trim());
             }}
           >
+            {error && <Notice>{error}</Notice>}
             <TimeChip value={time} onChange={setTime} />
             <div className="log-bar-row">
               <UploadButton accept={PHOTO} className="log-round log-photo" label="Add a photo" onFile={start}>
@@ -270,17 +274,21 @@ export function LogFood({ open, onClose, onSaved }: { open: boolean; onClose: ()
       {step === "failed" && (
         <div className="log-failed">
           <div className="meal-head">{source}</div>
-          <p className="log-failed-title" role="alert">TFS could not estimate this. Retake or type it.</p>
-          {(error ?? upload?.message) && (error ?? upload?.message) !== GENERIC && (
+          <p className="log-failed-title" role="alert">{unsent ? error : "TFS could not estimate this. Retake or type it."}</p>
+          {!unsent && (error ?? upload?.message) && (error ?? upload?.message) !== GENERIC && (
             <p className="card-note">{error ?? upload?.message}</p>
           )}
           <div className="food-actions">
             <button type="button" className="button" onClick={() => setStep("write")}>
               Type it
             </button>
-            <UploadButton accept={PHOTO} capture className="button primary" onFile={start}>
-              Retake
-            </UploadButton>
+            {unsent ? (
+              <button type="button" className="button primary" onClick={() => start(unsent)}>Try again</button>
+            ) : (
+              <UploadButton accept={PHOTO} capture className="button primary" onFile={start}>
+                Retake
+              </UploadButton>
+            )}
           </div>
         </div>
       )}

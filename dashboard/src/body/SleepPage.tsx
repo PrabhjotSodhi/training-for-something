@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState, type KeyboardEvent, type PointerEvent, type ReactNode } from "react";
 import { useRowHover } from "../cards/BarRows";
 import { getJson } from "../http";
+import { keepsData, LoadError, useBack } from "../ui/Reach";
 import { datesOf, PeriodSwitch, usePeriod } from "../ui/Period";
 import { METRICS, type BodyChart, type BodyPoint } from "./groups";
 import "./sleep.css";
@@ -189,13 +190,14 @@ function NightView({ chart, hover, width, frame }: { chart: BodyChart; hover: Ho
   const date = chart.latest.date;
   const [night, setNight] = useState<{ date: string; data: Night }>();
   const [spread, setSpread] = useState<Spread>();
+  const back = useBack();
   useEffect(() => {
     setSpread(undefined);
     const abort = new AbortController();
     getJson<Night>(`/api/body/sleep_asleep/night?date=${date}`, { signal: abort.signal }).then((data) => setNight({ date, data }), () => setNight({ date, data: { segments: [] } }));
     getJson<Spread>(`/api/body/sleep_asleep/nights?start=${shift(date, -13)}&end=${date}`, { signal: abort.signal }).then(setSpread, () => undefined);
     return () => abort.abort();
-  }, [date]);
+  }, [date, back]);
   const data = night?.date === date ? night.data : undefined;
   if (!data) return <>{frame({ main: <div className="sleep-wait" />, side: null, sideTitle: "", vitals: null })}</>;
   const spans = data.segments.filter((s) => lanes.includes(s.stage)).map((s) => ({ stage: s.stage, start: minutes(s.start), end: minutes(s.end) }));
@@ -310,12 +312,13 @@ function RangeView({ chart, onNight, onWeek, hover, frame }: {
   chart: BodyChart; onNight: (date: string) => void; onWeek: (start: string, end: string) => void; hover: Hover; frame: (parts: Parts) => ReactNode;
 }) {
   const [nights, setNights] = useState<{ key: string; data: Nights }>();
+  const back = useBack();
   const span = `start=${chart.start}&end=${chart.end}`;
   useEffect(() => {
     const abort = new AbortController();
     getJson<Nights>(`/api/body/sleep_asleep/nights?${span}`, { signal: abort.signal }).then((data) => setNights({ key: span, data }), () => setNights({ key: span, data: { nights: [], bedtime_spread: null, wake_spread: null } }));
     return () => abort.abort();
-  }, [span]);
+  }, [span, back]);
   const pts = chart.points, shown = pts.filter((p) => p.value != null);
   const step = pts.length > 1 ? gap(pts[0].date, pts[1].date) : 1;
   const avg = chart.average.value!, before = chart.previous?.value ?? null;
@@ -369,7 +372,8 @@ function RangeView({ chart, onNight, onWeek, hover, frame }: {
 export function SleepPage() {
   const [period, setPeriod] = usePeriod();
   const [answer, setAnswer] = useState<{ chart: BodyChart; key: string }>();
-  const [error, setError] = useState("");
+  const [error, setError] = useState<Error>();
+  const back = useBack();
   const [width, setWidth] = useState(358);
   const box = useRef<HTMLElement>(null);
   const hover = useRowHover();
@@ -381,14 +385,14 @@ export function SleepPage() {
   const usual = useUsual(chart?.today);
 
   useEffect(() => {
-    setError("");
+    setError(undefined);
     const abort = new AbortController();
     getJson<BodyChart>(`/api/body/sleep_asleep?${query}`, { signal: abort.signal }).then(
-      (fresh) => { setAnswer({ chart: fresh, key: query }); setError(""); },
-      (reason: Error) => { if (!abort.signal.aborted) setError(reason.message); },
+      (fresh) => { setAnswer({ chart: fresh, key: query }); setError(undefined); },
+      (reason: Error) => { if (!abort.signal.aborted) setError(reason); },
     );
     return () => abort.abort();
-  }, [query]);
+  }, [query, back]);
 
   useEffect(() => {
     if (!box.current) return;
@@ -431,8 +435,8 @@ export function SleepPage() {
         <h1>{METRICS.sleep_asleep.label}</h1>
         <PeriodSwitch busy={refreshing} period={period} today={today} first={chart?.first} offerToday daily onPick={choose} />
       </header>
-      {error && <p className="error">{error}</p>}
-      {chart && !error && (one
+      <LoadError error={error} data={!!chart} />
+      {chart && keepsData(error) && (one
         ? <NightView chart={chart} hover={hover} width={width} frame={frame} />
         : <RangeView chart={chart} hover={hover} frame={frame}
             onNight={(date) => choose({ start: date, end: date })} onWeek={(from, to) => choose({ start: from, end: to })} />)}

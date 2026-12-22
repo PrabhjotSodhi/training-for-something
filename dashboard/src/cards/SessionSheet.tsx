@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from "react";
-import { getJson, postJson } from "../http";
+import { getJson, postJson, SLOW_MS } from "../http";
 import { AppLogo } from "../ui/AppLogo";
 import { Notice } from "../ui/Notice";
 import { Sheet } from "../ui/Sheet";
@@ -123,7 +123,7 @@ export function SessionSheet({ open, day, onClose }: { open?: Session; day: stri
     setTargets(undefined);
     setError(undefined);
     if (!send) return;
-    getJson<Target[]>(`/api/apps/${send.app}/targets`).then(
+    getJson<Target[]>(`/api/apps/${send.app}/targets`, {}, SLOW_MS).then(
       (found) => {
         setTargets(found);
         setPicked(found.find((target) => target.title === send.routine)?.id);

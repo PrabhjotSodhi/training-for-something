@@ -3,19 +3,24 @@ import { catalogue } from "../catalogue";
 import { pagesOf, type PageName } from "./pages";
 import type { Overview } from "./useOverview";
 import { useEntrance } from "../ui/motion";
+import { keepsData, LoadError } from "../ui/Reach";
 
 /** One page's cards in the person's layout order, under anything the page puts first, after the page's own full card (lead) and before its half cards (more). */
-export function Cards({ page, overview, reason, children, lead, busy, more = [] }: { page: PageName; overview?: Overview; reason?: string; children?: ReactNode; lead?: ReactNode; busy?: boolean; more?: { type: string; node: ReactNode }[] }) {
+export function Cards({ page, overview, reason, children, lead, busy, more = [] }: { page: PageName; overview?: Overview; reason?: Error; children?: ReactNode; lead?: ReactNode; busy?: boolean; more?: { type: string; node: ReactNode }[] }) {
   useEntrance(!!overview && !reason);
-  if (reason) return <p className="error">The page cannot reach TFS: {reason}</p>;
+  const failed = <LoadError error={reason} data={!!overview} />;
+  if (!keepsData(reason)) return failed;
 
   if (!overview)
     return (
-      <div className="grid cards">
-        <div className="card full" />
-        <div className="card" />
-        <div className="card" />
-      </div>
+      <>
+        {failed}
+        <div className="grid cards">
+          <div className="card full" />
+          <div className="card" />
+          <div className="card" />
+        </div>
+      </>
     );
 
   const shown: { type: string; node: ReactNode; full: boolean }[] = overview.cards.filter((card) => pagesOf(card).includes(page)).flatMap((card) => {
@@ -34,6 +39,7 @@ export function Cards({ page, overview, reason, children, lead, busy, more = [] 
 
   return (
     <>
+      {failed}
       {children}
       <div className={`grid cards${busy ? " refreshing" : ""}`} data-page={page} aria-busy={busy}>
         {lead && <div className="card full">{lead}</div>}

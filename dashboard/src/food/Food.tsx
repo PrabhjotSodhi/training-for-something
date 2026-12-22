@@ -4,6 +4,7 @@ import { FIRST_MEAL } from "../ui/celebrate";
 import { LineChart } from "../charts/LineChart";
 import { getJson } from "../http";
 import { Empty } from "../ui/Empty";
+import { keepsData, LoadError, useBack } from "../ui/Reach";
 import { DayPicker } from "../ui/Period";
 import { Toast } from "../ui/Toast";
 import { useCountUp } from "./countUp";
@@ -88,7 +89,8 @@ export function Food() {
   const [day, setDay] = useState(lastDay);
   useEntrance(!!day);
   const [trend, setTrend] = useState(lastTrend);
-  const [reason, setReason] = useState<string>();
+  const [reason, setReason] = useState<Error>();
+  const back = useBack();
   const [loads, setLoads] = useState(0);
   const [counting, setCounting] = useState(false);
   const [logging, setLogging] = useState(false);
@@ -98,13 +100,14 @@ export function Food() {
   useEffect(() => {
     // A slow answer for a day the person has since left must not replace the day they picked.
     let live = true;
+    setReason(undefined);
     getJson<FoodDay>(`/api/food${date ? `?date=${date}` : ""}`).then((fresh) => {
       if (!live) return;
       if (fresh.date === fresh.today) lastDay = fresh;
       setDay(fresh);
-    }, (error: Error) => live && setReason(error.message));
+    }, (error: Error) => live && setReason(error));
     return () => { live = false; };
-  }, [date, loads]);
+  }, [date, loads, back]);
 
   // A new day or a meal change refreshes the trend. Picking another date does not.
   const today = new Date().toDateString();
@@ -114,9 +117,9 @@ export function Food() {
       if (!live) return;
       lastTrend = result.days;
       setTrend(result.days);
-    }, (error: Error) => live && setReason(error.message));
+    }, (error: Error) => live && setReason(error));
     return () => { live = false; };
-  }, [today, loads]);
+  }, [today, loads, back]);
 
   const changed = (message: string, saved: string) => {
     setToast(message);
@@ -125,7 +128,8 @@ export function Food() {
     setLoads((count) => count + 1);
   };
 
-  if (reason) return <p className="error">The page cannot reach TFS: {reason}</p>;
+  const failed = <LoadError error={reason} data={!!day && !!trend} />;
+  if (!keepsData(reason)) return failed;
   // Nothing in the last 30 days and nothing on the day: one card asks for the first meal.
   const empty = day && trend && !day.meals.length && day.glucose_mmol == null && trend.every((each) => each.kcal == null);
 
@@ -148,6 +152,7 @@ export function Food() {
         )}
       </div>
 
+      {failed}
       {empty ? (
         <div className="card food-start">
           <Empty icon={Utensils} title="No food logged yet" line="Log a meal from a photo or a few words. Calories and macros show here.">

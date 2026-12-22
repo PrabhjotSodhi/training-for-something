@@ -3,6 +3,7 @@ import { BarRows, useRowHover } from "../cards/BarRows";
 import { day } from "../charts/ChartFrame";
 import { LineChart } from "../charts/LineChart";
 import { getJson } from "../http";
+import { keepsData, LoadError, useBack } from "../ui/Reach";
 import { datesOf, PeriodSwitch, usePeriod, type Period } from "../ui/Period";
 import { Bars } from "./Bars";
 import { hm, METRICS, number, spanDays, unitOf, type BodyChart, type Kind } from "./groups";
@@ -35,17 +36,18 @@ const secondOf = (time: string, date: string) =>
 /** One day's heart rate, the latest day with readings when no date is given. Keeps the last day while the next loads. */
 function useHeartDay(date: string | null) {
   const [answer, setAnswer] = useState<{ heart: HeartDay; asked: string }>();
-  const [error, setError] = useState("");
+  const [error, setError] = useState<Error>();
+  const back = useBack();
   useEffect(() => {
     if (date === null) return;
-    setError("");
+    setError(undefined);
     const abort = new AbortController();
     getJson<HeartDay>(`/api/body/heart_rate/day${date ? `?date=${date}` : ""}`, { signal: abort.signal }).then(
       (heart) => setAnswer({ heart, asked: date }),
-      (reason: Error) => { if (!abort.signal.aborted) setError(reason.message); },
+      (reason: Error) => { if (!abort.signal.aborted) setError(reason); },
     );
     return () => abort.abort();
-  }, [date]);
+  }, [date, back]);
   return { heart: answer?.heart, error, loading: date !== null && answer?.asked !== date };
 }
 
@@ -124,7 +126,8 @@ function MetricChart() {
   // The chart keeps the dates it answers, so the page knows while the next one loads.
   const [answer, setAnswer] = useState<{ chart: BodyChart; dates: string }>();
   const chart = answer?.chart;
-  const [error, setError] = useState("");
+  const [error, setError] = useState<Error>();
+  const back = useBack();
   // The period picked on Body carries over, so opening a tile keeps its range.
   const [picked, setPeriod] = usePeriod();
   // Heart rate shows one day in detail. Other metrics have no today view, so they open on a month.
@@ -138,15 +141,15 @@ function MetricChart() {
 
   useEffect(() => {
     if (!info?.kind) return;
-    setError("");
+    setError(undefined);
     const abort = new AbortController();
     const query = new URLSearchParams({ start, end });
     getJson<BodyChart>(`/api/body/${key}?${query}`, { signal: abort.signal }).then(
-      (fresh) => { setAnswer({ chart: fresh, dates: `${start} ${end}` }); setError(""); },
-      (reason: Error) => { if (!abort.signal.aborted) setError(reason.message); },
+      (fresh) => { setAnswer({ chart: fresh, dates: `${start} ${end}` }); setError(undefined); },
+      (reason: Error) => { if (!abort.signal.aborted) setError(reason); },
     );
     return () => abort.abort();
-  }, [key, info, end, start]);
+  }, [key, info, end, start, back]);
 
   if (!info?.kind) return <a href="#body">Return to Body</a>;
   const unit = chart && (info.kind === "stack" ? "min" : unitOf(chart.unit));
@@ -161,9 +164,9 @@ function MetricChart() {
         <h1>{info.label}</h1>
         <PeriodSwitch busy={refreshing} period={period} today={today} first={chart?.first} offerToday={daily} daily={daily} onPick={setPeriod} />
       </header>
-      {(error || (one && heartDay.error)) && <p className="error">{error || heartDay.error}</p>}
-      {chart && heart && !error && <HeartDayView heart={heart} refreshing={refreshing} />}
-      {chart && !heart && !error && (
+      <LoadError error={error ?? (one ? heartDay.error : undefined)} data={!!chart} />
+      {chart && heart && keepsData(error) && <HeartDayView heart={heart} refreshing={refreshing} />}
+      {chart && !heart && keepsData(error) && (
         <PeriodView chart={chart} label={info.label} kind={info.kind} format={format} unit={unit}
           length={length} endLabel={endLabel} refreshing={refreshing} />
       )}

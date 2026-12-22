@@ -3,7 +3,8 @@ import { Sparkles, X } from "lucide-react";
 import { useEffect, useState, type CSSProperties, type ReactNode } from "react";
 import type { components } from "../../api";
 import { colours, visit } from "../../cards/Plate";
-import { getJson } from "../../http";
+import { getJson, Unreachable } from "../../http";
+import { LoadError, useBack } from "../../ui/Reach";
 import { Icon } from "../../ui/Icon";
 import { Notice } from "../../ui/Notice";
 import { Spinner } from "../../ui/Spinner";
@@ -244,7 +245,8 @@ function Share({ stats, plate }: { stats: Extract<Slide, { kind: "share" }>["sta
 export function Recap2026() {
   const [deck, setDeck] = useState<Slide[]>();
   const [plate, setPlate] = useState<Plate>(null);
-  const [failed, setFailed] = useState(false);
+  const [failed, setFailed] = useState<Error>();
+  const back = useBack();
   const [at, setAt] = useState(0);
 
   useEffect(() => {
@@ -253,11 +255,11 @@ export function Recap2026() {
       getJson<Recap>("/api/training/recap?year=2026", { signal: abort.signal }),
       getJson<components["schemas"]["Overview"]>("/api/overview", { signal: abort.signal }).catch(() => null),
     ]).then(
-      ([recap, overview]) => { setDeck(slides(recap)); setPlate(overview?.plate ?? null); },
-      () => { if (!abort.signal.aborted) setFailed(true); },
+      ([recap, overview]) => { setDeck(slides(recap)); setPlate(overview?.plate ?? null); setFailed(undefined); },
+      (reason: Error) => { if (!abort.signal.aborted) setFailed(reason); },
     );
     return () => abort.abort();
-  }, []);
+  }, [back]);
 
   const last = (deck?.length ?? 1) - 1;
   const go = (step: number) => setAt((i) => Math.min(last, Math.max(0, i + step)));
@@ -289,7 +291,8 @@ export function Recap2026() {
         <MeshGradient className="recap26-field" colors={[deep, goal, deep, neighbour]} {...visit} fit="cover"
           grainMixer={0.6} grainOverlay={0.5} speed={matchMedia("(prefers-reduced-motion: reduce)").matches ? 0 : 0.25} />
         <div className="recap26-shade" />
-        {failed ? <div className="recap26-slide"><Notice>Recap unavailable</Notice></div>
+        {failed instanceof Unreachable && !deck ? <LoadError error={failed} data={false} />
+          : failed && !deck ? <div className="recap26-slide"><Notice>Recap unavailable</Notice></div>
           : !slide ? <div className="recap26-slide recap26-wait"><Spinner /></div>
           : <div key={at} className="recap26-slide" aria-live="polite"><Body slide={slide} plate={plate} /></div>}
         {slide && slide.kind !== "share" && (

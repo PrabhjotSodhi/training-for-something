@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import { getJson } from "../http";
+import { keepsData, LoadError, useBack } from "../ui/Reach";
 import { AddReport } from "./AddReport";
 import { MarkerDetail } from "./MarkerDetail";
 import { MarkerRow } from "./Reading";
@@ -94,15 +95,16 @@ function AllMarkers({ data }: { data: Markers }) {
 /** The outside range card on top, then every marker in one A to Z list. */
 function MarkerList() {
   const [data, setData] = useState<Markers>();
-  const [error, setError] = useState("");
+  const [error, setError] = useState<Error>();
+  const back = useBack();
   const [adding, setAdding] = useState(false);
   useEffect(() => {
     const abort = new AbortController();
-    getJson<Markers>("/api/labs", { signal: abort.signal }).then(setData, (reason: Error) => {
-      if (!abort.signal.aborted) setError(reason.message);
+    getJson<Markers>("/api/labs", { signal: abort.signal }).then((fresh) => { setData(fresh); setError(undefined); }, (reason: Error) => {
+      if (!abort.signal.aborted) setError(reason);
     });
     return () => abort.abort();
-  }, []);
+  }, [back]);
 
   return (
     <section className="labs">
@@ -110,8 +112,8 @@ function MarkerList() {
         <h1>Labs</h1>
         <button type="button" className="button primary" onClick={() => setAdding(true)}>Add report</button>
       </header>
-      {error && <p className="error" role="alert">{error}</p>}
-      {!data && !error && <div className="grid cards"><div className="card full" /><div className="card full" /></div>}
+      <LoadError error={error} data={!!data} />
+      {!data && keepsData(error) && <div className="grid cards"><div className="card full" /><div className="card full" /></div>}
       {data && !data.markers.length && (
         <div className="card lab-empty">
           <div className="card-title">No lab reports yet</div>

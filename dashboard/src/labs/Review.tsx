@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import { getJson, postJson } from "../http";
+import { LoadError, useBack } from "../ui/Reach";
 import { Sheet } from "../ui/Sheet";
 import { watchUpload, type Upload } from "../upload";
 import { Chevron, Reading } from "./Reading";
@@ -185,20 +186,23 @@ export function Review() {
   const [upload, setUpload] = useState<Upload<Report>>();
   const [names, setNames] = useState<string[]>([]);
   const [error, setError] = useState("");
+  const [failure, setFailure] = useState<Error>();
+  const back = useBack();
   const [discarding, setDiscarding] = useState(false);
   useEffect(() => {
     const abort = new AbortController();
     let stop: (() => void) | undefined;
-    const failed = (reason: Error) => { if (!abort.signal.aborted) setError(reason.message); };
+    const failed = (reason: Error) => { if (!abort.signal.aborted) setFailure(reason); };
     getJson<string[]>("/api/labs/names", { signal: abort.signal }).then(setNames, failed);
     getJson<Upload<Report>>("/api/uploads/" + id, { signal: abort.signal }).then((first) => {
       if (abort.signal.aborted) return;
       if (first.kind !== "lab") { setError("Choose a lab report."); return; }
       setUpload(first);
+      setFailure(undefined);
       if (first.state === "working") stop = watchUpload<Report>(id, setUpload, failed);
     }, failed);
     return () => { abort.abort(); stop?.(); };
-  }, [id]);
+  }, [id, back]);
   async function discard() {
     try { await postJson("/api/uploads/" + id + "/discard"); location.hash = "#labs"; }
     catch (reason) { setError((reason as Error).message); }
@@ -208,6 +212,7 @@ export function Review() {
       <header className="lab-title">
         <h1>Check results</h1>
       </header>
+      <LoadError error={failure} data={!!upload} />
       {error && <p className="error" role="alert">{error}</p>}
       {upload?.state === "ready" && upload.result ? <Editor upload={id} report={upload.result} names={names} /> : (
         <div className="card lab-waiting">

@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useState } from "react";
 import { getJson, postJson } from "../http";
+import { useBack } from "../ui/Reach";
 import { Sheet } from "../ui/Sheet";
 import { Toast } from "../ui/Toast";
 import { TownFinder } from "./TownFinder";
@@ -24,7 +25,9 @@ export function You() {
       setName(saved.first_name ?? "");
     }, () => setFailed(true));
   }, []);
-  useEffect(load, [load]);
+  const back = useBack();
+  // Only a failed read runs again, so a name half typed stays.
+  useEffect(() => { if (!profile) load(); }, [load, back]);
 
   // The same three rows as a loaded group, so the card keeps its shape and says what is missing.
   if (!profile) {
