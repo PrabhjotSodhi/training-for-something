@@ -399,7 +399,7 @@ The matcher applies these five rules in order. Only rule 5 needs no source ident
 2. If a hub's origin app matches a connected connector's `app_ids`, its record becomes a candidate copy of that connector's session. TFS links the records only when their times also agree. If the direct record is missing, the hub copy remains the only record. A Hevy workout in Apple Health carries `com.hevyapp.hevy`. Health Connect carries `metadata.data_origin`.
 3. If a hub has a history export and live sync, the export covers days before the first synced day. Sync covers days after it. TFS checks coverage on the boundary day so that a partial first day loses nothing. Apple's export and Health Auto Export provide an example. Whether rule 5 and the one-source rule in section 7.3 already cover this remains open. A test with a full Apple export decides before the low level design, especially for daily step totals on the boundary day.
 4. If two sources carry the same external session id, TFS links them.
-5. Sessions from any sources link when they share a sport family and closely agree on start, end and duration. Distance and device add evidence. Labeled real data determines the thresholds. There is no fixed universal number.
+5. Sessions from any sources link when they share a sport family and closely agree on start, end and duration. Distance and device add evidence. Labeled real data determines the thresholds. There is no fixed universal number. Two sessions of one sport that start within 10 seconds of each other also link when their ends differ, because a watch or app left running ends late.
 
 Unsure pairs stay separate and appear on the "Possible duplicates" screen. Your link or unlink goes in the journal and survives every rebuild.
 

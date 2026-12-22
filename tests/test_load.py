@@ -252,6 +252,7 @@ class EffortLoadTest(unittest.TestCase):
         rating: int | None = None,
         estimate: int | None = None,
         connector: str = "apple_health",
+        family: str = "strength",
     ) -> None:
         values = {"duration_s": 2400}
         if rating:
@@ -265,6 +266,7 @@ class EffortLoadTest(unittest.TestCase):
             start="2026-03-02T06:00:00Z",
             end=None,
             values=values,
+            family=family,
         )
 
     def load_rows(self) -> dict[str, tuple[int, dict]]:
@@ -301,7 +303,7 @@ class EffortLoadTest(unittest.TestCase):
 
     def test_a_workout_without_effort_adds_nothing_and_says_so(self) -> None:
         # GIVEN a rated run and an unrated workout on one day
-        self.workout("run", rating=7)
+        self.workout("run", rating=7, family="run")
         self.workout("lift")
 
         # WHEN the scores are rebuilt

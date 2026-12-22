@@ -22,6 +22,10 @@ Versions follow Python's PEP 440. Each release starts with "Breaking changes". E
 - Log a meal says Describe what you ate. Its field is rounded with a line edge, and the photo button offers your photo library as well as the camera.
 - After your AI reads a lab report, the add sheet closes so you can check the results. Saved results show under Body, Blood, Labs.
 
+### Fixed
+
+- A workout that two apps recorded shows once when both started within 10 seconds, even if one app kept running after you finished.
+
 ## 0.1.2, 2026-12-19
 
 TFS now has a dashboard with Today, Training, Body and Food pages, a welcome screen that plans your first week, coach suggestions you review and save, food logging, lab reports, and Polar and Withings. Report bugs on GitHub Issues.
