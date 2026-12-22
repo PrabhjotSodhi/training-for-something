@@ -21,6 +21,10 @@ Versions follow Python's PEP 440. Each release starts with "Breaking changes". E
 - While a sheet is open, the page behind it stays still. On a phone the keyboard pushes the sheet up, so its top bar stays in view.
 - Log a meal says Describe what you ate. Its field is rounded with a line edge, and the photo button offers your photo library as well as the camera.
 - After your AI reads a lab report, the add sheet closes so you can check the results. Saved results show under Body, Blood, Labs.
+- Settings shows each AI tool's last known state straight away and checks again quietly behind it. The check is faster too: TFS asks all tools at once, and no longer makes Codex download its whole public plugin list.
+- On a phone, This week shows the done and planned amount for each sport, then seven days with a mark for every session. Tap a day to see its sessions. A done session opens its workout. A planned one shows every exercise or run part, why your coach picked it, and Send to Hevy. On Today it takes the place of the session and week tiles.
+- Rest is now something your coach plans. Only a planned rest day says Rest, and a day with no plan stays blank. A rest day is never missed and counts in no total.
+- On a phone, a week with nothing in it says No sessions this week, with a button that copies a message for your coach. Sets by muscle shows the same kind of view when there are no sets.
 
 ## 0.1.2, 2026-12-19
 

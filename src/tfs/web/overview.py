@@ -97,6 +97,14 @@ class SessionSend(BaseModel):
     retry: bool = False
 
 
+class WorkingSet(BaseModel):
+    """One set, with effort only when logged."""
+
+    reps: int | None
+    weight_kg: float | None
+    rpe: float | None
+
+
 class PlanExercise(BaseModel):
     """One exercise of a strength session. reps and weight_kg are set when every set shares them."""
 
@@ -105,13 +113,27 @@ class PlanExercise(BaseModel):
     reps: int | None
     weight_kg: float | None
     volume_kg: float = 0
+    entries: list[WorkingSet]
+
+
+class PlanPart(BaseModel):
+    """One planned part that is not a named exercise set, with only the targets the plan holds."""
+
+    kind: str
+    label: str | None = None
+    km: float | None = None
+    minutes: float | None = None
+    reps: int | None = None
+    weight_kg: float | None = None
+    avg_hr: float | None = None
 
 
 class WeekSession(BaseModel):
     """One tile: a done, planned, missed or unknown session in its sport's unit.
 
     A past session that TFS cannot yet call done or missed is unknown, never planned.
-    item, sends and exercises are set for a plan item that is not done yet.
+    workout is set once a workout did the session. Without one, a plan item carries what to do in
+    parts and exercises, and the coach's why. item and sends are set until it is done.
     """
 
     name: str
@@ -123,13 +145,17 @@ class WeekSession(BaseModel):
     item: str | None = None
     sends: list[SessionSend] | None = None
     exercises: list[PlanExercise] | None = None
+    parts: list[PlanPart] | None = None
+    why: str | None = None
+    workout: str | None = None
 
 
 class WeekDay(BaseModel):
-    """One day of the week with its sessions."""
+    """One day of the week with its sessions. rest is a planned rest day with no session on it."""
 
     date: str
     sessions: list[WeekSession]
+    rest: bool
 
 
 class WeekTotal(BaseModel):
@@ -147,6 +173,7 @@ class WeekData(BaseModel):
     next_week is true when this week has no planned session left and next week has one.
     week_done is true when this calendar week had planned sessions and every session in it is done,
     even while next week shows.
+    plan_message is what to send the coach when the week has no session and no planned rest.
     """
 
     today: str
@@ -155,6 +182,7 @@ class WeekData(BaseModel):
     planned_sessions: int
     next_week: bool
     week_done: bool = False
+    plan_message: str | None = None
 
 
 class WeekOverviewCard(WeekCard):
@@ -534,6 +562,16 @@ def _week_data(connection, now: datetime) -> WeekData:
         if following.planned_sessions:
             following.week_done = week.week_done
             return following
+    if not any(day.sessions or day.rest for day in week.days):
+        if _rows(
+            connection,
+            "SELECT 1 FROM coach_v1_plan_items WHERE status NOT IN ('removed', 'replaced') LIMIT 1",
+        ):
+            week.plan_message = providers.WEEK_MESSAGE
+        elif _rows(connection, "SELECT 1 FROM coach_v1_goals LIMIT 1"):
+            week.plan_message = providers.PLAN_MESSAGE
+        else:
+            week.plan_message = providers.FIRST_MESSAGE
     return week
 
 
@@ -541,7 +579,7 @@ def _plan_exercises(rows: Callable[[str], list[list]]) -> dict[str, list[PlanExe
     """Each planned session's exercises, with back to back sets of one exercise folded into one row."""
     sets: dict[str, list[list]] = {}
     for item_id, *part in rows(
-        "SELECT plan_item_id, label, reps, weight_kg FROM coach_v1_plan_parts"
+        "SELECT plan_item_id, label, reps, weight_kg, NULL FROM coach_v1_plan_parts"
         " WHERE part_kind = 'set' AND label IS NOT NULL AND plan_item_id IN ({week})"
         " ORDER BY plan_item_id, seq"
     ):
@@ -549,18 +587,33 @@ def _plan_exercises(rows: Callable[[str], list[list]]) -> dict[str, list[PlanExe
     return {item_id: fold_sets(parts) for item_id, parts in sets.items()}
 
 
-def fold_sets(sets: list[list]) -> list[PlanExercise]:
-    """Fold back to back [name, reps, weight_kg] sets of one exercise into one row."""
+def _plan_parts(rows: Callable[[str], list[list]]) -> dict[str, list[PlanPart]]:
+    """Each planned session's other parts, in the order the coach wrote them."""
+    parts: dict[str, list[PlanPart]] = {}
+    names = ("kind", "label", "km", "minutes", "reps", "weight_kg", "avg_hr")
+    for item_id, *values in rows(
+        "SELECT plan_item_id, part_kind, label, distance_km, duration_min, reps, weight_kg, avg_hr"
+        " FROM coach_v1_plan_parts WHERE NOT (part_kind = 'set' AND label IS NOT NULL)"
+        " AND plan_item_id IN ({week}) ORDER BY plan_item_id, seq"
+    ):
+        held = {name: value for name, value in zip(names, values, strict=True) if value is not None}
+        parts.setdefault(item_id, []).append(PlanPart(**held))
+    return parts
+
+
+def fold_sets(sets: list) -> list[PlanExercise]:
+    """Fold back to back (name, reps, weight_kg, rpe) sets of one exercise into one row."""
     exercises: list[PlanExercise] = []
-    for name, reps, weight in sets:
+    for name, reps, weight, rpe in sets:
         if exercises and exercises[-1].name == name:
             last = exercises[-1]
             last.sets += 1
             last.reps = last.reps if last.reps == reps else None
             last.weight_kg = last.weight_kg if last.weight_kg == weight else None
         else:
-            last = PlanExercise(name=name, sets=1, reps=reps, weight_kg=weight)
+            last = PlanExercise(name=name, sets=1, reps=reps, weight_kg=weight, entries=[])
             exercises.append(last)
+        last.entries.append(WorkingSet(reps=reps, weight_kg=weight, rpe=rpe))
         last.volume_kg += (reps or 0) * (weight or 0)
     return exercises
 
@@ -610,6 +663,14 @@ def _week_from(connection, now: datetime, monday: date) -> WeekData:
         )
     )
     exercises = _plan_exercises(rows)
+    parts = _plan_parts(rows)
+    rest = {
+        row[0]
+        for row in rows(
+            "SELECT local_date FROM coach_v1_plan_items"
+            " WHERE {span} AND family = 'rest' AND status NOT IN ('removed', 'replaced', 'skipped')"
+        )
+    }
     workouts = {
         row[0]: row[1:]
         for row in rows(
@@ -631,7 +692,7 @@ def _week_from(connection, now: datetime, monday: date) -> WeekData:
     totals: dict[tuple[str, str], list[float]] = {}
     planned_sessions = 0
 
-    def add(day: str, name: str, sport: str, minutes, done, planned, **plan) -> None:
+    def add(day: str, name: str, sport: str, minutes, done, planned, **details) -> None:
         amount, unit = done or planned
         sessions[day].append(
             WeekSession(
@@ -641,7 +702,7 @@ def _week_from(connection, now: datetime, monday: date) -> WeekData:
                 amount=amount,
                 unit=unit,
                 state=_session_state(day, done, now, known and day not in unsorted),
-                **plan,
+                **details,
             )
         )
         total = totals.setdefault((sport, unit), [0, 0])
@@ -653,11 +714,11 @@ def _week_from(connection, now: datetime, monday: date) -> WeekData:
         return _amount(sport, km, set_counts.get(workout_id) or 0, minutes), minutes
 
     matched = set()
-    for item_id, day, sport, label, status, workout_id, send_json in rows(
+    for item_id, day, sport, label, status, workout_id, send_json, why in rows(
         "SELECT plan_item_id, local_date, family, label, status, matched_workout_id,"
-        " send_into_json FROM coach_v1_plan_items WHERE {span} ORDER BY local_date, plan_item_id"
+        " send_into_json, why FROM coach_v1_plan_items WHERE {span} ORDER BY local_date, plan_item_id"
     ):
-        if status in ("removed", "replaced", "skipped"):
+        if sport == "rest" or status in ("removed", "replaced", "skipped"):
             continue
         planned_sessions += 1
         sets, km, minutes = plan_sums.get(item_id, (0, None, None))
@@ -665,24 +726,26 @@ def _week_from(connection, now: datetime, monday: date) -> WeekData:
         if workout_id in workouts:
             matched.add(workout_id)
             done, minutes = workout_amount(workout_id, sport)
-            add(day, label, sport, minutes, done, planned)
-        elif status == "done":
-            add(day, label, sport, minutes, planned, planned)
+            add(day, label, sport, minutes, done, planned, workout=workout_id)
+            continue
+        plan = {"exercises": exercises.get(item_id), "parts": parts.get(item_id), "why": why}
+        if status == "done":
+            add(day, label, sport, minutes, planned, planned, **plan)
         else:
-            plan = {
-                "item": item_id,
-                "sends": sends(item_id, sport, json.loads(send_json or "{}")),
-                "exercises": exercises.get(item_id),
-            }
+            plan["item"] = item_id
+            plan["sends"] = sends(item_id, sport, json.loads(send_json or "{}"))
             add(day, label, sport, minutes, None, planned, **plan)
     for workout_id, (day, family, label, *_) in workouts.items():
         if workout_id not in matched:
             sport = family or "other"
             done, minutes = workout_amount(workout_id, sport)
-            add(day, label or sport, sport, minutes, done, None)
+            add(day, label or sport, sport, minutes, done, None, workout=workout_id)
     return WeekData(
         today=today.isoformat(),
-        days=[WeekDay(date=day, sessions=sessions[day]) for day in days],
+        days=[
+            WeekDay(date=day, sessions=sessions[day], rest=day in rest and not sessions[day])
+            for day in days
+        ],
         totals=[
             WeekTotal(sport=sport, unit=unit, done=round(done, 2), planned=round(planned, 2))
             for (sport, unit), (done, planned) in sorted(totals.items())

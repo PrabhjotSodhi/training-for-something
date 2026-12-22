@@ -19,10 +19,6 @@
   min-height: 170px;
 }
 
-.week-day-heading {
-  display: contents;
-}
-
 .week-label {
   margin-bottom: var(--space-1);
   font: var(--caption);
@@ -222,117 +218,86 @@ button.week-tile {
   background: var(--goal-light);
 }
 
-.week-day-button {
-  display: none;
-}
+.week-phone { display: none; }
 
 @media (max-width: 699px) {
-  .week-body {
-    grid-template-columns: minmax(0, 1fr);
-    gap: var(--space-3);
-  }
-
-  .week-days {
-    gap: var(--space-1) 0;
-    text-align: center;
-  }
-
-  .week-day {
-    display: contents;
-  }
-
-  .week-day-heading,
-  .week-day-button {
-    display: grid;
-    grid-row: 1;
-    align-content: start;
-    gap: var(--space-1);
-  }
-
-  .week-day-heading.has-sessions {
-    display: none;
-  }
-
-  .week-label {
-    margin: 0;
-  }
-
-  .week-label span {
-    display: block;
-  }
-
-  .week-day-button {
-    padding: 0 var(--seam) var(--space-1);
-    border: 0;
-    border-radius: var(--radius-chip);
-    background: none;
-    color: inherit;
-    font: var(--caption);
-    cursor: pointer;
-  }
-
-  .week-day-button[aria-expanded="true"] {
-    background: var(--fill);
-  }
-
-  .week-day-button .week-tile {
-    height: 12px;
-    padding: 0;
-    border-radius: var(--radius-chip);
-  }
-
-  .week-day-button .planned {
-    background: none;
-    box-shadow: inset 0 0 0 1.5px var(--muted);
-  }
-
-  .week-day > .week-tile {
-    display: none;
-  }
-
-  .week-day[data-open="true"] > .week-tile {
-    display: block;
-    grid-column: 1 / -1;
-    height: auto;
-    padding: 0;
-    background: none;
-    box-shadow: none;
-    outline-offset: 0;
-    text-align: left;
-  }
-
-  .week-name,
-  .week-amount {
-    display: none;
-  }
-
-  /* An opened day shows its details inline, as page text rather than a tooltip. */
-  .week-tile .week-hover {
-    position: static;
-    display: block;
-    width: auto;
-    max-width: none;
-    overflow-wrap: anywhere;
-    white-space: normal;
-    background: var(--fill);
-    color: var(--ink);
-    box-shadow: none;
-    animation: none;
-  }
-
-  .week-tile .week-hover b { border-color: var(--line); }
-  .week-tile .week-hover span { color: var(--muted); }
-  .week-tile .week-hover i { color: var(--ink); }
+  .week-body { display: none; }
+  .week, .week-phone { display: flex; flex: 1; flex-direction: column; }
+  .week-phone .empty { padding-block: var(--space-2); }
 }
 
-@media (pointer: coarse), (max-width: 699px) {
-  .week-day-button {
-    min-height: 44px;
-  }
+.week-sums {
+  display: flex;
+  flex-wrap: wrap;
+  gap: calc(var(--space-1) / 2) var(--space-3);
+  margin-top: var(--space-1);
 }
 
+.week-sums .week-total { margin: 0; color: var(--ink); font: var(--body); }
+.week-sums .week-swatch { border-radius: calc(var(--radius-chip) / 2); }
+
+/* The clear border leaves a gap between days that still takes a tap. */
+.week-strip {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  margin: var(--space-2) calc(var(--seam) * -1) 0;
+}
+
+.week-strip button {
+  display: grid;
+  align-content: start;
+  gap: calc(var(--space-1) / 2);
+  min-height: 82px;
+  padding: var(--space-1) calc(var(--space-1) / 2);
+  border: solid transparent;
+  border-width: 0 var(--seam);
+  border-radius: var(--radius-inner);
+  background: none padding-box;
+  color: var(--muted);
+  font: var(--caption);
+  text-align: center;
+  cursor: pointer;
+}
+
+.week-strip b { margin: calc(var(--space-1) / -2) 0 var(--seam); color: var(--ink); font: var(--body); font-weight: 700; }
+.week-strip .now, .week-strip .now b { color: var(--goal-ink); }
+.week-strip [aria-pressed="true"] { background-color: var(--fill); }
+.week-strip .week-tile { height: 8px; padding: 0; border-radius: var(--radius-chip); }
+.week-strip [aria-pressed="true"] .planned { background: var(--faint); }
+
+.week-picked { display: grid; gap: var(--space-1); margin-top: var(--space-2); }
+/* As tall as one tile, so the page keeps its length when the pick moves. */
+.week-picked p { display: grid; place-content: center; min-height: 74px; margin: 0; color: var(--muted); }
+
+.week-picked .week-tile {
+  height: auto;
+  padding: var(--space-2) calc(var(--space-1) * 2);
+  border-radius: var(--radius-inner);
+  font: var(--body);
+  text-decoration: none;
+}
+
+.week-picked .week-tile b { display: block; }
+/* The press layer in ui.css is important, so the stripes have to join it. */
+.week-picked .strength.done { background-image: linear-gradient(var(--tint), var(--tint)), var(--stripes-soft) !important; }
+
+.week-strip button:focus-visible,
+.week-picked .week-tile:focus-visible {
+  outline: 2px solid var(--ink);
+  outline-offset: 2px;
+}
+
+/* The space edge to edge gives each day its touch size on a small phone. */
 @media (max-width: 375px) {
-  .card.card-week {
-    padding-inline: var(--space-1);
-  }
+  .week-strip { margin-inline: calc(var(--space-1) * -1); }
 }
+
+/* The first-run panel already holds this button. */
+.plate:has(.first-run-copy) ~ .cards .week .empty .button { display: none; }
+
+.session-when { margin: 0 0 var(--space-2); color: var(--muted); }
+.session-repeat { margin: var(--space-1) 0; padding: var(--space-2); border-radius: var(--radius-inner); background: var(--fill); }
+.session-repeat .rows { margin: 0; }
+.session-repeat .row:last-child { min-height: 0; padding-bottom: 0; }
+.session-why { margin: var(--space-3) 0 var(--space-1); }
+.session-why + p { margin: 0; }

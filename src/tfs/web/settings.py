@@ -61,33 +61,53 @@ def _way(manifest: dict) -> str:
     return "file" if manifest["routes"]["files"] else "key"
 
 
-def settings_reader(db: Path) -> Callable[[bool], Settings]:
-    """Share one minute of tool checks across both screen listeners."""
-    lock = Lock()
-    expires = 0.0
-    cached: list[ToolStatus] = []
+class ToolChecks:
+    """The last known state of each AI tool, checked again after a minute."""
+
+    def __init__(self) -> None:
+        self.latest = [ToolStatus(label=tool.label, status=None) for tool in providers.ALL_TOOLS]
+        self._expires = 0.0
+        self._lock = Lock()
+
+    def check(self) -> list[ToolStatus]:
+        """Return each tool's state, asking the tools when the last answer is over a minute old."""
+        with self._lock:
+            if monotonic() >= self._expires:
+                programs, connected = providers.detect(Path.home())
+                self.latest = [
+                    ToolStatus(
+                        label=tool.label,
+                        status="Connected"
+                        if tool in connected
+                        else "Found, not connected"
+                        if program
+                        else "Not installed",
+                    )
+                    for tool, program in programs.items()
+                ]
+                self._expires = monotonic() + 60
+            return self.latest
+
+    def connect(self, connect_tool: Callable[[str], str | None], label: str) -> str | None:
+        """Connect one tool and remember its new state. Return the problem, if any."""
+        problem = connect_tool(label)
+        # A check that began before the connection holds the lock, so its older answer cannot land last.
+        with self._lock:
+            self._expires = 0.0
+            if problem is None:
+                self.latest = [
+                    ToolStatus(label=label, status="Connected") if tool.label == label else tool
+                    for tool in self.latest
+                ]
+        return problem
+
+
+def settings_reader(db: Path, tools: ToolChecks | None = None) -> Callable[[bool], Settings]:
+    """Read the Settings page. Without tool checks, it holds each tool's last known state."""
+    checks = tools or ToolChecks()
 
     def read(check_tools: bool = True) -> Settings:
-        nonlocal cached, expires
-        if check_tools:
-            with lock:
-                if monotonic() >= expires:
-                    programs, connected = providers.detect(Path.home())
-                    cached = [
-                        ToolStatus(
-                            label=tool.label,
-                            status="Connected"
-                            if tool in connected
-                            else "Found, not connected"
-                            if program
-                            else "Not installed",
-                        )
-                        for tool, program in programs.items()
-                    ]
-                    expires = monotonic() + 60
-                tools = cached
-        else:
-            tools = [ToolStatus(label=tool.label, status=None) for tool in providers.ALL_TOOLS]
+        tool_states = checks.check() if check_tools else checks.latest
         with closing(connect(db, "read_only")) as conn:
             enabled = dict(
                 conn.execute("SELECT connector, last_received_at FROM sources WHERE enabled = 1")
@@ -116,7 +136,7 @@ def settings_reader(db: Path) -> Callable[[bool], Settings]:
         ]
         return Settings(
             apps=apps,
-            tools=tools,
+            tools=tool_states,
             phones=phones,
             version=__version__,
             auto_update=auto_enabled(db.parent),

@@ -32,7 +32,13 @@ Plus Jakarta Sans for everything, with tabular figures on numbers. The font file
 
 Below 700 px, cards fill one column with 16 px page margins. The goal name and date sit above the road, followed by the forecast and Today rows.
 
-Keep all seven days on one row. Show up to two small session tiles per day with their sport and state styles. Show any extra sessions as +N. Tap the day to read all its sessions below the row. Put weekly totals underneath. Hover details must also open on tap. Give each touch target at least 44 px in both directions.
+The week card is the same on Today and Training. Under its title, one line gives done of planned for each sport. Below it, seven days sit on one row, each with its weekday, date and one small mark per session in its tile look. A busy day makes the row taller, so no session is hidden. Tap a day to pick it. Today starts picked, or in next week the first day with a session.
+
+Under the row, each session of the picked day is a full-width tile with its name, amount and minutes. A missed one says "Missed". A done session opens its workout. Any other opens a sheet with every exercise or run part, the coach's reason and the app it can go to. A picked day with no session says "Rest" if the plan holds a rest day, "Nothing planned" from today on and "No sessions" before today.
+
+A week with no session and no planned rest shows the shared empty view, "No sessions this week", with a button that copies a message for the coach. On Today with no goal the button shows once, on the first-run panel where that is on screen.
+
+Hover details must also open on tap. Give each touch target at least 44 px in both directions. On a 320 px phone the seven days are narrower than that, and stay 82 px tall.
 
 ## Colour
 
@@ -86,7 +92,7 @@ Every card takes one goal colour from the layout's plate, orange with no plate: 
 4. A sport with no unit, or a session with no distance or sets, shows minutes.
 5. A done session counts its own distance, or every set it holds. A workout matched to a plan item shows once, on that item's tile. A workout with no plan item is its own done tile.
 6. A planned session with no matched workout is missed 12 hours after its day ends. Until then, and while any enabled source is stale or a workout with no sport family arrived that day, it stays planned. A missed session still counts as planned.
-7. A day with no session says "Rest".
+7. A rest day the plan holds says "Rest", unless a session is on it. Any other day with no session is blank under its date.
 8. A column on the right shows sessions done this week, like "3 of 8 sessions". Under it each sport shows done of planned with a bar, like "22 of 78 km". With no plan item that week the count is only the sessions done, and a sport with nothing planned shows only what is done, like "7.2 km", with no bar.
 
 ## Sleep card
@@ -109,7 +115,7 @@ Every card takes one goal colour from the layout's plate, orange with no plate: 
 
 ## Sets by muscle card
 
-1. The headline is the number of working sets this week, like "21 sets". With none it says "No sets this week" and shows no rows.
+1. The headline is the number of working sets this week, like "21 sets". With none it shows the shared empty view, "No sets this week".
 2. One row per muscle, most sets first: name, a bar in the goal colour scaled to the top muscle and the count. A muscle with no sets has no row.
 3. Only the primary muscle of each exercise counts. Warmup sets do not count. An exercise with no muscle tag counts under "other".
 

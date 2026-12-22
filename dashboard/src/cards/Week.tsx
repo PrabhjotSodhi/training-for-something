@@ -1,6 +1,9 @@
 import { type CSSProperties, useState } from "react";
+import { Calendar } from "lucide-react";
 import type { components } from "../api";
-import { SessionSheet } from "./SessionSheet";
+import { CopyMessage } from "../ui/CopyMessage";
+import { Empty } from "../ui/Empty";
+import { type Session, SessionSheet, sizeOf, states } from "./SessionSheet";
 import "./week.css";
 
 export type WeekProps = NonNullable<components["schemas"]["WeekOverviewCard"]["data"]>;
@@ -12,16 +15,15 @@ const sports: Record<string, string> = {
   strength: "Strength",
 };
 
-const states = { done: "Done", planned: "Planned", missed: "Missed", unknown: "Unconfirmed" };
-
 const number = (value: number) => value.toLocaleString(undefined, { maximumFractionDigits: 1 });
 // Minutes read as whole minutes. Kilometres keep one decimal.
 const amountOf = (value: number, unit: string) => (unit === "min" ? Math.round(value).toLocaleString() : number(value));
 const sportName = (sport: string) => sports[sport] ?? sport[0].toUpperCase() + sport.slice(1);
 
+const tileClass = (session: Session, now: boolean) => `week-tile ${session.sport} ${now && session.state === "planned" ? "today" : session.state}`;
+
 export function Week({ week }: { week: WeekProps }) {
-  const [openDay, setOpenDay] = useState<string>();
-  const [picked, setPicked] = useState<{ item: string; day: string }>();
+  const [open, setOpen] = useState<{ date: string; index: number }>();
   const sessions = week.days.flatMap((day) => day.sessions);
   const done = sessions.filter((session) => session.state === "done").length;
   const planned = week.planned_sessions > 0;
@@ -35,30 +37,10 @@ export function Week({ week }: { week: WeekProps }) {
             const when = new Date(`${day.date}T00:00`);
             const weekday = when.toLocaleDateString(undefined, { weekday: "short" });
             const now = day.date === week.today;
-            const tileClass = (session: WeekProps["days"][number]["sessions"][number]) =>
-              `week-tile ${session.sport} ${now && session.state === "planned" ? "today" : session.state}`;
-            const label = <span className="week-label">{weekday} <span>{when.getDate()}</span></span>;
             return (
-              <div key={day.date} className={now ? "week-day now" : "week-day"} data-open={openDay === day.date}>
-                <div className={day.sessions.length > 0 ? "week-day-heading has-sessions" : "week-day-heading"}>
-                  {label}
-                  {day.sessions.length === 0 && <div className="week-rest">Rest</div>}
-                </div>
-                {day.sessions.length > 0 && (
-                  <button
-                    type="button"
-                    className="week-day-button"
-                    aria-label={`${weekday} ${when.getDate()}, ${day.sessions.length} ${day.sessions.length === 1 ? "session" : "sessions"}`}
-                    aria-expanded={openDay === day.date}
-                    onClick={() => setOpenDay(openDay === day.date ? undefined : day.date)}
-                  >
-                    {label}
-                    {day.sessions.slice(0, 2).map((session, index) => (
-                      <span key={index} className={tileClass(session)} aria-hidden="true" />
-                    ))}
-                    {day.sessions.length > 2 && <span>+{day.sessions.length - 2}</span>}
-                  </button>
-                )}
+              <div key={day.date} className={now ? "week-day now" : "week-day"}>
+                <span className="week-label">{weekday} <span>{when.getDate()}</span></span>
+                {day.rest && <div className="week-rest">Rest</div>}
                 {day.sessions.map((session, index) => {
                   const amount = `${amountOf(session.amount, session.unit)} ${session.unit}`;
                   const time = session.minutes ? `${Math.round(session.minutes)} min` : "No time";
@@ -68,8 +50,8 @@ export function Week({ week }: { week: WeekProps }) {
                     <Tile
                       key={index}
                       type={sendable ? "button" : undefined}
-                      onClick={sendable ? () => setPicked({ item: session.item!, day: `${weekday} ${when.getDate()}` }) : undefined}
-                      className={tileClass(session)}
+                      onClick={sendable ? () => setOpen({ date: day.date, index }) : undefined}
+                      className={tileClass(session, now)}
                       style={{ "--tile-height": `${Math.max(46, (session.minutes ?? 0) * 1.05)}px` } as CSSProperties}
                       tabIndex={sendable ? undefined : 0}
                       aria-label={`${weekday} ${when.getDate()}, ${session.name}, ${amount}, ${time}, ${states[session.state]}`}
@@ -122,11 +104,76 @@ export function Week({ week }: { week: WeekProps }) {
           ))}
         </div>
       </div>
+      <PhoneWeek week={week} onOpen={(date, index) => setOpen({ date, index })} />
       <SessionSheet
-        open={picked && sessions.find((session) => session.item === picked.item)}
-        day={picked?.day ?? ""}
-        onClose={() => setPicked(undefined)}
+        open={open && week.days.find((day) => day.date === open.date)?.sessions[open.index]}
+        day={open?.date ?? week.today}
+        onClose={() => setOpen(undefined)}
       />
+    </div>
+  );
+}
+
+/** The week on a phone: every day in one strip, and the picked day's sessions under it. */
+function PhoneWeek({ week, onOpen }: { week: WeekProps; onOpen: (date: string, index: number) => void }) {
+  const [date, setDate] = useState<string>();
+  const { days, today } = week;
+  const picked = days.find((day) => day.date === (date ?? today)) ?? days.find((day) => day.sessions.length > 0) ?? days[0];
+  const emptyWords = (day: WeekProps["days"][number]) => (day.rest ? "Rest" : day.date < today ? "No sessions" : "Nothing planned");
+  const line = (session: Session) => (session.state === "missed" ? "Missed" : sizeOf(session).map(([, value, unit]) => `${value} ${unit}`).join(" · "));
+  const spoken = (session: Session) => [session.name, line(session), session.state !== "missed" && states[session.state]].filter(Boolean).join(", ");
+  if (week.plan_message) {
+    return (
+      <div className="week-phone">
+        <Empty icon={Calendar} title="No sessions this week">
+          <CopyMessage message={week.plan_message} label="Copy message" />
+        </Empty>
+      </div>
+    );
+  }
+  return (
+    <div className="week-phone">
+      <div className="week-sums">
+        {week.totals.map((total) => (
+          <span key={`${total.sport}-${total.unit}`} className={`week-total ${total.sport}`}>
+            <i className="week-swatch" role="img" aria-label={sportName(total.sport)} />
+            <b>{amountOf(total.done, total.unit)}</b> {total.planned > 0 && `of ${amountOf(total.planned, total.unit)} `}
+            {total.unit}
+          </span>
+        ))}
+      </div>
+      <div className="week-strip">
+        {days.map((day) => {
+          const when = new Date(`${day.date}T00:00`);
+          const now = day.date === today;
+          return (
+            <button
+              key={day.date}
+              type="button"
+              className={now ? "now" : undefined}
+              aria-pressed={day === picked}
+              aria-label={`${now ? "Today, " : ""}${when.toLocaleDateString(undefined, { weekday: "long", day: "numeric", month: "long" })}: ${day.sessions.map(spoken).join("; ") || emptyWords(day)}`}
+              onClick={() => setDate(day.date)}
+            >
+              {when.toLocaleDateString(undefined, { weekday: "short" })}
+              <b>{when.getDate()}</b>
+              {day.sessions.map((session, index) => <i key={index} className={tileClass(session, now)} />)}
+            </button>
+          );
+        })}
+      </div>
+      <div className="week-picked">
+        {picked.sessions.length === 0 && <p>{emptyWords(picked)}</p>}
+        {picked.sessions.map((session, index) => {
+          const tile = {
+            className: tileClass(session, picked.date === today),
+            "aria-label": spoken(session),
+            children: <><b>{session.name}</b>{line(session)}</>,
+          };
+          return session.workout ? <a key={index} href={`#training/${encodeURIComponent(session.workout)}`} {...tile} />
+            : <button key={index} type="button" onClick={() => onOpen(picked.date, index)} {...tile} />;
+        })}
+      </div>
     </div>
   );
 }

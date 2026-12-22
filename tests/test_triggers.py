@@ -152,6 +152,13 @@ class MissedSessionTest(unittest.TestCase):
         self.assertFalse(self.check())
         self.assertEqual(self.conn.execute("SELECT count(*) FROM coach_runs").fetchone()[0], 0)
 
+    def test_a_rest_day_is_never_missed(self) -> None:
+        # GIVEN yesterday was a planned rest day
+        self.conn.execute("UPDATE plan_items SET family='rest'")
+        # WHEN the trigger checks
+        # THEN no review starts
+        self.assertFalse(self.check())
+
     def test_sessions_older_than_a_week_are_not_reviewed(self) -> None:
         # GIVEN the missed session was eight days ago and every source has synced
         self.now += timedelta(days=7)

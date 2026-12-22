@@ -191,7 +191,8 @@ def start_plan(
         ' and "high" (your estimated range), "unit" and "method" (how you estimated it). Then'
         f" use only add_session, dated {first} to {last}. An add_session action has"
         ' "action", "item" (a new id), "date" (YYYY-MM-DD), "family"'
-        f' (one of {", ".join(FAMILIES)}), "label", "parts" (each with "part_kind" and any of'
+        f' (one of {", ".join(FAMILIES)}, or rest with empty "parts" for a day you mean as rest),'
+        ' "label", "parts" (each with "part_kind" and any of'
         ' "duration_s", "distance_m", "reps", "weight_kg") and "goal_ids".'
     )
     with closing(connect(db_path)) as conn, transaction(conn):

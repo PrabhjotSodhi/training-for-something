@@ -21,8 +21,3 @@
   color: var(--ink-2);
   font: var(--caption);
 }
-
-.first-run-message {
-  margin-top: var(--space-2);
-  user-select: text;
-}

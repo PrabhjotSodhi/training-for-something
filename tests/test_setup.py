@@ -365,6 +365,8 @@ function Get-NetIPAddress { @{PrefixLength=24} }
     def test_given_codex_not_connected_then_codex_uses_plugin_add(self):
         commands = FakeCommands(found={"codex"})
         self.run_setup(FakeQuestionary([CODEX], []), commands)
+        # The plain list downloads Codex's whole public catalogue.
+        self.assertNotIn(["codex", "plugin", "list"], commands.calls)
         self.assertIn(["codex", "plugin", "add", PLUGIN], commands.calls)
         self.assertEqual(
             commands.calls[-1],

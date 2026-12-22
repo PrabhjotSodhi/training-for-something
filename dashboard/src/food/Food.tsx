@@ -3,6 +3,7 @@ import { useEffect, useState } from "react";
 import { FIRST_MEAL } from "../ui/celebrate";
 import { LineChart } from "../charts/LineChart";
 import { getJson } from "../http";
+import { Empty } from "../ui/Empty";
 import { DayPicker } from "../ui/Period";
 import { Toast } from "../ui/Toast";
 import { useCountUp } from "./countUp";
@@ -15,7 +16,6 @@ import { WeekGrid } from "./WeekGrid";
 import "../settings.css";
 import "./food.css";
 import { Utensils } from "lucide-react";
-import { Icon } from "../ui/Icon";
 
 
 /** The day's calories, source, macro bars and, when `glucose` is given, its glucose row.
@@ -56,11 +56,9 @@ export function DayTotals({ day, counting, glucose }: { day: Totals; counting: b
 function MealRows({ meals, onOpen, onLog }: { meals: Meal[]; onOpen: (meal: Meal) => void; onLog?: () => void }) {
   if (!meals.length)
     return (
-      <div className="food-empty">
-        <span className="food-empty-icon"><Icon of={Utensils} /></span>
-        <p>{onLog ? "Nothing logged yet" : "No meals logged"}</p>
+      <Empty icon={Utensils} title={onLog ? "Nothing logged yet" : "No meals logged"}>
         {onLog && <button type="button" className="button small" onClick={onLog}>Log food</button>}
-      </div>
+      </Empty>
     );
   return (
     <ul className="meal-rows scroll-hover">
@@ -152,12 +150,9 @@ export function Food() {
 
       {empty ? (
         <div className="card food-start">
-          <div className="food-empty">
-            <span className="food-empty-icon"><Icon of={Utensils} /></span>
-            <h2 className="card-title">No food logged yet</h2>
-            <p>Log a meal from a photo or a few words. Calories and macros show here.</p>
+          <Empty icon={Utensils} title="No food logged yet" line="Log a meal from a photo or a few words. Calories and macros show here.">
             <button type="button" className="button primary" onClick={() => setLogging(true)}>Log food</button>
-          </div>
+          </Empty>
         </div>
       ) : !day || !trend ? (
         <div className="grid cards">

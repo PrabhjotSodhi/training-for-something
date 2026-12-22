@@ -180,33 +180,8 @@
   }
 }
 
-.food-empty {
-  flex: 1;
-  display: grid;
-  place-content: center;
-  justify-items: center;
-  gap: var(--space-1);
-  padding-top: var(--space-2);
-  color: var(--muted);
-  text-align: center;
-}
-
-.food-empty p { margin: 0; }
-
 /* No food data in the last 30 days: one card with the first step. */
-.food-start { display: flex; flex-direction: column; min-height: 320px; }
-.food-start .card-title { margin-top: var(--space-1); color: var(--ink); }
-.food-start p { max-width: 36ch; }
-.food-start .button { margin-top: var(--space-2); }
-
-.food-empty-icon {
-  display: grid;
-  place-items: center;
-  width: var(--touch);
-  height: var(--touch);
-  border-radius: var(--radius-pill);
-  background: var(--fill);
-}
+.food-start { display: grid; min-height: 320px; }
 
 .meal-rows {
   margin: var(--space-1) 0 0;

@@ -7,16 +7,19 @@ import subprocess
 import sys
 import tomllib
 from collections.abc import Callable
+from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 from typing import NamedTuple
 
 from tfs.providers import claude_code, codex, mcp_tools
 
 REPO = "PrabhjotSodhi/training-for-something"
-PLUGIN = "tfs@training-for-something"
+MARKETPLACE = "training-for-something"
+PLUGIN = f"tfs@{MARKETPLACE}"
 _TIMEOUT_S = 120
 FIRST_MESSAGE = "Use TFS to help me set my first training goal. Ask me one question at a time."
 PLAN_MESSAGE = "Use TFS to build my first training plan for my goal. Ask me one question at a time."
+WEEK_MESSAGE = "Use TFS to plan my training for this week. Ask me one question at a time."
 
 
 class Provider(NamedTuple):
@@ -37,14 +40,16 @@ def detect(
     """Find each supported tool and check which ones already reach TFS."""
     programs = {tool: find(tool) for tool in PROVIDERS}
     programs.update({tool: mcp_tools.find(tool, home) for tool in mcp_tools.TOOLS})
-    connected = {
-        tool for tool in PROVIDERS if programs[tool] and is_connected(programs[tool], tool, home)
-    } | {
-        tool
-        for tool in mcp_tools.TOOLS
-        if programs[tool] and mcp_tools.is_connected(tool, programs[tool], home, run_command)
-    }
-    return programs, connected
+
+    def reaches_tfs(tool: Provider | mcp_tools.Tool) -> bool:
+        if isinstance(tool, Provider):
+            return is_connected(programs[tool], tool, home)
+        return mcp_tools.is_connected(tool, programs[tool], home, run_command)
+
+    installed = [tool for tool, program in programs.items() if program]
+    with ThreadPoolExecutor(len(ALL_TOOLS)) as pool:
+        states = list(pool.map(reaches_tfs, installed))
+    return programs, {tool for tool, connected in zip(installed, states, strict=True) if connected}
 
 
 def run_command(argv: list[str]) -> tuple[bool, str]:
@@ -70,8 +75,12 @@ def find(provider: Provider) -> str | None:
     return shutil.which(provider.command)
 
 
-def _plugin_installed(program: str) -> bool:
-    ok, output = run_command([program, "plugin", "list"])
+def _plugin_installed(program: str, provider: Provider) -> bool:
+    argv = [program, "plugin", "list"]
+    if provider.command == "codex":
+        # Without a marketplace, Codex downloads its whole public catalogue.
+        argv += ["--marketplace", MARKETPLACE]
+    ok, output = run_command(argv)
     return ok and PLUGIN in output
 
 
@@ -105,7 +114,7 @@ def _server_state(program: str, provider: Provider) -> str:
 
 def is_connected(program: str, provider: Provider, home: Path) -> bool:
     """Check the installed plugin and its user-scoped MCP command without starting an MCP server."""
-    if not _plugin_installed(program):
+    if not _plugin_installed(program, provider):
         return False
     try:
         if provider.command == "codex":
@@ -130,14 +139,14 @@ def connect(program: str, provider: Provider, say: Callable[[str], None]) -> str
         return (
             "Check the existing tfs MCP entry in your AI tool, then run python -m tfs setup again."
         )
-    if _plugin_installed(program):
+    if _plugin_installed(program, provider):
         if state == "connected":
             return None
         market_action, plugin_action = (
             ("upgrade", "add") if provider.command == "codex" else ("update", "update")
         )
         steps = (
-            ["plugin", "marketplace", market_action, "training-for-something"],
+            ["plugin", "marketplace", market_action, MARKETPLACE],
             ["plugin", plugin_action, PLUGIN],
         )
     else:

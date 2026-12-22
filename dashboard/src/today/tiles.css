@@ -101,26 +101,20 @@ button.tile:focus-visible {
   margin: 0;
 }
 
+.tile-stats + .tile-stats { margin-top: var(--space-2); }
+
 .tile-stats dt,
 .tile-stats dd span {
   color: var(--muted);
   font: var(--caption);
 }
 
+.tile-stats dd span { margin-left: var(--seam); }
+
 .tile-stats dd {
   margin: 0;
   font: var(--title);
   white-space: nowrap;
-}
-
-.tile-more {
-  color: var(--muted);
-  font: var(--body);
-}
-
-.tile-numbers {
-  display: flex;
-  gap: var(--space-3);
 }
 
 .tile-stages {
@@ -164,45 +158,6 @@ button.tile:focus-visible {
 .tile-macros i {
   display: block;
   height: 100%;
-  border-radius: var(--radius-chip);
-}
-
-.tile-head {
-  display: flex;
-  justify-content: space-between;
-  align-items: baseline;
-}
-
-.tile-count {
-  color: var(--muted);
-  font: var(--caption);
-}
-
-.tile-week {
-  display: grid;
-  grid-template-columns: repeat(7, minmax(0, 1fr));
-  gap: var(--space-1);
-  margin-top: var(--space-1);
-  color: var(--muted);
-  font: var(--caption);
-  text-align: center;
-}
-
-.tile-week .now {
-  color: var(--goal-ink);
-  font-weight: 700;
-}
-
-.tile-week-bars {
-  display: grid;
-  gap: var(--seam);
-  margin-top: var(--space-1);
-}
-
-.tile-week-bars .week-tile {
-  display: block;
-  height: 6px;
-  padding: 0;
   border-radius: var(--radius-chip);
 }
 

@@ -6,6 +6,7 @@ from pathlib import Path
 
 from tests.helpers import insert_file, insert_workout, open_database
 from tfs import config, providers
+from tfs.providers import FIRST_MESSAGE, PLAN_MESSAGE, WEEK_MESSAGE
 from tfs.scores import load
 from tfs.web.overview import read_overview
 from tfs.web.server import make_server
@@ -419,8 +420,22 @@ class OverviewApiTest(unittest.TestCase):
         self.assertEqual(
             session["exercises"],
             [
-                {"name": "Squat", "sets": 3, "reps": 6, "weight_kg": 60, "volume_kg": 1080},
-                {"name": "Lunge", "sets": 3, "reps": None, "weight_kg": None, "volume_kg": 0},
+                {
+                    "name": "Squat",
+                    "sets": 3,
+                    "reps": 6,
+                    "weight_kg": 60,
+                    "volume_kg": 1080,
+                    "entries": [{"reps": 6, "weight_kg": 60, "rpe": None}] * 3,
+                },
+                {
+                    "name": "Lunge",
+                    "sets": 3,
+                    "reps": None,
+                    "weight_kg": None,
+                    "volume_kg": 0,
+                    "entries": [{"reps": r, "weight_kg": None, "rpe": None} for r in (10, 10, 8)],
+                },
             ],
         )
 
@@ -502,6 +517,88 @@ class OverviewApiTest(unittest.TestCase):
         self.assertEqual(week["totals"], [{"sport": "run", "unit": "km", "done": 12, "planned": 0}])
         self.assertEqual(week["planned_sessions"], 0)
         self.assertFalse(week["next_week"])
+
+    def test_a_planned_session_lists_its_parts_in_order_with_the_coachs_reason(self):
+        # GIVEN an interval run whose second part has a name and a target heart rate
+        self.plan("p1", "2026-11-25", "run", "Intervals", 2)
+        self.conn.execute(
+            "INSERT INTO session_parts (plan_item_id, seq, part_kind, label, duration_s,"
+            " distance_m, avg_hr) VALUES ('p1', 1, 'interval', '1 km fast', 270, 1000, 165)"
+        )
+        # AND a lift with one named set
+        self.plan("p2", "2026-11-26", "strength", "Upper body", 0)
+        self.conn.execute("DELETE FROM session_parts WHERE plan_item_id = 'p2'")
+        self.conn.execute(
+            "INSERT INTO session_parts (plan_item_id, seq, part_kind, label, reps)"
+            " VALUES ('p2', 1, 'set', 'Bench press', 6)"
+        )
+        # WHEN the overview is requested
+        days = self.week()["days"]
+        # THEN the run has both parts in order, with only the values the plan holds
+        run = days[2]["sessions"][0]
+        self.assertEqual(
+            run["parts"],
+            [
+                {"kind": "run", "km": 2},
+                {"kind": "interval", "label": "1 km fast", "km": 1, "minutes": 4.5, "avg_hr": 165},
+            ],
+        )
+        self.assertEqual(run["why"], "w")
+        # AND a named set is an exercise, never a part
+        lift = days[3]["sessions"][0]
+        self.assertIsNone(lift["parts"])
+        self.assertEqual([e["name"] for e in lift["exercises"]], ["Bench press"])
+
+    def test_a_done_session_carries_the_id_of_its_workout(self):
+        # GIVEN a planned run matched to a workout, and a run with no plan item
+        self.workout("w1", "2026-11-23", "run", "Morning run", 50, km=8)
+        self.plan("p1", "2026-11-23", "run", "Easy run", 8, matched="w1")
+        self.workout("w2", "2026-11-24", "run", "Extra run", 20, km=3)
+        # AND a run marked done by hand, and one still planned
+        self.plan("p2", "2026-11-25", "run", "Tempo run", 7)
+        self.conn.execute("UPDATE plan_items SET status = 'done' WHERE id = 'p2'")
+        self.plan("p3", "2026-11-28", "run", "Long run", 14)
+        # WHEN the overview is requested
+        sessions = [s for day in self.week()["days"] for s in day["sessions"]]
+        # THEN only sessions with a workout carry its id
+        self.assertEqual([s.get("workout") for s in sessions], ["w1", "w2", None, None])
+        # AND the one marked by hand keeps what was planned
+        self.assertEqual(sessions[2]["parts"], [{"kind": "run", "km": 7}])
+
+    def test_an_empty_week_carries_the_next_message_for_the_coach(self):
+        # GIVEN no goal and no plan
+        # THEN the message asks for a goal first
+        self.assertEqual(self.week()["plan_message"], FIRST_MESSAGE)
+        # WHEN a goal is saved
+        self.conn.execute("INSERT INTO goals VALUES ('g1', 'race', '2027-04-11', '{}')")
+        # THEN it asks for a plan
+        self.assertEqual(self.week()["plan_message"], PLAN_MESSAGE)
+        # WHEN a plan is saved with nothing this week
+        self.plan("p1", "2026-11-10", "run", "Easy run", 8)
+        # THEN it asks for this week
+        self.assertEqual(self.week()["plan_message"], WEEK_MESSAGE)
+        # WHEN this week holds only a rest day
+        self.plan("p2", "2026-11-25", "rest", "Rest", 0)
+        # THEN the week is planned
+        self.assertNotIn("plan_message", self.week())
+
+    def test_a_rest_day_counts_as_nothing_and_a_session_that_day_replaces_it(self):
+        # GIVEN yesterday's run done, then rest today and tomorrow
+        self.workout("w1", "2026-11-23", "run", "Morning run", 50, km=8)
+        self.plan("p1", "2026-11-23", "run", "Easy run", 8, matched="w1")
+        self.plan("r1", "2026-11-24", "rest", "Rest", 0)
+        self.plan("r2", "2026-11-25", "rest", "Rest", 0)
+        # AND a swim done today
+        self.workout("w2", "2026-11-24", "swim", "Swim", 30, km=1)
+        # WHEN the overview is requested
+        week = self.week()
+        # THEN tomorrow is rest, and today shows the swim instead
+        self.assertEqual([d["date"] for d in week["days"] if d["rest"]], ["2026-11-25"])
+        self.assertEqual([s["state"] for s in week["days"][1]["sessions"]], ["done"])
+        # AND rest is no planned session, so the week is done
+        self.assertEqual(week["planned_sessions"], 1)
+        self.assertTrue(week["week_done"])
+        self.assertEqual([total["sport"] for total in week["totals"]], ["run", "swim"])
 
     def test_the_week_shows_next_week_once_this_week_has_no_sessions_left(self):
         # GIVEN Monday's run done, nothing else planned this week, and a run next Wednesday
