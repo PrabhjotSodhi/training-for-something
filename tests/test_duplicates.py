@@ -94,6 +94,29 @@ class DuplicatesTest(unittest.TestCase):
         self.reset()
         self.assertFalse(self.run_pair(181))
 
+    def test_the_same_sport_started_within_10_seconds_links_whatever_the_ends(self) -> None:
+        for gap, family, linked in (
+            (10, "strength", True),
+            (11, "strength", False),
+            (0, "run", False),
+        ):
+            with self.subTest(gap=gap, family=family):
+                self.reset()
+                self.add("a", "hevy", *times(0, 47 * 60), family="strength")
+                self.add("b", "health_auto_export", *times(gap, 148 * 60), family=family)
+                update(self.conn, {"2026-10-01"}, MANIFESTS)
+                self.assertEqual(self.shared("a", "b"), linked)
+
+    def test_a_second_copy_from_one_hub_joins_the_direct_session(self) -> None:
+        for name, end, family in (("long", 9000, "strength"), ("unnamed", 2880, None)):
+            with self.subTest(name):
+                self.reset()
+                self.add("a", "hevy", *times(0, 2880))
+                self.add("b", "health_auto_export", *times(0, 2880))
+                self.add("c", "health_auto_export", *times(1, end), family=family)
+                update(self.conn, {"2026-10-01"}, MANIFESTS)
+                self.assertEqual(self.groups(), {"a": ["a", "b", "c"]})
+
     def test_a_session_joins_a_group_only_when_it_agrees_with_every_member(self) -> None:
         for name, connector, minute in (
             ("first", "apple_health", 0),
