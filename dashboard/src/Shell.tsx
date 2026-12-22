@@ -6,6 +6,7 @@ import { CoachPopover, useSuggestions } from "./nav/Coach";
 import { PageHead, PushedHead, Sidebar, TabBar } from "./nav/Nav";
 import { tabs } from "./nav/tabs";
 import { backOf, pageOf, resolveRoute } from "./routes";
+import { watchPresses } from "./ui/press";
 import { ease, play } from "./ui/motion";
 import { Toast } from "./ui/Toast";
 import { onAnnounce } from "./ui/celebrate";
@@ -64,6 +65,8 @@ export function Shell() {
   const held = useRef(false);
   held.current = !!coach.held;
   useEffect(() => onAnnounce((news) => !held.current && setToast((shown) => shown ?? news)), []);
+
+  useEffect(watchPresses, []);
 
   // Every page wears the plate colour, even one opened first that never reads the overview.
   useEffect(() => {
