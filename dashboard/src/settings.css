@@ -62,7 +62,7 @@
 .status-dot.active { background: var(--goal); }
 .status-dot.quiet { background: var(--red); }
 
-/* Matches the one-line rows around it in the Phones group. */
+/* Matches the one-line rows around it in the Devices group. */
 .settings-home-screen .row-text > :first-child { font-weight: inherit; }
 
 /* The phone's Tailscale address, as text a person can type or copy. */
@@ -89,7 +89,7 @@
   .group-appearance { order: 2; }
   .group-apps { order: 3; }
   .group-ai { order: 4; }
-  .group-phones { order: 5; }
+  .group-devices { order: 5; }
   .group-about { order: 6; }
   .card.settings-rows { padding-inline: var(--space-2); }
 }
@@ -175,6 +175,16 @@
 }
 
 .settings-danger { color: var(--red); }
+
+/* Remove sits at the end of a device row, in place of the grey value. */
+.settings-rows .row > .button.device-action {
+  min-height: var(--touch);
+  padding-inline: var(--space-1);
+  color: var(--red);
+}
+
+/* A phone shows no action, so the name and state keep their place on the left. */
+.settings-rows .row > .row-text:last-child { color: var(--ink); text-align: left; }
 
 .settings-danger:focus-visible { outline: 2px solid var(--ink); outline-offset: -2px; }
 

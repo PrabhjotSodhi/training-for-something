@@ -295,7 +295,7 @@ class PlanMatchingTest(unittest.TestCase):
         self.conn.execute("DROP TABLE meal_items")
         self.conn.execute("DROP TABLE meals")
         self.conn.execute("DROP TABLE uploads")
-        self.conn.execute("DROP TABLE coach_runs")
+        self.conn.executescript("DROP TABLE coach_runs; DROP TABLE tailscale_devices;")
         self.conn.executescript("DROP INDEX heart_rate_by_day; DROP TABLE session_streams;")
         self.conn.execute("ALTER TABLE plan_items DROP COLUMN send_into_json")
         self.conn.execute("PRAGMA user_version=4")
