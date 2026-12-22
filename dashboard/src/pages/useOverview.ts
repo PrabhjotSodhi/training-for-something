@@ -4,6 +4,7 @@ import type { Card } from "../catalogue";
 import type { GreetingData } from "../greeting/types";
 import { getJson } from "../http";
 import { noticeNews } from "../ui/celebrate";
+import { useBack } from "../ui/Reach";
 
 export type Overview = Omit<components["schemas"]["Overview"], "cards"> & { cards: Card[]; greeting?: GreetingData | null };
 
@@ -26,8 +27,9 @@ const sending = (overview: Overview) =>
 /** Today, Training and Body all read /api/overview. Bump `loads` to read it again. */
 export function useOverview(loads = 0) {
   const [overview, setOverview] = useState(last);
-  const [reason, setReason] = useState<string>();
+  const [reason, setReason] = useState<Error>();
   const [again, setAgain] = useState(0);
+  const back = useBack();
   const tries = useRef(0);
   useEffect(() => {
     const read = () => {
@@ -48,16 +50,17 @@ export function useOverview(loads = 0) {
         if (fresh.plate) document.documentElement.dataset.goal = fresh.plate.colour;
         last = fresh;
         setOverview(fresh);
+        setReason(undefined);
         noticeNews(fresh);
         if (!sending(fresh)) tries.current = 0;
         else timer = window.setTimeout(() => setAgain((count) => count + 1), Math.min(1500 * 2 ** tries.current++, 30000));
       },
-      (error: Error) => setReason(error.message),
+      (error: Error) => { if (!gone) setReason(error); },
     );
     return () => {
       gone = true;
       clearTimeout(timer);
     };
-  }, [loads, again]);
+  }, [loads, again, back]);
   return { overview, reason, refresh: again };
 }

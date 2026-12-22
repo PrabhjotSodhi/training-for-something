@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from "react";
-import { postJson } from "../http";
+import { postJson, Unreachable } from "../http";
 import { Sheet } from "../ui/Sheet";
 import { UploadButton } from "../ui/UploadButton";
 import { sendUpload, watchUpload, type Upload } from "../upload";
@@ -27,6 +27,8 @@ export function AddReport({ open, onClose }: { open: boolean; onClose: () => voi
   const [photo, setPhoto] = useState<string>();
   const [upload, setUpload] = useState<Upload<Report>>();
   const [error, setError] = useState<string>();
+  /** The report never reached TFS, so the same file can go again. */
+  const [unsent, setUnsent] = useState(false);
   const openUpload = useRef<number | undefined>(undefined);
 
   const sends = useRef(0);
@@ -72,6 +74,7 @@ export function AddReport({ open, onClose }: { open: boolean; onClose: () => voi
     setPhoto(picked.type.startsWith("image/") ? URL.createObjectURL(picked) : undefined);
     setUpload(undefined);
     setError(undefined);
+    setUnsent(false);
     setStep("working");
     const send = ++sends.current;
     sendUpload<Report>("lab", picked).then(
@@ -83,6 +86,7 @@ export function AddReport({ open, onClose }: { open: boolean; onClose: () => voi
       },
       (reason: Error) => {
         setError(reason.message);
+        setUnsent(reason instanceof Unreachable);
         setStep("failed");
       },
     );
@@ -141,15 +145,19 @@ export function AddReport({ open, onClose }: { open: boolean; onClose: () => voi
       {step === "failed" && (
         <div>
           {source}
-          <p className="log-failed-title" role="alert">TFS could not read this report.</p>
-          {(error ?? upload?.message) && <p className="card-note">{error ?? upload?.message}</p>}
+          <p className="log-failed-title" role="alert">{unsent ? error : "TFS could not read this report."}</p>
+          {!unsent && (error ?? upload?.message) && <p className="card-note">{error ?? upload?.message}</p>}
           <div className="food-actions">
             <button type="button" className="button" onClick={close}>
               Close
             </button>
-            <UploadButton accept={REPORT} className="button primary" onFile={start}>
-              Choose another
-            </UploadButton>
+            {unsent && file ? (
+              <button type="button" className="button primary" onClick={() => start(file)}>Try again</button>
+            ) : (
+              <UploadButton accept={REPORT} className="button primary" onFile={start}>
+                Choose another
+              </UploadButton>
+            )}
           </div>
         </div>
       )}

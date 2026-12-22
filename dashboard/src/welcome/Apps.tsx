@@ -1,6 +1,6 @@
 import { useEffect, useState, type FormEvent } from "react";
 import type { components } from "../api";
-import { getJson, HttpError, postJson } from "../http";
+import { getJson, HttpError, postJson, SLOW_MS } from "../http";
 import { AppLogo, connectedFirst } from "../ui/AppLogo";
 import { Notice } from "../ui/Notice";
 import { Sheet } from "../ui/Sheet";
@@ -32,7 +32,7 @@ export function useConnections(started: boolean, polling: boolean) {
   useEffect(() => {
     if (!started) return;
     let stop = false;
-    getJson<Connections>("/api/settings").then((full) => {
+    getJson<Connections>("/api/settings", {}, SLOW_MS).then((full) => {
       if (stop) return;
       setTools(full.tools);
       setData((current) => current ?? full);

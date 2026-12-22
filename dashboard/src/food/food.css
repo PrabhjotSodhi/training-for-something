@@ -480,6 +480,9 @@
 
 .log-bar .log-field { flex: 1; }
 
+/* Stays in the bar, so a long recent list never hides why a meal did not send. */
+.log-bar .sheet-notice { justify-self: stretch; margin: 0; }
+
 /* The Meal time sheet's time row: a typed time between 15 minute nudges. */
 .meal-time {
   display: flex;

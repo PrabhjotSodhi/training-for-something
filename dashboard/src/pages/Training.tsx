@@ -5,6 +5,7 @@ import type { Card } from "../catalogue";
 import { ChartEnd, day } from "../charts/ChartFrame";
 import { WeeklyBars } from "../charts/WeeklyBars";
 import { getJson } from "../http";
+import { keepsData, LoadError, useBack } from "../ui/Reach";
 import { Muscles } from "../cards/Muscles";
 import { Locked } from "../ui/Locked";
 import { Icon } from "../ui/Icon";
@@ -71,7 +72,8 @@ export function Training() {
   const state = useOverview();
   // The last answer and the period it covers. Cards, labels and chart ends all follow it, so a slow read never mixes two periods.
   const [answer, setAnswer] = useState<{ query: string; end: string; training: Training }>();
-  const [failed, setFailed] = useState("");
+  const [failed, setFailed] = useState<Error>();
+  const back = useBack();
   const [period, setPeriod] = usePeriod();
   // The server's day, like Body, so a period never starts from a browser clock that differs.
   const today = answer?.training.today ?? new Date().toLocaleDateString("en-CA");
@@ -79,14 +81,14 @@ export function Training() {
   const query = dates.latest ? "" : `?start=${dates.start}&end=${dates.end}`;
   // Start both reads together. Refresh on a sync or date change, not when Overview finishes.
   useEffect(() => {
-    setFailed("");
+    setFailed(undefined);
     const abort = new AbortController();
     getJson<Training>(`/api/training${query}`, { signal: abort.signal }).then(
       (training) => setAnswer({ query, end: dates.end, training }),
-      (reason: Error) => { if (!abort.signal.aborted) setFailed(reason.message); },
+      (reason: Error) => { if (!abort.signal.aborted) setFailed(reason); },
     );
     return () => abort.abort();
-  }, [state.refresh, query]);
+  }, [state.refresh, query, back]);
   const training = answer?.training;
   const latest = !answer?.query;
   const refreshing = !failed && answer?.query !== query;
@@ -107,8 +109,9 @@ export function Training() {
       <h1 className="page-title">Training</h1>
       <PeriodSwitch busy={refreshing} period={period} today={today} onPick={setPeriod} />
     </div>
-    {failed && <p className="error">{failed}</p>}
-    {!failed && <Cards
+    {/* Cards shows the same line when the overview is out of reach too. */}
+    {!state.reason && <LoadError error={failed} data={!!state.overview} />}
+    {keepsData(failed) && <Cards
       page="training"
       busy={refreshing}
       {...state}
