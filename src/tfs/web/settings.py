@@ -10,7 +10,7 @@ from typing import Literal
 
 from pydantic import BaseModel
 
-from tfs import __version__, providers
+from tfs import __version__, providers, sign_in_start
 from tfs.config import auto_enabled
 from tfs.connectors.core.contract import load_manifests
 from tfs.diagnostics import quiet_sources
@@ -59,6 +59,7 @@ class Settings(BaseModel):
     devices: list[TailscaleDevice]
     version: str
     auto_update: bool = True
+    start_at_sign_in: bool | None = None
 
 
 def _way(manifest: dict) -> str:
@@ -156,6 +157,7 @@ def settings_reader(db: Path, tools: ToolChecks | None = None) -> Callable[[bool
             devices=devices,
             version=__version__,
             auto_update=auto_enabled(db.parent),
+            start_at_sign_in=sign_in_start.is_on(),
         )
 
     return read
