@@ -113,7 +113,7 @@ Other journeys include adding a blood test in section 6.5 and rewriting the week
 2. The engine starts a short-lived Python connector helper for each operation, such as fetching new data. It kills the helper at its deadline. Raw data moves by file path, never through a pipe. A stuck parser, endless loop or crash in compiled code stops only the helper.
 3. For TFS screens and triggers, the engine starts the AI tool through its adapter. The adapter connects the ask TFS tool and web search. It switches every other tool off through the AI tool's flags. Claude Code uses `--tools "WebSearch"` with `--strict-mcp-config`, `--mcp-config` and `--allowedTools` set to the ask TFS read tools and `WebSearch`. `--tools ""` would switch web search off too. The process runs in an empty temporary folder. A crash returns an unfinished AI run to the queue.
 4. In your own AI chat, your AI tool starts the ask TFS tool through the TFS plugin.
-5. Start at login uses the OS mechanism, launchd, Task Scheduler or systemd, with restart on failure. A crashed engine restarts by itself.
+5. Start at sign-in is off until the person turns it on in Settings. It uses the OS mechanism: a launchd agent on macOS, the Run key on Windows and an autostart entry on Linux. None needs administrator rights. TFS then runs with no window.
 
 ### 4.3 Storage
 
@@ -509,7 +509,7 @@ The views keep their columns when underlying tables change. A breaking change ad
 
 Every run that TFS starts begins with a short briefing. It includes the goal, limits, this week's plan, unsaved suggestions and recent chat. The AI uses `query` for anything else.
 
-AI tools use `query` through MCP. The CLI includes `tfs update` to install a release and `tfs phones forget` to remove access for all paired phones.
+AI tools use `query` through MCP. The CLI includes `tfs update` to install a release, `tfs stop` to stop TFS and `tfs phones forget` to remove access for all paired phones.
 
 TFS passes imported text and web pages to the AI as data. They carry no instruction authority.
 

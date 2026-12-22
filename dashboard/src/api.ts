@@ -1753,6 +1753,8 @@ export interface components {
              * @default true
              */
             auto_update: boolean;
+            /** Start At Sign In */
+            start_at_sign_in?: boolean | null;
         };
         /**
          * SleepData

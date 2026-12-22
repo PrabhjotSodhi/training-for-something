@@ -267,6 +267,10 @@ export function Settings() {
     (saved) => setData({ ...data, auto_update: saved.on }),
     (reason: Error) => setToast(failure(reason)),
   );
+  const startAtSignIn = () => data && postJson<{ on: boolean }>("/api/settings/start-at-sign-in", { on: !data.start_at_sign_in }).then(
+    (saved) => setData({ ...data, start_at_sign_in: saved.on }),
+    (reason: Error) => setToast(failure(reason)),
+  );
   const forgetPhones = () => {
     setBusy(true);
     postJson("/api/phones/forget").then(
@@ -341,6 +345,11 @@ export function Settings() {
                 <button type="button" role="switch" className="you-switch" aria-checked={data.auto_update}
                   aria-labelledby="auto-update" onClick={autoUpdate} />
               </div>
+              {onThisComputer && data.start_at_sign_in != null && <div className="row">
+                <span className="row-label" id="start-at-sign-in">Start TFS when I sign in</span>
+                <button type="button" role="switch" className="you-switch" aria-checked={data.start_at_sign_in}
+                  aria-labelledby="start-at-sign-in" onClick={startAtSignIn} />
+              </div>}
               <LinkRow label="Weather data" href="https://open-meteo.com/">Open-Meteo</LinkRow>
               <LinkRow label="Town names" href="https://www.geonames.org/">GeoNames</LinkRow>
             </Group>
