@@ -45,8 +45,8 @@ const average = (values: Readings) => {
 };
 
 /** One workout at #training/<id>, opened from Recent workouts. */
-export function Workout() {
-  const id = decodeURIComponent(location.hash.slice("#training/".length));
+export function Workout({ hash }: { hash: string }) {
+  const id = decodeURIComponent(hash.slice("#training/".length));
   const [workout, setWorkout] = useState<WorkoutDetail>();
   const [error, setError] = useState<Error>();
   const back = useBack();

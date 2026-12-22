@@ -1,5 +1,5 @@
 import { CalendarDays } from "lucide-react";
-import { createContext, useState, type ReactNode } from "react";
+import { createContext, useLayoutEffect, useState, type ReactNode } from "react";
 import { useGlide } from "./glide";
 import { Chevron, MonthGrid } from "./MonthGrid";
 import { RangeCalendar } from "./RangeCalendar";
@@ -32,6 +32,8 @@ let shared: Period = { latest: true };
 
 export function usePeriod(): [Period, (next: Period) => void] {
   const [period, setPeriod] = useState(shared);
+  // A kept page may come back after another one changed the period.
+  useLayoutEffect(() => setPeriod(shared), []);
   return [period, (next) => setPeriod((shared = next))];
 }
 

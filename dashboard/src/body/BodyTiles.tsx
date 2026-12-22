@@ -6,6 +6,7 @@ import { day } from "../charts/ChartFrame";
 import { getJson } from "../http";
 import { keepsData, LoadError, useBack } from "../ui/Reach";
 import { outside, type Markers } from "../labs/types";
+import { keptAnswer } from "../pages/kept";
 import { icons, Label, Spark } from "../today/Tiles";
 import { GROUPS, hoursMinutes, METRICS, number, unitOf, type Body, type BodyMetric, type Icon } from "./groups";
 import "../cards/sleep.css";
@@ -16,16 +17,15 @@ import { Droplet, Flame, Thermometer, Wind, type LucideIcon } from "lucide-react
 
 export const ICONS: Record<Icon, LucideIcon> = { ...icons, flame: Flame, drop: Droplet, lungs: Wind, thermo: Thermometer };
 
-// The last answers, so the page opened again draws at once instead of shifting as it loads.
-let lastBody: { body: Body; query: string } | undefined;
-let lastLabs: Markers | undefined;
+const lastBody = keptAnswer<{ body: Body; query: string }>();
+const lastLabs = keptAnswer<Markers>();
 
 /** Every body metric TFS has, grouped, as small tiles over the picked period. Each tile opens its full chart. */
 export function BodyTiles() {
-  const [answer, setAnswer] = useState(lastBody);
+  const [answer, setAnswer] = useState(lastBody.get);
   const body = answer?.body;
   useEntrance(!!body);
-  const [labs, setLabs] = useState(lastLabs);
+  const [labs, setLabs] = useState(lastLabs.get);
   const [error, setError] = useState<Error>();
   const back = useBack();
   const [period, setPeriod] = usePeriod();
@@ -37,7 +37,7 @@ export function BodyTiles() {
     setError(undefined);
     const abort = new AbortController();
     getJson<Body>(`/api/body${query}`, { signal: abort.signal }).then(
-      (body) => setAnswer((lastBody = { body, query })),
+      (body) => setAnswer(lastBody.set({ body, query })),
       (reason: Error) => { if (!abort.signal.aborted) setError(reason); },
     );
     return () => abort.abort();
@@ -46,7 +46,7 @@ export function BodyTiles() {
   // The latest lab report is independent of the selected dates.
   useEffect(() => {
     const abort = new AbortController();
-    getJson<Markers>("/api/labs", { signal: abort.signal }).then((fresh) => setLabs((lastLabs = fresh)), () => undefined);
+    getJson<Markers>("/api/labs", { signal: abort.signal }).then((fresh) => setLabs(lastLabs.set(fresh)), () => undefined);
     return () => abort.abort();
   }, [back]);
 

@@ -98,4 +98,3 @@
 }
 
 .lift .trend-value { margin-top: var(--space-2); }
-.lift .chart-area { touch-action: pan-y pinch-zoom; }

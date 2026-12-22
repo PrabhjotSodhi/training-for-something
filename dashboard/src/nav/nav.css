@@ -94,16 +94,23 @@
   gap: var(--space-1);
 }
 
+/* A finger drags the highlight along the whole bar (lens.ts), so a touch here never scrolls the page. */
 .tab-bar {
+  position: relative;
   flex: 1;
   display: flex;
   height: 64px;
   box-sizing: border-box;
   padding: var(--space-1);
   border-radius: var(--radius-pill);
+  touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-touch-callout: none;
 }
 
 .tab-bar a {
+  position: relative;
   flex: 1;
   display: flex;
   flex-direction: column;
@@ -114,14 +121,48 @@
   color: var(--ink);
   font: 700 11px/14px "Plus Jakarta Sans", sans-serif;
   text-decoration: none;
+  transition: color 120ms linear;
+  -webkit-user-drag: none;
+  -webkit-tap-highlight-color: transparent;
 }
 
-.tab-bar a[aria-current="page"] {
+.tab-bar a[data-lit] {
   color: var(--goal-ink);
 }
 
-.tab-bar { position: relative; }
-.tab-bar > .glider { border-radius: var(--radius-pill); background: var(--fill); }
+.lens {
+  position: absolute;
+  inset-block: var(--space-1);
+  left: var(--space-1);
+  width: calc((100% - 2 * var(--space-1)) / 4);
+  pointer-events: none;
+  transition: opacity 120ms linear;
+}
+
+.lens[data-off] { opacity: 0; }
+
+.lens > i {
+  position: absolute;
+  inset: 0;
+  border-radius: var(--radius-pill);
+  background: var(--fill);
+}
+
+/* While a finger holds it, the highlight is a clear lens. */
+.lens > i + i {
+  opacity: 0;
+  background: linear-gradient(var(--lens), transparent 60%, var(--lens));
+  box-shadow: var(--lens-edge);
+}
+
+.lens-glow {
+  position: absolute;
+  inset: 0;
+  border-radius: var(--radius-pill);
+  opacity: 0;
+  background: radial-gradient(circle at var(--px) var(--py), var(--lens-light), transparent 80px);
+  pointer-events: none;
+}
 
 .add-button {
   flex: none;
@@ -581,6 +622,41 @@ button.round-button {
   .toast-region {
     bottom: calc(max(16px, env(safe-area-inset-bottom)) + 76px);
   }
+}
+
+/* Two phone pages on screen (stack.ts): one slides over the other, under the tab bar. */
+.shell:has(> [data-layer]) { overflow-x: clip; }
+
+.shell > [data-layer] {
+  position: relative;
+  z-index: 0;
+  width: 100%;
+  will-change: transform;
+}
+
+.shell > [data-layer="over"] {
+  z-index: 2;
+  min-height: 100lvh;
+  background: var(--page);
+}
+
+.shell > [data-layer][inert] {
+  position: fixed;
+  left: 0;
+}
+
+.page-shade {
+  position: fixed;
+  z-index: 1;
+  inset: 0;
+  background: var(--scrim);
+  /* A tap goes through to the page that is coming back. */
+  pointer-events: none;
+}
+
+@media (max-width: 899px) and (pointer: coarse) {
+  /* A sideways finger on a pushed page goes back. */
+  .page:has(> .pushed-head) { touch-action: pan-y pinch-zoom; }
 }
 
 /* The shell centres the layout. A grid item with auto margins would shrink to its content. */
