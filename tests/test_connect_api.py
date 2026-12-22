@@ -93,10 +93,15 @@ class ConnectApiTest(unittest.TestCase):
         # GIVEN the person's own phone on their tailnet
         tailnet = "my-pc.tail1234.ts.net"
         # WHEN it tries to turn updates off, forget phones or disconnect an app
-        paths = ["/api/settings/auto-update", "/api/phones/forget", "/api/apps/polar/disconnect"]
+        paths = [
+            "/api/settings/auto-update",
+            "/api/settings/start-at-sign-in",
+            "/api/phones/forget",
+            "/api/apps/polar/disconnect",
+        ]
         answers = [self.post(path, {"on": False}, tailnet)[0] for path in paths]
         # THEN none of them exist there, and Settings says to use the computer
-        self.assertEqual(answers, [404, 404, 404])
+        self.assertEqual(answers, [404] * 4)
 
     def test_settings_turns_updates_off_and_forgets_phones(self) -> None:
         # GIVEN a fresh TFS folder with one paired phone
@@ -116,6 +121,12 @@ class ConnectApiTest(unittest.TestCase):
         self.assertFalse(config.auto_enabled(Path(folder)))
         with closing(sqlite.connect(config.db_path())) as conn:
             self.assertEqual(conn.execute("SELECT COUNT(*) FROM phone_pairings").fetchone()[0], 0)
+
+    def test_settings_turns_starting_at_sign_in_on(self) -> None:
+        with mock.patch.object(connect.sign_in_start, "turn") as turn:
+            answer = self.post("/api/settings/start-at-sign-in", {"on": True})
+        self.assertEqual(answer, (200, {"on": True}))
+        turn.assert_called_once_with(True)
 
     def test_an_ai_tool_connects_or_says_why_not(self) -> None:
         # GIVEN an installed AI tool
