@@ -1,7 +1,8 @@
 """Tailscale devices that opened TFS, and the ones the computer removed."""
 
+import sqlite3
 from collections.abc import Callable
-from contextlib import closing
+from contextlib import closing, suppress
 from datetime import UTC, datetime, timedelta
 from pathlib import Path
 from threading import Lock
@@ -38,15 +39,19 @@ class Devices:
         if checked and now - checked[0] < RECHECK_AFTER:
             return checked[1]
         device = self._whois(address)
-        with closing(connect(self._db)) as conn, transaction(conn):
+        with closing(connect(self._db)) as conn:
             if device:
                 node_id, name, os = device
-                conn.execute(
-                    "INSERT INTO tailscale_devices (node_id, name, os, address, last_seen_at)"
-                    " VALUES (?, ?, ?, ?, ?) ON CONFLICT (node_id) DO UPDATE SET name = excluded.name,"
-                    " os = excluded.os, address = excluded.address, last_seen_at = excluded.last_seen_at",
-                    (node_id, name, os, address, to_utc_text(now)),
-                )
+                # A page never waits for a sync or an update to finish saving. The next visit is noted.
+                conn.execute("PRAGMA busy_timeout=0")
+                with suppress(sqlite3.OperationalError), transaction(conn):
+                    conn.execute(
+                        "INSERT INTO tailscale_devices (node_id, name, os, address, last_seen_at)"
+                        " VALUES (?, ?, ?, ?, ?) ON CONFLICT (node_id) DO UPDATE SET"
+                        " name = excluded.name, os = excluded.os, address = excluded.address,"
+                        " last_seen_at = excluded.last_seen_at",
+                        (node_id, name, os, address, to_utc_text(now)),
+                    )
                 row = conn.execute(
                     "SELECT removed_at FROM tailscale_devices WHERE node_id = ?", (node_id,)
                 ).fetchone()
