@@ -137,6 +137,13 @@ def scan_page() -> str:
     )
 
 
+def removed_device_page() -> str:
+    """Tell a removed Tailscale device that TFS keeps it out."""
+    return _page(
+        "This device was removed", '<p class="card">Your computer removed this device from TFS.</p>'
+    )
+
+
 def ended_link_page(*, pairing: bool) -> str:
     """Offer the permanent dashboard address after a temporary link stops working."""
     title = "This pairing link is no longer valid" if pairing else "This setup link has ended"

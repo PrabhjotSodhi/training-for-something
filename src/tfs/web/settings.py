@@ -45,10 +45,18 @@ class PairedPhone(BaseModel):
     paired_at: str | None
 
 
+class TailscaleDevice(BaseModel):
+    node_id: str
+    name: str
+    os: str | None
+    last_seen_at: str
+
+
 class Settings(BaseModel):
     apps: list[AppStatus]
     tools: list[ToolStatus]
     phones: list[PairedPhone]
+    devices: list[TailscaleDevice]
     version: str
     auto_update: bool = True
 
@@ -120,6 +128,13 @@ def settings_reader(db: Path, tools: ToolChecks | None = None) -> Callable[[bool
                     " ORDER BY paired_at DESC, rowid"
                 )
             ]
+            devices = [
+                TailscaleDevice(node_id=node_id, name=name, os=os, last_seen_at=seen)
+                for node_id, name, os, seen in conn.execute(
+                    "SELECT node_id, name, os, last_seen_at FROM tailscale_devices"
+                    " WHERE removed_at IS NULL ORDER BY last_seen_at DESC, name"
+                )
+            ]
         apps = [
             AppStatus(
                 name=name,
@@ -138,6 +153,7 @@ def settings_reader(db: Path, tools: ToolChecks | None = None) -> Callable[[bool
             apps=apps,
             tools=tool_states,
             phones=phones,
+            devices=devices,
             version=__version__,
             auto_update=auto_enabled(db.parent),
         )

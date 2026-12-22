@@ -20,6 +20,7 @@ from tfs.connectors.core.contract import load_manifests
 from tfs.persistence.migrations import BackupFailedError, DatabaseTooNewError
 from tfs.providers import mcp_tools
 from tfs.web import setup_page
+from tfs.web.devices import Devices
 from tfs.web.pairing import make_pairing_link, wifi_host
 from tfs.web.server import BrowserSignIn, HomeWifi, ServeIdentity
 from tfs.web.setup_page import fill_link
@@ -151,7 +152,7 @@ def _screen_only(request: Request) -> None:
         raise HTTPException(404, "Not Found")
 
 
-def computer_router() -> APIRouter:
+def computer_router(devices: Devices) -> APIRouter:
     """Settings changes for the whole computer. Only the computer's own screen gets them."""
     router = APIRouter(dependencies=[Depends(_screen_only)])
 
@@ -163,6 +164,12 @@ def computer_router() -> APIRouter:
     @router.post("/api/phones/forget")
     async def post_forget_phones() -> Done:
         await run_in_threadpool(forget_phones)
+        return Done(ok=True)
+
+    @router.post("/api/devices/{node_id}/remove")
+    async def post_remove_device(node_id: str) -> Done:
+        if not await run_in_threadpool(devices.remove, node_id):
+            raise HTTPException(404, "TFS has not seen that device.")
         return Done(ok=True)
 
     return router

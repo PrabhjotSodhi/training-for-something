@@ -14,6 +14,7 @@ from tfs.persistence import sqlite
 from tfs.persistence.migrations import migrate
 from tfs.web import connect
 from tfs.web.connect import computer_router, connect_router
+from tfs.web.devices import Devices
 from tfs.web.server import BrowserSignIn, HomeWifi, ServeIdentity, make_server
 
 
@@ -41,7 +42,7 @@ class ConnectApiTest(unittest.TestCase):
             config.SCREEN_HOST,
             0,
             push_handler=lambda *_: (200, {}),
-            routers=[router, computer_router()],
+            routers=[router, computer_router(Devices(Path("unused.db")))],
             serve_identity=ServeIdentity("member@example.test"),
         )
         server.start()

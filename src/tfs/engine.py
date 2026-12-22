@@ -33,6 +33,7 @@ from tfs.web.connect import (
     pair_dashboard,
     pair_phone,
 )
+from tfs.web.devices import Devices
 from tfs.web.overview import Overview, read_greeting, read_overview
 from tfs.web.profile import profile_router
 from tfs.web.proposals import proposals_router
@@ -164,6 +165,8 @@ class Engine:
             screen = dashboard.copy()
             screen["serve_identity"] = self.serve_identity
             screen["sign_in"] = self.home_wifi.sign_in
+            devices = Devices(db_path)
+            screen["removed_device"] = devices.removed
             screen["routers"] = [
                 *dashboard["routers"],
                 connect_router(
@@ -172,7 +175,7 @@ class Engine:
                     pair=partial(pair_phone, wifi=self.home_wifi, port=self._home_wifi_port),
                     pair_dashboard=partial(pair_dashboard, self._home_wifi_port),
                 ),
-                computer_router(),
+                computer_router(devices),
                 setup_router(self.home_wifi),
             ]
             servers.append(_bind(SCREEN_HOST, self._screen_port, handler, **screen))

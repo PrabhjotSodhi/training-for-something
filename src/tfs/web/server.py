@@ -2,6 +2,7 @@
 
 import asyncio
 import io
+import ipaddress
 import logging
 import secrets
 import socket
@@ -100,20 +101,20 @@ class ServeIdentity:
 
     login: str | None = None
 
-    def check(self, request: Request, host: str) -> None:
-        """Require the local login for requests forwarded by Serve."""
+    def check(self, request: Request, host: str) -> bool:
+        """Require the local login for requests forwarded by Serve. Say whether Serve sent it."""
         if not host.endswith(".ts.net") and "x-forwarded-host" not in request.headers:
-            return
+            return False
         callers = request.headers.getlist("tailscale-user-login")
         login = self.login
         if login and len(callers) == 1:
             if login.isascii() and callers[0] == login:
-                return
+                return True
             # Serve uses UTF-8 encoded words for non-ASCII logins.
             if not login.isascii():
                 try:
                     if decode_header(callers[0]) == [(login.encode(), "utf-8")]:
-                        return
+                        return True
                 except HeaderParseError:
                     pass
         raise HTTPException(403, "This dashboard requires your Tailscale login.")
@@ -141,6 +142,25 @@ class DashboardReaders(TypedDict, total=False):
     routers: list[APIRouter]
     sign_in: BrowserSignIn
     serve_identity: ServeIdentity
+    removed_device: Callable[[str], bool]
+
+
+class DeviceRemovedError(HTTPException):
+    """The computer removed the Tailscale device that sent this request."""
+
+    def __init__(self) -> None:
+        super().__init__(403, "The computer removed this device from TFS.")
+
+
+def _serve_caller(request: Request) -> str | None:
+    """The tailnet address Serve forwards. Only Serve on this computer can set it."""
+    callers = request.headers.getlist("x-forwarded-for")
+    if not request.client or request.client.host not in ("127.0.0.1", "::1") or len(callers) != 1:
+        return None
+    try:
+        return str(ipaddress.ip_address(callers[0].strip()))
+    except ValueError:
+        return None
 
 
 class _Body(io.RawIOBase):
@@ -230,7 +250,8 @@ def _add_dashboard(
     async def dashboard() -> Response:
         if not (DASHBOARD_DIR / "index.html").is_file():
             return PlainTextResponse(BUILD_HINT)
-        return FileResponse(DASHBOARD_DIR / "index.html")
+        # The browser checks with TFS on every open, so it never shows an old copy.
+        return FileResponse(DASHBOARD_DIR / "index.html", headers={"Cache-Control": "no-cache"})
 
     if overview:
         app.get("/api/overview", response_model=Overview, response_model_exclude_unset=True)(
@@ -260,6 +281,15 @@ def own_addresses() -> set[str]:
     except socket.gaierror:
         found = set()
     return found | {lan_address()}
+
+
+async def _refuse(request: Request, error: StarletteHTTPException) -> Response:
+    """Send a refusal as JSON, or as a page when a removed device opens one."""
+    if isinstance(error, DeviceRemovedError) and not request.url.path.startswith("/api/"):
+        return HTMLResponse(
+            setup_page.removed_device_page(), 403, {"Cache-Control": "no-store", **CLOSE}
+        )
+    return JSONResponse({"ok": False, "error": error.detail}, error.status_code, CLOSE)
 
 
 async def _refuse_input(request: Request, error: Exception) -> Response:
@@ -294,6 +324,7 @@ def _make_app(
     routers: list[APIRouter] | None = None,
     sign_in: BrowserSignIn | None = None,
     serve_identity: ServeIdentity | None = None,
+    removed_device: Callable[[str], bool] | None = None,
 ) -> FastAPI:
     # Only phones on the Wi-Fi reach the server by IP address.
     wifi_ips = own_addresses() if home_wifi else set()
@@ -304,16 +335,19 @@ def _make_app(
         host = request.headers.get("host", "").rsplit(":", 1)[0].lower()
         if host.removesuffix(".local") not in own_names and not host.endswith(".ts.net"):
             raise HTTPException(421, "This server answers only to this computer's own name.")
-        identity.check(request, host)
+        if (
+            identity.check(request, host)
+            and removed_device
+            and (caller := _serve_caller(request))
+            and await run_in_threadpool(removed_device, caller)
+        ):
+            raise DeviceRemovedError()
 
     app = FastAPI(
         docs_url=None, redoc_url=None, openapi_url=None, dependencies=[Depends(check_host)]
     )
 
-    @app.exception_handler(StarletteHTTPException)
-    async def refuse(request: Request, error: StarletteHTTPException) -> Response:
-        return JSONResponse({"ok": False, "error": error.detail}, error.status_code, CLOSE)
-
+    app.add_exception_handler(StarletteHTTPException, _refuse)
     app.add_exception_handler(RequestValidationError, _refuse_input)
 
     _add_home_screen_files(app)
@@ -491,6 +525,8 @@ def make_server(
         lifespan="off",
         log_config=None,
         access_log=False,
+        # TFS reads X-Forwarded-For itself, and only from Serve on this computer.
+        proxy_headers=False,
         http=_timed_protocol(request_timeout_s),
         # uvicorn counts the arriving connection too, so this lets max_requests run.
         limit_concurrency=max_requests + 1,

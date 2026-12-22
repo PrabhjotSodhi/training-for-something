@@ -7,6 +7,7 @@ Versions follow Python's PEP 440. Each release starts with "Breaking changes". E
 ### Added
 
 - What's new opens once after an update, over Today. A small release has one page with Done. A big one has pages with Continue and a progress bar. Someone who skipped versions sees only the newest notes. A new install starts with them read. Reading them on the computer or a phone marks them read on both. `GET` and `POST /api/profile/whats-new` back it.
+- Settings lists each device that opened TFS through Tailscale, with its system and when TFS last saw it. On the computer, Remove takes a device off the list and stops it from opening TFS, even while it is on Tailscale. It sees a This device was removed page. Only the computer's own screen can remove a device, through `POST /api/devices/{node_id}/remove`.
 - The first time TFS opens in a phone browser, a sheet recommends adding it to the Home Screen, with the steps for Safari or Chrome. It never shows on a computer or once TFS runs from its icon. The Add to Home Screen row in Settings stays.
 
 ### Changed
@@ -25,6 +26,8 @@ Versions follow Python's PEP 440. Each release starts with "Breaking changes". E
 - On a phone, This week shows the done and planned amount for each sport, then seven days with a mark for every session. Tap a day to see its sessions. A done session opens its workout. A planned one shows every exercise or run part, why your coach picked it, and Send to Hevy. On Today it takes the place of the session and week tiles.
 - Rest is now something your coach plans. Only a planned rest day says Rest, and a day with no plan stays blank. A rest day is never missed and counts in no total.
 - On a phone, a week with nothing in it says No sessions this week, with a button that copies a message for your coach. Sets by muscle shows the same kind of view when there are no sets.
+- The Phones group in Settings is now Devices.
+- The browser checks the dashboard page with TFS on every open, so it never shows an old copy.
 
 ## 0.1.2, 2026-12-19
 
