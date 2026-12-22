@@ -9,6 +9,7 @@ from tfs.connectors.core.contract import load_manifests, parse_iso_time
 
 TIME_TOLERANCE_S = 180
 NULL_FAMILY_TOLERANCE_S = 60
+SAME_START_S = 10
 DURATION_RATIO = 0.9
 PACE_FIELDS = ("duration_s", "distance_m")
 CHOSEN_FIELDS = (
@@ -164,24 +165,31 @@ def _session(row: sqlite3.Row) -> _Session:
 
 
 def _agree(first: _Session, second: _Session, manifests: dict) -> bool:
-    if first.connector == second.connector or first.end is None or second.end is None:
+    if first.end is None or second.end is None:
         return False
-    gap_s = max(
-        abs((first.start - second.start).total_seconds()),
-        abs((first.end - second.end).total_seconds()),
-    )
-    if gap_s > TIME_TOLERANCE_S:
+    start_gap_s = abs((first.start - second.start).total_seconds())
+    same_start = start_gap_s <= SAME_START_S
+    # A hub can pass on two copies of one workout. Two with their own sets are two workouts.
+    if first.connector == second.connector and (
+        not same_start or (first.has_parts and second.has_parts)
+    ):
         return False
+    same_family = first.family is not None and first.family == second.family
+    # One person starts one workout at a time, and an app left running ends late.
+    if same_start and same_family:
+        return True
+    gap_s = max(start_gap_s, abs((first.end - second.end).total_seconds()))
     shorter, longer = sorted(
         ((first.end - first.start).total_seconds(), (second.end - second.start).total_seconds())
     )
-    if shorter < DURATION_RATIO * longer:
+    if gap_s > TIME_TOLERANCE_S or shorter < DURATION_RATIO * longer:
         return False
-    if first.family is not None and first.family == second.family:
-        return True
-    if _claims(first, second, manifests) or _claims(second, first, manifests):
-        return True
-    return (first.family is None or second.family is None) and gap_s <= NULL_FAMILY_TOLERANCE_S
+    return (
+        same_family
+        or _claims(first, second, manifests)
+        or _claims(second, first, manifests)
+        or ((first.family is None or second.family is None) and gap_s <= NULL_FAMILY_TOLERANCE_S)
+    )
 
 
 def _claims(copy: _Session, original: _Session, manifests: dict) -> bool:
