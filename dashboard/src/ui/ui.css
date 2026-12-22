@@ -211,6 +211,25 @@
     border-radius: var(--radius-card) var(--radius-card) 0 0;
   }
 
+  @media (pointer: coarse) {
+    /* The shadow fills the gap below a sheet that is pulled up. */
+    .sheet:not(.alert) { box-shadow: 0 calc(var(--space-4) * 2) 0 var(--page); }
+    .sheet::backdrop { opacity: var(--dim, 1); }
+    .sheet-header { touch-action: none; }
+
+    /* The bar that shows a sheet can be pulled. */
+    .sheet-header::after {
+      content: "";
+      position: absolute;
+      top: 6px;
+      left: calc(50% - 18px);
+      width: 36px;
+      height: 4px;
+      border-radius: var(--radius-pill);
+      background: color-mix(in srgb, var(--muted) 50%, transparent);
+    }
+  }
+
   @media (prefers-reduced-motion: no-preference) {
     .sheet[open] { transition: margin-bottom 250ms var(--ease-standard), max-height 250ms var(--ease-standard), height 250ms var(--ease-standard); }
   }

@@ -77,8 +77,8 @@ function createLens(bar: HTMLElement) {
   const start = (event: TouchEvent) => {
     if (finger) return;
     const { identifier: id, clientX: x, clientY: y } = event.changedTouches[0];
-    finger = { id, x, y, born: performance.now(), trail: tracker() };
-    finger.trail.add(x);
+    finger = { id, x, y, born: event.timeStamp, trail: tracker() };
+    finger.trail.add(x, event.timeStamp);
     lens.hold();
     if (aimed < 0) lens.set({ x: [clamp(Math.round(aim().place / width), 0, last) * width, 0] });
     follow();
@@ -106,19 +106,19 @@ function createLens(bar: HTMLElement) {
     const touch = touchOf(event);
     if (!touch) return;
     Object.assign(finger!, { x: touch.clientX, y: touch.clientY });
-    finger!.trail.add(touch.clientX);
+    finger!.trail.add(touch.clientX, event.timeStamp);
     follow();
   };
   const drop = (event: TouchEvent) => {
     if (!touchOf(event)) return;
     cancelAnimationFrame(loop);
     const { born, trail } = finger!;
-    const tapped = performance.now() - born < 160;
+    const tapped = event.timeStamp - born < 160;
     const ok = event.type === "touchend" && !aim().away;
     // The touch has picked the tab, so the browser's own click must not follow.
     if (event.cancelable) event.preventDefault();
     finger = undefined;
-    land(ok ? aimed : page, tapped ? lens.state.x[1] : trail.speed(), tapped);
+    land(ok ? aimed : page, tapped ? lens.state.x[1] : trail.speed(event.timeStamp), tapped);
     // The highlight starts to land before the page changes, so drawing a page never holds it up.
     if (ok) {
       const { hash } = links[aimed];

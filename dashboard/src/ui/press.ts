@@ -1,4 +1,4 @@
-import { calm, Mover, pulse, rubber, spring, type Feel } from "./spring";
+import { calm, Mover, pulse, rubber, spring, touch, type Feel } from "./spring";
 
 /** Buttons that lean after a finger that slides on them. The rest sit in groups or scrolling rows. */
 export const LEANS = ".button:not(.text), .round-button, .add-button, .log-round, .sheet-close, .metric-arrow, .stepper button";
@@ -38,7 +38,7 @@ function pressOf(element: HTMLElement): Press {
 /** On a touch screen every button grows and brightens from the moment it is touched, and every card gives a little.
     The browser still makes the click. A mouse keeps the :active and :hover styles in ui.css. */
 export function watchPresses() {
-  if (!matchMedia("(pointer: coarse)").matches) return;
+  if (!touch()) return;
   let held: { id: number; element: HTMLElement; press: Press; x: number; y: number; inside: boolean; far: boolean; wait: number } | undefined;
 
   const down = () => {
@@ -85,12 +85,12 @@ export function watchPresses() {
     if (element.matches(GROWS)) down();
     else held.wait = window.setTimeout(down, 60);
   };
-  const touchOf = (event: TouchEvent) => [...event.changedTouches].find((touch) => touch.identifier === held?.id);
+  const touchOf = (event: TouchEvent) => [...event.changedTouches].find((each) => each.identifier === held?.id);
   const move = (event: TouchEvent) => {
-    const touch = touchOf(event);
-    if (!touch) return;
+    const finger = touchOf(event);
+    if (!finger) return;
     const { element, press } = held!;
-    const [x, y] = [touch.clientX - held!.x, touch.clientY - held!.y];
+    const [x, y] = [finger.clientX - held!.x, finger.clientY - held!.y];
     const moved = Math.hypot(x, y);
     if (!element.matches(LEANS)) {
       if (moved > 10) drop();

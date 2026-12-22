@@ -18,6 +18,9 @@ export const throwBy = (speed: number) => (speed / 1000) * (0.998 / (1 - 0.998))
 
 export const calm = () => matchMedia("(prefers-reduced-motion: reduce)").matches;
 
+/** Worked by a finger, not a mouse. */
+export const touch = () => matchMedia("(pointer: coarse)").matches;
+
 export function spring([from, speed]: Point, to: number, { duration, bounce }: Feel): Path {
   const rate = (2 * Math.PI) / duration;
   const damping = 1 - bounce;
@@ -45,17 +48,18 @@ export function pulse(from: Point, rise: Feel, fall: Feel, hold: number): Path {
 /** A straight 150 ms change, for Reduce Motion. */
 export const fade = ([from]: Point, to: number): Path => ({ to, at: (time) => [from + (to - from) * clamp(time / 0.15, 0, 1), 0], end: () => 0.15 });
 
-/** Finger speed in px a second over the last 80 ms. A finger that has stopped has none. */
+/** Finger speed in px a second over the last 100 ms. A finger that has stopped has none.
+    `now` is the event's own time, since a busy page hears of a touch late. */
 export function tracker() {
   let seen: Point[] = [];
   return {
-    add(place: number) {
-      const now = performance.now();
-      seen = [...seen.filter(([then]) => now - then < 80), [now, place]];
+    add(place: number, now: number) {
+      // The last touch always counts, since a busy page may hear of only two.
+      seen = [...seen.filter(([then], index) => now - then < 100 || index === seen.length - 1), [now, place]];
     },
-    speed() {
+    speed(now: number) {
       const [first, last] = [seen[0], seen.at(-1)!];
-      return performance.now() - last[0] > 60 || last[0] - first[0] < 8 ? 0 : ((last[1] - first[1]) / (last[0] - first[0])) * 1000;
+      return now - last[0] > 100 || last[0] - first[0] < 8 ? 0 : ((last[1] - first[1]) / (last[0] - first[0])) * 1000;
     },
   };
 }
@@ -72,6 +76,8 @@ export class Mover<Key extends string> {
   constructor(start: Record<Key, number>, private slack: Record<Key, number>, private paint: (state: Record<Key, Point>) => Frame[]) {
     this.state = Object.fromEntries(Object.entries<number>(start).map(([key, value]) => [key, [value, 0]])) as Record<Key, Point>;
   }
+
+  get moving() { return !!this.path; }
 
   read() {
     if (this.path) {
