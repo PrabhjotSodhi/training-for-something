@@ -10,6 +10,7 @@ import { Locked } from "../ui/Locked";
 import { Icon } from "../ui/Icon";
 import { datesOf, InPeriod, PeriodSwitch, usePeriod } from "../ui/Period";
 import { Cards } from "./Cards";
+import { keptAnswer } from "./kept";
 import { useOverview } from "./useOverview";
 
 type Workout = components["schemas"]["RecentWorkout"];
@@ -20,6 +21,8 @@ const APPS = ["Hevy", "Garmin", "COROS", "Polar"];
 const SAMPLE_MUSCLES = {
   muscles: [{ name: "back", sets: 14 }, { name: "chest", sets: 12 }, { name: "quads", sets: 10 }, { name: "shoulders", sets: 8 }, { name: "hamstrings", sets: 6 }],
 };
+// The answer and the period it covers.
+const lastTraining = keptAnswer<{ query: string; end: string; training: Training }>();
 const SPORTS: Record<string, LucideIcon> = { run: PersonRunning, strength: Dumbbell };
 const km = (value: number) => value.toLocaleString(undefined, { maximumFractionDigits: 1 });
 
@@ -70,7 +73,7 @@ function RecentWorkouts({ workouts }: { workouts: Workout[] }) {
 export function Training() {
   const state = useOverview();
   // The last answer and the period it covers. Cards, labels and chart ends all follow it, so a slow read never mixes two periods.
-  const [answer, setAnswer] = useState<{ query: string; end: string; training: Training }>();
+  const [answer, setAnswer] = useState(lastTraining.get);
   const [failed, setFailed] = useState("");
   const [period, setPeriod] = usePeriod();
   // The server's day, like Body, so a period never starts from a browser clock that differs.
@@ -82,7 +85,7 @@ export function Training() {
     setFailed("");
     const abort = new AbortController();
     getJson<Training>(`/api/training${query}`, { signal: abort.signal }).then(
-      (training) => setAnswer({ query, end: dates.end, training }),
+      (training) => setAnswer(lastTraining.set({ query, end: dates.end, training })),
       (reason: Error) => { if (!abort.signal.aborted) setFailed(reason.message); },
     );
     return () => abort.abort();

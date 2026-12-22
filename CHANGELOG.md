@@ -16,6 +16,7 @@ Versions follow Python's PEP 440. Each release starts with "Breaking changes". E
 - Today has one title. Your greeting and the day's weather sit under it in grey.
 - On a phone, tapping a reading shows its tooltip with no ring around it. A tap anywhere else closes it.
 - On a phone, the tab bar's highlight lifts under your finger, follows it along the bar and lands on the tab where you let go. Slide off the bar to change your mind. With Reduce Motion on, it moves at once.
+- On a phone, a tab you have opened comes back at once, as you left it, with its last numbers while it reads new ones. They stay in memory only, and a new day starts every page fresh.
 - Buttons and tabs give a little when pressed. Hover tints show only with a mouse or trackpad, so a tapped button on a phone no longer stays tinted.
 - Sheets open with no button marked as picked. The sheet itself takes focus, so screen readers read its title and Tab reaches Close next.
 - While a sheet is open, the page behind it stays still. On a phone the keyboard pushes the sheet up, so its top bar stays in view.

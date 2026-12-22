@@ -180,8 +180,8 @@ function Editor({ upload, report, names }: { upload: number; report: Report; nam
   );
 }
 
-export function Review() {
-  const id = Number(location.hash.split("/")[1]);
+export function Review({ hash }: { hash: string }) {
+  const id = Number(hash.split("/")[1]);
   const [upload, setUpload] = useState<Upload<Report>>();
   const [names, setNames] = useState<string[]>([]);
   const [error, setError] = useState("");

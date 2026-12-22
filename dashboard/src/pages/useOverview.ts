@@ -4,11 +4,11 @@ import type { Card } from "../catalogue";
 import type { GreetingData } from "../greeting/types";
 import { getJson } from "../http";
 import { noticeNews } from "../ui/celebrate";
+import { keptAnswer } from "./kept";
 
 export type Overview = Omit<components["schemas"]["Overview"], "cards"> & { cards: Card[]; greeting?: GreetingData | null };
 
-// The last answer, so a page opened again draws at once and its scroll spot can be restored.
-let last: Overview | undefined;
+const last = keptAnswer<Overview>();
 
 // Open pages register here, so a change made in a sheet can make them read again.
 const readers = new Set<() => void>();
@@ -25,7 +25,7 @@ const sending = (overview: Overview) =>
 
 /** Today, Training and Body all read /api/overview. Bump `loads` to read it again. */
 export function useOverview(loads = 0) {
-  const [overview, setOverview] = useState(last);
+  const [overview, setOverview] = useState(last.get);
   const [reason, setReason] = useState<string>();
   const [again, setAgain] = useState(0);
   const tries = useRef(0);
@@ -42,12 +42,12 @@ export function useOverview(loads = 0) {
   useEffect(() => {
     let timer: number | undefined;
     let gone = false;
+    setReason(undefined);
     getJson<Overview>("/api/overview").then(
       (fresh) => {
         if (gone) return;
         if (fresh.plate) document.documentElement.dataset.goal = fresh.plate.colour;
-        last = fresh;
-        setOverview(fresh);
+        setOverview(last.set(fresh));
         noticeNews(fresh);
         if (!sending(fresh)) tries.current = 0;
         else timer = window.setTimeout(() => setAgain((count) => count + 1), Math.min(1500 * 2 ** tries.current++, 30000));

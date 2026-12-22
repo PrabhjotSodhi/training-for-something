@@ -114,12 +114,12 @@ function HeartDayView({ heart, refreshing }: { heart: HeartDay; refreshing: bool
 }
 
 /** One metric's full chart, opened from its Body tile at #body/<metric>. */
-export function Metric() {
-  return location.hash.slice("#body/".length) === "sleep_asleep" ? <SleepPage /> : <MetricChart />;
+export function Metric({ hash }: { hash: string }) {
+  const metric = hash.slice("#body/".length);
+  return metric === "sleep_asleep" ? <SleepPage /> : <MetricChart metric={metric} />;
 }
 
-function MetricChart() {
-  const key = location.hash.slice("#body/".length);
+function MetricChart({ metric: key }: { metric: string }) {
   const info = METRICS[key];
   // The chart keeps the dates it answers, so the page knows while the next one loads.
   const [answer, setAnswer] = useState<{ chart: BodyChart; dates: string }>();

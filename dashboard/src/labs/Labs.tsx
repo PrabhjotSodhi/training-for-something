@@ -129,8 +129,8 @@ function MarkerList() {
   );
 }
 
-export function Labs() {
-  const path = location.hash.slice("#labs/".length);
+export function Labs({ hash }: { hash: string }) {
+  const path = hash.slice("#labs/".length);
   if (!path) return <MarkerList />;
   try {
     return <MarkerDetail name={decodeURIComponent(path)} />;

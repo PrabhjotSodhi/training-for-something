@@ -2,7 +2,7 @@ import type { ComponentType } from "react";
 import { Food } from "./food/Food";
 import { Labs } from "./labs/Labs";
 import { Review } from "./labs/Review";
-import type { Tab } from "./nav/tabs";
+import { tabs, type Tab } from "./nav/tabs";
 import { Metric } from "./body/Metric";
 import { Body } from "./pages/Body";
 import { Today } from "./pages/Today";
@@ -17,7 +17,7 @@ import { Recap2026, RECAP_HASH } from "./recap/2026/Recap2026";
  * to `back`, no page head, and Escape goes back too. A bare page hides the sidebar and tab bar.
  */
 type Back = { hash: string; label: string };
-type Route = { page: ComponentType; tab?: Tab | "Settings"; pushed?: boolean; back?: Back; bare?: boolean };
+type Route = { page: ComponentType<{ hash: string }>; tab?: Tab | "Settings"; pushed?: boolean; back?: Back; bare?: boolean };
 
 /** Where the back button goes. A marker opened from Labs goes back to Labs. A metric goes back to Body, a workout to Training. */
 export function backOf(hash: string): Back | undefined {
@@ -29,6 +29,12 @@ export function resolveRoute(hash: string): Route {
   const root = hash.split("/")[0];
   if ((root === "#body" || root === "#training") && hash !== root) return routes[`${root}/`];
   return routes[hash] ?? (root === "#labs" || root === "#lab-review" ? routes[root] : routes[""]);
+}
+
+/** One name for each page: a tab's own hash, however its page was reached, or the hash as it is. */
+export function pageOf(hash: string): string {
+  const route = resolveRoute(hash);
+  return route.pushed || route.bare ? hash : tabs.find((tab) => tab.name === route.tab)!.hash;
 }
 
 /** Every page by its location hash. */
