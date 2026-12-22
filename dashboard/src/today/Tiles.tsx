@@ -2,6 +2,7 @@ import { type ReactNode, useState } from "react";
 import type { Card } from "../catalogue";
 import { STAGES, type SleepProps } from "../cards/Sleep";
 import type { TrendProps } from "../cards/Trend";
+import { NoPlan, NoSessions } from "../cards/NoSessions";
 import { SessionSheet } from "../cards/SessionSheet";
 import type { WeekProps } from "../cards/Week";
 import type { Totals } from "../food/types";
@@ -63,6 +64,7 @@ const TREND_ICONS: Record<string, LucideIcon> = { "Resting heart rate": icons.he
 function SessionTile({ week }: { week: WeekProps }) {
   const [open, setOpen] = useState(false);
   const session = week.days.find((day) => day.date === week.today)?.sessions[0];
+  if (!session && week.plan_message) return null;
   const sendable = session?.state === "planned" && !!session.sends?.length;
   const Tile = sendable ? "button" : "div";
   const today = new Date(`${week.today}T12:00`);
@@ -222,9 +224,9 @@ function WeekTile({ week }: { week: WeekProps }) {
     <div className="tile">
       <div className="tile-head">
         <div className="tile-label">{week.next_week ? "Next week" : "This week"}</div>
-        <div className="tile-count">{week.planned_sessions > 0 ? `${done} of ${sessions.length}` : done}</div>
+        <div className="tile-count">{week.planned_sessions > 0 ? `${done} of ${sessions.length}` : sessions.length > 0 && done}</div>
       </div>
-      <div className="tile-week">
+      {!sessions.length ? <NoSessions week={week} /> : <div className="tile-week">
         {week.days.map((day) => {
           const now = day.date === week.today;
           return (
@@ -238,7 +240,8 @@ function WeekTile({ week }: { week: WeekProps }) {
             </div>
           );
         })}
-      </div>
+      </div>}
+      {sessions.length > 0 && week.plan_message && <NoPlan message={week.plan_message} />}
     </div>
   );
 }

@@ -86,8 +86,9 @@ Every card takes one goal colour from the layout's plate, orange with no plate: 
 4. A sport with no unit, or a session with no distance or sets, shows minutes.
 5. A done session counts its own distance, or every set it holds. A workout matched to a plan item shows once, on that item's tile. A workout with no plan item is its own done tile.
 6. A planned session with no matched workout is missed 12 hours after its day ends. Until then, and while any enabled source is stale or a workout with no sport family arrived that day, it stays planned. A missed session still counts as planned.
-7. A day with no session says "Rest".
+7. A day with no session says "Rest" while a plan is saved, and nothing without one.
 8. A column on the right shows sessions done this week, like "3 of 8 sessions". Under it each sport shows done of planned with a bar, like "22 of 78 km". With no plan item that week the count is only the sessions done, and a sport with nothing planned shows only what is done, like "7.2 km", with no bar.
+9. A week with no session shows one empty state in place of the days. With no plan saved it says "No plan yet" and copies a message for the coach. With a plan it says "No sessions this week". Workouts done with no plan saved keep the days, with "No plan yet" and the same button under them.
 
 ## Sleep card
 

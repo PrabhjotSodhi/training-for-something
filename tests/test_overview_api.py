@@ -6,6 +6,7 @@ from pathlib import Path
 
 from tests.helpers import insert_file, insert_workout, open_database
 from tfs import config, providers
+from tfs.providers import FIRST_MESSAGE, PLAN_MESSAGE
 from tfs.scores import load
 from tfs.web.overview import read_overview
 from tfs.web.server import make_server
@@ -502,6 +503,23 @@ class OverviewApiTest(unittest.TestCase):
         self.assertEqual(week["totals"], [{"sport": "run", "unit": "km", "done": 12, "planned": 0}])
         self.assertEqual(week["planned_sessions"], 0)
         self.assertFalse(week["next_week"])
+
+    def test_the_week_carries_a_message_for_the_coach_only_while_no_plan_is_saved(self):
+        # GIVEN no goal and no plan
+        # THEN the message asks for a goal first
+        self.assertEqual(self.week()["plan_message"], FIRST_MESSAGE)
+        # WHEN a goal is saved
+        self.conn.execute("INSERT INTO goals VALUES ('g1', 'race', '2027-04-11', '{}')")
+        # THEN it asks for a plan
+        self.assertEqual(self.week()["plan_message"], PLAN_MESSAGE)
+        # WHEN a plan is saved with nothing this week
+        self.plan("p1", "2026-11-10", "run", "Easy run", 8)
+        # THEN the empty week is part of a plan
+        self.assertNotIn("plan_message", self.week())
+        # WHEN every session is removed from the plan
+        self.conn.execute("UPDATE plan_items SET status = 'removed'")
+        # THEN no plan is left
+        self.assertEqual(self.week()["plan_message"], PLAN_MESSAGE)
 
     def test_the_week_shows_next_week_once_this_week_has_no_sessions_left(self):
         # GIVEN Monday's run done, nothing else planned this week, and a run next Wednesday

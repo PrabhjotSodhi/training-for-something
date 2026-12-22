@@ -1,5 +1,6 @@
 import { type CSSProperties, useState } from "react";
 import type { components } from "../api";
+import { NoPlan, NoSessions } from "./NoSessions";
 import { SessionSheet } from "./SessionSheet";
 import "./week.css";
 
@@ -29,7 +30,7 @@ export function Week({ week }: { week: WeekProps }) {
   return (
     <div className="week">
       <div className="card-title">{week.next_week ? "Next week" : "This week"}</div>
-      <div className="week-body">
+      {!sessions.length ? <NoSessions week={week} /> : <div className="week-body">
         <div className="week-days">
           {week.days.map((day) => {
             const when = new Date(`${day.date}T00:00`);
@@ -42,7 +43,7 @@ export function Week({ week }: { week: WeekProps }) {
               <div key={day.date} className={now ? "week-day now" : "week-day"} data-open={openDay === day.date}>
                 <div className={day.sessions.length > 0 ? "week-day-heading has-sessions" : "week-day-heading"}>
                   {label}
-                  {day.sessions.length === 0 && <div className="week-rest">Rest</div>}
+                  {day.sessions.length === 0 && !week.plan_message && <div className="week-rest">Rest</div>}
                 </div>
                 {day.sessions.length > 0 && (
                   <button
@@ -121,7 +122,8 @@ export function Week({ week }: { week: WeekProps }) {
             </div>
           ))}
         </div>
-      </div>
+      </div>}
+      {sessions.length > 0 && week.plan_message && <NoPlan message={week.plan_message} />}
       <SessionSheet
         open={picked && sessions.find((session) => session.item === picked.item)}
         day={picked?.day ?? ""}

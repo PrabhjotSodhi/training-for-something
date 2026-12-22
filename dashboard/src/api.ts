@@ -2008,6 +2008,8 @@ export interface components {
          *     next_week is true when this week has no planned session left and next week has one.
          *     week_done is true when this calendar week had planned sessions and every session in it is done,
          *     even while next week shows.
+         *     plan_message is what to send the coach while no plan is saved. A day with nothing on it is a
+         *     rest day only once there is a plan.
          */
         WeekData: {
             /** Today */
@@ -2025,6 +2027,8 @@ export interface components {
              * @default false
              */
             week_done: boolean;
+            /** Plan Message */
+            plan_message?: string | null;
         };
         /**
          * WeekDay

@@ -1,25 +1,12 @@
-import { useState } from "react";
 import type { components } from "../api";
+import { CopyMessage } from "../ui/CopyMessage";
 import { PlateShell } from "./Plate";
 import "./firstrun.css";
 
 export type FirstRunProps = NonNullable<components["schemas"]["Overview"]["first_run"]>;
 
 export function FirstRun({ firstRun }: { firstRun: FirstRunProps }) {
-  const [copied, setCopied] = useState(false);
-  const [failed, setFailed] = useState(false);
   const workout = firstRun.workout;
-
-  function copy() {
-    const write = navigator.clipboard?.writeText(firstRun.message) ?? Promise.reject();
-    write.then(
-      () => {
-        setCopied(true);
-        setTimeout(() => setCopied(false), 2000);
-      },
-      () => setFailed(true),
-    );
-  }
 
   return (
     <PlateShell colour="orange">
@@ -52,10 +39,7 @@ export function FirstRun({ firstRun }: { firstRun: FirstRunProps }) {
       <div className="plate-today">
         <div className="plate-label">Next step</div>
         <div className="first-run-step">Set your first training goal in your AI tool</div>
-        <button type="button" className="button primary first-run-copy" onClick={copy}>
-          {copied ? "Copied. Paste it into your AI tool." : "Copy first message"}
-        </button>
-        {failed && <div className="plate-label first-run-message">{firstRun.message}</div>}
+        <CopyMessage message={firstRun.message} label="Copy first message" className="first-run-copy" />
       </div>
       {firstRun.waiting.length > 0 && (
         <div className="plate-road first-run-waiting">

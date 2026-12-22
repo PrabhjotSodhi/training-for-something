@@ -226,6 +226,25 @@ button.week-tile {
   display: none;
 }
 
+.week-empty { min-height: 160px; }
+.week-empty .card-title { margin: var(--space-1) 0 0; color: var(--ink); }
+.week-empty p { max-width: 36ch; }
+.week-empty .button { margin-top: var(--space-2); }
+
+.week-no-plan {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2);
+  margin-top: var(--space-3);
+  color: var(--muted);
+}
+
+.week-no-plan p { margin: 0; }
+.week-no-plan b { color: var(--ink); }
+.week-no-plan .copy-message-text { flex-basis: 100%; margin: 0; }
+
 @media (max-width: 699px) {
   .week-body {
     grid-template-columns: minmax(0, 1fr);

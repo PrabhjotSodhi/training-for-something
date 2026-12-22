@@ -147,6 +147,8 @@ class WeekData(BaseModel):
     next_week is true when this week has no planned session left and next week has one.
     week_done is true when this calendar week had planned sessions and every session in it is done,
     even while next week shows.
+    plan_message is what to send the coach while no plan is saved. A day with nothing on it is a
+    rest day only once there is a plan.
     """
 
     today: str
@@ -155,6 +157,7 @@ class WeekData(BaseModel):
     planned_sessions: int
     next_week: bool
     week_done: bool = False
+    plan_message: str | None = None
 
 
 class WeekOverviewCard(WeekCard):
@@ -534,6 +537,12 @@ def _week_data(connection, now: datetime) -> WeekData:
         if following.planned_sessions:
             following.week_done = week.week_done
             return following
+    if not _rows(
+        connection,
+        "SELECT 1 FROM coach_v1_plan_items WHERE status NOT IN ('removed', 'replaced') LIMIT 1",
+    ):
+        has_goal = bool(_rows(connection, "SELECT 1 FROM coach_v1_goals LIMIT 1"))
+        week.plan_message = providers.PLAN_MESSAGE if has_goal else providers.FIRST_MESSAGE
     return week
 
 
