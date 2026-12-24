@@ -70,6 +70,10 @@ To migrate from 0.1.0a3 or earlier, stop TFS, close your AI tools and rerun the 
 <td width="50%" valign="top"><img src="docs/images/feature-effort.webp" alt="Effort up 12 percent this week against the normal"><br><b>Know how hard your week was</b><br>Your workout ratings against your own normal.</td>
 <td width="50%" valign="top"><img src="docs/images/feature-once.webp" alt="One easy run from Apple Health and Health Auto Export records"><br><b>Every workout counts once</b><br>The same run from two apps shows up one time.</td>
 </tr>
+<tr>
+<td width="50%" valign="top"><img src="docs/images/feature-food.webp" alt="A 640 kcal lunch split into protein, carbs and fat"><br><b>Log food from a photo</b><br>Your AI tool reads the photo. You check the portions and confirm.</td>
+<td width="50%" valign="top"><img src="docs/images/feature-sleep.webp" alt="A night of 7 hours 32 minutes drawn by sleep stage"><br><b>See every night</b><br>Bedtime to wake, with each stage and each time you woke up.</td>
+</tr>
 </table>
 
 <a name="works-with"></a>
@@ -101,7 +105,7 @@ To migrate from 0.1.0a3 or earlier, stop TFS, close your AI tools and rerun the 
 <br>
 <p align="center"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/images/headings/data-dark.png"><img src="docs/images/headings/data.png" alt="Your data stays on your computer" width="670"></picture></p>
 
-- **Runs on your computer.** Your data goes only to the apps you connect and the AI tool you choose.
+- **Runs on your computer.** Your data goes only to the apps you connect and the AI tool you choose. If you turn weather on, TFS sends your town's rounded location to Open-Meteo.
 - **Changes need your yes.** Your coach shows each change and the reason. Nothing saves until you approve it.
 - **Free and open source.** Read every line, or change it.
 
@@ -110,7 +114,6 @@ To migrate from 0.1.0a3 or earlier, stop TFS, close your AI tools and rerun the 
 <p align="center"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/images/headings/next-dark.png"><img src="docs/images/headings/next.png" alt="Coming next" width="250"></picture></p>
 
 - How much sleep you need tonight
-- Food from a photo, with protein, carbs and fat
 - A coach that checks your data each morning, so you do not have to ask
 - Your plan sent to Garmin
 
@@ -135,7 +138,11 @@ For Apple Health, yes. Garmin and Hevy connect without a phone, so they work wit
 <details>
 <summary><b>How do plan changes work?</b></summary>
 
-Ask for a change, like "Limit my sessions to 45 minutes and add an easy run tomorrow." TFS shows the exact changes and the reason for each. Nothing saves until you approve it in your AI tool's permission prompt. Approved strength sessions go to Hevy, into a routine you pick or a new one.
+Ask for a change, like "Limit my sessions to 45 minutes and add an easy run tomorrow." TFS shows the exact changes and the reason for each. Nothing saves until you approve it in your AI tool's permission prompt.
+
+Your coach also leaves suggestions in the dashboard, for example after a missed session. Drop the changes you do not want, then press Save.
+
+Approved strength sessions go to Hevy, into a routine you pick or a new one.
 
 Keep the `save` tool set to ask for permission. An always allow setting skips that prompt.
 
