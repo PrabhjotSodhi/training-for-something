@@ -27,6 +27,7 @@ TFS now has a dashboard with Today, Training, Body and Food pages, a welcome scr
 - A Labs page that leads with the markers outside their printed range and how far out each one is. Every marker is listed A to Z with search, and opens its results over time against the printed range.
 - Appearance in Settings shows your own goal plate at the top, live. Theme is a System, Light and Dark switch, and Plate colour is a row of four swatches.
 - A planned strength session opens a sheet with its day, its size, the synced Hevy routines and its last send. Send queues the same approved delivery a coach suggestion would.
+- A planned session opens as one card: its size in big numbers, then each step or exercise. A run shows its shape, with only the hard parts in your plate colour. A lift lists every set with its weight and reps, and marks warm-up, drop and failure sets. A finished workout does the same.
 - Disconnect an app from Settings. TFS forgets its secrets, turns the source off and drops sends that have not started. Imported records and sessions already in the app stay, and the plan can still change. Polar also removes TFS from your account.
 - Settings has an Automatic updates switch and a Forget all phones button, on the computer's own screen only. A phone on Tailscale cannot reach them, or connect and disconnect apps. `POST /api/settings/auto-update` and `POST /api/phones/forget` back them.
 - Weather and town name credits are link rows in About.
