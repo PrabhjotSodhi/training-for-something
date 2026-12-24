@@ -80,6 +80,7 @@
   /* Labs range charts: the box and the printed range block, mixed into the card so they stay solid in both themes. */
   --goal-soft: color-mix(in srgb, var(--goal) 9%, var(--card));
   --goal-band: color-mix(in srgb, var(--goal) 22%, var(--card));
+  --glow: 14%;
   --stripes: repeating-linear-gradient(-45deg, var(--goal) 0 2.5px, var(--goal-light) 2.5px 5.5px);
   --stripes-soft: repeating-linear-gradient(
     -45deg,
@@ -161,6 +162,7 @@
   --goal-ink: var(--goal);
   --goal-light: oklch(from var(--goal) calc(l * 0.55) calc(c * 0.7) h);
   --goal-soft: color-mix(in srgb, var(--goal) 12%, var(--card));
+  --glow: 24%;
   --goal-band: color-mix(in srgb, var(--goal) 30%, var(--card));
 }
 
@@ -243,6 +245,11 @@ body {
   background: var(--card);
   border: 1px solid var(--line);
   border-radius: 20px;
+}
+
+/* The first card of a detail page, such as one night or one session, glows in the goal colour. Two classes, so .card cannot win. */
+.card.lead-card {
+  background: radial-gradient(90% 160px at 15% 0%, color-mix(in oklch, var(--goal) var(--glow), transparent), transparent), var(--card);
 }
 
 .card.full {

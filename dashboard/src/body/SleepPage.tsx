@@ -410,7 +410,7 @@ export function SleepPage() {
   const frame = (p: Parts) => (
     <div className={`grid metric-layout${refreshing ? " refreshing" : ""}`} aria-busy={refreshing}>
       <div className="metric-column span-2">
-        <section className="card metric-card sleep-glow">
+        <section className="card metric-card lead-card">
           <header className="sleep-head">
             <div>
               <p className="sleep-big">{big != null ? hm(big) : " "}</p>

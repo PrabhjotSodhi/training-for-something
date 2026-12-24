@@ -1,12 +1,10 @@
-/* Time asleep. Stages keep their own purple in both themes. The goal colour is the glow, "Your usual" and the big marker. */
+/* Time asleep. Stages keep their own purple in both themes. The goal colour is the lead card's glow, "Your usual" and the big marker. */
 .sleep-page {
   --goal-text: oklch(from var(--goal) 0.4 c h);
-  --glow: 14%;
 }
 
 :root[data-theme="dark"] .sleep-page {
   --goal-text: oklch(from var(--goal) 0.9 calc(c * 0.3) h);
-  --glow: 24%;
 }
 
 .sleep-page { position: relative; z-index: 0; }
@@ -16,10 +14,6 @@
 .sleep-page [data-stage="core"] { background: var(--sleep-core); }
 .sleep-page [data-stage="rem"] { background: var(--sleep-rem); }
 .sleep-page [data-stage="awake"] { background: var(--sleep-awake); }
-
-.sleep-glow {
-  background: radial-gradient(90% 40% at 15% 0%, color-mix(in oklch, var(--goal) var(--glow), transparent), transparent 75%), var(--card);
-}
 
 .sleep-head { display: flex; justify-content: space-between; align-items: flex-start; gap: var(--space-2); margin-bottom: var(--space-3); }
 .sleep-big { font: var(--number); letter-spacing: -0.02em; }
@@ -131,7 +125,7 @@
 @media (max-width: 899.98px) {
   .sleep-page .metric-layout { display: flex; flex-direction: column; align-items: stretch; gap: var(--gap); }
   .sleep-page .metric-column { display: contents; }
-  .sleep-glow { order: 1; }
+  .sleep-page .lead-card { order: 1; }
   .sleep-side { order: 2; }
   .sleep-vcard { order: 3; }
   .sleep-about { order: 4; }
