@@ -122,7 +122,7 @@ function MetricTile({ metric }: { metric: BodyMetric }) {
 /** Hours as "7 h 28 min", the units muted beside bold numbers. */
 export function Duration({ hours }: { hours: number }) {
   const [h, m] = hoursMinutes(hours);
-  return <>{h}<span> h </span>{m > 0 && <>{m}<span> min</span></>}</>;
+  return <>{(h > 0 || m === 0) && <>{h}<span> h </span></>}{m > 0 && <>{m}<span> min</span></>}</>;
 }
 
 function Asleep({ hours, avg }: { hours: number; avg: ReactNode }) {

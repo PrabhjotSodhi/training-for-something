@@ -34,6 +34,7 @@ Versions follow Python's PEP 440. Each release starts with "Breaking changes". E
 - On a phone, a week with nothing in it says No sessions this week, with a button that copies a message for your coach. Sets by muscle shows the same kind of view when there are no sets.
 - A planned session opens as one card in the style of the Sleep page: its size in big numbers, then each step or exercise. A run shows its shape, with only the hard parts in your plate colour. A planned lift shows the change in weight since you last did that exercise.
 - Buttons have fully round ends. A main button you cannot press yet is grey.
+- Every page writes its numbers, units and headings the same way, and tiles fill their row. The main card of a workout or lab result has the same glow as Sleep. Text in your plate colour is easier to read.
 - The Phones group in Settings is now Devices.
 - The browser checks the dashboard page with TFS on every open, so it never shows an old copy.
 

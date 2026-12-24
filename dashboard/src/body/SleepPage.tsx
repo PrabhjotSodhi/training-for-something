@@ -44,7 +44,7 @@ const timeOf = (text: string) => {
 const edge = (middle: number) => (middle < 0.2 ? "start" : middle > 0.8 ? "end" : undefined);
 const sum = (stages: Stages) => Object.values(stages).reduce((a, b) => a + b, 0);
 
-export const Stat = ({ name, value, note, dot }: { name: ReactNode; value: string; note?: string; dot?: string }) => (
+export const Stat = ({ name, value, note, dot }: { name: ReactNode; value: ReactNode; note?: string; dot?: string }) => (
   <div className="sleep-stat"><span>{dot && <i data-stage={dot} />}{name}</span><b>{value}{note && <small> {note}</small>}</b></div>
 );
 
@@ -139,7 +139,7 @@ function StageBar({ totals, hover, label }: { totals: Stages; hover: Hover; labe
           );
         })}
       </div>
-      <div className="sleep-grid sleep-four">{present.map((s) => <Stat key={s} dot={s} name={NAMES[s]} value={mins(totals[s])} />)}</div>
+      <div className="sleep-grid sleep-four">{present.map((s) => <Stat key={s} dot={s} name={NAMES[s]} value={<Duration hours={Math.max(1, totals[s]) / 60} />} />)}</div>
     </>
   );
 }
@@ -361,10 +361,10 @@ function RangeView({ chart, onNight, onWeek, hover, frame }: {
     side: (
       <>
         <div className="sleep-grid sleep-four sleep-summary">
-          <Stat name="Previous" value={before != null ? hm(before) : "No data"} />
+          <Stat name="Previous" value={before != null ? <Duration hours={before} /> : "No data"} />
           <Stat name="Change" value={before != null ? signed((avg - before) * 60) : "No data"} />
-          <Stat name={`Lowest ${unit}`} value={hm(Math.min(...sums))} />
-          <Stat name={`Highest ${unit}`} value={hm(Math.max(...sums))} />
+          <Stat name={`Lowest ${unit}`} value={<Duration hours={Math.min(...sums)} />} />
+          <Stat name={`Highest ${unit}`} value={<Duration hours={Math.max(...sums)} />} />
         </div>
         {days >= 14 && wk && (
           <WeekdayBars changes={changes} hover={hover} label={(c) => `${c < 0 ? "−" : "+"}${Math.abs(c)}`}
@@ -415,7 +415,7 @@ export function SleepPage() {
               <p className="big-number">{big != null ? <Duration hours={big} /> : " "}</p>
               <p className="sleep-sub">{sub}</p>
             </div>
-            {usual != null && <div className="sleep-usual"><b>Your usual</b><p>{hm(usual)}</p></div>}
+            {usual != null && <div className="sleep-usual"><b>Your usual</b><p><Duration hours={usual} /></p></div>}
           </header>
           {p.main}
         </section>
