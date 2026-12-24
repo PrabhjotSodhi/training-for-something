@@ -128,10 +128,9 @@
   margin-top: var(--space-2);
 }
 
-.trend-chip[aria-checked="true"] {
-  background: var(--card);
-  color: var(--ink);
-  box-shadow: 0 0 0 1px var(--line);
+.settings-rows .metric-ranges {
+  width: 210px;
+  margin: 0;
 }
 
 .plate-swatches {

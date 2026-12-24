@@ -1,6 +1,9 @@
 /* Sidebar from 900 px (the approved s1 look), tab bar and page head below it. */
 
 .shell {
+  /* The top row of a page: how far down it starts and how tall it is. */
+  --head-top: max(var(--space-2), calc(env(safe-area-inset-top) + var(--space-1)));
+  --head-row: 52px;
   max-width: 1440px;
   margin: 0 auto;
 }
@@ -72,9 +75,8 @@
 .page-head {
   display: flex;
   align-items: center;
-  justify-content: space-between;
-  gap: var(--space-2);
-  margin: 0 0 var(--space-2);
+  min-height: var(--head-row);
+  margin: 0 0 var(--space-1);
 }
 
 .page-head h1 {
@@ -186,13 +188,81 @@
   rotate: 45deg;
 }
 
-/* A pushed page's top row: back on the left, the capsule on the right. */
+/* The row above a pushed page's own title. */
 .pushed-head {
   display: flex;
   align-items: center;
-  justify-content: space-between;
-  min-height: 52px;
+  min-height: var(--head-row);
   margin: 0 0 var(--space-1);
+}
+
+/* Phone: the top row floats over every page. The page's name sits between the buttons once its large title has gone. */
+.top-bar {
+  position: fixed;
+  z-index: 3;
+  top: 0;
+  left: max(16px, env(safe-area-inset-left));
+  right: max(16px, env(safe-area-inset-right));
+  display: grid;
+  grid-template-columns: 1fr minmax(0, auto) 1fr;
+  align-items: center;
+  gap: var(--space-1);
+  min-height: var(--head-row);
+  padding-top: var(--head-top);
+  pointer-events: none;
+}
+
+.top-bar :is(a, button) { pointer-events: auto; }
+.top-bar-back { display: flex; }
+.top-bar-end { display: flex; justify-content: flex-end; }
+
+.top-bar-title {
+  overflow: hidden;
+  font: 700 17px/22px "Plus Jakarta Sans", sans-serif;
+  letter-spacing: -0.01em;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  opacity: 0;
+}
+
+.top-bar[data-titled] .top-bar-title { opacity: 1; }
+
+/* Apple's soft scroll edge, as on sheets (ui.css): the page fades out behind the bars. A blur here paints a hard strip. */
+.top-bar::before,
+.tab-dock::before {
+  content: "";
+  position: absolute;
+  z-index: -1;
+  pointer-events: none;
+}
+
+.top-bar::before {
+  inset: 0 -100vw -16px;
+  background: linear-gradient(var(--page) calc(100% - 32px), transparent);
+  opacity: 0;
+}
+
+@supports (animation-timeline: scroll()) {
+  .top-bar::before {
+    animation: sheet-edge-top linear both;
+    animation-timeline: scroll(root);
+    animation-range: 0 24px;
+  }
+}
+
+/* A sheet pins the page, which puts the scroll timeline back at its start. */
+.top-bar[data-titled]::before {
+  opacity: 1;
+  animation: none;
+}
+
+.tab-dock::before {
+  inset: -16px -100vw calc(-1 * max(16px, env(safe-area-inset-bottom)));
+  background: linear-gradient(transparent, var(--page));
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .top-bar-title { transition: opacity 200ms var(--ease-standard); }
 }
 
 /* The coach and Settings share one capsule at the top right of each page. */
@@ -568,8 +638,8 @@ button.round-button {
   }
 
   .tab-dock,
-  .page-head,
-  .pushed-head .head-capsule {
+  .top-bar,
+  .page-head {
     display: none;
   }
 
@@ -603,16 +673,15 @@ button.round-button {
     padding-bottom: calc(max(var(--space-2), env(safe-area-inset-bottom)) + var(--tab-bar-clear));
   }
 
-  /* The page starts below the status bar when the app runs full screen. */
-  .shell:not(.bare) .page {
-    padding-top: max(var(--space-3), calc(env(safe-area-inset-top) + var(--space-1)));
+  /* The page and the bar over it start below the status bar when the app runs full screen. */
+  .shell:not(.bare) .page { padding-top: var(--head-top); }
+
+  @media (min-width: 700px) {
+    .top-bar { left: 24px; right: 24px; }
   }
 
-  @media (max-width: 699px) {
-    .shell:not(.bare) .page {
-      padding-top: max(var(--space-2), calc(env(safe-area-inset-top) + var(--space-1)));
-    }
-  }
+  /* The top bar holds the back button. */
+  .pushed-head { visibility: hidden; }
 
   /* Phone browsers zoom into any field under 16 px, so fields are at least 16 px. */
   :is(input:not([type="checkbox"], [type="radio"], [type="range"], [type="file"]), select, textarea) {

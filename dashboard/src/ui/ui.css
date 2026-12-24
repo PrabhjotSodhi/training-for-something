@@ -1,6 +1,8 @@
 /* Sheets use the page colour with white cards, like Home. Glass stays on the toolbar buttons, since glass is for floating controls. */
 
 .sheet {
+  /* Round enough to run parallel to the close button in its corner. */
+  --radius-sheet: calc(2 * var(--radius-card));
   box-sizing: border-box;
   width: min(480px, 100% - 48px);
   max-height: min(720px, 100% - 48px);
@@ -69,6 +71,31 @@
 @supports not (animation-timeline: scroll()) {
   .sheet-header, .food-actions { background: var(--page); }
 }
+
+/* The title again, small, once the large one has scrolled under the bar. It needs the scroll timeline to know. */
+.sheet-name {
+  position: absolute;
+  inset-inline: calc(var(--space-3) + var(--touch) + var(--space-1));
+  overflow: hidden;
+  font: 700 17px/22px "Plus Jakarta Sans", sans-serif;
+  letter-spacing: -0.01em;
+  text-align: center;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  opacity: 0;
+  pointer-events: none;
+}
+
+@supports (animation-timeline: scroll()) {
+  .sheet-name {
+    animation: sheet-edge-top linear both;
+    animation-timeline: scroll();
+    animation-range: 32px 48px;
+  }
+}
+
+.sheet.cover .sheet-name,
+.sheet:has(.sheet-title-input) > .sheet-header > .sheet-name { display: none; }
 
 @media (prefers-reduced-transparency: reduce) {
   .sheet-header, .food-actions { background: var(--page); }
@@ -157,6 +184,7 @@
 }
 
 .sheet.alert .sheet-body { padding: var(--space-3); }
+.sheet.alert .food-actions { margin: var(--space-3) 0 0; padding: 0; }
 
 .sheet.alert .sheet-title {
   margin-bottom: var(--space-1);
@@ -203,17 +231,30 @@
 @media (max-width: 599px) {
   /* Sheet.tsx sets --visible and --below from the visual viewport, so an open keyboard pushes the sheet up and shortens it. */
   .sheet {
+    /* The strip kept clear for the home indicator. */
+    --foot: env(safe-area-inset-bottom);
+    --below: 0px;
     width: 100%;
     max-width: 100%;
     max-height: calc(var(--visible, 100%) - 48px);
-    margin: auto 0 var(--below, 0);
+    margin: auto 0 var(--below);
     border-width: 1px 0 0;
-    border-radius: var(--radius-card) var(--radius-card) 0 0;
+    border-radius: var(--radius-sheet) var(--radius-sheet) 0 0;
+  }
+
+  /* As on iOS, a sheet that is not full height floats inside the edges of the screen. */
+  .sheet:not(.tall, .alert) {
+    --foot: max(0px, env(safe-area-inset-bottom) - var(--space-1));
+    width: calc(100% - 2 * var(--space-1));
+    max-height: calc(var(--visible, 100%) - 48px - var(--space-1));
+    margin: auto var(--space-1) calc(var(--below) + var(--space-1));
+    border-width: 1px;
+    border-radius: var(--radius-sheet);
   }
 
   @media (pointer: coarse) {
-    /* The shadow fills the gap below a sheet that is pulled up. */
-    .sheet:not(.alert) { box-shadow: 0 calc(var(--space-4) * 2) 0 var(--page); }
+    /* The shadow fills the gap below a full sheet that is pulled up. */
+    .sheet.tall { box-shadow: 0 calc(var(--space-4) * 2) 0 var(--page); }
     .sheet::backdrop { opacity: var(--dim, 1); }
     .sheet-header { touch-action: none; }
 
@@ -241,7 +282,7 @@
   .sheet.tall { height: calc(var(--visible, 100%) - 48px); }
 
   .sheet-body {
-    padding: var(--space-2) var(--space-2) calc(var(--space-3) + env(safe-area-inset-bottom));
+    padding: var(--space-2) var(--space-2) calc(var(--space-3) + var(--foot));
   }
 }
 
@@ -302,6 +343,11 @@
 .button.primary {
   background: var(--goal);
   color: var(--on-goal);
+}
+
+.button.destructive {
+  background: var(--red);
+  color: var(--paper);
 }
 
 /* The main step of a full screen flow, such as Welcome. */
@@ -385,7 +431,7 @@
   grid-auto-flow: column;
   margin-bottom: var(--space-2);
   padding: var(--seam);
-  border-radius: var(--radius-control);
+  border-radius: var(--radius-pill);
   background: var(--fill);
 }
 
@@ -393,7 +439,7 @@
   position: relative;
   min-height: 32px;
   border: 0;
-  border-radius: var(--radius-control);
+  border-radius: var(--radius-pill);
   background: transparent;
   color: var(--ink);
   font: var(--caption);
@@ -413,14 +459,68 @@
 .metric-ranges { position: relative; }
 
 .metric-ranges > .glider {
-  border-radius: var(--radius-control);
-  background: var(--card);
+  border-radius: var(--radius-pill);
+  /* White in light. In dark it stands lighter than the track. */
+  background: color-mix(in srgb, var(--card), var(--paper) 22%);
   box-shadow: 0 0 0 1px var(--line);
 }
 
 .metric-ranges button:focus-visible {
   outline: 2px solid var(--ink);
   outline-offset: 2px;
+}
+
+/* A switch (ui/Switch.tsx). The label around it takes taps on the row's full height. */
+.switch {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  min-height: var(--touch);
+  cursor: pointer;
+}
+
+.switch input {
+  margin: 0;
+  accent-color: var(--goal);
+  cursor: inherit;
+}
+
+.switch:has(:disabled) { cursor: default; }
+
+.switch.drawn input {
+  appearance: none;
+  width: 51px;
+  height: 31px;
+  border-radius: var(--radius-pill);
+  background: var(--fill);
+  transition: background-color 450ms var(--ease-punch);
+}
+
+.switch.drawn::after {
+  content: "";
+  position: absolute;
+  left: 2px;
+  width: 27px;
+  height: 27px;
+  border-radius: 50%;
+  box-sizing: border-box;
+  border: 0.5px solid var(--knob-edge);
+  background: var(--paper);
+  transition: translate 500ms var(--ease-elastic);
+}
+
+.switch.drawn input:checked { background: var(--goal); }
+.switch.drawn:has(:checked)::after { translate: 20px 0; }
+.switch.drawn:has(:disabled) { opacity: 0.5; }
+
+.switch input:focus-visible {
+  outline: 2px solid var(--ink);
+  outline-offset: 2px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .switch.drawn input,
+  .switch.drawn::after { transition: none; }
 }
 
 @media (max-width: 599px) {
@@ -684,8 +784,8 @@ html button[aria-busy="true"]:disabled { opacity: 1; }
 
 @media (max-width: 599px) {
   .food-actions {
-    margin: var(--space-3) calc(var(--space-2) * -1) calc(calc(var(--space-3) * -1) - env(safe-area-inset-bottom));
-    padding: var(--space-2) var(--space-2) calc(var(--space-2) + env(safe-area-inset-bottom));
+    margin: var(--space-3) calc(var(--space-2) * -1) calc(var(--space-3) * -1 - var(--foot));
+    padding: var(--space-2) var(--space-2) calc(var(--space-2) + var(--foot));
   }
 }
 
@@ -974,7 +1074,7 @@ html button[aria-busy="true"]:disabled { opacity: 1; }
 /* Hover is for a mouse or trackpad only. A phone browser keeps a tapped control in :hover until the next tap. */
 @media (hover: hover) and (pointer: fine) {
   :where(.button:not(.text), .round-button, .add-button, .log-round, .sheet-close, .metric-arrow,
-    .metric-ranges button[aria-pressed="false"], .trend-chip:not([aria-selected="true"], [aria-checked="true"]), .stepper button, .lift-pick,
+    .metric-ranges button:not([aria-pressed="true"], [aria-checked="true"]), .trend-chip:not([aria-selected="true"], [aria-checked="true"]), .stepper button, .lift-pick,
     a.row, button.row, .meal-row, .log-recent-row, .meal-item-head, .sidebar-nav a, .sidebar-add, .sidebar-coach,
     a.lab-row, button.lab-row, .add-menu button):hover:not(:disabled) {
     --tint: color-mix(in srgb, var(--ink) 7%, transparent);

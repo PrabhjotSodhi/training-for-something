@@ -1,3 +1,4 @@
+import type { MouseEvent } from "react";
 import { AddButton, AddRow } from "./Add";
 import { CoachButton } from "./Coach";
 import { TabIcon, tabs, type Tab } from "./tabs";
@@ -6,8 +7,11 @@ import "./nav.css";
 import { ChevronLeft } from "lucide-react";
 import { Icon } from "../ui/Icon";
 import { useGlide } from "../ui/glide";
+import { useLargeTitle } from "./largeTitle";
 import { useLens } from "./lens";
 import { RecapLink } from "../recap/2026/Recap2026";
+import { pageOf, type Back } from "../routes";
+import { calm } from "../ui/spring";
 
 type Props = { active?: Tab | "Settings"; coach: boolean };
 
@@ -39,6 +43,13 @@ export function Sidebar({ active, coach }: Props) {
   );
 }
 
+/** A tap on the open page's own tab goes back to its top. */
+function toTop(event: MouseEvent<HTMLAnchorElement>) {
+  if (pageOf(location.hash) !== event.currentTarget.hash) return;
+  event.preventDefault();
+  scrollTo({ top: 0, behavior: calm() ? "instant" : "smooth" });
+}
+
 /** Under 900 px: the four pages in a floating glass bar, and "+" beside it. */
 export function TabBar({ active }: { active?: Tab | "Settings" }) {
   const pages = useLens(tabs.findIndex((tab) => tab.name === active));
@@ -48,7 +59,7 @@ export function TabBar({ active }: { active?: Tab | "Settings" }) {
         <span className="lens-glow" />
         <span className="lens"><i /><i /></span>
         {tabs.map((tab) => (
-          <a key={tab.name} href={tab.hash} aria-current={tab.name === active ? "page" : undefined}>
+          <a key={tab.name} href={tab.hash} aria-current={tab.name === active ? "page" : undefined} onClick={toTop}>
             <TabIcon name={tab.name} />
             {tab.name}
           </a>
@@ -59,39 +70,44 @@ export function TabBar({ active }: { active?: Tab | "Settings" }) {
   );
 }
 
-/** The coach and Settings in one glass capsule. Settings leaves it while Settings is open. */
-function Capsule({ coach, settings = true }: { coach: boolean; settings?: boolean }) {
-  if (!coach && !settings) return null;
+/** Under 900 px the top row stays while pages move under it: back on a pushed page, the page's name once its large title
+    has scrolled away, then the coach and Settings in one glass capsule. Settings leaves the capsule while Settings is open. */
+export function TopBar({ page, back, coach, settings }: { page: string; back?: Back; coach: boolean; settings: boolean }) {
+  const { bar, name, gone } = useLargeTitle(page);
   return (
-    <div className="head-capsule glass">
-      {coach && <CoachButton />}
-      {settings && (
-        <a className="round-button" href="#settings" aria-label="Settings">
-          <TabIcon name="Settings" size={20} />
-        </a>
-      )}
-    </div>
-  );
-}
-
-/** Under 900 px each page opens with its name, then the capsule. */
-export function PageHead({ title, coach }: { title: string; coach: boolean }) {
-  return (
-    <header className="page-head">
-      <h1>{title}</h1>
-      <Capsule coach={coach} />
+    <header ref={bar} className="top-bar" data-titled={gone || undefined}>
+      <span className="top-bar-back">{back && <BackButton back={back} />}</span>
+      <span className="top-bar-title" aria-hidden="true">{name}</span>
+      <span className="top-bar-end">
+        {(coach || settings) && (
+          <span className="head-capsule glass">
+            {coach && <CoachButton />}
+            {settings && (
+              <a className="round-button" href="#settings" aria-label="Settings">
+                <TabIcon name="Settings" size={20} />
+              </a>
+            )}
+          </span>
+        )}
+      </span>
     </header>
   );
 }
 
-/** A pushed page's top row: a round glass back button, and the capsule under 900 px. The page sets its own title. */
-export function PushedHead({ back, coach, settings }: { back: { hash: string; label: string }; coach: boolean; settings: boolean }) {
+function BackButton({ back }: { back: Back }) {
   return (
-    <header className="pushed-head">
-      <a className="round-button glass" href={back.hash} aria-label={`Back to ${back.label}`}>
-        <Icon of={ChevronLeft} size={20} />
-      </a>
-      <Capsule coach={coach} settings={settings} />
-    </header>
+    <a className="round-button glass" href={back.hash} aria-label={`Back to ${back.label}`}>
+      <Icon of={ChevronLeft} size={20} />
+    </a>
   );
+}
+
+/** Under 900 px a tab's page opens with its name, level with the top bar's buttons. */
+export function PageHead({ title }: { title: string }) {
+  return <header className="page-head"><h1>{title}</h1></header>;
+}
+
+/** The back button above a pushed page's own title. Under 900 px it only keeps the space the top bar floats over. */
+export function PushedHead({ back }: { back: Back }) {
+  return <header className="pushed-head"><BackButton back={back} /></header>;
 }

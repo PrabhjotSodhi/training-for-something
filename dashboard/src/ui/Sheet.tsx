@@ -161,6 +161,7 @@ export function Sheet({ open, title, onClose, saves, tall, alert, cover, childre
           <button type="button" className="sheet-close glass" aria-label="Close" onClick={onClose}>
             <Icon of={X} />
           </button>
+          <span className="sheet-name" aria-hidden="true">{title}</span>
         </header>
       )}
       <div className="sheet-body">
