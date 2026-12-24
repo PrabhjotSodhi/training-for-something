@@ -156,8 +156,9 @@ button.tile:focus-visible {
   color: var(--goal);
 }
 
-.exercise-sets { justify-self: start; border-collapse: collapse; text-align: left; white-space: nowrap; }
-.exercise-sets :is(th, td) { padding: var(--space-1) var(--space-2) 0 0; }
+.exercise-sets { width: 100%; table-layout: fixed; border-collapse: collapse; text-align: right; white-space: nowrap; }
+.exercise-sets :is(th, td) { padding: var(--space-1) 0 0; }
+.exercise-sets th { width: var(--space-3); }
 .exercise-sets th span {
   display: grid;
   place-items: center;
@@ -169,6 +170,6 @@ button.tile:focus-visible {
   font: var(--caption);
   font-weight: 700;
 }
-.exercise-sets td { min-width: 76px; color: var(--ink); font: var(--body); font-weight: 700; }
+.exercise-sets td { color: var(--ink); font: var(--body); font-weight: 700; }
 .exercise-sets small { color: var(--muted); font: var(--caption); }
 .exercise-sets [data-kind="warmup"] :is(td, th span) { color: var(--muted); }

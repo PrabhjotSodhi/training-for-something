@@ -31,7 +31,7 @@ function SetRows({ name, entries }: Exercise) {
               {has("reps") && <td>{reps != null && <>{reps}<small> {reps === 1 ? "rep" : "reps"}</small></>}</td>}
               {has("km") && <td>{km != null && distance(km)}</td>}
               {has("minutes") && <td>{minutes != null && time(minutes)}</td>}
-              {has("rpe") && <td>{rpe != null && <><small>Effort </small>{number(rpe)}</>}</td>}
+              {has("rpe") && <td>{rpe != null && <><small>RPE </small>{number(rpe)}</>}</td>}
             </tr>
           );
         })}
