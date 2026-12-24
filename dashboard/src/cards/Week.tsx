@@ -1,4 +1,4 @@
-import { type CSSProperties, useState } from "react";
+import { type CSSProperties, type ReactNode, useState } from "react";
 import { Calendar } from "lucide-react";
 import type { components } from "../api";
 import { CopyMessage } from "../ui/CopyMessage";
@@ -22,6 +22,12 @@ const sportName = (sport: string) => sports[sport] ?? sport[0].toUpperCase() + s
 
 const tileClass = (session: Session, now: boolean) => `week-tile ${session.sport} ${now && session.state === "planned" ? "today" : session.state}`;
 
+/** A done session opens its workout. Any other opens its sheet. */
+function SessionTile({ session, onOpen, ...tile }: { session: Session; onOpen: () => void; className: string; style?: CSSProperties; "aria-label": string; children: ReactNode }) {
+  return session.workout ? <a href={`#training/${encodeURIComponent(session.workout)}`} {...tile} />
+    : <button type="button" onClick={onOpen} {...tile} />;
+}
+
 export function Week({ week }: { week: WeekProps }) {
   const [open, setOpen] = useState<{ date: string; index: number }>();
   const sessions = week.days.flatMap((day) => day.sessions);
@@ -44,18 +50,11 @@ export function Week({ week }: { week: WeekProps }) {
                 {day.sessions.map((session, index) => {
                   const amount = `${amountOf(session.amount, session.unit)} ${session.unit}`;
                   const time = session.minutes ? `${Math.round(session.minutes)} min` : "No time";
-                  const sendable = session.state === "planned" && !!session.sends?.length;
-                  const Tile = sendable ? "button" : "div";
-                  return (
-                    <Tile
-                      key={index}
-                      type={sendable ? "button" : undefined}
-                      onClick={sendable ? () => setOpen({ date: day.date, index }) : undefined}
-                      className={tileClass(session, now)}
-                      style={{ "--tile-height": `${Math.max(46, (session.minutes ?? 0) * 1.05)}px` } as CSSProperties}
-                      tabIndex={sendable ? undefined : 0}
-                      aria-label={`${weekday} ${when.getDate()}, ${session.name}, ${amount}, ${time}, ${states[session.state]}`}
-                    >
+                  const tile = {
+                    className: tileClass(session, now),
+                    style: { "--tile-height": `${Math.max(46, (session.minutes ?? 0) * 1.05)}px` } as CSSProperties,
+                    "aria-label": `${weekday} ${when.getDate()}, ${session.name}, ${amount}, ${time}, ${states[session.state]}`,
+                    children: <>
                       <div className="week-name">{session.name}</div>
                       <div className="week-amount">{session.state === "missed" ? "Missed" : amount}</div>
                       <div className="week-hover hover" role="tooltip">
@@ -70,8 +69,9 @@ export function Week({ week }: { week: WeekProps }) {
                           Time<i>{time}</i>
                         </span>
                       </div>
-                    </Tile>
-                  );
+                    </>,
+                  };
+                  return <SessionTile key={index} session={session} onOpen={() => setOpen({ date: day.date, index })} {...tile} />;
                 })}
               </div>
             );
@@ -170,8 +170,7 @@ function PhoneWeek({ week, onOpen }: { week: WeekProps; onOpen: (date: string, i
             "aria-label": spoken(session),
             children: <><b>{session.name}</b>{line(session)}</>,
           };
-          return session.workout ? <a key={index} href={`#training/${encodeURIComponent(session.workout)}`} {...tile} />
-            : <button key={index} type="button" onClick={() => onOpen(picked.date, index)} {...tile} />;
+          return <SessionTile key={index} session={session} onOpen={() => onOpen(picked.date, index)} {...tile} />;
         })}
       </div>
     </div>

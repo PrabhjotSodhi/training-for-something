@@ -92,7 +92,7 @@ Every card takes one goal colour from the layout's plate, orange with no plate: 
 ## This week card
 
 1. The card spans both columns. It shows Monday to Sunday of the current week, one column per day, today's column marked.
-2. Each session is one tile. Its height follows its time. The tile shows the session name and its amount with the sport's unit: km for run and ride, m for swim, sets for strength. Time shows only in the hover, which also opens on keyboard focus.
+2. Each session is one tile. Its height follows its time. The tile shows the session name and its amount with the sport's unit: km for run and ride, m for swim, sets for strength. Time shows only in the hover, which also opens on keyboard focus. A click opens the same workout or sheet as on a phone.
 3. Tiles tell the states apart by look. A done session fills with the goal colour: strength is hatched, ride is the deep shade, swim the light shade. A planned session is grey. A planned session today is outlined in the goal colour. A missed session has a dashed outline and reads "Missed".
 4. A sport with no unit, or a session with no distance or sets, shows minutes.
 5. A done session counts its own distance, or every set it holds. A workout matched to a plan item shows once, on that item's tile. A workout with no plan item is its own done tile.
