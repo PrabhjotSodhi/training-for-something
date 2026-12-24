@@ -31,7 +31,7 @@ export function phoneSheet(dialog: HTMLDialogElement, close: () => void) {
       [dialog, { opacity: shown }, "::backdrop"],
     ];
   });
-  const measure = () => { tall = dialog.offsetHeight + (parseFloat(dialog.style.getPropertyValue("--below")) || 0); };
+  const measure = () => { tall = dialog.offsetHeight + parseFloat(getComputedStyle(dialog).marginBottom); };
   const travel = (to: number, feel: Feel) => {
     const now = mover.read().y;
     if (!calm()) return mover.go({ y: spring(now, to, feel) });
