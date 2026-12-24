@@ -24,7 +24,7 @@ The number a card or tile leads with uses `.big-number`. Its unit is a `span` in
 
 ## Settings
 
-1. Settings starts with a round back button with a left chevron. The title sits beside it, vertically centred. Groups appear in this order: You, Appearance, Apps, AI tools, Phones and About.
+1. Settings starts with a round back button with a left chevron. The title sits beside it, vertically centred. Below 900 px the title sits under it, and the top row works as on every phone page. Groups appear in this order: You, Appearance, Apps, AI tools, Phones and About.
 2. Each group has a title above one card. Rows are 44 px tall, with a label on the left and a muted value on the right. No lines separate rows; spacing alone groups them.
 3. Appearance has a segmented System, Light and Dark control and a row of plate colour swatches. The goal sets the default colour, and a pick stays across goal changes. Apps and AI tool rows open the same connect sheets as the welcome. Phones gives the command to forget all pairings.
 4. Apps and AI tools show a 6 px decorative dot before the muted status text, under the name. “Connected” and “Last data” use `var(--goal)`. All other states use `var(--faint)`. Hide the dot from screen readers.
@@ -33,6 +33,8 @@ The number a card or tile leads with uses `.big-number`. Its unit is a `span` in
 ## Phone
 
 Below 700 px, cards fill one column with 16 px page margins. The goal name and date sit above the road, followed by the forecast and Today rows.
+
+Below 900 px the top row stays on screen while the page moves under it: back on a pushed page, then the coach and Settings. Each page opens with its large title. Once that title has scrolled past the row, its name shows small in the middle of the row. The page fades out behind the top row and the tab bar. A tap on the open page's own tab scrolls to the top.
 
 The week card is the same on Today and Training. Under its title, one line gives done of planned for each sport. Below it, seven days sit on one row, each with its weekday, date and one small mark per session in its tile look. A busy day makes the row taller, so no session is hidden. Tap a day to pick it. Today starts picked, or in next week the first day with a session.
 

@@ -16,7 +16,7 @@ import { Recap2026, RECAP_HASH } from "./recap/2026/Recap2026";
  * `tab` is the page lit in the sidebar and tab bar. A pushed page opens on top of its tab: it has a back button
  * to `back`, no page head, and Escape goes back too. A bare page hides the sidebar and tab bar.
  */
-type Back = { hash: string; label: string };
+export type Back = { hash: string; label: string };
 type Route = { page: ComponentType<{ hash: string }>; tab?: Tab | "Settings"; pushed?: boolean; back?: Back; bare?: boolean };
 
 /** Where the back button goes. A marker opened from Labs goes back to Labs. A metric goes back to Body, a workout to Training. */

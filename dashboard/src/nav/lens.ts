@@ -121,11 +121,11 @@ function createLens(bar: HTMLElement) {
     land(ok ? aimed : page, tapped ? lens.state.x[1] : trail.speed(event.timeStamp), tapped);
     // The highlight starts to land before the page changes, so drawing a page never holds it up.
     if (ok) {
-      const { hash } = links[aimed];
+      const picked = links[aimed];
       opening = true;
       requestAnimationFrame(() => setTimeout(() => {
         opening = false;
-        location.hash = hash;
+        picked.click();
       }));
     }
   };

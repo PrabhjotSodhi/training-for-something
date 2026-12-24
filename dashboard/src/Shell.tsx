@@ -3,7 +3,7 @@ import { flushSync } from "react-dom";
 import { getJson } from "./http";
 import { AddMenu } from "./nav/Add";
 import { CoachPopover, useSuggestions } from "./nav/Coach";
-import { PageHead, PushedHead, Sidebar, TabBar } from "./nav/Nav";
+import { PageHead, PushedHead, Sidebar, TabBar, TopBar } from "./nav/Nav";
 import { tabs } from "./nav/tabs";
 import { backOf, pageOf, resolveRoute } from "./routes";
 import { pageStack, type Pair } from "./nav/stack";
@@ -14,15 +14,17 @@ import { Toast } from "./ui/Toast";
 import { onAnnounce } from "./ui/celebrate";
 import "./ui/ui.css";
 
-/** One page with its top row. It draws again only for its own changes, not when another page opens. */
-const Page = memo(function Page({ page, coach, from }: { page: string; coach: boolean; from: string }) {
+/** Settings opens from any page, so its back button returns to the page the person came from. */
+const backTo = (page: string, from: string) => (page === "#settings" ? { hash: from, label: resolveRoute(from).tab! } : backOf(page));
+
+/** One page under its heading. It draws again only for its own changes, not when another page opens. */
+const Page = memo(function Page({ page, from }: { page: string; from: string }) {
   const route = resolveRoute(page);
-  // Settings opens from any page, so its back button returns to the page the person came from.
-  const back = route.tab === "Settings" ? { hash: from, label: resolveRoute(from).tab! } : backOf(page);
+  const back = backTo(page, from);
   return (
     <main className="page" data-page={page}>
-      {!route.pushed && route.tab && <PageHead title={route.tab} coach={coach} />}
-      {route.pushed && back && <PushedHead back={back} coach={coach} settings={route.tab !== "Settings"} />}
+      {!route.pushed && route.tab && <PageHead title={route.tab} />}
+      {route.pushed && back && <PushedHead back={back} />}
       <route.page hash={page} />
     </main>
   );
@@ -208,11 +210,12 @@ export function Shell() {
   return (
     <div className={route.bare ? "shell bare" : "shell"}>
       {!route.bare && <Sidebar active={route.tab} coach={!!coach.first} />}
+      {!route.bare && <TopBar page={page} back={backTo(page, lastTab.current)} coach={!!coach.first} settings={page !== "#settings"} />}
       <Reach>
         {/* A page that is not shown keeps its drawing with its effects off, and reads again when it comes back. */}
         {kept.map((each) => (
           <Activity key={`${each} ${saves}`} mode={each === page || each === pair?.over || each === pair?.under ? "visible" : "hidden"}>
-            <Page page={each} coach={!!coach.first} from={each === "#settings" ? lastTab.current : ""} />
+            <Page page={each} from={each === "#settings" ? lastTab.current : ""} />
           </Activity>
         ))}
       </Reach>
