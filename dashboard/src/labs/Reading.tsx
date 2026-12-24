@@ -13,7 +13,7 @@ export function Reading({ text, unit, value, low, high }: Props) {
     <span className="lab-reading">
       <span className="lab-value">
         {text}
-        {unit && <small>{unit}</small>}
+        {unit && <small> {unit}</small>}
       </span>
       <RangeBand value={value} low={low} high={high} />
     </span>

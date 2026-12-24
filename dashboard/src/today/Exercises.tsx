@@ -5,62 +5,64 @@ const number = (value: number) => value.toLocaleString(undefined, { maximumFract
 
 type Exercise = NonNullable<WeekProps["days"][number]["sessions"][number]["exercises"]>[number];
 
-/** Show the total when a single rep count and weight cannot describe every set. */
-function sets({ sets, reps, weight_kg, volume_kg }: Exercise) {
-  const size = reps == null ? (sets === 1 ? "1 set" : `${sets} sets`) : `${sets} × ${reps}`;
-  const label = weight_kg == null ? size : `${size} at ${number(weight_kg)} kg`;
-  return (reps == null || weight_kg == null) && volume_kg > 0 ? `${label} · ${number(volume_kg)} kg total` : label;
+export const distance = (km: number) => (km < 1 ? `${Math.round(km * 1000)} m` : `${number(km)} km`);
+
+/** 90 seconds reads "1 min 30 s". */
+export function time(minutes: number) {
+  const seconds = Math.round(minutes * 60);
+  return [seconds >= 60 && `${Math.floor(seconds / 60)} min`, seconds % 60 > 0 && `${seconds % 60} s`].filter(Boolean).join(" ");
 }
 
-function SetRows({ exercise }: { exercise: Exercise }) {
-  const { entries } = exercise;
-  const effort = entries.some((entry) => entry.rpe != null);
-  const varied = entries.some((entry) => entry.reps !== entries[0].reps || entry.weight_kg !== entries[0].weight_kg);
-  if (!varied && !effort) {
-    return <span>{sets(exercise)}</span>;
-  }
-  const reps = entries.some((entry) => entry.reps != null);
-  const weight = entries.some((entry) => entry.weight_kg != null);
+const MARKS = { warmup: ["W", "Warm-up set"], dropset: ["D", "Drop set"], failure: ["F", "Failure set"] };
+
+/** One row a set: its type and weight on the left, reps on the right edge. Only numbers this exercise has. */
+function SetRows({ name, entries }: Exercise) {
+  const has = (key: "weight_kg" | "reps" | "km" | "minutes" | "rpe") => entries.some((entry) => entry[key] != null);
+  let count = 0;
   return (
-    <table className="exercise-sets" aria-label={exercise.name}>
-      {varied && exercise.volume_kg > 0 && <caption>{number(exercise.volume_kg)} kg total</caption>}
-      <thead>
-        <tr>
-          <th>Set</th>
-          {reps && <th>Reps</th>}
-          {weight && <th>kg</th>}
-          {effort && <th>Effort / 10</th>}
-        </tr>
-      </thead>
+    <table className="exercise-sets" aria-label={name}>
       <tbody>
-        {entries.map((entry, index) => (
-          <tr key={index}>
-            <td>{index + 1}</td>
-            {reps && <td>{entry.reps ?? "—"}</td>}
-            {weight && <td>{entry.weight_kg == null ? "—" : number(entry.weight_kg)}</td>}
-            {effort && <td>{entry.rpe == null ? "—" : number(entry.rpe)}</td>}
-          </tr>
-        ))}
+        {entries.map(({ kind, weight_kg, reps, km, minutes, rpe }, index) => {
+          const [mark, meaning] = kind === "normal" ? [String(++count), `Set ${count}`] : MARKS[kind];
+          return (
+            <tr key={index} data-kind={kind}>
+              <th scope="row" aria-label={meaning} title={meaning}><span>{mark}</span></th>
+              {has("weight_kg") && <td className="set-weight">{weight_kg != null && <>{number(weight_kg)}<small> kg</small></>}</td>}
+              {has("km") && <td>{km != null && distance(km)}</td>}
+              {has("minutes") && <td>{minutes != null && time(minutes)}</td>}
+              {has("rpe") && <td>{rpe != null && <><small>RPE </small>{number(rpe)}</>}</td>}
+              {has("reps") && <td>{reps != null && <>{reps}<small> {reps === 1 ? "rep" : "reps"}</small></>}</td>}
+            </tr>
+          );
+        })}
       </tbody>
     </table>
   );
 }
 
+/** The working sets of a lift, and its volume when any set has a weight. */
+export function totals(exercises: Exercise[]): [string, string, string?][] {
+  const volume = exercises.reduce((sum, e) => sum + e.volume_kg, 0);
+  const sets = String(exercises.reduce((sum, e) => sum + e.sets, 0));
+  return volume > 0 ? [["Sets", sets], ["Volume", number(volume), "kg"]] : [["Sets", sets]];
+}
+
+export function ExerciseRows({ exercises }: { exercises: Exercise[] }) {
+  return (
+    <ul className="rows">
+      {exercises.map((exercise, index) => (
+        <li key={index} className="row"><div className="row-text"><span>{exercise.name}</span><SetRows {...exercise} /></div></li>
+      ))}
+    </ul>
+  );
+}
+
 /** Feed style: totals first, then each exercise. */
 export function Exercises({ exercises }: { exercises: Exercise[] }) {
-  const volume = exercises.reduce((sum, e) => sum + (e.volume_kg ?? 0), 0);
-  const stats: [string, string, string?][] = [["Exercises", String(exercises.length)], ["Sets", String(exercises.reduce((sum, e) => sum + e.sets, 0))]];
-  if (volume > 0) stats.push(["Volume", number(volume), "kg"]);
   return (
     <>
-      <TileStats stats={stats} />
-      <ul className="rows">
-        {exercises.map((exercise, index) => (
-          <li key={`${index}-${exercise.name}`} className="row">
-            <div className="row-text"><span>{exercise.name}</span><SetRows exercise={exercise} /></div>
-          </li>
-        ))}
-      </ul>
+      <TileStats stats={[["Exercises", String(exercises.length)], ...totals(exercises)]} />
+      <ExerciseRows exercises={exercises} />
     </>
   );
 }

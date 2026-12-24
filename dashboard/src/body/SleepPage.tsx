@@ -3,7 +3,9 @@ import { useRowHover } from "../cards/BarRows";
 import { getJson } from "../http";
 import { keepsData, LoadError, useBack } from "../ui/Reach";
 import { datesOf, PeriodSwitch, usePeriod } from "../ui/Period";
-import { METRICS, type BodyChart, type BodyPoint } from "./groups";
+import { Duration } from "./BodyTiles";
+import { hm, METRICS, type BodyChart, type BodyPoint } from "./groups";
+import { Head } from "./MetricCards";
 import "./sleep.css";
 
 type Stages = Record<string, number>;
@@ -27,7 +29,6 @@ const format = (iso: string, options: Intl.DateTimeFormatOptions) => new Date(`$
 const dayName = (iso: string) => format(iso, { weekday: "long", day: "numeric", month: "short" });
 const nightName = (iso: string) => format(iso, { weekday: "short", day: "numeric", month: "short" });
 export const short = (iso: string) => format(iso, { day: "numeric", month: "short" });
-const hm = (hours: number) => { const total = Math.round(hours * 60); return `${Math.floor(total / 60)}h ${String(total % 60).padStart(2, "0")}m`; };
 const mins = (m: number) => (m < 60 ? `${Math.max(1, Math.round(m))} min` : hm(m / 60));
 const signed = (m: number) => `${m < 0 ? "−" : "+"}${Math.abs(Math.round(m))} min`;
 const num = (n: number) => String(Math.round(n * 10) / 10);
@@ -43,7 +44,7 @@ const timeOf = (text: string) => {
 const edge = (middle: number) => (middle < 0.2 ? "start" : middle > 0.8 ? "end" : undefined);
 const sum = (stages: Stages) => Object.values(stages).reduce((a, b) => a + b, 0);
 
-export const Stat = ({ name, value, note, dot }: { name: ReactNode; value: string; note?: string; dot?: string }) => (
+export const Stat = ({ name, value, note, dot }: { name: ReactNode; value: ReactNode; note?: string; dot?: string }) => (
   <div className="sleep-stat"><span>{dot && <i data-stage={dot} />}{name}</span><b>{value}{note && <small> {note}</small>}</b></div>
 );
 
@@ -54,7 +55,7 @@ export function WeekdayBars({ changes, hover, label, tip }: {
   const widest = Math.max(1, ...changes.map((c) => Math.abs(c ?? 0)));
   return (
     <div className="sleep-weekday">
-      <h2 className="sleep-h">By weekday</h2>
+      <Head title="By weekday" />
       <div className="sleep-week">
         {WEEK.map((d, i) => {
           const c = changes[i], key = `w${d}`;
@@ -80,7 +81,14 @@ function useUsual(today: string | undefined) {
   return usual;
 }
 
-function Stretches({ spans, hover, width }: { spans: { stage: string; start: number; end: number }[]; hover: Hover; width: number }) {
+function Stretches({ spans, hover }: { spans: { stage: string; start: number; end: number }[]; hover: Hover }) {
+  const [width, setWidth] = useState(326);
+  const axis = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    const watch = new ResizeObserver(([e]) => setWidth(Math.round(e.contentRect.width)));
+    watch.observe(axis.current!);
+    return () => watch.disconnect();
+  }, []);
   const from = spans[0].start, to = spans[spans.length - 1].end, whole = to - from;
   const pct = (m: number) => (m - from) / whole;
   const lane = (stage: string) => 8 + lanes.indexOf(stage) * 36;
@@ -104,7 +112,7 @@ function Stretches({ spans, hover, width }: { spans: { stage: string; start: num
           );
         })}
       </div>
-      <div className="sleep-axis" aria-hidden="true">
+      <div ref={axis} className="sleep-axis" aria-hidden="true">
         <span className="end" style={{ left: 0 }}>{clock(from)}</span>
         {ticks.map((m) => <span key={m} style={{ left: `${pct(m) * 100}%` }}>{clock(m)}</span>)}
         <span className="end" style={{ right: 0 }}>{clock(to)}</span>
@@ -131,7 +139,7 @@ function StageBar({ totals, hover, label }: { totals: Stages; hover: Hover; labe
           );
         })}
       </div>
-      <div className="sleep-grid sleep-four">{present.map((s) => <Stat key={s} dot={s} name={NAMES[s]} value={hm(totals[s] / 60)} />)}</div>
+      <div className="sleep-grid sleep-four">{present.map((s) => <Stat key={s} dot={s} name={NAMES[s]} value={<Duration hours={Math.max(1, totals[s]) / 60} />} />)}</div>
     </>
   );
 }
@@ -186,7 +194,7 @@ function vitalRows(chart: BodyChart, nights: number, hover: Hover) {
   );
 }
 
-function NightView({ chart, hover, width, frame }: { chart: BodyChart; hover: Hover; width: number; frame: (parts: Parts) => ReactNode }) {
+function NightView({ chart, hover, frame }: { chart: BodyChart; hover: Hover; frame: (parts: Parts) => ReactNode }) {
   const date = chart.latest.date;
   const [night, setNight] = useState<{ date: string; data: Night }>();
   const [spread, setSpread] = useState<Spread>();
@@ -206,11 +214,11 @@ function NightView({ chart, hover, width, frame }: { chart: BodyChart; hover: Ho
   else for (const [stage, h] of Object.entries(chart.latest.stages ?? {})) totals[stage] = h * 60;
   const bed = spans.length ? (data.bedtime ? timeOf(data.bedtime) : clock(spans[0].start)) : null;
   const woke = spans.length ? (data.wake ? timeOf(data.wake) : clock(spans[spans.length - 1].end)) : null;
-  const extras: [string, string][] = [];
+  const extras: [string, string, string?][] = [];
   if (data.awakenings != null) extras.push(["Awakenings", String(data.awakenings)]);
-  if (data.awake_minutes != null) extras.push(["Time awake", `${Math.round(data.awake_minutes)} min`]);
-  if (data.heart_rate_average != null) extras.push(["Heart rate asleep", `${Math.round(data.heart_rate_average)} bpm`]);
-  if (data.heart_rate_lowest != null) extras.push(["Lowest heart rate", `${Math.round(data.heart_rate_lowest)} bpm`]);
+  if (data.awake_minutes != null) extras.push(["Time awake", String(Math.round(data.awake_minutes)), "min"]);
+  if (data.heart_rate_average != null) extras.push(["Heart rate asleep", String(Math.round(data.heart_rate_average)), "bpm"]);
+  if (data.heart_rate_lowest != null) extras.push(["Lowest heart rate", String(Math.round(data.heart_rate_lowest)), "bpm"]);
   return <>{frame({
     sideTitle: "Night",
     main: (
@@ -221,13 +229,13 @@ function NightView({ chart, hover, width, frame }: { chart: BodyChart; hover: Ho
               <Stat name="Bedtime" value={bed!} note={spread?.bedtime_spread != null ? `± ${spread.bedtime_spread} min` : undefined} />
               <Stat name="Woke" value={woke!} note={spread?.wake_spread != null ? `± ${spread.wake_spread} min` : undefined} />
             </div>
-            <Stretches spans={spans} hover={hover} width={width} />
+            <Stretches spans={spans} hover={hover} />
           </section>
         )}
         <section className="sleep-sec"><StageBar totals={totals} hover={hover} label="Total" /></section>
       </>
     ),
-    side: extras.length > 0 ? <div className="sleep-grid sleep-extras">{extras.map(([n, v]) => <Stat key={n} name={n} value={v} />)}</div> : null,
+    side: extras.length > 0 ? <div className="sleep-grid sleep-extras">{extras.map(([n, v, unit]) => <Stat key={n} name={n} value={v} note={unit} />)}</div> : null,
     vitals: vitalRows(chart, 1, hover),
   })}</>;
 }
@@ -353,10 +361,10 @@ function RangeView({ chart, onNight, onWeek, hover, frame }: {
     side: (
       <>
         <div className="sleep-grid sleep-four sleep-summary">
-          <Stat name="Previous" value={before != null ? hm(before) : "No data"} />
+          <Stat name="Previous" value={before != null ? <Duration hours={before} /> : "No data"} />
           <Stat name="Change" value={before != null ? signed((avg - before) * 60) : "No data"} />
-          <Stat name={`Lowest ${unit}`} value={hm(Math.min(...sums))} />
-          <Stat name={`Highest ${unit}`} value={hm(Math.max(...sums))} />
+          <Stat name={`Lowest ${unit}`} value={<Duration hours={Math.min(...sums)} />} />
+          <Stat name={`Highest ${unit}`} value={<Duration hours={Math.max(...sums)} />} />
         </div>
         {days >= 14 && wk && (
           <WeekdayBars changes={changes} hover={hover} label={(c) => `${c < 0 ? "−" : "+"}${Math.abs(c)}`}
@@ -374,8 +382,6 @@ export function SleepPage() {
   const [answer, setAnswer] = useState<{ chart: BodyChart; key: string }>();
   const [error, setError] = useState<Error>();
   const back = useBack();
-  const [width, setWidth] = useState(358);
-  const box = useRef<HTMLElement>(null);
   const hover = useRowHover();
   const chart = answer?.chart;
   const today = chart?.today ?? new Date().toLocaleDateString("en-CA");
@@ -394,13 +400,6 @@ export function SleepPage() {
     return () => abort.abort();
   }, [query, back]);
 
-  useEffect(() => {
-    if (!box.current) return;
-    const watch = new ResizeObserver(([e]) => setWidth(Math.round(e.contentRect.width)));
-    watch.observe(box.current);
-    return () => watch.disconnect();
-  }, [chart === undefined]);
-
   const choose = setPeriod;
   const refreshing = !error && answer?.key !== query;
   const one = latest || start === end;
@@ -410,34 +409,34 @@ export function SleepPage() {
   const frame = (p: Parts) => (
     <div className={`grid metric-layout${refreshing ? " refreshing" : ""}`} aria-busy={refreshing}>
       <div className="metric-column span-2">
-        <section className="card metric-card sleep-glow">
+        <section className="card metric-card lead-card">
           <header className="sleep-head">
             <div>
-              <p className="sleep-big">{big != null ? hm(big) : " "}</p>
+              <p className="big-number">{big != null ? <Duration hours={big} /> : " "}</p>
               <p className="sleep-sub">{sub}</p>
             </div>
-            {usual != null && <div className="sleep-usual"><b>Your usual</b><p>{hm(usual)}</p></div>}
+            {usual != null && <div className="sleep-usual"><b>Your usual</b><p><Duration hours={usual} /></p></div>}
           </header>
           {p.main}
         </section>
-        {p.vitals && <section className="card metric-card sleep-vcard"><h2 className="sleep-h">While you slept</h2>{p.vitals}</section>}
+        {p.vitals && <section className="card metric-card sleep-vcard"><Head title="While you slept" />{p.vitals}</section>}
       </div>
       <div className="metric-column">
-        {p.side && <section className="card metric-card sleep-side"><h2 className="sleep-h">{p.sideTitle}</h2>{p.side}</section>}
-        <section className="card metric-card sleep-about"><h2 className="sleep-h">About time asleep</h2><p>{METRICS.sleep_asleep.about}</p></section>
+        {p.side && <section className="card metric-card sleep-side"><Head title={p.sideTitle} />{p.side}</section>}
+        <section className="card metric-card sleep-about"><Head title="About time asleep" /><p>{METRICS.sleep_asleep.about}</p></section>
       </div>
     </div>
   );
 
   return (
-    <section ref={box} className="metric sleep-page">
+    <section className="metric sleep-page">
       <header className="metric-head">
         <h1>{METRICS.sleep_asleep.label}</h1>
         <PeriodSwitch busy={refreshing} period={period} today={today} first={chart?.first} offerToday daily onPick={choose} />
       </header>
       <LoadError error={error} data={!!chart} />
       {chart && keepsData(error) && (one
-        ? <NightView chart={chart} hover={hover} width={width} frame={frame} />
+        ? <NightView chart={chart} hover={hover} frame={frame} />
         : <RangeView chart={chart} hover={hover} frame={frame}
             onNight={(date) => choose({ start: date, end: date })} onWeek={(from, to) => choose({ start: from, end: to })} />)}
     </section>

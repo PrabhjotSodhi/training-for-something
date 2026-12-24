@@ -404,40 +404,49 @@ class OverviewApiTest(unittest.TestCase):
         )
 
     def test_a_planned_lift_lists_its_exercises_in_order(self):
-        # GIVEN tomorrow's lift: 3 squat sets of 6 at 60 kg, then lunges of 10, 10 and 8 reps
+        # GIVEN tomorrow's lift: a warm-up and 2 squat sets with a drop set, then one timed plank
         self.plan("p1", "2026-11-25", "strength", "Lower body", 0)
-        sets = [("Squat", 6, 60), ("Squat", 6, 60), ("Squat", 6, 60)]
-        sets += [("Lunge", 10, None), ("Lunge", 10, None), ("Lunge", 8, None)]
-        for seq, (name, reps, kg) in enumerate(sets, start=1):
-            self.conn.execute(
-                "INSERT INTO session_parts (plan_item_id, seq, part_kind, label, reps, weight_kg)"
-                " VALUES ('p1', ?, 'set', ?, ?, ?)",
-                (seq, name, reps, kg),
-            )
+        sets = [("warmup", "Squat", 10, 20, None), ("set", "Squat", 6, 60, None)]
+        sets += [("set", "Squat", 6, 60, None), ("dropset", "Squat", 8, 40, None)]
+        sets += [("set", "Plank", None, None, 60)]
+        self.conn.executemany(
+            "INSERT INTO session_parts (plan_item_id, seq, part_kind, label, reps, weight_kg,"
+            " duration_s) VALUES ('p1', ?, ?, ?, ?, ?, ?)",
+            [(seq, *planned) for seq, planned in enumerate(sets, start=1)],
+        )
         # WHEN the overview is requested
         session = self.week()["days"][2]["sessions"][0]
-        # THEN each exercise shows its set count, and reps or weight only where every set shares them
+
+        # THEN every set keeps its type, and the warm-up is out of the set count and the volume
+        def entry(kind, reps, kg, minutes=None):
+            numbers = {"reps": reps, "weight_kg": kg, "minutes": minutes, "km": None, "rpe": None}
+            return {"kind": kind, **numbers}
+
+        squats = [entry("warmup", 10, 20), *[entry("normal", 6, 60)] * 2, entry("dropset", 8, 40)]
+        plank = [entry("normal", None, None, 1)]
         self.assertEqual(
             session["exercises"],
             [
-                {
-                    "name": "Squat",
-                    "sets": 3,
-                    "reps": 6,
-                    "weight_kg": 60,
-                    "volume_kg": 1080,
-                    "entries": [{"reps": 6, "weight_kg": 60, "rpe": None}] * 3,
-                },
-                {
-                    "name": "Lunge",
-                    "sets": 3,
-                    "reps": None,
-                    "weight_kg": None,
-                    "volume_kg": 0,
-                    "entries": [{"reps": r, "weight_kg": None, "rpe": None} for r in (10, 10, 8)],
-                },
+                {"name": "Squat", "sets": 3, "volume_kg": 1040, "entries": squats},
+                {"name": "Plank", "sets": 1, "volume_kg": 0, "entries": plank},
             ],
         )
+        self.assertEqual((session["amount"], session["unit"]), (4, "sets"))
+        # AND a timed set is not the length of the session
+        self.assertIsNone(session["minutes"])
+
+    def test_a_warm_up_in_a_run_stays_a_step(self):
+        # GIVEN a run planned for tomorrow with a labelled warm-up
+        self.plan("p1", "2026-11-25", "run", "Tempo", 5)
+        self.conn.execute(
+            "INSERT INTO session_parts (plan_item_id, seq, part_kind, label, duration_s)"
+            " VALUES ('p1', 1, 'warmup', 'Warm up', 600)"
+        )
+        # WHEN the overview is requested
+        session = self.week()["days"][2]["sessions"][0]
+        # THEN it is one of the run's parts and no exercise
+        self.assertEqual([part["kind"] for part in session["parts"]], ["run", "warmup"])
+        self.assertIsNone(session["exercises"])
 
     def test_a_long_history_of_lifts_still_shows_this_weeks_exercises(self):
         # GIVEN an old lift with more sets than one read returns, and tomorrow's lift

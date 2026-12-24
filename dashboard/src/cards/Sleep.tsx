@@ -57,8 +57,8 @@ export function Sleep({ sleep }: { sleep: SleepProps }) {
   return (
     <div className="sleep">
       <div className="card-title">Sleep</div>
-      <div className="card-headline">
-        {average === null ? "No data" : `${duration(average)} a night`}
+      <div className="card-headline big-number">
+        {average === null ? "No data" : <>{duration(average)}<span> a night</span></>}
       </div>
       <BarRows
         rows={sleep.nights.map((night) => ({

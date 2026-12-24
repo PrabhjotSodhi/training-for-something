@@ -78,7 +78,7 @@ export function Week({ week }: { week: WeekProps }) {
           })}
         </div>
         <div className="week-totals">
-          <div className="week-count">
+          <div className="big-number">
             {done}
             {planned && <span> of {sessions.length}</span>}
           </div>

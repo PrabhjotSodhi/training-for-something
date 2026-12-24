@@ -51,15 +51,15 @@ export function MarkerDetail({ name }: { name: string }) {
       {!latest && !error && keepsData(failed) && <div className="grid cards"><div className="card" /><div className="card" /></div>}
       {latest && history && (
         <div className="grid cards">
-          <section className={`card lab-trend${outside(latest) ? " outside" : ""}`}>
+          <section className={`card lead-card lab-trend${outside(latest) ? " outside" : ""}`}>
             <div className="trend-head">
               <div className="card-title">Latest result</div>
               <span className="card-note">{rangeLine(latest)}</span>
             </div>
             <div className="trend-state">{latest.status ?? "No printed range"}</div>
-            <div className="trend-value">
+            <div className="trend-value big-number">
               {latest.value_text}
-              {latest.unit && <span>{latest.unit}</span>}
+              {latest.unit && <span> {latest.unit}</span>}
             </div>
             <p className="card-note">{[reportDate(latest.collected_on), latest.lab_name].filter(Boolean).join(" · ")}</p>
             {points.length > 0 && (
@@ -81,9 +81,9 @@ export function MarkerDetail({ name }: { name: string }) {
       <Sheet open={!!picked} title={picked ? reportDate(picked.collected_on) : ""} onClose={() => { if (!busy) setPicked(undefined); }}>
         {picked && (
           <>
-            <div className="lab-sheet-value">
+            <div className="big-number">
               {picked.value_text}
-              {picked.unit && <span>{picked.unit}</span>}
+              {picked.unit && <span> {picked.unit}</span>}
             </div>
             <p className="card-note">
               {[picked.status, picked.range_text ? `Printed range ${picked.range_text}` : "No printed range", picked.lab_name].filter(Boolean).join(" · ")}

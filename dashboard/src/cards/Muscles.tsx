@@ -21,7 +21,7 @@ export function Muscles({ muscles }: { muscles: MusclesProps }) {
   return (
     <div className="muscles">
       <div className="card-title">Sets by muscle</div>
-      <div className="card-headline">{total} sets</div>
+      <div className="card-headline big-number">{total}<span> sets</span></div>
       <BarRows
         rows={muscles.muscles.map((muscle) => ({
           key: muscle.name,

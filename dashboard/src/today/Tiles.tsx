@@ -59,7 +59,7 @@ const TREND_ICONS: Record<string, LucideIcon> = { "Resting heart rate": icons.he
 
 function Value({ value, unit }: { value: string; unit?: string | null }) {
   return (
-    <div className="tile-value">
+    <div className="tile-value big-number">
       {value}
       {unit && <span> {unit}</span>}
     </div>
@@ -72,7 +72,7 @@ function SleepTile({ night }: { night: SleepProps["nights"][number] }) {
   return (
     <a className="tile sleep" href="#body">
       <Label icon={icons.moon}>Sleep</Label>
-      <div className="tile-value">
+      <div className="tile-value big-number">
         {h}<span> h </span>{m > 0 && <>{m}<span> min</span></>}
       </div>
       <div className="tile-stages" aria-hidden="true">

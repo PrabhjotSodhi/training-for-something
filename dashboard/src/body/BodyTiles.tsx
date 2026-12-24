@@ -59,7 +59,7 @@ export function BodyTiles() {
   // The control stays above an error, so a period the server refused can be changed.
   const failed = <LoadError error={error} data={!!body} />;
   if (!keepsData(error)) return <>{tools}{failed}</>;
-  if (!body) return <>{tools}{failed}<div className="grid body-grid"><div className="tile body-wait" /><div className="tile body-wait" /></div></>;
+  if (!body) return <>{tools}{failed}<div className="body-grid"><div className="tile body-wait" /><div className="tile body-wait" /></div></>;
   const byKey = new Map(body.metrics.map((metric) => [metric.key, metric]));
   return (
     <>
@@ -89,7 +89,7 @@ export function BodyTiles() {
 /** Balance desktop rows so five tiles sit 3 and 2. Wide tiles count twice. */
 export function BodyGrid({ units, children }: { units: number; children: ReactNode }) {
   const columns = Math.ceil(units / Math.ceil(units / 4));
-  return <div className="grid body-grid" style={{ "--desktop-columns": columns } as CSSProperties}>{children}</div>;
+  return <div className="body-grid" style={{ "--desktop-columns": columns } as CSSProperties}>{children}</div>;
 }
 
 function MetricTile({ metric }: { metric: BodyMetric }) {
@@ -102,7 +102,7 @@ function MetricTile({ metric }: { metric: BodyMetric }) {
     <>
       <Label icon={ICONS[info.icon]}>{info.label}</Label>
       {info.kind === "stack" ? <Asleep hours={value} avg={avg} /> : (
-        <div className="tile-value">
+        <div className="tile-value big-number">
           {number(value)}
           {unitOf(metric.unit) && <span> {unitOf(metric.unit)}</span>}
           {avg}
@@ -122,12 +122,12 @@ function MetricTile({ metric }: { metric: BodyMetric }) {
 /** Hours as "7 h 28 min", the units muted beside bold numbers. */
 export function Duration({ hours }: { hours: number }) {
   const [h, m] = hoursMinutes(hours);
-  return <>{h}<span> h </span>{m > 0 && <>{m}<span> min</span></>}</>;
+  return <>{(h > 0 || m === 0) && <>{h}<span> h </span></>}{m > 0 && <>{m}<span> min</span></>}</>;
 }
 
 function Asleep({ hours, avg }: { hours: number; avg: ReactNode }) {
   return (
-    <div className="tile-value">
+    <div className="tile-value big-number">
       <Duration hours={hours} />
       {avg}
     </div>
@@ -237,7 +237,7 @@ function LabsTile({ labs }: { labs?: Markers }) {
       <Label icon={ICONS.drop}>Labs</Label>
       {markers.length ? (
         <>
-          <div className="tile-value">{out.length}<span> of {markers.length} out</span></div>
+          <div className="tile-value big-number">{out.length}<span> of {markers.length} out</span></div>
           <div className="lab-split body-lab-split" aria-hidden="true">
             {[...markers].sort((a, b) => Number(outside(b)) - Number(outside(a))).map((row) => (
               <i key={row.marker} className={outside(row) ? "out" : ""} />

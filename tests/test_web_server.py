@@ -290,12 +290,10 @@ class RoutesTest(ServerTestCase):
         status = self.request("POST", "/push/x", b"hi", headers={"Host": "192.0.2.7:47824"})[0]
         # THEN it is accepted
         self.assertEqual(status, 200)
-        # AND another IP address or a made-up name gets 421
+        # AND another IP address or a made-up name gets 421. No body: Windows can drop a refusal sent before the body is read
         for host in ("192.0.2.8:47824", "evil.test"):
             with self.subTest(host=host):
-                self.assertEqual(
-                    self.request("POST", "/push/x", b"hi", headers={"Host": host})[0], 421
-                )
+                self.assertEqual(self.request("POST", "/push/x", headers={"Host": host})[0], 421)
         self.assertEqual(len(self.calls), 1)
 
     def test_the_home_wifi_server_refuses_unpaired_screen_requests(self):

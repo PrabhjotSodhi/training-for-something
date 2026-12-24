@@ -6,9 +6,9 @@ import { Sheet } from "../ui/Sheet";
 import { Spinner } from "../ui/Spinner";
 import { readOverviewAgain } from "../pages/useOverview";
 import type { WeekProps } from "./Week";
-import { Check } from "lucide-react";
+import { Activity, Check, Dumbbell, PersonRunning, type LucideIcon } from "lucide-react";
 import { Icon } from "../ui/Icon";
-import { Exercises, TileStats } from "../today/Exercises";
+import { distance, ExerciseRows, time, totals } from "../today/Exercises";
 
 export type Session = WeekProps["days"][number]["sessions"][number];
 export type Send = NonNullable<Session["sends"]>[number];
@@ -18,13 +18,6 @@ type Target = { id: string; title: string };
 export const states = { done: "Done", planned: "Planned", missed: "Missed", unknown: "Unconfirmed" };
 
 const number = (value: number) => value.toLocaleString(undefined, { maximumFractionDigits: 1 });
-const distance = (km: number) => (km < 1 ? `${Math.round(km * 1000)} m` : `${number(km)} km`);
-
-/** 90 seconds reads "1 min 30 s". */
-function time(minutes: number) {
-  const seconds = Math.round(minutes * 60);
-  return [seconds >= 60 && `${Math.floor(seconds / 60)} min`, seconds % 60 > 0 && `${seconds % 60} s`].filter(Boolean).join(" ");
-}
 
 /** The size of a session and its time, without the ones it does not have. */
 export function sizeOf({ amount, unit, minutes }: Session): [string, string, string][] {
@@ -52,58 +45,76 @@ function repeats(parts: Part[]) {
   return blocks;
 }
 
-function PartRow({ part }: { part: Part }) {
+const SPORTS: Record<string, LucideIcon> = { run: PersonRunning, strength: Dumbbell };
+
+/** Warm up, recovery and cool down, from the coach's own word for the step. Everything else is the work of the session. */
+const easy = ({ kind, label }: Part) => /warm|cool|recover|rest/i.test(`${kind} ${label ?? ""}`);
+
+/** One step: its name, its targets and its length. A pair that repeats counts on its first step, and the second follows each one. */
+function StepRow({ part, times, after }: { part: Part; times: number; after: boolean }) {
   const targets = [
+    after && "After each",
     part.reps != null && `${part.reps} reps`,
     part.weight_kg != null && `${number(part.weight_kg)} kg`,
-    part.km != null && distance(part.km),
-    part.minutes != null && time(part.minutes),
+    part.minutes != null && part.km != null && distance(part.km),
     part.avg_hr != null && `${Math.round(part.avg_hr)} bpm`,
   ].filter(Boolean);
+  const length = part.minutes != null ? time(part.minutes) : part.km != null && distance(part.km);
   const kind = part.kind.replaceAll("_", " ");
   return (
-    <li className="row">
+    <li className="row session-step" data-easy={easy(part) || undefined}>
       <div className="row-text">
         <span>{part.label ?? kind[0].toUpperCase() + kind.slice(1)}</span>
         {targets.length > 0 && <span>{targets.join(" · ")}</span>}
       </div>
+      <b>{[times > 1 && !after && `${times} ×`, length].filter(Boolean).join(" ")}</b>
     </li>
   );
 }
 
-function Parts({ parts }: { parts: Part[] }) {
+function Steps({ parts }: { parts: Part[] }) {
   return (
     <ol className="rows">
-      {repeats(parts).map((block, index) => block.times === 1 ? <PartRow key={index} part={block.parts[0]} /> : (
-        <li key={index} className="session-repeat">
-          <b>{block.times} times</b>
-          <ol className="rows">{block.parts.map((part, inner) => <PartRow key={inner} part={part} />)}</ol>
-        </li>
-      ))}
+      {repeats(parts).flatMap(({ times, parts: steps }, index) =>
+        steps.map((part, inner) => <StepRow key={`${index}-${inner}`} part={part} times={times} after={inner > 0} />),
+      )}
     </ol>
   );
 }
 
-/** What to do that day, and why the coach picked it. */
+/** The shape of a run: steps as wide as they are long, with the work in the goal colour. Steps are all timed or all measured, or it stays away. */
+function StepBar({ parts }: { parts: Part[] }) {
+  const unit = (["minutes", "km"] as const).find((name) => parts.every((part) => part[name]));
+  if (!unit || parts.length < 2) return null;
+  return (
+    <div className="session-shape" aria-hidden="true">
+      {parts.map((part, index) => <i key={index} data-easy={easy(part) || undefined} style={{ flexGrow: part[unit]! }} />)}
+    </div>
+  );
+}
+
+/** The state and day, the size over what to do, then the coach's own words in a card that says so. */
 function SessionPlan({ session, day }: { session: Session; day: string }) {
-  const { exercises, parts, why, state } = session;
+  const { exercises, parts, state, sport, why } = session;
   const when = new Date(`${day}T00:00`).toLocaleDateString(undefined, { weekday: "long", day: "numeric", month: "long" });
   // Exercises count their own sets.
-  const size = sizeOf(session).filter(([name]) => name !== "Sets" || !exercises);
+  const size = [...sizeOf(session).filter(([label]) => label !== "Sets" || !exercises), ...(exercises ? totals(exercises) : [])];
+  // One part with nothing but a size says the same as the numbers above it.
+  const steps = parts && (parts.length > 1 || Object.keys(parts[0]).some((name) => !["kind", "km", "minutes"].includes(name))) ? parts : undefined;
   return (
-    <>
-      <p className="session-when">{state === "planned" ? when : `${states[state]} · ${when}`}</p>
-      {size.length > 0 && <TileStats stats={size} />}
-      {/* One part with nothing but a size says the same as the numbers above it. */}
-      {parts && (parts.length > 1 || Object.keys(parts[0]).some((name) => !["kind", "km", "minutes"].includes(name))) && <Parts parts={parts} />}
-      {exercises && <Exercises exercises={exercises} />}
-      {why && (
-        <>
-          <h3 className="card-title session-why">Why</h3>
-          <p>{why}</p>
-        </>
-      )}
-    </>
+    <div className="session-plan">
+      <p className="session-when"><Icon of={SPORTS[sport] ?? Activity} size={20} />{states[state]} · {when}</p>
+      {(size.length > 0 || steps || exercises) && <div className="card lead-card session-card">
+        {size.length > 0 && (
+          <p className="session-size">
+            {size.map(([label, value, unit]) => <span key={label} className="big-number">{value}<span> {label === "Volume" ? `${unit} total` : unit ?? label.toLowerCase()}</span></span>)}
+          </p>
+        )}
+        {steps && <><StepBar parts={steps} /><Steps parts={steps} /></>}
+        {exercises && <ExerciseRows exercises={exercises} />}
+      </div>}
+      {why && <div className="card session-note"><h3 className="card-title">Coach note</h3><p>{why}</p></div>}
+    </div>
   );
 }
 

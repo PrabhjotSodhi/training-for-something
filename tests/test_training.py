@@ -328,7 +328,7 @@ class TrainingTest(unittest.TestCase):
         self.conn.commit()
         self.assertEqual(read_workout(self.path, "long").zones, [])
 
-    def test_workout_preserves_working_sets_and_only_recorded_effort(self) -> None:
+    def test_workout_preserves_every_set_and_only_recorded_effort(self) -> None:
         self.workout("lift", "2026-11-24", "strength", 40)
         self.conn.executemany(
             "INSERT INTO session_parts (record_id, seq, part_kind, label, reps, weight_kg, extras_json)"
@@ -346,8 +346,8 @@ class TrainingTest(unittest.TestCase):
         squat, press, final = read_workout(self.path, "lift").exercises
         self.assertEqual(squat.volume_kg, 830)
         self.assertEqual(
-            [(entry.reps, entry.weight_kg, entry.rpe) for entry in squat.entries],
-            [(5, 100, 7.5), (3, 110, None)],
+            [(entry.kind, entry.reps, entry.weight_kg, entry.rpe) for entry in squat.entries],
+            [("warmup", 10, 40, 3), ("normal", 5, 100, 7.5), ("normal", 3, 110, None)],
         )
         self.assertIsNone(press.entries[0].rpe)
         self.assertEqual(final.entries[0].rpe, 9)
@@ -364,13 +364,12 @@ class TrainingTest(unittest.TestCase):
         )
         self.conn.commit()
 
-        # THEN working sets fold into one row that still counts every set's volume,
+        # THEN the exercise counts its working sets and their volume,
         # and only missing apps lock a part
         lift, bare, run = (read_workout(self.path, key) for key in ("lift", "bare", "run"))
         squat = lift.exercises[0]
         self.assertEqual(
-            (squat.name, squat.sets, squat.reps, squat.weight_kg, squat.volume_kg),
-            ("Squat", 2, None, None, 830),
+            (squat.name, squat.sets, squat.volume_kg, len(squat.entries)), ("Squat", 2, 830, 3)
         )
         self.assertEqual((lift.locked, bare.locked, run.locked), ([], ["sets"], ["form"]))
         # AND a connected watch unlocks running form

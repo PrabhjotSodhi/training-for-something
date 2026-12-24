@@ -104,7 +104,8 @@ show as not sent.
 Dates are local YYYY-MM-DD dates, today or later. The caller passes an aware
 `now` in the person's local zone; journal time is stored in UTC. Parts are an
 ordered list with `part_kind` and optional `label`, `duration_s`,
-`distance_m`, `reps`, `weight_kg` and `avg_hr`. Numbers are finite and
+`distance_m`, `reps`, `weight_kg` and `avg_hr`. A lift has one part for each set,
+with `part_kind` set, warmup, dropset or failure. Numbers are finite and
 non-negative; reps is a whole number. Array order becomes the stored sequence.
 
 Preview calculates the batch in action order without writes, so adding then

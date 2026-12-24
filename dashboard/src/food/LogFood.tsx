@@ -196,14 +196,14 @@ export function LogFood({ open, onClose, onSaved }: { open: boolean; onClose: ()
                   <li key={meal.id}>
                     <button type="button" className="log-recent-row" disabled={busy} aria-label={`Log ${meal.title} again`} onClick={() => again(meal)}>
                       {meal.photo === null ? (
-                        <span className="log-thumb">{FORK}</span>
+                        <span className="row-icon">{FORK}</span>
                       ) : (
                         <img className="log-thumb" src={`/api/uploads/${meal.photo}/file`} alt="" />
                       )}
                       <span className="log-recent-name">{meal.title}</span>
                       <span className="log-recent-kcal">
                         {kcal(meal.kcal)}
-                        <span>kcal</span>
+                        <span> kcal</span>
                       </span>
                       {PLUS}
                     </button>
@@ -254,7 +254,7 @@ export function LogFood({ open, onClose, onSaved }: { open: boolean; onClose: ()
       {step === "working" && (
         <div className="log-working" aria-busy="true">
           <div className="meal-head">{source}</div>
-          <p className="log-status" role="status">Your AI is estimating. This can take a minute.</p>
+          <p className="log-status" role="status">Estimating</p>
           <ul className="meal-items">
             {[0, 1, 2].map((row) => (
               <li key={row} className="meal-item skeleton">

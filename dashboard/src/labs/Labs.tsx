@@ -7,7 +7,8 @@ import { MarkerRow } from "./Reading";
 import { markerLink, outside, rangeLine, reportDate, type Markers, type Result } from "./types";
 import "../ui/ui.css";
 import "./labs.css";
-import { Search } from "lucide-react";
+import { Droplet, Search } from "lucide-react";
+import { Empty } from "../ui/Empty";
 import { Icon } from "../ui/Icon";
 
 /** The automatic top card: how many results sit outside their printed range, the counts, then each one with how far out it is. */
@@ -26,9 +27,9 @@ function OutsideRange({ data }: { data: Markers }) {
   return (
     <section className="card full lab-outside">
       <p className="card-note">{["Latest report", data.collected_on && reportDate(data.collected_on), lab].filter(Boolean).join(" · ")}</p>
-      <div className="lab-count">
+      <div className="lab-count big-number">
         {flagged.length}
-        <span>of {markers.length} outside range</span>
+        <span> of {markers.length} outside range</span>
       </div>
       <div className="lab-split" aria-hidden="true">
         {[...markers].sort((a, b) => Number(outside(b)) - Number(outside(a))).map((row) => (
@@ -115,10 +116,7 @@ function MarkerList() {
       <LoadError error={error} data={!!data} />
       {!data && keepsData(error) && <div className="grid cards"><div className="card full" /><div className="card full" /></div>}
       {data && !data.markers.length && (
-        <div className="card lab-empty">
-          <div className="card-title">No lab reports yet</div>
-          <p className="card-note">Add a PDF or photo and check the results your AI reads.</p>
-        </div>
+        <div className="card"><Empty icon={Droplet} title="No lab reports yet" /></div>
       )}
       {data && data.markers.length > 0 && (
         <div className="grid cards">
