@@ -46,7 +46,10 @@ class _Model(BaseModel):
 
 
 class Part(_Model):
-    """One planned set, lap or interval, in seconds, metres, kg and beats per minute."""
+    """One planned set, lap or interval, in seconds, metres, kg and beats per minute.
+
+    A lift's part_kind is set, warmup, dropset or failure, one part for each set.
+    """
 
     part_kind: Text
     label: Text = None

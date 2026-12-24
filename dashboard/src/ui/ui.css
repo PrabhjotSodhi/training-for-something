@@ -80,7 +80,7 @@
 .sheet .sheet-title-input {
   margin: 0 0 var(--space-2);
   font: 700 34px/41px "Plus Jakarta Sans", sans-serif;
-  letter-spacing: -0.02em;
+  letter-spacing: -0.04em;
 }
 
 .sheet-close {

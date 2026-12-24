@@ -32,8 +32,9 @@ Versions follow Python's PEP 440. Each release starts with "Breaking changes". E
 - On a phone, This week shows the done and planned amount for each sport, then seven days with a mark for every session. Tap a day to see its sessions. A done session opens its workout. A planned one shows every exercise or run part, why your coach picked it, and Send to Hevy. On Today it takes the place of the session and week tiles.
 - Rest is now something your coach plans. Only a planned rest day says Rest, and a day with no plan stays blank. A rest day is never missed and counts in no total.
 - On a phone, a week with nothing in it says No sessions this week, with a button that copies a message for your coach. Sets by muscle shows the same kind of view when there are no sets.
-- A planned session opens as one card in the style of the Sleep page: its size in big numbers, then each step or exercise. A run shows its shape, with only the hard parts in your plate colour. A planned lift shows the change in weight since you last did that exercise.
+- A planned session opens as one card in the style of the Sleep page: its size in big numbers, then each step or exercise. A run shows its shape, with only the hard parts in your plate colour. A lift lists every set with its weight and reps, and marks warm-up, drop and failure sets. A finished workout does the same.
 - Buttons have fully round ends. A main button you cannot press yet is grey.
+- Every page writes its numbers, units and headings the same way, and tiles fill their row. The main card of a workout or lab result has the same glow as Sleep. Text in your plate colour is easier to read.
 - The Phones group in Settings is now Devices.
 - The browser checks the dashboard page with TFS on every open, so it never shows an old copy.
 

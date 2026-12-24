@@ -1195,6 +1195,27 @@ export interface components {
             kg: number;
         };
         /**
+         * LiftSet
+         * @description One set as logged or planned. Only the numbers it has are set.
+         */
+        LiftSet: {
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "normal" | "warmup" | "dropset" | "failure";
+            /** Reps */
+            reps: number | null;
+            /** Weight Kg */
+            weight_kg: number | null;
+            /** Minutes */
+            minutes: number | null;
+            /** Km */
+            km: number | null;
+            /** Rpe */
+            rpe: number | null;
+        };
+        /**
          * Manual
          * @description A food the person typed in by hand.
          */
@@ -1386,25 +1407,17 @@ export interface components {
         };
         /**
          * PlanExercise
-         * @description One exercise of a strength session. reps and weight_kg are set when every set shares them.
+         * @description One exercise of a strength session. sets and volume_kg leave warm-ups out, entries has them.
          */
         PlanExercise: {
             /** Name */
             name: string;
             /** Sets */
             sets: number;
-            /** Reps */
-            reps: number | null;
-            /** Weight Kg */
-            weight_kg: number | null;
-            /**
-             * Volume Kg
-             * @default 0
-             */
+            /** Volume Kg */
             volume_kg: number;
             /** Entries */
-            entries: components["schemas"]["WorkingSet"][];
-            last?: components["schemas"]["LiftSession"] | null;
+            entries: components["schemas"]["LiftSet"][];
         };
         /**
          * PlanPart
@@ -2187,18 +2200,6 @@ export interface components {
         WhatsNew: {
             /** Show */
             show: boolean;
-        };
-        /**
-         * WorkingSet
-         * @description One set, with effort only when logged.
-         */
-        WorkingSet: {
-            /** Reps */
-            reps: number | null;
-            /** Weight Kg */
-            weight_kg: number | null;
-            /** Rpe */
-            rpe: number | null;
         };
         /**
          * WorkoutDetail

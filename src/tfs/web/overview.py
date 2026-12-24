@@ -97,34 +97,24 @@ class SessionSend(BaseModel):
     retry: bool = False
 
 
-class WorkingSet(BaseModel):
-    """One set, with effort only when logged."""
+class LiftSet(BaseModel):
+    """One set as logged or planned. Only the numbers it has are set."""
 
+    kind: Literal["normal", "warmup", "dropset", "failure"]
     reps: int | None
     weight_kg: float | None
+    minutes: float | None
+    km: float | None
     rpe: float | None
 
 
-class LiftSession(BaseModel):
-    """The heaviest working weight in one workout."""
-
-    date: str
-    kg: float
-
-
 class PlanExercise(BaseModel):
-    """One exercise of a strength session. reps and weight_kg are set when every set shares them.
-
-    last is the workout before the planned day, from the 90 days before it.
-    """
+    """One exercise of a strength session. sets and volume_kg leave warm-ups out, entries has them."""
 
     name: str
     sets: int
-    reps: int | None
-    weight_kg: float | None
-    volume_kg: float = 0
-    entries: list[WorkingSet]
-    last: LiftSession | None = None
+    volume_kg: float
+    entries: list[LiftSet]
 
 
 class PlanPart(BaseModel):
@@ -280,6 +270,13 @@ class SetsByMuscleOverviewCard(SetsByMuscleCard):
     """The sets by muscle card with its numbers."""
 
     data: SetsByMuscleData | None = None
+
+
+class LiftSession(BaseModel):
+    """The heaviest working weight in one workout."""
+
+    date: str
+    kg: float
 
 
 class LiftExercise(BaseModel):
@@ -579,35 +576,24 @@ def _week_data(connection, now: datetime) -> WeekData:
     return week
 
 
+# A coach can plan a lift's sets by type. A warmup in any other sport is a step.
+_PLANNED_SET = (
+    "p.label IS NOT NULL AND (part_kind = 'set' OR"
+    " family = 'strength' AND part_kind IN ('normal', 'warmup', 'dropset', 'failure'))"
+)
+
+
 def _plan_exercises(rows: Callable[[str], list[list]]) -> dict[str, list[PlanExercise]]:
     """Each planned session's exercises, with back to back sets of one exercise folded into one row."""
     sets: dict[str, list[list]] = {}
     for item_id, *part in rows(
-        "SELECT plan_item_id, label, reps, weight_kg, NULL FROM coach_v1_plan_parts"
-        " WHERE part_kind = 'set' AND label IS NOT NULL AND plan_item_id IN ({week})"
+        "SELECT plan_item_id, p.label, part_kind, reps, weight_kg, duration_min, distance_km, NULL"
+        " FROM coach_v1_plan_parts p JOIN coach_v1_plan_items USING (plan_item_id)"
+        " WHERE {planned_set} AND plan_item_id IN ({week})"
         " ORDER BY plan_item_id, seq"
     ):
         sets.setdefault(item_id, []).append(part)
-    exercises = {item_id: fold_sets(parts) for item_id, parts in sets.items()}
-    before = {
-        (item_id, name): LiftSession(date=day, kg=kg)
-        for item_id, name, day, kg in rows(
-            "SELECT item, name, max(day), kg FROM ("
-            " SELECT i.plan_item_id AS item, p.label AS name, w.local_date AS day,"
-            " max(d.weight_kg) AS kg FROM coach_v1_plan_items i"
-            " JOIN coach_v1_plan_parts p USING (plan_item_id)"
-            " JOIN coach_v1_workout_parts d ON lower(d.label) = lower(p.label)"
-            " JOIN coach_v1_workouts w ON w.workout_id = d.workout_id"
-            " AND w.local_date BETWEEN date(i.local_date, '-90 days') AND date(i.local_date, '-1 day')"
-            " WHERE i.plan_item_id IN ({week}) AND p.part_kind = 'set' AND d.part_kind = 'set'"
-            " AND coalesce(d.set_type, '') != 'warmup' AND d.weight_kg > 0"
-            " GROUP BY item, name, day) GROUP BY item, name"
-        )
-    }
-    for item_id, planned in exercises.items():
-        for exercise in planned:
-            exercise.last = before.get((item_id, exercise.name))
-    return exercises
+    return {item_id: fold_sets(parts) for item_id, parts in sets.items()}
 
 
 def _plan_parts(rows: Callable[[str], list[list]]) -> dict[str, list[PlanPart]]:
@@ -615,9 +601,9 @@ def _plan_parts(rows: Callable[[str], list[list]]) -> dict[str, list[PlanPart]]:
     parts: dict[str, list[PlanPart]] = {}
     names = ("kind", "label", "km", "minutes", "reps", "weight_kg", "avg_hr")
     for item_id, *values in rows(
-        "SELECT plan_item_id, part_kind, label, distance_km, duration_min, reps, weight_kg, avg_hr"
-        " FROM coach_v1_plan_parts WHERE NOT (part_kind = 'set' AND label IS NOT NULL)"
-        " AND plan_item_id IN ({week}) ORDER BY plan_item_id, seq"
+        "SELECT plan_item_id, part_kind, p.label, distance_km, duration_min, reps, weight_kg, avg_hr"
+        " FROM coach_v1_plan_parts p JOIN coach_v1_plan_items USING (plan_item_id)"
+        " WHERE NOT ({planned_set}) AND plan_item_id IN ({week}) ORDER BY plan_item_id, seq"
     ):
         held = {name: value for name, value in zip(names, values, strict=True) if value is not None}
         parts.setdefault(item_id, []).append(PlanPart(**held))
@@ -625,24 +611,24 @@ def _plan_parts(rows: Callable[[str], list[list]]) -> dict[str, list[PlanPart]]:
 
 
 def fold_sets(sets: list) -> list[PlanExercise]:
-    """Fold back to back (name, reps, weight_kg, rpe) sets of one exercise into one row."""
+    """Fold back to back (name, kind, reps, weight_kg, minutes, km, rpe) sets into exercises."""
     exercises: list[PlanExercise] = []
-    for name, reps, weight, rpe in sets:
-        if exercises and exercises[-1].name == name:
-            last = exercises[-1]
+    for name, stored, reps, weight, minutes, km, rpe in sets:
+        if not exercises or exercises[-1].name != name:
+            exercises.append(PlanExercise(name=name, sets=0, volume_kg=0, entries=[]))
+        last = exercises[-1]
+        kind = stored if stored in ("warmup", "dropset", "failure") else "normal"
+        last.entries.append(
+            LiftSet(kind=kind, reps=reps, weight_kg=weight, minutes=minutes, km=km, rpe=rpe)
+        )
+        if kind != "warmup":
             last.sets += 1
-            last.reps = last.reps if last.reps == reps else None
-            last.weight_kg = last.weight_kg if last.weight_kg == weight else None
-        else:
-            last = PlanExercise(name=name, sets=1, reps=reps, weight_kg=weight, entries=[])
-            exercises.append(last)
-        last.entries.append(WorkingSet(reps=reps, weight_kg=weight, rpe=rpe))
-        last.volume_kg += (reps or 0) * (weight or 0)
+            last.volume_kg += (reps or 0) * (weight or 0)
     return exercises
 
 
 def _week_reader(connection, days: list[str]) -> Callable[[str], list[list]]:
-    """Read SQL with {span}, {week} and {workouts} filled in for the shown week.
+    """Read SQL with {span}, {planned_set}, {week} and {workouts} filled in for the shown week.
 
     Queries stop at a row cap, so each one reads only that week. The dates come from date
     objects, so they are safe to put in the SQL.
@@ -650,6 +636,7 @@ def _week_reader(connection, days: list[str]) -> Callable[[str], list[list]]:
     span = f"local_date BETWEEN '{days[0]}' AND '{days[-1]}'"
     fill = {
         "span": span,
+        "planned_set": _PLANNED_SET,
         "week": f"SELECT plan_item_id FROM coach_v1_plan_items WHERE {span}",  # noqa: S608
         "workouts": f"SELECT workout_id FROM coach_v1_workouts WHERE {span}",  # noqa: S608
     }
@@ -675,8 +662,10 @@ def _week_from(connection, now: datetime, monday: date) -> WeekData:
     plan_sums = {
         row[0]: row[1:]
         for row in rows(
-            "SELECT plan_item_id, sum(part_kind = 'set'), sum(distance_km), sum(duration_min)"
-            " FROM coach_v1_plan_parts WHERE plan_item_id IN ({week}) GROUP BY plan_item_id"
+            "SELECT plan_item_id, sum(part_kind IN ('set', 'normal', 'dropset', 'failure')),"
+            " sum(distance_km), sum(duration_min) FILTER (WHERE NOT ({planned_set}))"
+            " FROM coach_v1_plan_parts p JOIN coach_v1_plan_items USING (plan_item_id)"
+            " WHERE plan_item_id IN ({week}) GROUP BY plan_item_id"
         )
     }
     set_counts = dict(

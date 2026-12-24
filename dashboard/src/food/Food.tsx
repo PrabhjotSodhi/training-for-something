@@ -26,8 +26,8 @@ export function DayTotals({ day, counting, glucose }: { day: Totals; counting: b
   const shown = useCountUp(day.kcal, counting);
   return (
     <div className={`food-totals${counting ? " counting" : ""}`}>
-      <div className="food-kcal">
-        {shown === null ? "No data" : <>{kcal(shown)}<span>kcal</span></>}
+      <div className="food-kcal big-number">
+        {shown === null ? "No data" : <>{kcal(shown)}<span> kcal</span></>}
       </div>
       <div className="card-note">{day.source}</div>
       <MacroBars
@@ -154,7 +154,7 @@ export function Food() {
       {failed}
       {empty ? (
         <div className="card food-start">
-          <Empty icon={Utensils} title="No food logged yet" line="Log a meal from a photo or a few words. Calories and macros show here.">
+          <Empty icon={Utensils} title="No food logged yet">
             <button type="button" className="button primary" onClick={() => setLogging(true)}>Log food</button>
           </Empty>
         </div>

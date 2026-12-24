@@ -379,10 +379,11 @@ def read_workout(db_path: Path, workout_id: str) -> WorkoutDetail:
         apps = {name for (name,) in connection.execute("SELECT connector FROM coach_v1_sources")}
         connection.set_authorizer(None)
         sets = connection.execute(
-            "SELECT p.label, p.reps, p.weight_kg, json_extract(p.extras_json, '$.rpe') "
+            "SELECT p.label, json_extract(p.extras_json, '$.set_type'), p.reps, p.weight_kg,"
+            " p.duration_s / 60.0, p.distance_m / 1000.0, json_extract(p.extras_json, '$.rpe') "
             + WORKOUT_PARTS_FROM
             + " WHERE g.id = ? AND p.part_kind = 'set' AND p.label IS NOT NULL"
-            " AND json_extract(p.extras_json, '$.set_type') IS NOT 'warmup' ORDER BY p.seq",
+            " ORDER BY p.seq",
             (workout_id,),
         ).fetchall()
         streams = {

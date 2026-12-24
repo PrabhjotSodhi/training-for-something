@@ -72,7 +72,7 @@
 
   --goal: #ff9500;
   --on-goal: var(--goal-night);
-  --goal-ink: oklch(from var(--goal) calc(l * 0.72) c h);
+  --goal-ink: oklch(from var(--goal) calc(l * 0.69) c h);
   --goal-deep: oklch(from var(--goal) calc(l * 0.5) calc(c * 0.85) h);
   --goal-night: oklch(from var(--goal) calc(l * 0.3) calc(c * 0.6) h);
   --goal-light: oklch(from var(--goal) calc(l + (1 - l) * 0.55) calc(c * 0.6) h);
@@ -136,7 +136,7 @@
   --red: #ff453a;
   --card: #1c1c1e;
   --page-ink: #f5f5f7;
-  --page-muted: #98989f;
+  --page-muted: #a2a2a9;
   --faint: rgb(235 235 245 / 0.5);
   --page-line: #2c2c2e;
   --fill: rgb(120 120 128 / 0.24);
@@ -168,6 +168,7 @@
 
 :root[data-theme="dark"][data-goal="blue"] {
   --goal: #0a84ff;
+  --goal-ink: oklch(from var(--goal) calc(l + 0.08) c h);
 }
 
 :root[data-theme="dark"][data-goal="green"] {
@@ -176,6 +177,7 @@
 
 :root[data-theme="dark"][data-goal="purple"] {
   --goal: #bf5af2;
+  --goal-ink: oklch(from var(--goal) calc(l + 0.08) c h);
 }
 
 /* Space for the scrollbar always, so a short page does not shift sideways next to a long one. */
@@ -212,7 +214,7 @@ body {
   box-sizing: border-box;
   max-width: 1440px;
   margin: 0 auto;
-  padding: 24px;
+  padding: var(--space-3);
 }
 
 
@@ -241,25 +243,36 @@ body {
 .card {
   box-sizing: border-box;
   min-height: 180px;
-  padding: 24px;
+  padding: var(--space-3);
   background: var(--card);
   border: 1px solid var(--line);
-  border-radius: 20px;
+  border-radius: var(--radius-card);
 }
 
-/* The first card of a detail page, such as one night or one session, glows in the goal colour. Two classes, so .card cannot win. */
+/* The main card of a detail page, such as one night or one session, glows in the goal colour. Two classes, so .card cannot win. */
 .card.lead-card {
   background: radial-gradient(90% 160px at 15% 0%, color-mix(in oklch, var(--goal) var(--glow), transparent), transparent), var(--card);
 }
 
 .card.full {
   grid-column: 1 / -1;
-  min-height: 240px;
 }
 
 .card-title {
   font: var(--title);
   letter-spacing: -0.01em;
+}
+
+/* The number a card or tile leads with. A span inside it is its unit. */
+.big-number {
+  font: var(--number);
+  letter-spacing: -0.04em;
+}
+
+.big-number span {
+  color: var(--muted);
+  font: var(--body);
+  letter-spacing: -0.005em;
 }
 
 .card-note {
@@ -270,8 +283,8 @@ body {
 /* Tooltips take the inverse of the page, ink on light and light on dark, and never a chart colour. */
 .hover {
   min-width: 140px;
-  padding: 10px 12px;
-  border-radius: 12px;
+  padding: var(--space-1) var(--space-2);
+  border-radius: var(--radius-control);
   background: var(--ink);
   color: var(--card);
   font: var(--caption);
@@ -297,12 +310,12 @@ body {
 .hover span {
   display: flex;
   justify-content: space-between;
-  gap: 16px;
+  gap: var(--space-2);
 }
 
 .hover b {
-  margin-bottom: 7px;
-  padding-bottom: 7px;
+  margin-bottom: var(--space-1);
+  padding-bottom: var(--space-1);
   border-bottom: 1px solid color-mix(in srgb, var(--card) 20%, transparent);
 }
 
@@ -333,24 +346,15 @@ body {
 .new-version {
   display: flex;
   align-items: center;
-  gap: 12px;
-  margin: 0 0 12px;
-  padding: 12px 16px;
+  gap: var(--gap);
+  margin: 0 0 var(--gap);
+  padding: var(--space-2) var(--space-3);
   background: var(--card);
   border: 1px solid var(--line);
-  border-radius: 14px;
+  border-radius: var(--radius-inner);
 }
 
-.new-version button {
-  margin-left: auto;
-  padding: 4px 12px;
-  background: none;
-  border: 1px solid var(--line);
-  border-radius: 8px;
-  color: var(--ink);
-  font: var(--caption);
-  cursor: pointer;
-}
+.new-version .button { margin-left: auto; }
 
 @media (max-width: 699px) {
   .page {
@@ -363,7 +367,6 @@ body {
 }
 
 @media (pointer: coarse), (max-width: 699px) {
-  .new-version button,
   .first-run-copy {
     min-width: 44px;
     min-height: 44px;

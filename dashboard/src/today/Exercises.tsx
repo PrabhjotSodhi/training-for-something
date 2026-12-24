@@ -1,67 +1,48 @@
 import type { WeekProps } from "../cards/Week";
-import { dayLabel } from "../ui/MonthGrid";
 import "./tiles.css";
 
 const number = (value: number) => value.toLocaleString(undefined, { maximumFractionDigits: 1 });
 
 type Exercise = NonNullable<WeekProps["days"][number]["sessions"][number]["exercises"]>[number];
 
-const effortIn = ({ entries }: Exercise) => entries.some((entry) => entry.rpe != null);
-const variedIn = ({ entries }: Exercise) => entries.some((entry) => entry.reps !== entries[0].reps || entry.weight_kg !== entries[0].weight_kg);
+export const distance = (km: number) => (km < 1 ? `${Math.round(km * 1000)} m` : `${number(km)} km`);
 
-/** The change since the workout before a planned one. */
-function Since({ kg, last }: { kg: number; last: NonNullable<Exercise["last"]> }) {
-  const change = kg - last.kg;
-  const day = dayLabel(last.date);
-  return change === 0
-    ? <span>Same as {day}</span>
-    : <span><b>{change > 0 ? "+" : "−"}{number(Math.abs(change))} kg</b> since {day}</span>;
+/** 90 seconds reads "1 min 30 s". */
+export function time(minutes: number) {
+  const seconds = Math.round(minutes * 60);
+  return [seconds >= 60 && `${Math.floor(seconds / 60)} min`, seconds % 60 > 0 && `${seconds % 60} s`].filter(Boolean).join(" ");
 }
 
-/** Sets that are all alike: the name over sets by reps, and the weight over its change. */
-function EvenRow({ exercise: { name, sets, reps, weight_kg: kg, last } }: { exercise: Exercise }) {
-  return (
-    <li className="row exercise">
-      <div className="row-text"><span>{name}</span><span>{reps == null ? `${sets} sets` : `${sets} × ${reps}`}</span></div>
-      {kg != null && <div className="exercise-weight"><b>{number(kg)}<small> kg</small></b>{last && <Since kg={kg} last={last} />}</div>}
-    </li>
-  );
-}
+const MARKS = { warmup: ["W", "Warm-up set"], dropset: ["D", "Drop set"], failure: ["F", "Failure set"] };
 
-function SetRows({ exercise }: { exercise: Exercise }) {
-  const { entries } = exercise;
-  const effort = effortIn(exercise);
-  const varied = variedIn(exercise);
-  const reps = entries.some((entry) => entry.reps != null);
-  const weight = entries.some((entry) => entry.weight_kg != null);
+/** One row a set: its type and weight on the left, reps on the right edge. Only numbers this exercise has. */
+function SetRows({ name, entries }: Exercise) {
+  const has = (key: "weight_kg" | "reps" | "km" | "minutes" | "rpe") => entries.some((entry) => entry[key] != null);
+  let count = 0;
   return (
-    <table className="exercise-sets" aria-label={exercise.name}>
-      {varied && exercise.volume_kg > 0 && <caption>{number(exercise.volume_kg)} kg total</caption>}
-      <thead>
-        <tr>
-          <th>Set</th>
-          {reps && <th>Reps</th>}
-          {weight && <th>kg</th>}
-          {effort && <th>Effort / 10</th>}
-        </tr>
-      </thead>
+    <table className="exercise-sets" aria-label={name}>
       <tbody>
-        {entries.map((entry, index) => (
-          <tr key={index}>
-            <td>{index + 1}</td>
-            {reps && <td>{entry.reps ?? "—"}</td>}
-            {weight && <td>{entry.weight_kg == null ? "—" : number(entry.weight_kg)}</td>}
-            {effort && <td>{entry.rpe == null ? "—" : number(entry.rpe)}</td>}
-          </tr>
-        ))}
+        {entries.map(({ kind, weight_kg, reps, km, minutes, rpe }, index) => {
+          const [mark, meaning] = kind === "normal" ? [String(++count), `Set ${count}`] : MARKS[kind];
+          return (
+            <tr key={index} data-kind={kind}>
+              <th scope="row" aria-label={meaning} title={meaning}><span>{mark}</span></th>
+              {has("weight_kg") && <td className="set-weight">{weight_kg != null && <>{number(weight_kg)}<small> kg</small></>}</td>}
+              {has("km") && <td>{km != null && distance(km)}</td>}
+              {has("minutes") && <td>{minutes != null && time(minutes)}</td>}
+              {has("rpe") && <td>{rpe != null && <><small>RPE </small>{number(rpe)}</>}</td>}
+              {has("reps") && <td>{reps != null && <>{reps}<small> {reps === 1 ? "rep" : "reps"}</small></>}</td>}
+            </tr>
+          );
+        })}
       </tbody>
     </table>
   );
 }
 
-/** The sets of a lift, and its volume when any set has a weight. */
+/** The working sets of a lift, and its volume when any set has a weight. */
 export function totals(exercises: Exercise[]): [string, string, string?][] {
-  const volume = exercises.reduce((sum, e) => sum + (e.volume_kg ?? 0), 0);
+  const volume = exercises.reduce((sum, e) => sum + e.volume_kg, 0);
   const sets = String(exercises.reduce((sum, e) => sum + e.sets, 0));
   return volume > 0 ? [["Sets", sets], ["Volume", number(volume), "kg"]] : [["Sets", sets]];
 }
@@ -69,11 +50,9 @@ export function totals(exercises: Exercise[]): [string, string, string?][] {
 export function ExerciseRows({ exercises }: { exercises: Exercise[] }) {
   return (
     <ul className="rows">
-      {exercises.map((exercise, index) => {
-        const key = `${index}-${exercise.name}`;
-        if (!effortIn(exercise) && !variedIn(exercise)) return <EvenRow key={key} exercise={exercise} />;
-        return <li key={key} className="row"><div className="row-text"><span>{exercise.name}</span><SetRows exercise={exercise} /></div></li>;
-      })}
+      {exercises.map((exercise, index) => (
+        <li key={index} className="row"><div className="row-text"><span>{exercise.name}</span><SetRows {...exercise} /></div></li>
+      ))}
     </ul>
   );
 }

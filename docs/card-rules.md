@@ -13,6 +13,8 @@ Plus Jakarta Sans for everything, with tabular figures on numbers. The font file
 | body | 15 / 21 | 400 | -0.5% |
 | caption | 12 / 16 | 400 | 0 |
 
+The number a card or tile leads with uses `.big-number`. Its unit is a `span` inside it, in muted body text. Smaller numbers keep their unit in muted caption text.
+
 ## Shell
 
 1. The page has no sidebar. Its content is centred, at most 1440 px wide, with 24 px on the left and right.
@@ -46,7 +48,7 @@ Hover details must also open on tap. Give each touch target at least 44 px in bo
 |---|---|---|
 | Page | `#f5f5f7` | `#0a0a0b` |
 | Text | `#1c1c1e` | `#f5f5f7` |
-| Muted text | `#6b6b70` | `#98989f` |
+| Muted text | `#6b6b70` | `#a2a2a9` |
 | Lines | `#e5e5ea` | `#2c2c2e` |
 
 Every card takes one goal colour from the layout's plate, orange with no plate: orange `#FF9500` light and `#FF9F0A` dark, blue `#007AFF` and `#0A84FF`, green `#34C759` and `#30D158`, purple `#AF52DE` and `#BF5AF2`. Deeper, lighter and tint shades are worked out from it, never picked by hand. Text on a goal fill is dark for orange and green and white for blue and purple.
@@ -55,11 +57,12 @@ Every card takes one goal colour from the layout's plate, orange with no plate: 
 
 1. Two surfaces only: the page and the card.
 2. No shadows on any surface.
-3. A card has the card fill (`#ffffff` in light, `#1c1c1e` in dark), a 1 px line edge, a 20 px radius and 24 px padding.
+3. A card has the card fill (`#ffffff` in light, `#1c1c1e` in dark), a 1 px line edge, a 20 px radius and 24 px padding (16 px on phones).
+4. The one main card of a detail page uses `.lead-card`, which glows in the goal colour. No other card does.
 
 ## Grid
 
-1. Cards sit in two columns with a 20 px gap, and 20 px under the plate. The week card spans both columns.
+1. Cards sit in two columns with a 12 px gap, and 24 px under the plate. The week card spans both columns.
 2. Cards in one row share one height.
 3. No orphan tiles. Tiles on a short last row grow to fill it, so a lone tile spans the full width and no row has an empty gap.
 4. While the page loads, empty cards keep their size so nothing jumps.
