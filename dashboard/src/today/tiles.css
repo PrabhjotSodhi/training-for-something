@@ -156,10 +156,10 @@ button.tile:focus-visible {
   color: var(--goal);
 }
 
-.exercise-weight { display: grid; color: var(--muted); font: var(--caption); text-align: right; }
-.exercise-weight > b { color: var(--ink); font: var(--title); }
-.exercise-weight small { color: var(--muted); font: var(--caption); }
-.exercise-weight span b { color: var(--goal-ink); }
+.exercise-size { display: flex; gap: var(--space-3); margin-top: var(--space-1); }
+.exercise-size b { color: var(--ink); font: var(--title); }
+.exercise-size b:first-child { min-width: 56px; }
+.exercise-size small { color: var(--muted); font: var(--caption); }
 
 .exercise-sets {
   border-collapse: collapse;

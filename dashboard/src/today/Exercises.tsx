@@ -1,5 +1,4 @@
 import type { WeekProps } from "../cards/Week";
-import { dayLabel } from "../ui/MonthGrid";
 import "./tiles.css";
 
 const number = (value: number) => value.toLocaleString(undefined, { maximumFractionDigits: 1 });
@@ -9,21 +8,17 @@ type Exercise = NonNullable<WeekProps["days"][number]["sessions"][number]["exerc
 const effortIn = ({ entries }: Exercise) => entries.some((entry) => entry.rpe != null);
 const variedIn = ({ entries }: Exercise) => entries.some((entry) => entry.reps !== entries[0].reps || entry.weight_kg !== entries[0].weight_kg);
 
-/** The change since the workout before a planned one. */
-function Since({ kg, last }: { kg: number; last: NonNullable<Exercise["last"]> }) {
-  const change = kg - last.kg;
-  const day = dayLabel(last.date);
-  return change === 0
-    ? <span>Same as {day}</span>
-    : <span><b>{change > 0 ? "+" : "−"}{number(Math.abs(change))} kg</b> since {day}</span>;
-}
-
-/** Sets that are all alike: the name over sets by reps, and the weight over its change. */
-function EvenRow({ exercise: { name, sets, reps, weight_kg: kg, last } }: { exercise: Exercise }) {
+/** Sets that are all alike: the name, with sets, reps and weight side by side. */
+function EvenRow({ exercise: { name, sets, reps, weight_kg: kg } }: { exercise: Exercise }) {
   return (
-    <li className="row exercise">
-      <div className="row-text"><span>{name}</span><span>{reps == null ? `${sets} sets` : `${sets} × ${reps}`}</span></div>
-      {kg != null && <div className="exercise-weight"><b>{number(kg)}<small> kg</small></b>{last && <Since kg={kg} last={last} />}</div>}
+    <li className="row">
+      <div className="row-text">
+        <span>{name}</span>
+        <span className="exercise-size">
+          <b>{reps == null ? sets : `${sets} × ${reps}`}{reps == null && <small> {sets === 1 ? "set" : "sets"}</small>}</b>
+          {kg != null && <b>{number(kg)}<small> kg</small></b>}
+        </span>
+      </div>
     </li>
   );
 }

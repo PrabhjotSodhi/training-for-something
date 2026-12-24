@@ -1404,7 +1404,6 @@ export interface components {
             volume_kg: number;
             /** Entries */
             entries: components["schemas"]["WorkingSet"][];
-            last?: components["schemas"]["LiftSession"] | null;
         };
         /**
          * PlanPart

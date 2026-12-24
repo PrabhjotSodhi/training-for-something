@@ -427,7 +427,6 @@ class OverviewApiTest(unittest.TestCase):
                     "weight_kg": 60,
                     "volume_kg": 1080,
                     "entries": [{"reps": 6, "weight_kg": 60, "rpe": None}] * 3,
-                    "last": None,
                 },
                 {
                     "name": "Lunge",
@@ -436,30 +435,9 @@ class OverviewApiTest(unittest.TestCase):
                     "weight_kg": None,
                     "volume_kg": 0,
                     "entries": [{"reps": r, "weight_kg": None, "rpe": None} for r in (10, 10, 8)],
-                    "last": None,
                 },
             ],
         )
-
-    def test_a_planned_exercise_carries_the_weight_of_the_workout_before_it(self):
-        # GIVEN Press at 40 kg five days ago, a 45 kg top set two days ago, and one planned tomorrow
-        self.lift_workout("w1", 5, ("press", 40, 5, "normal"))
-        self.lift_workout(
-            "w2",
-            2,
-            ("press", 60, 1, "warmup"),
-            ("press", 45, 5, "normal"),
-            ("press", 42, 5, "normal"),
-        )
-        self.plan("p1", "2026-11-25", "strength", "Upper body", 0)
-        self.conn.execute(
-            "INSERT INTO session_parts (plan_item_id, seq, part_kind, label, reps, weight_kg)"
-            " VALUES ('p1', 1, 'set', 'press', 5, 47.5)"
-        )
-        # WHEN the overview is requested
-        exercise = self.week()["days"][2]["sessions"][0]["exercises"][0]
-        # THEN it carries the newest top working weight and its day
-        self.assertEqual(exercise["last"], {"date": self.ago(2), "kg": 45})
 
     def test_a_long_history_of_lifts_still_shows_this_weeks_exercises(self):
         # GIVEN an old lift with more sets than one read returns, and tomorrow's lift

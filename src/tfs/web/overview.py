@@ -105,18 +105,8 @@ class WorkingSet(BaseModel):
     rpe: float | None
 
 
-class LiftSession(BaseModel):
-    """The heaviest working weight in one workout."""
-
-    date: str
-    kg: float
-
-
 class PlanExercise(BaseModel):
-    """One exercise of a strength session. reps and weight_kg are set when every set shares them.
-
-    last is the workout before the planned day, from the 90 days before it.
-    """
+    """One exercise of a strength session. reps and weight_kg are set when every set shares them."""
 
     name: str
     sets: int
@@ -124,7 +114,6 @@ class PlanExercise(BaseModel):
     weight_kg: float | None
     volume_kg: float = 0
     entries: list[WorkingSet]
-    last: LiftSession | None = None
 
 
 class PlanPart(BaseModel):
@@ -280,6 +269,13 @@ class SetsByMuscleOverviewCard(SetsByMuscleCard):
     """The sets by muscle card with its numbers."""
 
     data: SetsByMuscleData | None = None
+
+
+class LiftSession(BaseModel):
+    """The heaviest working weight in one workout."""
+
+    date: str
+    kg: float
 
 
 class LiftExercise(BaseModel):
@@ -588,26 +584,7 @@ def _plan_exercises(rows: Callable[[str], list[list]]) -> dict[str, list[PlanExe
         " ORDER BY plan_item_id, seq"
     ):
         sets.setdefault(item_id, []).append(part)
-    exercises = {item_id: fold_sets(parts) for item_id, parts in sets.items()}
-    before = {
-        (item_id, name): LiftSession(date=day, kg=kg)
-        for item_id, name, day, kg in rows(
-            "SELECT item, name, max(day), kg FROM ("
-            " SELECT i.plan_item_id AS item, p.label AS name, w.local_date AS day,"
-            " max(d.weight_kg) AS kg FROM coach_v1_plan_items i"
-            " JOIN coach_v1_plan_parts p USING (plan_item_id)"
-            " JOIN coach_v1_workout_parts d ON lower(d.label) = lower(p.label)"
-            " JOIN coach_v1_workouts w ON w.workout_id = d.workout_id"
-            " AND w.local_date BETWEEN date(i.local_date, '-90 days') AND date(i.local_date, '-1 day')"
-            " WHERE i.plan_item_id IN ({week}) AND p.part_kind = 'set' AND d.part_kind = 'set'"
-            " AND coalesce(d.set_type, '') != 'warmup' AND d.weight_kg > 0"
-            " GROUP BY item, name, day) GROUP BY item, name"
-        )
-    }
-    for item_id, planned in exercises.items():
-        for exercise in planned:
-            exercise.last = before.get((item_id, exercise.name))
-    return exercises
+    return {item_id: fold_sets(parts) for item_id, parts in sets.items()}
 
 
 def _plan_parts(rows: Callable[[str], list[list]]) -> dict[str, list[PlanPart]]:
