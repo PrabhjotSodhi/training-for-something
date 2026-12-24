@@ -41,18 +41,6 @@
 .food-kcal {
   /* One line tall with or without the unit beside the number, so No data keeps the card's shape. */
   height: 1lh;
-  font: var(--number);
-  letter-spacing: -0.04em;
-}
-
-.food-kcal span,
-.headline-unit,
-.meal-kcal span {
-  margin-left: var(--space-1);
-  color: var(--muted);
-  font: var(--body);
-  font-weight: 700;
-  letter-spacing: 0;
 }
 
 /* The source line keeps its height on a day without one. */
@@ -404,13 +392,9 @@
 
 .log-thumb {
   flex: none;
-  display: grid;
-  place-items: center;
   width: 36px;
   height: 36px;
   border-radius: var(--radius-control);
-  background: var(--goal-soft);
-  color: var(--goal-ink);
   object-fit: cover;
 }
 
@@ -426,7 +410,6 @@
 .log-recent-kcal { flex: none; font-weight: 700; }
 
 .log-recent-kcal span {
-  margin-left: var(--space-1);
   color: var(--muted);
   font: var(--caption);
 }
@@ -574,11 +557,6 @@
 
 .meal-editor .meal-item-head,
 .meal-editor .meal-item-edit { padding-inline: var(--space-2); }
-
-.meal-kcal {
-  font: var(--number);
-  letter-spacing: -0.04em;
-}
 
 .meal-macros {
   display: grid;

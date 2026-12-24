@@ -114,7 +114,7 @@ function SessionPlan({ session, day }: { session: Session; day: string }) {
       {(size.length > 0 || steps || exercises) && <div className="card lead-card session-card">
         {size.length > 0 && (
           <p className="session-size">
-            {size.map(([label, value, unit]) => <span key={label}>{value}<small> {label === "Volume" ? `${unit} total` : unit ?? label.toLowerCase()}</small></span>)}
+            {size.map(([label, value, unit]) => <span key={label} className="big-number">{value}<span> {label === "Volume" ? `${unit} total` : unit ?? label.toLowerCase()}</span></span>)}
           </p>
         )}
         {steps && <><StepBar parts={steps} /><Steps parts={steps} /></>}

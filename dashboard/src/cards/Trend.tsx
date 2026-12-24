@@ -39,9 +39,9 @@ export function Trend({ trend }: { trend: TrendProps }) {
         )}
       </div>
       <div className="trend-state">{part.state}</div>
-      <div className="trend-value">
+      <div className="trend-value big-number">
         {isLoad ? percent(part.percent!) : number(part.value!)}
-        <span>{isLoad ? "last 7 days vs your usual" : (trend.unit ?? "")}</span>
+        <span> {isLoad ? "last 7 days vs your usual" : trend.unit}</span>
       </div>
       <LineChart
         points={part.points}

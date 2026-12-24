@@ -32,22 +32,13 @@
   font-weight: 700;
 }
 
-/* New: the summary count. The number uses the number style and the rest reads as body text. */
+/* New: the summary count. */
 .lab-outside > .card-note {
   margin: 0;
 }
 
 .lab-count {
   margin: var(--space-1) 0 var(--space-2);
-  font: var(--number);
-  letter-spacing: -0.04em;
-}
-
-.lab-count span {
-  margin-left: var(--space-1);
-  color: var(--muted);
-  font: var(--body);
-  letter-spacing: -0.005em;
 }
 
 /* New: one bar segment per marker, goal for outside and the range tint for the rest. */
@@ -107,7 +98,7 @@
 }
 
 .lab-all-head .card-title {
-  margin: 0 var(--space-1);
+  margin: 0;
 }
 
 .lab-all-head > .search {
@@ -116,7 +107,7 @@
 }
 
 .lab-all > .card-note {
-  margin: var(--space-2) var(--space-1) 0;
+  margin: var(--space-2) 0 0;
 }
 
 .lab-letter {
@@ -125,7 +116,7 @@
 }
 
 .lab-letter h3 {
-  margin: 0 var(--space-1) var(--space-1);
+  margin: 0 0 var(--space-1);
 }
 
 .lab-tiles {
@@ -261,7 +252,7 @@
 }
 
 .lab-past .card-title {
-  margin: 0 var(--space-1) var(--space-2);
+  margin: 0 0 var(--space-2);
 }
 
 @media (min-width: 700px) {
@@ -287,10 +278,6 @@
   .lab-letters {
     columns: 3;
   }
-}
-
-.lab-empty .card-note {
-  margin: var(--space-1) 0 0;
 }
 
 /* Rows */
@@ -387,7 +374,6 @@
 }
 
 .lab-value small {
-  margin-left: var(--space-1);
   color: var(--muted);
   font: var(--caption);
 }
@@ -418,20 +404,7 @@
 
 /* Marker detail */
 
-.lab-sheet-value {
-  font: var(--number);
-  letter-spacing: -0.04em;
-}
-
-.lab-sheet-value span {
-  margin-left: var(--space-1);
-  color: var(--muted);
-  font: var(--body);
-  font-weight: 700;
-  letter-spacing: 0;
-}
-
-.lab-sheet-value + .card-note {
+.labs .big-number + .card-note {
   margin: var(--space-1) 0 var(--space-1);
 }
 

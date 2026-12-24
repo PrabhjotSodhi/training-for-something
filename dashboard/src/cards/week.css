@@ -147,17 +147,6 @@ button.week-tile {
   gap: var(--seam);
 }
 
-.week-count {
-  font: var(--number);
-  letter-spacing: -0.04em;
-}
-
-.week-count span {
-  color: var(--muted);
-  font: var(--body);
-  letter-spacing: -0.005em;
-}
-
 .week-total {
   margin-top: var(--space-3);
   color: var(--muted);
@@ -300,8 +289,7 @@ button.week-tile {
 .session-plan .card { min-height: 0; }
 .session-when { display: flex; align-items: center; gap: var(--space-1); color: var(--muted); }
 .session-when svg { color: var(--goal-ink); }
-.session-size { display: flex; flex-wrap: wrap; gap: var(--space-1) var(--space-3); font: var(--number); letter-spacing: -0.02em; }
-.session-size small { color: var(--muted); font: var(--body); letter-spacing: 0; }
+.session-size { display: flex; flex-wrap: wrap; gap: var(--space-1) var(--space-3); }
 .session-card .rows { margin: var(--space-1) 0 calc(var(--space-1) * -1); }
 .session-note h3 { margin: 0; }
 .session-plan .session-note p { margin-top: var(--space-1); color: var(--muted); }

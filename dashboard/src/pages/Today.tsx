@@ -45,6 +45,7 @@ function NewVersion({ version, command }: { version: string; command: string }) 
       <span>TFS {version} is ready.</span>
       <button
         type="button"
+        className="button small"
         onClick={() => navigator.clipboard.writeText(command).then(() => setCopied(true))}
       >
         {copied ? "Copied" : "Copy update command"}

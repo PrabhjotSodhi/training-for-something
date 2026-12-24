@@ -240,9 +240,9 @@ export function MealEditor(props: Props) {
       {props.quote && <blockquote className="meal-quote">{props.quote}</blockquote>}
 
       <section className="meal-card" aria-label="Meal total">
-        <div className="meal-kcal">
+        <div className="meal-kcal big-number">
           {kcal(sum((food) => food.kcal))}
-          <span>kcal</span>
+          <span> kcal</span>
         </div>
         <dl className="meal-macros">
           <div><dt>Protein</dt><dd>{grams(sum((food) => food.protein_g))}</dd></div>

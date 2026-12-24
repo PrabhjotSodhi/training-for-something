@@ -12,13 +12,23 @@
 
 /* Tiles wrap two to a row. Desktop takes its column count from the group size. Tiles on a short last row grow to fill it. */
 .body-grid {
-  --narrow-columns: 2;
-  --columns: var(--desktop-columns, 4);
+  --columns: 2;
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--gap);
 }
 
-.body-grid > .body-wide {
-  grid-column: span 2;
+@media (min-width: 900px) {
+  .body-grid { --columns: var(--desktop-columns, 4); }
 }
+
+.body-grid > * {
+  --span: 1;
+  flex: 1 1 calc((100% + var(--gap)) * var(--span) / var(--columns) - var(--gap));
+  min-width: 0;
+}
+
+.body-grid > .body-wide { --span: 2; }
 
 .body-wait {
   min-height: 120px;
@@ -129,8 +139,6 @@
   margin-top: auto;
 }
 
-/* The normal band behind a tile's line. Charts keep their own. */
-
 /* The full chart page. */
 
 .metric {
@@ -152,10 +160,9 @@
   letter-spacing: -0.04em;
 }
 
-.metric-key {
-  margin: 0 0 var(--space-1);
+.metric-head p {
+  margin: calc(var(--space-1) / 2) 0 0;
   color: var(--muted);
-  font: var(--caption);
 }
 
 .metric-stats {
@@ -229,7 +236,7 @@
 
 @container (max-width: 599px) {
   .body-grid {
-    --columns: var(--narrow-columns);
+    --columns: 2;
   }
 }
 
@@ -241,7 +248,6 @@
 
 .card.metric-card {
   min-height: 0;
-  padding: var(--space-3);
 }
 
 .metric-card-head {
@@ -262,7 +268,6 @@
 
 .metric-stats.metric-stages {
   max-width: none;
-  row-gap: var(--space-3);
 }
 
 .metric-vitals {
@@ -342,7 +347,6 @@
 
 .metric-stages {
   margin-top: var(--space-2);
-  grid-template-columns: repeat(4, minmax(0, 1fr));
 }
 
 .metric-stages dt {
@@ -366,10 +370,6 @@
     margin-bottom: var(--space-2);
   }
 
-  .metric-stages {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-  }
-
   .metric-vitals {
     grid-template-columns: minmax(0, 1fr) auto;
   }
@@ -386,7 +386,7 @@
 .metric-level { align-items: stretch; }
 .metric-level > .metric-column { display: flex; flex-direction: column; }
 .metric-level .lead-card { flex: 1; }
-.metric-period { flex: 1; display: flex; flex-direction: column; gap: var(--space-4); }
+.metric-period { flex: 1; display: flex; flex-direction: column; gap: var(--space-3); }
 .metric-period .sleep-weekday { margin-top: auto; }
 .metric-period .bars { margin-top: 0; }
 .metric-period-note { margin-top: var(--space-1); color: var(--muted); font: var(--caption); }

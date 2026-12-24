@@ -66,7 +66,7 @@ function Night() {
     <div className="wn-glow">
       <div className="wn-card">
         <div className="wn-card-top"><span>Last night</span><span>23:10 to 06:42</span></div>
-        <div className="wn-number">7 h 32 m</div>
+        <div className="wn-number big-number">7<span> h </span>32<span> min</span></div>
         <div className="wn-night">
           {night.map(([lane, from, to], i) => (
             <i key={i} className={`wn-stage-${lane}`} style={{ "--i": i, left: `${(from / NIGHT_END) * 100}%`, width: `${((to - from) / NIGHT_END) * 100}%`, top: `${lane * 25}%` } as CSSProperties} />
@@ -85,7 +85,7 @@ function Meal() {
     <div className="wn-glow">
       <div className="wn-card">
         <div className="wn-card-top"><span>Lunch</span><span>12:40</span></div>
-        <div className="wn-number">640 kcal</div>
+        <div className="wn-number big-number">640<span> kcal</span></div>
         <div className="wn-macros">
           {macros.map(([key, , grams], i) => <i key={key} className={`macro-${key}`} style={{ "--i": i, flexGrow: grams / total } as CSSProperties} />)}
         </div>

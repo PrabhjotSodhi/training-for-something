@@ -156,8 +156,8 @@ export function Lift({ lift }: { lift: LiftData }) {
       ) : (
         <>
           <div className="trend-state">{volume ? `Week of ${day(lift.weeks[lastWeek])}` : since(exercise.sessions)}</div>
-          <div className="trend-value">
-            {number(weight)}<span>{volume ? "kg lifted" : `kg on ${day(last!.date)}`}</span>
+          <div className="trend-value big-number">
+            {number(weight)}<span> {volume ? "kg lifted" : `kg on ${day(last!.date)}`}</span>
           </div>
         </>
       )}

@@ -27,11 +27,11 @@ export function WeekGrid({ days, selected, onPick }: { days: Totals[]; selected:
   return (
     <>
       <div className="card-title">Last 7 days</div>
-      <div className="card-headline">
+      <div className="card-headline big-number">
         {logged.length ? (
           <>
             {kcal(average)}
-            <span className="headline-unit">kcal a day</span>
+            <span> kcal a day</span>
           </>
         ) : (
           "No data"

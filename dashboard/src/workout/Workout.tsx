@@ -80,7 +80,7 @@ export function WorkoutView({ workout }: { workout: WorkoutDetail }) {
   const tiles: [string, LucideIcon, string | null, string, ReactNode?][] = [
     workout.minutes == null
       ? ["Elapsed time", Timer, elapsed, ""]
-      : ["Workout time", Timer, clock(workout.minutes * 60), "", elapsed && <span className="card-note">{elapsed} elapsed</span>],
+      : ["Workout time", Timer, clock(workout.minutes * 60), "", elapsed !== clock(workout.minutes * 60) && elapsed && <span className="card-note">{elapsed} elapsed</span>],
     ["Distance", Route, workout.km == null ? null : workout.km.toFixed(2), "km"],
     ["Average pace", Gauge, workout.minutes && workout.km ? clock((workout.minutes * 60) / workout.km) : null, "/km",
       streams.speed && <Line name="Average pace" time={time} values={streams.speed} format={pace} />],
@@ -133,7 +133,7 @@ export function WorkoutView({ workout }: { workout: WorkoutDetail }) {
       <header className="metric-head">
         <div>
           <h1>{workout.label ?? workout.family}</h1>
-          <p className="metric-key">{when}</p>
+          <p>{when}</p>
         </div>
       </header>
       <div className="grid metric-layout">
@@ -147,7 +147,7 @@ export function WorkoutView({ workout }: { workout: WorkoutDetail }) {
             ))}
           </BodyGrid>}
           {workout.exercises.length > 0 && (
-            <div className="card metric-card">
+            <div className="card metric-card lead-card">
               <Head title="Exercises" />
               <Exercises exercises={workout.exercises} />
             </div>
@@ -174,7 +174,7 @@ export function WorkoutView({ workout }: { workout: WorkoutDetail }) {
             </div>
           )}
           {form.some(([, value]) => value != null) && (
-            <div className="card metric-card">
+            <div className={`card metric-card${workout.exercises.length ? "" : " lead-card"}`}>
               <Head title={workout.family === "run" ? "Running form" : "Movement"} note="Averages" />
               <dl className="metric-vitals">
                 {form.map(([name, value, unit, line, format]) => value != null && line && format && (

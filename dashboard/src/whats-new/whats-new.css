@@ -41,7 +41,7 @@
 }
 
 .wn-card-top { display: flex; justify-content: space-between; color: var(--muted); font: var(--caption); }
-.wn-number { margin: var(--space-1) 0 var(--space-2); font: var(--number); letter-spacing: -0.02em; }
+.wn-number { margin: var(--space-1) 0 var(--space-2); }
 
 .wn-night { position: relative; height: 48px; }
 .wn-night i { position: absolute; height: 25%; box-sizing: border-box; border: 1px solid var(--card); border-radius: var(--radius-chip); }

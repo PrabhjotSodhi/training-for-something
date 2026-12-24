@@ -43,15 +43,6 @@
 
 .trend-value {
   margin-top: var(--space-1);
-  font: var(--number);
-  letter-spacing: -0.04em;
-}
-
-.trend-value span {
-  margin-left: var(--space-1);
-  color: var(--muted);
-  font: var(--body);
-  letter-spacing: -0.005em;
 }
 
 @media (max-width: 699px) {
