@@ -6,8 +6,8 @@ import { Sheet } from "../ui/Sheet";
 import { Spinner } from "../ui/Spinner";
 import { readOverviewAgain } from "../pages/useOverview";
 import type { WeekProps } from "./Week";
-import { Activity, Check, Dumbbell, PersonRunning, type LucideIcon } from "lucide-react";
-import { CoachStar, Icon } from "../ui/Icon";
+import { Activity, Check, Dumbbell, PersonRunning, Sparkles, type LucideIcon } from "lucide-react";
+import { Icon } from "../ui/Icon";
 import { distance, ExerciseRows, time, totals } from "../today/Exercises";
 
 export type Session = WeekProps["days"][number]["sessions"][number];
@@ -120,7 +120,7 @@ function SessionPlan({ session, day }: { session: Session; day: string }) {
         {steps && <><StepBar parts={steps} /><Steps parts={steps} run={run} /></>}
         {exercises && <ExerciseRows exercises={exercises} />}
       </div>}
-      {why && <div className="card session-note"><h3 className="card-title"><CoachStar />Coach note</h3><p>{why}</p></div>}
+      {why && <div className="card session-note"><h3 className="card-title"><Icon of={Sparkles} size={20} />Coach note</h3><p>{why}</p></div>}
     </div>
   );
 }

@@ -6,12 +6,12 @@ import { SwipeRow } from "../ui/SwipeRow";
 import "../suggestions/suggestions.css";
 import { Confirm } from "../ui/Confirm";
 import { Spinner } from "../ui/Spinner";
-import { Activity, ArrowRight, ChevronDown, Dumbbell, Flag, Moon, PersonRunning, type LucideIcon } from "lucide-react";
-import { CoachStar, Icon } from "../ui/Icon";
+import { Activity, ArrowRight, ChevronDown, Dumbbell, Flag, Moon, PersonRunning, Sparkles, type LucideIcon } from "lucide-react";
+import { Icon } from "../ui/Icon";
 
 const POPOVER = "coach-popover";
 
-const spark = <CoachStar />;
+const spark = <Icon of={Sparkles} size={20} />;
 
 const SPORTS: Record<string, LucideIcon> = { run: PersonRunning, strength: Dumbbell, rest: Moon };
 

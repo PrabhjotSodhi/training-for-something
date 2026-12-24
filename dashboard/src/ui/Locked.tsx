@@ -11,7 +11,7 @@ export type LockedTile = [name: string, icon: LucideIcon, shape: "line" | "bars"
 /** What a lifting app would fill. */
 export const LIFTING: LockedTile[] = [["Weight", Dumbbell, "line"], ["Sets", Layers, "bars"], ["Reps", Repeat, "bars"], ["Effort", Gauge, "line"]];
 
-/** The tiles an app would fill, drawn without numbers, around the way to connect one. */
+/** The tiles an app would fill, drawn without numbers and blurred behind the way to connect one. */
 export function Locked({ apps, title, tiles }: { apps: string[]; title: string; tiles: LockedTile[] }) {
   return (
     <div className="locked">
