@@ -8,7 +8,7 @@ import { LineChart } from "../charts/LineChart";
 import type { components } from "../api";
 import { getJson } from "../http";
 import { Exercises, TileStats } from "../today/Exercises";
-import { Spark, TileReading } from "../today/Tiles";
+import { OutState, Spark, TileReading } from "../today/Tiles";
 import { LoadError, useBack } from "../ui/Reach";
 import { Locked } from "../ui/Locked";
 import "../body/body.css";
@@ -18,19 +18,6 @@ import "./workout.css";
 type Readings = (number | null)[];
 
 export type WorkoutDetail = components["schemas"]["WorkoutDetail"];
-
-// Invented samples behind the blur of a locked card.
-const SAMPLE_SETS = ([["Squat", 100], ["Bench press", 70], ["Barbell row", 60]] as const).map(([name, weight_kg]) => ({
-  name, sets: 4, volume_kg: weight_kg * 32,
-  entries: Array.from({ length: 4 }, () => ({ kind: "normal" as const, reps: 8, weight_kg, minutes: null, km: null, rpe: null })),
-}));
-const wave = (phase: number) => Array.from({ length: 24 }, (_, index) => Math.sin(index / 3 + phase));
-const SAMPLE_FORM: [string, LucideIcon, string, string][] = [
-  ["Power", Zap, "262", "W avg"],
-  ["Vertical oscillation", MoveVertical, "8.2", "cm avg"],
-  ["Ground contact", Activity, "248", "ms avg"],
-  ["Stride length", Ruler, "1.10", "m avg"],
-];
 
 const clock = (seconds: number) => {
   const total = Math.round(seconds);
@@ -86,7 +73,7 @@ export function WorkoutView({ workout }: { workout: WorkoutDetail }) {
       streams.speed && <Line name="Average pace" time={time} values={streams.speed} format={pace} />],
     workout.avg_hr == null
       ? ["Peak heart rate", Heart, peak, "bpm", heartLine]
-      : ["Heart rate", Heart, whole(workout.avg_hr), "bpm avg", <>{peak && <span className="card-note">{peak} bpm peak</span>}{heartLine}</>],
+      : ["Heart rate", Heart, whole(workout.avg_hr), "bpm avg", <><OutState state={workout.hr_state} />{heartLine}</>],
     workout.kcal == null
       ? ["Total calories", ICONS.flame, total, "kcal"]
       : ["Active calories", ICONS.flame, whole(workout.kcal), "kcal", total && <span className="card-note">{total} kcal total</span>],
@@ -107,10 +94,11 @@ export function WorkoutView({ workout }: { workout: WorkoutDetail }) {
     ["Stride length", ...reading(streams.stride_length, (value) => value.toFixed(2), "m")],
   ];
   const heart: [string, string, string][] = [];
+  const zoneMax = Math.max(...workout.zones.map((zone) => zone.seconds));
+  if (zoneMax > 0 && peak) heart.push(["Peak", peak, "bpm"]);
   // Recovery is recorded as a drop. Change is the later reading minus the first.
   if (workout.hr_recovery_bpm != null) heart.push(["Change after 1 min", signed(-workout.hr_recovery_bpm, whole), "bpm"]);
   const duration = Math.max(workout.elapsed_s ?? (workout.minutes ?? 0) * 60, time.at(-1) ?? 0);
-  const zoneMax = Math.max(...workout.zones.map((zone) => zone.seconds));
   const fastest = Math.min(...workout.splits.map((split) => split.seconds));
   const hasRoute = workout.route.length > 1;
   const splits = workout.splits.length > 0 && (
@@ -156,23 +144,12 @@ export function WorkoutView({ workout }: { workout: WorkoutDetail }) {
           )}
           {workout.locked.includes("sets") && (
             <div className="card metric-card">
-              <Locked apps={["Hevy"]} title="Exercise sets" note="Hevy · Sets, reps, weight">
-                <Exercises exercises={SAMPLE_SETS} />
-              </Locked>
+              <Locked apps={["Hevy"]} title="Exercise sets" note="Sets, reps, weight" />
             </div>
           )}
           {workout.locked.includes("form") && (
             <div className="card metric-card">
-              <Locked apps={["Health Auto Export", "Garmin", "Polar", "COROS"]} title="Running form" note="Power, vertical oscillation, ground contact, stride length">
-                <BodyGrid units={2}>
-                  {SAMPLE_FORM.map(([name, icon, value, unit], index) => (
-                    <div className="tile" key={name}>
-                      <TileReading icon={icon} name={name} value={value} unit={unit} />
-                      <Spark values={wave(index)} />
-                    </div>
-                  ))}
-                </BodyGrid>
-              </Locked>
+              <Locked apps={["Health Auto Export", "Garmin", "Polar", "COROS"]} title="Running form" note="Power, vertical oscillation, ground contact, stride length" />
             </div>
           )}
           {form.some(([, value]) => value != null) && (

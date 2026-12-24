@@ -50,13 +50,19 @@ const SPORTS: Record<string, LucideIcon> = { run: PersonRunning, strength: Dumbb
 /** Warm up, recovery and cool down, from the coach's own word for the step. Everything else is the work of the session. */
 const easy = ({ kind, label }: Part) => /warm|cool|recover|rest/i.test(`${kind} ${label ?? ""}`);
 
+const pace = (minutes: number, km: number) => {
+  const seconds = Math.round((minutes * 60) / km);
+  return `${Math.floor(seconds / 60)}:${String(seconds % 60).padStart(2, "0")} /km`;
+};
+
 /** One step: its name, its targets and its length. A pair that repeats counts on its first step, and the second follows each one. */
-function StepRow({ part, times, after }: { part: Part; times: number; after: boolean }) {
+function StepRow({ part, run, times, after }: { part: Part; run: boolean; times: number; after: boolean }) {
   const targets = [
     after && "After each",
     part.reps != null && `${part.reps} reps`,
     part.weight_kg != null && `${number(part.weight_kg)} kg`,
     part.minutes != null && part.km != null && distance(part.km),
+    run && part.minutes && part.km && pace(part.minutes, part.km),
     part.avg_hr != null && `${Math.round(part.avg_hr)} bpm`,
   ].filter(Boolean);
   const length = part.minutes != null ? time(part.minutes) : part.km != null && distance(part.km);
@@ -72,11 +78,11 @@ function StepRow({ part, times, after }: { part: Part; times: number; after: boo
   );
 }
 
-function Steps({ parts }: { parts: Part[] }) {
+function Steps({ parts, run }: { parts: Part[]; run: boolean }) {
   return (
     <ol className="rows">
       {repeats(parts).flatMap(({ times, parts: steps }, index) =>
-        steps.map((part, inner) => <StepRow key={`${index}-${inner}`} part={part} times={times} after={inner > 0} />),
+        steps.map((part, inner) => <StepRow key={`${index}-${inner}`} part={part} run={run} times={times} after={inner > 0} />),
       )}
     </ol>
   );
@@ -85,7 +91,7 @@ function Steps({ parts }: { parts: Part[] }) {
 /** The shape of a run: steps as wide as they are long, with the work in the goal colour. Steps are all timed or all measured, or it stays away. */
 function StepBar({ parts }: { parts: Part[] }) {
   const unit = (["minutes", "km"] as const).find((name) => parts.every((part) => part[name]));
-  if (!unit || parts.length < 2) return null;
+  if (!unit) return null;
   return (
     <div className="session-shape" aria-hidden="true">
       {parts.map((part, index) => <i key={index} data-easy={easy(part) || undefined} style={{ flexGrow: part[unit]! }} />)}
@@ -99,8 +105,9 @@ function SessionPlan({ session, day }: { session: Session; day: string }) {
   const when = new Date(`${day}T00:00`).toLocaleDateString(undefined, { weekday: "long", day: "numeric", month: "long" });
   // Exercises count their own sets.
   const size = [...sizeOf(session).filter(([label]) => label !== "Sets" || !exercises), ...(exercises ? totals(exercises) : [])];
-  // One part with nothing but a size says the same as the numbers above it.
-  const steps = parts && (parts.length > 1 || Object.keys(parts[0]).some((name) => !["kind", "km", "minutes"].includes(name))) ? parts : undefined;
+  const run = sport === "run";
+  // One part with nothing but a size says the same as the numbers above it, unless a run adds its pace.
+  const steps = parts && (parts.length > 1 || (run && parts[0].km && parts[0].minutes) || Object.keys(parts[0]).some((name) => !["kind", "km", "minutes"].includes(name))) ? parts : undefined;
   return (
     <div className="session-plan">
       <p className="session-when"><Icon of={SPORTS[sport] ?? Activity} size={20} />{states[state]} · {when}</p>
@@ -110,7 +117,7 @@ function SessionPlan({ session, day }: { session: Session; day: string }) {
             {size.map(([label, value, unit]) => <span key={label} className="big-number">{value}<span> {label === "Volume" ? `${unit} total` : unit ?? label.toLowerCase()}</span></span>)}
           </p>
         )}
-        {steps && <><StepBar parts={steps} /><Steps parts={steps} /></>}
+        {steps && <><StepBar parts={steps} /><Steps parts={steps} run={run} /></>}
         {exercises && <ExerciseRows exercises={exercises} />}
       </div>}
       {why && <div className="card session-note"><h3 className="card-title">Coach note</h3><p>{why}</p></div>}

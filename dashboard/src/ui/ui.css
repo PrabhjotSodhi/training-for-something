@@ -1161,25 +1161,8 @@ html button[aria-busy="true"]:disabled { opacity: 1; }
 
 .confetti { position: fixed; inset: 0; width: 100vw; height: 100vh; margin: 0; padding: 0; border: 0; background: none; pointer-events: none; }
 
-/* A blurred sample of what an app would add, under its connect note. */
+/* What an app would add. */
 .locked {
-  display: grid;
-}
-
-.locked > * {
-  grid-area: 1 / 1;
-}
-
-.locked-sample {
-  filter: blur(10px);
-  opacity: 0.5;
-  pointer-events: none;
-  user-select: none;
-}
-
-/* The blurred sample paints as its own layer, so the cover needs one above it. */
-.locked-cover {
-  position: relative;
   display: flex;
   flex-direction: column;
   align-items: center;
@@ -1196,6 +1179,6 @@ html button[aria-busy="true"]:disabled { opacity: 1; }
   margin-bottom: var(--space-1);
 }
 
-.locked-cover .button {
+.locked .button {
   margin-top: var(--space-2);
 }

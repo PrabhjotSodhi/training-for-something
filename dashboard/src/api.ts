@@ -2233,6 +2233,8 @@ export interface components {
             avg_hr: number | null;
             /** Max Hr */
             max_hr: number | null;
+            /** Hr State */
+            hr_state: ("Below normal" | "Normal" | "Above normal") | null;
             /** Effort */
             effort: number | null;
             /** Hr Recovery Bpm */

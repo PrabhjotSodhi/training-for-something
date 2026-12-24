@@ -49,6 +49,7 @@ class Part(_Model):
     """One planned set, lap or interval, in seconds, metres, kg and beats per minute.
 
     A lift's part_kind is set, warmup, dropset or failure, one part for each set.
+    A run is one part for each step: warmup, run, recovery or cooldown, each with its time and distance.
     """
 
     part_kind: Text

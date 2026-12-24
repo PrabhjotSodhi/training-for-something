@@ -194,6 +194,8 @@ def start_plan(
         f' (one of {", ".join(FAMILIES)}, or rest with empty "parts" for a day you mean as rest),'
         ' "label", "parts" (each with "part_kind" and any of'
         ' "duration_s", "distance_m", "reps", "weight_kg") and "goal_ids".'
+        " A run has one part for each step: warmup, run, recovery or cooldown, each with"
+        " duration_s and distance_m."
     )
     with closing(connect(db_path)) as conn, transaction(conn):
         running = conn.execute(

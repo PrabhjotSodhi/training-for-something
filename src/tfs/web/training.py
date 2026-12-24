@@ -14,6 +14,7 @@ from fastapi import APIRouter, HTTPException
 from pydantic import BaseModel
 
 from tfs.mcp.tool_access import WORKOUT_PARTS_FROM, open_reader
+from tfs.scores.readiness import middle_and_spread
 from tfs.web.overview import (
     LiftData,
     MuscleSets,
@@ -21,6 +22,7 @@ from tfs.web.overview import (
     SetsByMuscleData,
     TrendData,
     _lift_data,
+    _state,
     _trend_data,
     fold_sets,
 )
@@ -34,6 +36,8 @@ FORM_SOURCES = {"garmin", "polar", "coros", "health_auto_export"}
 ZONE_STARTS = (0.6, 0.7, 0.8, 0.9)
 # A gap between readings longer than this counts as no reading.
 READING_GAP_S = 60
+# A workout's heart rate is compared with the latest of the same name, once there are enough.
+LIKE_IT, NEEDED = 20, 5
 _EXTRAS = """
 SELECT json_extract(chosen_json, '$.effort_rating.value'),
   json_extract(chosen_json, '$.effort_estimate.value'), json_extract(chosen_json, '$.ascent_m.value'),
@@ -71,6 +75,20 @@ WHERE kind = 'measurement' AND metric = 'heart_rate' AND deleted_at IS NULL
   AND local_date BETWEEN ? AND ? AND start_utc BETWEEN ? AND ?
   AND json_extract(values_json, '$.value') > 0
 ORDER BY start_utc
+"""
+# Each earlier workout's average, from the watch readings during it when no app sent one.
+_HEART_BEFORE = """
+SELECT coalesce(avg_hr, (
+  SELECT avg(json_extract(r.values_json, '$.value'))
+  FROM main.source_records r INDEXED BY heart_rate_by_day
+  WHERE r.kind = 'measurement' AND r.metric = 'heart_rate' AND r.deleted_at IS NULL
+    AND r.local_date IN (w.local_date, date(w.local_date, '+1 day'))
+    AND r.start_utc BETWEEN w.start_utc
+      AND strftime('%Y-%m-%dT%H:%M:%SZ', w.start_utc, '+' || w.duration_min || ' minutes')
+    AND json_extract(r.values_json, '$.value') > 0
+))
+FROM coach_v1_workouts w WHERE family IS ? AND label IS ? AND start_utc < ?
+ORDER BY start_utc DESC LIMIT ?
 """
 # Readings under half the workout give zones that look complete but are not.
 HEART_COVERAGE = 0.5
@@ -339,6 +357,7 @@ class WorkoutDetail(BaseModel):
     route holds [lat, lon] pairs. Streams, route and splits are empty when no app sent readings.
     locked names what a not yet connected app would add: sets from a lifting app, running form from a watch.
     zones use the resting and max heart rate that day's cardio load used, and are empty without them.
+    hr_state compares avg_hr with the workouts of the same name before it, and is empty with under 5.
     effort is the person's rating, else the app's estimate. hr_recovery_bpm is the fall in the minute after.
     """
 
@@ -353,6 +372,7 @@ class WorkoutDetail(BaseModel):
     elapsed_s: int | None
     avg_hr: float | None
     max_hr: float | None
+    hr_state: Literal["Below normal", "Normal", "Above normal"] | None
     effort: float | None
     hr_recovery_bpm: float | None
     temperature_c: float | None
@@ -410,6 +430,7 @@ def read_workout(db_path: Path, workout_id: str) -> WorkoutDetail:
             "SELECT inputs_json FROM scores WHERE score = 'load_cardio' AND local_date = ?",
             (row[-1],),
         ).fetchone()
+        before = connection.execute(_HEART_BEFORE, (row[1], row[0], row[2], LIKE_IT)).fetchall()
     label, family, start_utc, offset, km, kcal, avg_hr, max_hr, _ = row
     _add_form(
         streams,
@@ -443,6 +464,7 @@ def read_workout(db_path: Path, workout_id: str) -> WorkoutDetail:
         elapsed_s=elapsed,
         avg_hr=avg_hr,
         max_hr=max_hr,
+        hr_state=_heart_state(avg_hr, [bpm for (bpm,) in before if bpm is not None]),
         effort=estimate if rating is None else rating,
         hr_recovery_bpm=recovery,
         temperature_c=temperature,
@@ -457,6 +479,13 @@ def read_workout(db_path: Path, workout_id: str) -> WorkoutDetail:
         exercises=fold_sets(sets),
         locked=_locked(family, bool(sets), streams, apps),
     )
+
+
+def _heart_state(avg_hr: float | None, before: list[float]) -> str | None:
+    if avg_hr is None or len(before) < NEEDED:
+        return None
+    middle, spread = middle_and_spread(before)
+    return _state(avg_hr, middle - spread, middle + spread) if spread else None
 
 
 def _locked(family: str | None, sets: bool, streams: dict, apps: set[str]) -> list:
