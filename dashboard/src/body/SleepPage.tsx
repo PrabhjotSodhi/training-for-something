@@ -7,6 +7,7 @@ import { datesOf, PeriodSwitch, usePeriod } from "../ui/Period";
 import { Duration } from "./BodyTiles";
 import { hm, METRICS, type BodyChart, type BodyPoint } from "./groups";
 import { Head } from "./MetricCards";
+import "../cards/sleep.css";
 import "./sleep.css";
 
 type Stages = Record<string, number>;
@@ -429,7 +430,7 @@ export function SleepPage() {
   );
 
   return (
-    <section className="metric sleep-page">
+    <section className="metric sleep-page sleep">
       <header className="metric-head">
         <h1>{METRICS.sleep_asleep.label}</h1>
         <PeriodSwitch busy={refreshing} period={period} today={today} first={chart?.first} offerToday daily onPick={choose} />

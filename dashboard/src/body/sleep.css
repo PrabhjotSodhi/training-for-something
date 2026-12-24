@@ -1,4 +1,4 @@
-/* Time asleep. Stages keep their own purple in both themes. The goal colour is the lead card's glow, "Your usual" and the big marker. */
+/* Time asleep. The stage colours come from cards/sleep.css, so a stage looks the same here, on Today and on Body. */
 .sleep-page {
   --goal-text: oklch(from var(--goal) 0.4 c h);
 }
@@ -9,10 +9,11 @@
 
 .sleep-page { position: relative; z-index: 0; }
 :where(.sleep-page) p { margin: 0; }
-.sleep-page [data-stage="deep"] { background: var(--sleep-deep); }
-.sleep-page [data-stage="core"] { background: var(--sleep-core); }
-.sleep-page [data-stage="rem"] { background: var(--sleep-rem); }
-.sleep-page [data-stage="awake"] { background: var(--sleep-awake); }
+.sleep-page [data-stage="deep"] { background: var(--stage-deep); }
+.sleep-page [data-stage="core"] { background: var(--goal); }
+.sleep-page [data-stage="rem"] { background: var(--stage-rem); }
+/* The awake grey is see-through, so the card colour under it hides the lines and bars behind. */
+.sleep-page [data-stage="awake"] { background: linear-gradient(var(--stage-awake), var(--stage-awake)), var(--card); }
 
 .sleep-head { display: flex; justify-content: space-between; align-items: flex-start; gap: var(--space-2); margin-bottom: var(--space-3); }
 .sleep-sub { margin-top: calc(var(--space-1) / 2); font: var(--body); color: var(--muted); }
@@ -63,7 +64,7 @@
 .sleep-night { --bar: 10px; position: relative; flex: 1; min-width: 0; cursor: pointer; }
 .sleep-nights[data-staged] .sleep-night { --bar: 24px; }
 .sleep-night:focus-visible { outline: 2px solid var(--ink); outline-offset: -2px; border-radius: var(--radius-chip); }
-.sleep-span { position: absolute; left: 50%; width: var(--bar); margin-left: calc(var(--bar) / -2); overflow: hidden; border-radius: calc(var(--radius-chip) / 2); background: var(--sleep-core); transition: opacity 0.12s; }
+.sleep-span { position: absolute; left: 50%; width: var(--bar); margin-left: calc(var(--bar) / -2); overflow: hidden; border-radius: calc(var(--radius-chip) / 2); background: var(--goal); transition: opacity 0.12s; }
 .sleep-nights[data-staged] .sleep-span { border-radius: calc(var(--radius-chip) * 5 / 6); }
 .sleep-span > i { position: absolute; left: 0; right: 0; min-height: 1px; }
 .sleep-nights[data-peek] .sleep-night:not([data-on]) .sleep-span { opacity: 0.3; }
@@ -79,11 +80,9 @@
 .sleep-day b { color: var(--ink); font-weight: 700; }
 .sleep-day-bar { position: relative; width: 100%; height: 64px; }
 .sleep-day-bar::before { content: ""; position: absolute; left: 0; right: 0; top: 50%; height: 1px; background: var(--line); }
-.sleep-day-bar i { position: absolute; left: 22%; right: 22%; border-radius: calc(var(--radius-chip) / 2); background: var(--sleep-core); }
+.sleep-day-bar i { position: absolute; left: 22%; right: 22%; border-radius: calc(var(--radius-chip) / 2); background: var(--goal); }
 .sleep-day-bar i.up { bottom: 50%; }
-.sleep-day-bar i.down { top: 50%; background: var(--sleep-awake); }
-/* Only the Sleep page keeps the purple. */
-.metric-period .sleep-day-bar i.up, .metric-period .sleep-day-bar i.down { background: var(--goal); }
+.sleep-day-bar i.down { top: 50%; }
 .sleep-weekday { margin-top: var(--space-3); }
 
 .sleep-vitals { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: calc(var(--space-4) - var(--space-1)); }
