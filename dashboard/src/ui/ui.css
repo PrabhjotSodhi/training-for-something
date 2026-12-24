@@ -233,10 +233,11 @@
   .sheet {
     /* The strip kept clear for the home indicator. */
     --foot: env(safe-area-inset-bottom);
+    --below: 0px;
     width: 100%;
     max-width: 100%;
     max-height: calc(var(--visible, 100%) - 48px);
-    margin: auto 0 var(--below, 0);
+    margin: auto 0 var(--below);
     border-width: 1px 0 0;
     border-radius: var(--radius-sheet) var(--radius-sheet) 0 0;
   }
@@ -246,7 +247,7 @@
     --foot: max(0px, env(safe-area-inset-bottom) - var(--space-1));
     width: calc(100% - 2 * var(--space-1));
     max-height: calc(var(--visible, 100%) - 48px - var(--space-1));
-    margin: auto var(--space-1) calc(var(--below, 0px) + var(--space-1));
+    margin: auto var(--space-1) calc(var(--below) + var(--space-1));
     border-width: 1px;
     border-radius: var(--radius-sheet);
   }
