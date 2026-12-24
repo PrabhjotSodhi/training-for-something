@@ -295,9 +295,21 @@ button.week-tile {
 /* The first-run panel already holds this button. */
 .plate:has(.first-run-copy) ~ .cards .week .empty .button { display: none; }
 
-.session-when { margin: 0 0 var(--space-2); color: var(--muted); }
-.session-repeat { margin: var(--space-1) 0; padding: var(--space-2); border-radius: var(--radius-inner); background: var(--fill); }
-.session-repeat .rows { margin: 0; }
-.session-repeat .row:last-child { min-height: 0; padding-bottom: 0; }
-.session-why { margin: var(--space-3) 0 var(--space-1); }
-.session-why + p { margin: 0; }
+.session-plan { display: grid; gap: var(--gap); }
+.session-plan p { margin: 0; }
+.session-plan .card { min-height: 0; }
+.session-when { display: flex; align-items: center; gap: var(--space-1); color: var(--muted); }
+.session-when svg { color: var(--goal-ink); }
+.session-size { display: flex; flex-wrap: wrap; gap: var(--space-1) var(--space-3); font: var(--number); letter-spacing: -0.02em; }
+.session-size small { color: var(--muted); font: var(--body); letter-spacing: 0; }
+.session-card .rows { margin: var(--space-1) 0 calc(var(--space-1) * -1); }
+.session-note h3 { margin: 0; }
+.session-plan .session-note p { margin-top: var(--space-1); color: var(--muted); }
+
+.session-shape { display: flex; align-items: flex-end; gap: var(--seam); margin-top: var(--space-3); }
+.session-shape i { min-width: 3px; height: 36px; border-radius: var(--radius-chip); background: var(--goal); }
+.session-shape [data-easy] { height: 14px; background: var(--faint); }
+/* The dot is the key to the shape above. */
+.session-step::before { content: ""; flex: none; width: 8px; height: 8px; border-radius: var(--radius-pill); background: var(--goal); }
+.session-plan .session-step > b:last-child { color: var(--ink); }
+.session-step[data-easy]::before { background: var(--faint); }

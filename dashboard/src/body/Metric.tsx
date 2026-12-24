@@ -88,7 +88,7 @@ function HeartDayView({ heart, refreshing }: { heart: HeartDay; refreshing: bool
   return (
     <div className={`grid metric-layout${refreshing ? " refreshing" : ""}`} aria-busy={refreshing}>
       <div className="metric-column span-2">
-        <section className="card metric-card sleep-glow">
+        <section className="card metric-card lead-card">
           <header className="sleep-head">
             <div>
               <p className="sleep-big">{heart.low == null ? "No readings" : <>{whole(heart.low)}–{whole(heart.high!)}<small> bpm</small></>}</p>
@@ -192,7 +192,7 @@ function PeriodView({ chart, label, kind, format, unit, length, endLabel, refres
   return (
     <div className={`grid metric-layout metric-level${refreshing ? " refreshing" : ""}`} aria-busy={refreshing}>
       <div className="metric-column span-2">
-        <section className="card metric-card sleep-glow">
+        <section className="card metric-card lead-card">
           <header className="sleep-head">
             <div>
               <p className="sleep-big">{now != null ? <>{format(now)}{unit && <small> {unit}</small>}</> : "No data"}</p>
