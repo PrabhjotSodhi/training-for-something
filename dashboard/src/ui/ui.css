@@ -345,6 +345,11 @@
   color: var(--on-goal);
 }
 
+.button.destructive {
+  background: var(--red);
+  color: var(--paper);
+}
+
 /* The main step of a full screen flow, such as Welcome. */
 .button.large {
   min-width: 240px;

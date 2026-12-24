@@ -1,7 +1,7 @@
 import { Sheet } from "./Sheet";
 import { Spinner } from "./Spinner";
 
-/** Asks before an action, like an Apple alert: a question, an optional short line, then Cancel and the action. */
+/** Asks before an action that deletes or removes something, like an Apple alert: a question, an optional short line, then Cancel and the action. */
 export function Confirm({ open, title, body, action, busy, onConfirm, onCancel }: {
   open: boolean;
   title: string;
@@ -18,7 +18,7 @@ export function Confirm({ open, title, body, action, busy, onConfirm, onCancel }
       {body && <p className="card-note">{body}</p>}
       <div className="food-actions">
         <button type="button" className="button" disabled={!!busy} onClick={onCancel}>Cancel</button>
-        <button type="button" className="button primary" disabled={!!busy} aria-busy={!!busy} onClick={onConfirm}>
+        <button type="button" className="button destructive" disabled={!!busy} aria-busy={!!busy} onClick={onConfirm}>
           {busy && <Spinner />}
           {busy ?? action}
         </button>
