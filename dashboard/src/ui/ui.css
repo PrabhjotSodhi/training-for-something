@@ -233,6 +233,7 @@
   .sheet {
     /* The strip kept clear for the home indicator. */
     --foot: env(safe-area-inset-bottom);
+    --body-end: calc(var(--space-3) + var(--foot));
     --below: 0px;
     width: 100%;
     max-width: 100%;
@@ -245,11 +246,14 @@
   /* As on iOS, a sheet that is not full height floats inside the edges of the screen. */
   .sheet:not(.tall, .alert) {
     --foot: max(0px, env(safe-area-inset-bottom) - var(--space-1));
+    --body-end: calc(var(--edge) + var(--foot));
     width: calc(100% - 2 * var(--space-1));
     max-height: calc(var(--visible, 100%) - 48px - var(--space-1));
     margin: auto var(--space-1) calc(var(--below) + var(--space-1));
     border-width: 1px;
-    border-radius: var(--radius-sheet);
+    /* The bottom corners sit inside the screen's own, which curve about as far as the status bar is tall. */
+    --radius-screen: max(var(--radius-sheet), env(safe-area-inset-top) - var(--space-1));
+    border-radius: var(--radius-sheet) var(--radius-sheet) var(--radius-screen) var(--radius-screen);
   }
 
   @media (pointer: coarse) {
@@ -276,13 +280,13 @@
   }
 
   .sheet-header {
-    padding: var(--space-1) var(--space-2) 0;
+    padding: var(--edge) var(--edge) 0;
   }
 
   .sheet.tall { height: calc(var(--visible, 100%) - 48px); }
 
   .sheet-body {
-    padding: var(--space-2) var(--space-2) calc(var(--space-3) + var(--foot));
+    padding: var(--space-2) var(--edge) var(--body-end);
   }
 }
 
@@ -412,6 +416,7 @@
 
 @media (max-width: 899px) {
   .page-title { display: none; }
+  .page-tools { margin-top: 0; }
   .page-tools:has(> .page-title:only-child) { display: none; }
 }
 
@@ -784,8 +789,8 @@ html button[aria-busy="true"]:disabled { opacity: 1; }
 
 @media (max-width: 599px) {
   .food-actions {
-    margin: var(--space-3) calc(var(--space-2) * -1) calc(var(--space-3) * -1 - var(--foot));
-    padding: var(--space-2) var(--space-2) calc(var(--space-2) + var(--foot));
+    margin: var(--space-3) calc(var(--edge) * -1) calc(var(--body-end) * -1);
+    padding: var(--space-2) var(--edge) calc(var(--space-2) + var(--foot));
   }
 }
 
@@ -1168,17 +1173,34 @@ html button[aria-busy="true"]:disabled { opacity: 1; }
   align-items: center;
   justify-content: center;
   gap: var(--space-1);
-  padding: var(--space-3);
   text-align: center;
 }
 
+/* The tiles that would be here, fading out under the words. Their shapes stay pale, so nobody reads them as data. */
+.locked-tiles {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(128px, 1fr));
+  gap: var(--gap);
+  width: 100%;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  text-align: left;
+  mask-image: linear-gradient(var(--ink) 30%, transparent);
+}
+
+.locked-tiles .tile { gap: var(--space-2); }
+.locked-tiles .tile-spark { height: 40px; color: var(--goal-band); }
+.locked-tiles .body-bars { height: 40px; }
+
 .locked-logos {
   --logo-size: 36px;
+  position: relative;
   display: flex;
   gap: var(--space-1);
   margin-bottom: var(--space-1);
 }
 
 .locked .button {
-  margin-top: var(--space-2);
+  margin: var(--space-1) 0;
 }

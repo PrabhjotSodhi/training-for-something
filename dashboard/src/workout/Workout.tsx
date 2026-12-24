@@ -1,5 +1,5 @@
 import { useEffect, useState, type ReactNode } from "react";
-import { Activity, Gauge, Heart, Mountain, MoveVertical, Ruler, Route, Timer, Zap, type LucideIcon } from "lucide-react";
+import { Activity, Footprints, Gauge, Heart, Mountain, MoveVertical, Ruler, Route, Timer, Zap, type LucideIcon } from "lucide-react";
 import { BarRows } from "../cards/BarRows";
 import { BodyGrid, ICONS, Scrub } from "../body/BodyTiles";
 import { Head, signed } from "../body/MetricCards";
@@ -10,12 +10,14 @@ import { getJson } from "../http";
 import { Exercises, TileStats } from "../today/Exercises";
 import { OutState, Spark, TileReading } from "../today/Tiles";
 import { LoadError, useBack } from "../ui/Reach";
-import { Locked } from "../ui/Locked";
+import { LIFTING, Locked, type LockedTile } from "../ui/Locked";
 import "../body/body.css";
 import "../today/tiles.css";
 import "./workout.css";
 
 type Readings = (number | null)[];
+
+const FORM: LockedTile[] = [["Power", Zap, "line"], ["Vertical oscillation", MoveVertical, "line"], ["Ground contact", Footprints, "line"], ["Stride length", Ruler, "line"]];
 
 export type WorkoutDetail = components["schemas"]["WorkoutDetail"];
 
@@ -70,10 +72,10 @@ export function WorkoutView({ workout }: { workout: WorkoutDetail }) {
       : ["Workout time", Timer, clock(workout.minutes * 60), "", elapsed !== clock(workout.minutes * 60) && elapsed && <span className="card-note">{elapsed} elapsed</span>],
     ["Distance", Route, workout.km == null ? null : workout.km.toFixed(2), "km"],
     ["Average pace", Gauge, workout.minutes && workout.km ? clock((workout.minutes * 60) / workout.km) : null, "/km",
-      streams.speed && <Line name="Average pace" time={time} values={streams.speed} format={pace} />],
+      <>{against(workout.pace_normal, clock, PACE_WORDS)}{streams.speed && <Line name="Average pace" time={time} values={streams.speed} format={pace} />}</>],
     workout.avg_hr == null
       ? ["Peak heart rate", Heart, peak, "bpm", heartLine]
-      : ["Heart rate", Heart, whole(workout.avg_hr), "bpm avg", <><OutState state={workout.hr_state} />{heartLine}</>],
+      : ["Heart rate", Heart, whole(workout.avg_hr), "bpm avg", <>{against(workout.hr_normal, whole)}{heartLine}</>],
     workout.kcal == null
       ? ["Total calories", ICONS.flame, total, "kcal"]
       : ["Active calories", ICONS.flame, whole(workout.kcal), "kcal", total && <span className="card-note">{total} kcal total</span>],
@@ -144,12 +146,12 @@ export function WorkoutView({ workout }: { workout: WorkoutDetail }) {
           )}
           {workout.locked.includes("sets") && (
             <div className="card metric-card">
-              <Locked apps={["Hevy"]} title="Exercise sets" note="Sets, reps, weight" />
+              <Locked apps={["Hevy"]} title="Exercise sets" tiles={LIFTING} />
             </div>
           )}
           {workout.locked.includes("form") && (
             <div className="card metric-card">
-              <Locked apps={["Health Auto Export", "Garmin", "Polar", "COROS"]} title="Running form" note="Power, vertical oscillation, ground contact, stride length" />
+              <Locked apps={["Health Auto Export", "Garmin", "Polar", "COROS"]} title="Running form" tiles={FORM} />
             </div>
           )}
           {form.some(([, value]) => value != null) && (
@@ -198,6 +200,20 @@ export function WorkoutView({ workout }: { workout: WorkoutDetail }) {
         </div>
       </div>
     </section>
+  );
+}
+
+/** Seconds a km run the other way from speed, so pace has its own words. */
+const PACE_WORDS: Record<string, string> = { "Below normal": "Faster than normal", "Above normal": "Slower than normal" };
+
+/** A reading outside where the same workout usually sits, and where that is. */
+function against(usual: WorkoutDetail["hr_normal"], format: (value: number) => string, words: Record<string, string> = {}) {
+  if (!usual || usual.state === "Normal") return null;
+  return (
+    <div className="workout-usual">
+      <OutState state={words[usual.state] ?? usual.state} />
+      <span className="card-note">Normal {format(usual.low)} to {format(usual.high)}</span>
+    </div>
   );
 }
 

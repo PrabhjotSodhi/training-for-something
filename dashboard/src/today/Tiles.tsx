@@ -21,13 +21,15 @@ export function TodayTiles({ cards }: { cards: Card[] }) {
     return data?.parts[0]?.value != null ? [data] : [];
   });
   const night = sleep?.nights.filter((night) => night.hours != null).at(-1);
+  // The state is last night's, so an older night shows none.
+  const sleepState = night && night === sleep?.nights.at(-1) ? sleep.state : null;
 
   return (
     <div className="today-tiles">
       {week && <div className="card"><Week week={week} /></div>}
       {(night || food?.kcal != null) && (
         <div className="grid tiles-2">
-          {night && <SleepTile night={night} />}
+          {night && <SleepTile night={night} state={sleepState} />}
           {food?.kcal != null && <FoodTile food={food} />}
         </div>
       )}
@@ -70,10 +72,10 @@ function Value({ value, unit }: { value: string; unit?: string | null }) {
 /** The state word of a reading outside its normal band. A normal reading shows nothing. */
 export function OutState({ state }: { state?: string | null }) {
   if (!state || state === "Normal") return null;
-  return <span className="out-state">{state.startsWith("Below") ? "↓" : "↑"} {state}</span>;
+  return <span className="out-state">{/^(Below|Slower)/.test(state) ? "↓" : "↑"} {state}</span>;
 }
 
-function SleepTile({ night }: { night: SleepProps["nights"][number] }) {
+function SleepTile({ night, state }: { night: SleepProps["nights"][number]; state?: string | null }) {
   const total = Math.round((night.hours ?? 0) * 60);
   const [h, m] = [Math.floor(total / 60), total % 60];
   return (
@@ -82,6 +84,7 @@ function SleepTile({ night }: { night: SleepProps["nights"][number] }) {
       <div className="tile-value big-number">
         {h}<span> h </span>{m > 0 && <>{m}<span> min</span></>}
       </div>
+      <OutState state={state} />
       <div className="tile-stages" aria-hidden="true">
         {STAGES.filter((name) => night.stages[name]).map((name) => (
           <i key={name} className={`part-${name}`} style={{ flexGrow: night.stages[name] }} />

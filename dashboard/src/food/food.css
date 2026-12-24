@@ -692,7 +692,7 @@
   .log-recent ul,
   .meal-items { margin-inline: calc(var(--space-1) * -1); }
 
-  .log-bar::before { inset-inline: calc(-1 * var(--space-2)); }
+  .log-bar::before { inset-inline: calc(-1 * var(--edge)); }
 
   .log-recent-row,
   .meal-item-head,

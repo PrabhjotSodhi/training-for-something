@@ -7,7 +7,7 @@ import { WeeklyBars } from "../charts/WeeklyBars";
 import { getJson } from "../http";
 import { keepsData, LoadError, useBack } from "../ui/Reach";
 import { Muscles } from "../cards/Muscles";
-import { Locked } from "../ui/Locked";
+import { LIFTING, Locked } from "../ui/Locked";
 import { Icon } from "../ui/Icon";
 import { datesOf, InPeriod, PeriodSwitch, usePeriod } from "../ui/Period";
 import { Cards } from "./Cards";
@@ -116,7 +116,7 @@ export function Training() {
       overview={overview}
       more={more}
       lead={empty && (
-        <Locked apps={APPS} title="No lifts yet" note="Sets, reps, weight" />
+        <Locked apps={APPS} title="No lifts yet" tiles={LIFTING} />
       )}
     />}
     </ChartEnd.Provider>

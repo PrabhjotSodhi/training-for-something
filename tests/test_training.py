@@ -355,11 +355,20 @@ class TrainingTest(unittest.TestCase):
                 {"value": bpm},
             )
         self.conn.commit()
-        self.assertEqual(read_workout(self.path, "s5").hr_state, "Above normal")
+        self.assertEqual(read_workout(self.path, "s5").hr_normal.state, "Above normal")
 
         # THEN it is above the runs before it, and an early run has too few to compare with
-        self.assertEqual(read_workout(self.path, "hard").hr_state, "Above normal")
-        self.assertIsNone(read_workout(self.path, "r4").hr_state)
+        self.assertEqual(read_workout(self.path, "hard").hr_normal.state, "Above normal")
+        self.assertIsNone(read_workout(self.path, "r4").hr_normal)
+
+    def test_pace_reads_against_the_same_workout_before_it(self) -> None:
+        # GIVEN five 30 minute runs of 4.8 to 5.2 km and then one of 6 km
+        for index, km in enumerate([4.8, 4.9, 5, 5.1, 5.2, 6]):
+            self.workout(f"r{index}", f"2026-11-0{index + 1}", "run", 30, km)
+
+        # THEN 300 seconds a km is under the usual 349 to 371
+        usual = read_workout(self.path, "r5").pace_normal
+        self.assertEqual((usual.low, usual.high, usual.state), (349, 371, "Below normal"))
 
     def test_workout_preserves_every_set_and_only_recorded_effort(self) -> None:
         self.workout("lift", "2026-11-24", "strength", 40)

@@ -165,6 +165,14 @@ class ProposalsTest(unittest.TestCase):
             ("2026-11-10", "Push"),
         )
 
+    def test_a_session_keeps_its_own_note_over_the_reason_for_the_plan(self) -> None:
+        self.save(proposal({**ADD, "why": "Easy enough to talk"}, {**ADD, "item": "p2"}))
+        rows = self.conn.execute("SELECT id, why FROM plan_items ORDER BY id").fetchall()
+        self.assertEqual(
+            [tuple(row) for row in rows],
+            [("p1", "Easy enough to talk"), ("p2", "Prepare for the goal")],
+        )
+
     def test_done_and_removed_items_refuse_further_changes(self) -> None:
         self.save(proposal(ADD, {**ADD, "item": "p2"}))
         self.save(

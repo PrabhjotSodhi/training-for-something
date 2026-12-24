@@ -66,6 +66,8 @@
   --tab-bar-clear: 88px;
   --touch: 44px;
   --row-tall: 60px;
+  /* The side margin of a phone page, its cards and its sheets. */
+  --edge: 16px;
   /* Hairline seam between touching marks and inside a switch track. Not layout spacing. */
   --seam: 2px;
 
@@ -356,11 +358,11 @@ body {
 
 @media (max-width: 699px) {
   .page {
-    padding: 16px;
+    padding: var(--edge);
   }
 
   .card {
-    padding: 16px;
+    padding: var(--edge);
   }
 }
 

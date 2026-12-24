@@ -76,6 +76,7 @@ class AddSession(_Action):
     goal_ids: list[Text] = None
     start_hint: StartHint = None
     send_into: dict[Text, Text] = None
+    why: Text = None
 
 
 class MoveSession(_Action):
@@ -87,18 +88,19 @@ class MoveSession(_Action):
 
 
 class ChangeSession(_Action):
-    """Change the label, parts, start time or app target of a planned session."""
+    """Change the label, parts, start time, app target or coach note of a planned session."""
 
     action: Literal["change_session"]
     label: Text = None
     parts: list[Part] = None
     start_hint: StartHint = None
     send_into: dict[Text, Text] = None
+    why: Text = None
 
     @model_validator(mode="after")
     def _changes_something(self) -> Self:
         if self.model_fields_set <= {"action", "item"}:
-            raise ValueError("A change needs a label, parts, start_hint or send_into.")
+            raise ValueError("A change needs a label, parts, start_hint, send_into or why.")
         return self
 
 

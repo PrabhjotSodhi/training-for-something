@@ -4,7 +4,7 @@ import { useEffect, useState, type CSSProperties, type PointerEvent, type ReactN
 import { STAGES } from "../cards/Sleep";
 import { day } from "../charts/ChartFrame";
 import { getJson } from "../http";
-import { Locked } from "../ui/Locked";
+import { Locked, type LockedTile } from "../ui/Locked";
 import { keepsData, LoadError, useBack } from "../ui/Reach";
 import { outside, type Markers } from "../labs/types";
 import { keptAnswer } from "../pages/kept";
@@ -19,6 +19,7 @@ import { Droplet, Flame, Thermometer, Wind, type LucideIcon } from "lucide-react
 export const ICONS: Record<Icon, LucideIcon> = { ...icons, flame: Flame, drop: Droplet, lungs: Wind, thermo: Thermometer };
 
 const APPS = ["Garmin", "Polar", "COROS", "Health Auto Export"];
+const AWAITED: LockedTile[] = [["Resting HR", icons.heart, "line"], ["HRV", icons.wave, "line"], ["Time asleep", icons.moon, "bars"], ["Steps", icons.run, "bars"]];
 
 const lastBody = keptAnswer<{ body: Body; query: string }>();
 const lastLabs = keptAnswer<Markers>();
@@ -94,7 +95,7 @@ export function BodyTiles() {
 function NoReadings() {
   return (
     <div className="card body-locked">
-      <Locked apps={APPS} title="No readings in the last 7 days" note="Heart rate, HRV, sleep, steps, weight" />
+      <Locked apps={APPS} title="No readings in the last 7 days" tiles={AWAITED} />
     </div>
   );
 }

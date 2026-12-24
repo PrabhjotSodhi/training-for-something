@@ -1813,6 +1813,8 @@ export interface components {
             nights: components["schemas"]["tfs__web__overview__SleepNight"][];
             /** Target H */
             target_h: number | null;
+            /** State */
+            state: ("Below normal" | "Normal" | "Above normal") | null;
         };
         /** SleepNights */
         SleepNights: {
@@ -2196,6 +2198,21 @@ export interface components {
             /** Planner */
             planner: string | null;
         };
+        /**
+         * Usual
+         * @description Where most earlier workouts of the same name sit, and where this one does.
+         */
+        Usual: {
+            /** Low */
+            low: number;
+            /** High */
+            high: number;
+            /**
+             * State
+             * @enum {string}
+             */
+            state: "Below normal" | "Normal" | "Above normal";
+        };
         /** WhatsNew */
         WhatsNew: {
             /** Show */
@@ -2208,6 +2225,8 @@ export interface components {
          *     route holds [lat, lon] pairs. Streams, route and splits are empty when no app sent readings.
          *     locked names what a not yet connected app would add: sets from a lifting app, running form from a watch.
          *     zones use the resting and max heart rate that day's cardio load used, and are empty without them.
+         *     hr_normal and pace_normal compare avg_hr and the seconds a km with the workouts of the same name before it.
+         *     They are empty with under 5.
          *     effort is the person's rating, else the app's estimate. hr_recovery_bpm is the fall in the minute after.
          */
         WorkoutDetail: {
@@ -2233,8 +2252,8 @@ export interface components {
             avg_hr: number | null;
             /** Max Hr */
             max_hr: number | null;
-            /** Hr State */
-            hr_state: ("Below normal" | "Normal" | "Above normal") | null;
+            hr_normal: components["schemas"]["Usual"] | null;
+            pace_normal: components["schemas"]["Usual"] | null;
             /** Effort */
             effort: number | null;
             /** Hr Recovery Bpm */

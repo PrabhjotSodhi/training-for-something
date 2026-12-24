@@ -2,7 +2,7 @@
 
 .shell {
   /* The top row of a page: how far down it starts and how tall it is. */
-  --head-top: max(var(--space-2), calc(env(safe-area-inset-top) + var(--space-1)));
+  --head-top: max(var(--space-2), env(safe-area-inset-top));
   --head-row: 52px;
   max-width: 1440px;
   margin: 0 auto;

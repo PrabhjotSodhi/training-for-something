@@ -38,6 +38,9 @@ BANDED = {
     "bmi",
     "waist",
     "blood_glucose",
+    "sleep_asleep",
+    "walking_speed",
+    "walking_step_length",
 }
 # Stored units that read better another way: (unit shown, stored value times this).
 DISPLAY = {

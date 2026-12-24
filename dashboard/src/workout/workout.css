@@ -12,3 +12,6 @@
   stroke-linejoin: round;
   vector-effect: non-scaling-stroke;
 }
+
+/* The state, with its normal range under it. */
+.workout-usual { display: grid; }
