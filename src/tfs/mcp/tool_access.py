@@ -84,6 +84,7 @@ VIEWS = {
     "coach_v1_plan_parts": (
         "Planned targets in seq order, never imported workout parts. Duration is in minutes,"
         " distance in km, weight in kg and avg_hr in beats/minute; missing values stay null."
+        " A lift's part_kind is set, warmup, dropset or failure."
         " extras_json holds any additional stored part details."
     ),
     "coach_v1_plan_state": (

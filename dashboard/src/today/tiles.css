@@ -156,18 +156,19 @@ button.tile:focus-visible {
   color: var(--goal);
 }
 
-.exercise-size { display: flex; gap: var(--space-3); margin-top: var(--space-1); }
-.exercise-size b { color: var(--ink); font: var(--title); }
-.exercise-size b:first-child { min-width: 56px; }
-.exercise-size small { color: var(--muted); font: var(--caption); }
-
-.exercise-sets {
-  border-collapse: collapse;
-  margin-top: var(--space-1);
-  text-align: right;
+.exercise-sets { justify-self: start; border-collapse: collapse; text-align: left; white-space: nowrap; }
+.exercise-sets :is(th, td) { padding: var(--space-1) var(--space-2) 0 0; }
+.exercise-sets th span {
+  display: grid;
+  place-items: center;
+  width: var(--space-3);
+  height: var(--space-3);
+  border-radius: var(--radius-pill);
+  background: var(--fill);
+  color: var(--ink);
+  font: var(--caption);
+  font-weight: 700;
 }
-
-.exercise-sets caption { text-align: left; }
-.exercise-sets :is(th, td) { padding: var(--space-1) 0; }
-.exercise-sets :is(th, td):first-child { text-align: left; }
-.exercise-sets td { color: var(--ink); font: var(--body); font-variant-numeric: tabular-nums; }
+.exercise-sets td { min-width: 76px; color: var(--ink); font: var(--body); font-weight: 700; }
+.exercise-sets small { color: var(--muted); font: var(--caption); }
+.exercise-sets [data-kind="warmup"] :is(td, th span) { color: var(--muted); }

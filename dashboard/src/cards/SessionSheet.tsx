@@ -8,7 +8,7 @@ import { readOverviewAgain } from "../pages/useOverview";
 import type { WeekProps } from "./Week";
 import { Activity, Check, Dumbbell, PersonRunning, type LucideIcon } from "lucide-react";
 import { Icon } from "../ui/Icon";
-import { ExerciseRows, totals } from "../today/Exercises";
+import { distance, ExerciseRows, time, totals } from "../today/Exercises";
 
 export type Session = WeekProps["days"][number]["sessions"][number];
 export type Send = NonNullable<Session["sends"]>[number];
@@ -18,13 +18,6 @@ type Target = { id: string; title: string };
 export const states = { done: "Done", planned: "Planned", missed: "Missed", unknown: "Unconfirmed" };
 
 const number = (value: number) => value.toLocaleString(undefined, { maximumFractionDigits: 1 });
-const distance = (km: number) => (km < 1 ? `${Math.round(km * 1000)} m` : `${number(km)} km`);
-
-/** 90 seconds reads "1 min 30 s". */
-function time(minutes: number) {
-  const seconds = Math.round(minutes * 60);
-  return [seconds >= 60 && `${Math.floor(seconds / 60)} min`, seconds % 60 > 0 && `${seconds % 60} s`].filter(Boolean).join(" ");
-}
 
 /** The size of a session and its time, without the ones it does not have. */
 export function sizeOf({ amount, unit, minutes }: Session): [string, string, string][] {
