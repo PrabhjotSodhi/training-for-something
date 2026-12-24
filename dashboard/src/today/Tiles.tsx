@@ -141,7 +141,8 @@ export function Spark({ values, band }: { values: number[]; band?: { low: number
   if (values.length < 2) return null;
   const all = band ? [...values, band.low, band.high] : values;
   const [low, high] = [Math.min(...all), Math.max(...all)];
-  const y = (value: number) => 22 - ((value - low) / (high - low || 1)) * 18;
+  // A reading that never changes runs through the middle.
+  const y = (value: number) => high === low ? 13 : 22 - ((value - low) / (high - low)) * 18;
   const x = (index: number) => 2 + (index / (values.length - 1)) * 96;
   const points = values.map((value, index) => `${x(index).toFixed(1)},${y(value).toFixed(1)}`).join(" ");
   return (
