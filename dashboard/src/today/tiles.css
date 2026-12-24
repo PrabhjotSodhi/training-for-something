@@ -158,7 +158,8 @@ button.tile:focus-visible {
 
 .exercise-sets { width: 100%; table-layout: fixed; border-collapse: collapse; text-align: right; white-space: nowrap; }
 .exercise-sets :is(th, td) { padding: var(--space-1) 0 0; }
-.exercise-sets th { width: var(--space-3); }
+.exercise-sets th { width: calc(var(--space-3) + var(--space-2)); }
+.exercise-sets .set-weight { text-align: left; }
 .exercise-sets th span {
   display: grid;
   place-items: center;

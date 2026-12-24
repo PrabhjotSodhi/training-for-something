@@ -15,7 +15,7 @@ export function time(minutes: number) {
 
 const MARKS = { warmup: ["W", "Warm-up set"], dropset: ["D", "Drop set"], failure: ["F", "Failure set"] };
 
-/** One row a set: its type or number, then only the numbers this exercise has. */
+/** One row a set: its type and weight on the left, reps on the right edge. Only numbers this exercise has. */
 function SetRows({ name, entries }: Exercise) {
   const has = (key: "weight_kg" | "reps" | "km" | "minutes" | "rpe") => entries.some((entry) => entry[key] != null);
   let count = 0;
@@ -27,11 +27,11 @@ function SetRows({ name, entries }: Exercise) {
           return (
             <tr key={index} data-kind={kind}>
               <th scope="row" aria-label={meaning} title={meaning}><span>{mark}</span></th>
-              {has("weight_kg") && <td>{weight_kg != null && <>{number(weight_kg)}<small> kg</small></>}</td>}
-              {has("reps") && <td>{reps != null && <>{reps}<small> {reps === 1 ? "rep" : "reps"}</small></>}</td>}
+              {has("weight_kg") && <td className="set-weight">{weight_kg != null && <>{number(weight_kg)}<small> kg</small></>}</td>}
               {has("km") && <td>{km != null && distance(km)}</td>}
               {has("minutes") && <td>{minutes != null && time(minutes)}</td>}
               {has("rpe") && <td>{rpe != null && <><small>RPE </small>{number(rpe)}</>}</td>}
+              {has("reps") && <td>{reps != null && <>{reps}<small> {reps === 1 ? "rep" : "reps"}</small></>}</td>}
             </tr>
           );
         })}
