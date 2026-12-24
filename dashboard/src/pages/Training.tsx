@@ -116,7 +116,7 @@ export function Training() {
       overview={overview}
       more={more}
       lead={empty && (
-        <Locked apps={APPS} title="No lifts yet" tiles={LIFTING} />
+        <Locked apps={APPS} title="See your lifts" tiles={LIFTING} />
       )}
     />}
     </ChartEnd.Provider>

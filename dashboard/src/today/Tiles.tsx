@@ -151,7 +151,7 @@ export function Spark({ values, band }: { values: number[]; band?: { low: number
   const points = values.map((value, index) => `${x(index).toFixed(1)},${y(value).toFixed(1)}`).join(" ");
   return (
     <svg className="tile-spark" viewBox="0 0 100 24" preserveAspectRatio="none" aria-hidden="true">
-      {band && <rect x="0" y={y(band.high)} width="100" height={y(band.low) - y(band.high)} rx="2" fill="var(--band)" />}
+      {band && <rect x="0" y={y(band.high)} width="100" height={y(band.low) - y(band.high)} rx="2" fill="var(--goal-band)" />}
       <polyline points={points} fill="none" stroke="currentColor" strokeWidth="1.8" vectorEffect="non-scaling-stroke" strokeLinejoin="round" />
     </svg>
   );

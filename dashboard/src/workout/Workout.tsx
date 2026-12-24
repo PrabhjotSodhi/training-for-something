@@ -1,4 +1,4 @@
-import { useEffect, useState, type ReactNode } from "react";
+import { useEffect, useState, type ComponentProps, type ReactNode } from "react";
 import { Activity, Footprints, Gauge, Heart, Mountain, MoveVertical, Ruler, Route, Timer, Zap, type LucideIcon } from "lucide-react";
 import { BarRows } from "../cards/BarRows";
 import { BodyGrid, ICONS, Scrub } from "../body/BodyTiles";
@@ -54,7 +54,7 @@ export function Workout({ hash }: { hash: string }) {
 
 /** Body's tiles for a workout: each total, and each reading through the workout as a line to point at. */
 export function WorkoutView({ workout }: { workout: WorkoutDetail }) {
-  const { streams } = workout;
+  const { streams, pace_normal } = workout;
   // The contract keeps time free of gaps.
   const time = (streams.time ?? []) as number[];
   const pace = (speed: number) => speed > 0 ? `${clock(1000 / speed)} /km` : "Stopped";
@@ -65,17 +65,17 @@ export function WorkoutView({ workout }: { workout: WorkoutDetail }) {
   const total = workout.total_kcal == null ? null : whole(workout.total_kcal);
   const humidity = workout.humidity_pct == null ? null : whole(workout.humidity_pct);
   const peak = workout.max_hr == null ? null : whole(workout.max_hr);
-  const heartLine = streams.heart_rate && <Line name="Heart rate" time={time} values={streams.heart_rate} format={(value) => `${whole(value)} bpm`} />;
+  const heartLine = streams.heart_rate && <Line name="Heart rate" time={time} values={streams.heart_rate} format={(value) => `${whole(value)} bpm`} band={workout.hr_normal} />;
   const tiles: [string, LucideIcon, string | null, string, ReactNode?][] = [
     workout.minutes == null
       ? ["Elapsed time", Timer, elapsed, ""]
       : ["Workout time", Timer, clock(workout.minutes * 60), "", elapsed !== clock(workout.minutes * 60) && elapsed && <span className="card-note">{elapsed} elapsed</span>],
     ["Distance", Route, workout.km == null ? null : workout.km.toFixed(2), "km"],
     ["Average pace", Gauge, workout.minutes && workout.km ? clock((workout.minutes * 60) / workout.km) : null, "/km",
-      <>{against(workout.pace_normal, clock, PACE_WORDS)}{streams.speed && <Line name="Average pace" time={time} values={streams.speed} format={pace} />}</>],
+      <><OutState state={PACE_WORDS[pace_normal?.state ?? ""]} />{streams.speed && <Line name="Average pace" time={time} values={streams.speed} format={pace} band={pace_normal && { low: 1000 / pace_normal.high, high: 1000 / pace_normal.low }} />}</>],
     workout.avg_hr == null
       ? ["Peak heart rate", Heart, peak, "bpm", heartLine]
-      : ["Heart rate", Heart, whole(workout.avg_hr), "bpm avg", <>{against(workout.hr_normal, whole)}{heartLine}</>],
+      : ["Heart rate", Heart, whole(workout.avg_hr), "bpm avg", <><OutState state={workout.hr_normal?.state} />{heartLine}</>],
     workout.kcal == null
       ? ["Total calories", ICONS.flame, total, "kcal"]
       : ["Active calories", ICONS.flame, whole(workout.kcal), "kcal", total && <span className="card-note">{total} kcal total</span>],
@@ -146,12 +146,12 @@ export function WorkoutView({ workout }: { workout: WorkoutDetail }) {
           )}
           {workout.locked.includes("sets") && (
             <div className="card metric-card">
-              <Locked apps={["Hevy"]} title="Exercise sets" tiles={LIFTING} />
+              <Locked apps={["Hevy"]} title="See every set" tiles={LIFTING} />
             </div>
           )}
           {workout.locked.includes("form") && (
             <div className="card metric-card">
-              <Locked apps={["Health Auto Export", "Garmin", "Polar", "COROS"]} title="Running form" tiles={FORM} />
+              <Locked apps={["Health Auto Export", "Garmin", "Polar", "COROS"]} title="See your running form" tiles={FORM} />
             </div>
           )}
           {form.some(([, value]) => value != null) && (
@@ -206,28 +206,17 @@ export function WorkoutView({ workout }: { workout: WorkoutDetail }) {
 /** Seconds a km run the other way from speed, so pace has its own words. */
 const PACE_WORDS: Record<string, string> = { "Below normal": "Faster than normal", "Above normal": "Slower than normal" };
 
-/** A reading outside where the same workout usually sits, and where that is. */
-function against(usual: WorkoutDetail["hr_normal"], format: (value: number) => string, words: Record<string, string> = {}) {
-  if (!usual || usual.state === "Normal") return null;
-  return (
-    <div className="workout-usual">
-      <OutState state={words[usual.state] ?? usual.state} />
-      <span className="card-note">Normal {format(usual.low)} to {format(usual.high)}</span>
-    </div>
-  );
-}
-
 /** A reading's average and its line, or nothing when the device never recorded it. */
 function reading(values: Readings | undefined, format: (value: number) => string, unit: string): [string | null, string, Readings?, ((value: number) => string)?] {
   const mean = values && average(values);
   return mean == null ? [null, unit] : [format(mean), unit, values, (value) => `${format(value)} ${unit}`];
 }
 
-function Line({ name, time, values, format }: { name: string; time: number[]; values: Readings; format: (value: number) => string }) {
+function Line({ name, time, values, format, band }: { name: string; time: number[]; values: Readings; format: (value: number) => string; band?: ComponentProps<typeof Spark>["band"] }) {
   const kept = values.flatMap((value, index) => (value == null ? [] : [{ value, second: time[index] }]));
   return (
     <Scrub touch label={name} rows={kept.map((row) => ({ when: clock(row.second), text: format(row.value) }))}>
-      <Spark values={kept.map((row) => row.value)} />
+      <Spark values={kept.map((row) => row.value)} band={band} />
     </Scrub>
   );
 }

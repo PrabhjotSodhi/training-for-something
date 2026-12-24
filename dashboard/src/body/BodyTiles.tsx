@@ -95,7 +95,7 @@ export function BodyTiles() {
 function NoReadings() {
   return (
     <div className="card body-locked">
-      <Locked apps={APPS} title="No readings in the last 7 days" tiles={AWAITED} />
+      <Locked apps={APPS} title="See your heart, sleep and steps" tiles={AWAITED} />
     </div>
   );
 }

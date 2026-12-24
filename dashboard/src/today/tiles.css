@@ -85,7 +85,7 @@ button.tile:focus-visible {
 .tile-value { white-space: nowrap; }
 
 .out-state {
-  color: var(--ink);
+  color: var(--goal-ink);
   font: var(--caption);
   font-weight: 700;
 }

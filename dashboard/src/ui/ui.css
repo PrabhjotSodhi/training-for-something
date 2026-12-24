@@ -1168,39 +1168,35 @@ html button[aria-busy="true"]:disabled { opacity: 1; }
 
 /* What an app would add. */
 .locked {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--gap);
+}
+
+/* The tiles sit in the same grid as the words, one row above and one below. */
+.locked-tiles { display: contents; list-style: none; }
+
+.locked-tiles .tile { gap: var(--space-2); }
+.locked-tiles .tile-spark { height: 48px; color: color-mix(in srgb, var(--goal) 50%, var(--card)); }
+.locked-tiles .body-bars { height: 48px; }
+.locked-tiles .body-bars i { background: color-mix(in srgb, var(--goal) 50%, var(--card)); }
+
+.locked-call {
+  grid-area: 2 / 1 / auto / -1;
   display: flex;
   flex-direction: column;
   align-items: center;
-  justify-content: center;
-  gap: var(--space-1);
+  gap: var(--space-2);
+  padding: var(--space-2) 0;
   text-align: center;
 }
 
-/* The tiles that would be here, fading out under the words. Their shapes stay pale, so nobody reads them as data. */
-.locked-tiles {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(128px, 1fr));
-  gap: var(--gap);
-  width: 100%;
-  margin: 0;
-  padding: 0;
-  list-style: none;
-  text-align: left;
-  mask-image: linear-gradient(var(--ink) 30%, transparent);
-}
-
-.locked-tiles .tile { gap: var(--space-2); }
-.locked-tiles .tile-spark { height: 40px; color: var(--goal-band); }
-.locked-tiles .body-bars { height: 40px; }
+.locked-call .card-title { margin: 0; }
 
 .locked-logos {
   --logo-size: 36px;
-  position: relative;
   display: flex;
   gap: var(--space-1);
-  margin-bottom: var(--space-1);
 }
 
-.locked .button {
-  margin: var(--space-1) 0;
-}
+.coach-star { fill: currentColor; color: var(--goal-ink); }

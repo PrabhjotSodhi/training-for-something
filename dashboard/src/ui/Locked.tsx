@@ -11,11 +11,11 @@ export type LockedTile = [name: string, icon: LucideIcon, shape: "line" | "bars"
 /** What a lifting app would fill. */
 export const LIFTING: LockedTile[] = [["Weight", Dumbbell, "line"], ["Sets", Layers, "bars"], ["Reps", Repeat, "bars"], ["Effort", Gauge, "line"]];
 
-/** The tiles an app would fill, drawn without numbers, then the logos of the apps that send them. */
+/** The tiles an app would fill, drawn without numbers, around the way to connect one. */
 export function Locked({ apps, title, tiles }: { apps: string[]; title: string; tiles: LockedTile[] }) {
   return (
     <div className="locked">
-      <ul className="locked-tiles">
+      <ul className="locked-tiles" aria-hidden="true">
         {tiles.map(([name, icon, shape], index) => {
           // Each tile starts the shape further along, so no two match.
           const values = SHAPE.map((_, at) => SHAPE[(at + index * 2) % SHAPE.length]);
@@ -29,9 +29,11 @@ export function Locked({ apps, title, tiles }: { apps: string[]; title: string; 
           );
         })}
       </ul>
-      <div className="locked-logos">{apps.map((app) => <AppLogo key={app} label={app} />)}</div>
-      <h2 className="card-title">{title}</h2>
-      <a className="button primary" href="#settings">Connect an app</a>
+      <div className="locked-call">
+        <div className="locked-logos">{apps.map((app) => <AppLogo key={app} label={app} />)}</div>
+        <h2 className="card-title">{title}</h2>
+        <a className="button primary" href="#settings">Connect an app</a>
+      </div>
     </div>
   );
 }

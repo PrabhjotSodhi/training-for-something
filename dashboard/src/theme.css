@@ -22,7 +22,6 @@
   --faint: rgb(60 60 67 / 0.3);
   --line: var(--page-line);
   --fill: rgb(120 120 128 / 0.12);
-  --band: rgb(120 120 128 / 0.12);
   --stage-awake: rgb(120 120 128 / 0.32);
   --scrim: rgb(0 0 0 / 0.4);
   --scrim-light: rgb(0 0 0 / 0.12);
@@ -141,7 +140,6 @@
   --faint: rgb(235 235 245 / 0.5);
   --page-line: #2c2c2e;
   --fill: rgb(120 120 128 / 0.24);
-  --band: rgb(120 120 128 / 0.22);
   --stage-awake: rgb(235 235 245 / 0.32);
   --sleep-deep: #9a6af0;
   --sleep-core: #b77cf2;
