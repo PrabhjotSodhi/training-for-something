@@ -7,7 +7,7 @@ import { getJson } from "../http";
 import { keepsData, LoadError, useBack } from "../ui/Reach";
 import { outside, type Markers } from "../labs/types";
 import { keptAnswer } from "../pages/kept";
-import { icons, Label, Spark } from "../today/Tiles";
+import { icons, Label, OutState, Spark } from "../today/Tiles";
 import { GROUPS, hoursMinutes, METRICS, number, unitOf, type Body, type BodyMetric, type Icon } from "./groups";
 import "../cards/sleep.css";
 import "../labs/labs.css";
@@ -108,6 +108,8 @@ function MetricTile({ metric }: { metric: BodyMetric }) {
           {avg}
         </div>
       )}
+      {/* The state is the latest day's, so an average goes without. */}
+      {!metric.average && <OutState state={metric.normal?.state} />}
       <TileChart metric={metric} />
     </>
   );

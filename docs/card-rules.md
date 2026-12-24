@@ -15,6 +15,8 @@ Plus Jakarta Sans for everything, with tabular figures on numbers. The font file
 
 The number a card or tile leads with uses `.big-number`. Its unit is a `span` inside it, in muted body text. Smaller numbers keep their unit in muted caption text.
 
+A reading outside its normal band says “↑ Above normal” or “↓ Below normal” in bold caption text. A tile puts the words under its number. A reading inside its band says nothing, and neither does a tile showing an average.
+
 ## Shell
 
 1. The page has no sidebar. Its content is centred, at most 1440 px wide, with 24 px on the left and right.

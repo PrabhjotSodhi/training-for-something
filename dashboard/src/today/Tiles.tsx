@@ -66,6 +66,12 @@ function Value({ value, unit }: { value: string; unit?: string | null }) {
   );
 }
 
+/** The state word of a reading outside its normal band. A normal reading shows nothing. */
+export function OutState({ state }: { state?: string | null }) {
+  if (!state || state === "Normal") return null;
+  return <span className="out-state">{state.startsWith("Below") ? "↓" : "↑"} {state}</span>;
+}
+
 function SleepTile({ night }: { night: SleepProps["nights"][number] }) {
   const total = Math.round((night.hours ?? 0) * 60);
   const [h, m] = [Math.floor(total / 60), total % 60];
@@ -124,6 +130,7 @@ function TrendTile({ trend }: { trend: TrendProps }) {
   return (
     <a className="tile" href="#body">
       <TileReading icon={TREND_ICONS[trend.title] ?? icons.wave} name={trend.title} value={number(part.value ?? 0)} unit={trend.unit} />
+      <OutState state={part.state} />
       <Spark values={values} />
     </a>
   );

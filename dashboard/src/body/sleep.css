@@ -89,7 +89,7 @@
 .sleep-vitals { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: calc(var(--space-4) - var(--space-1)); }
 .sleep-vital { position: relative; }
 .sleep-vital-top { display: flex; justify-content: space-between; align-items: baseline; gap: var(--space-1); font: var(--caption); color: var(--muted); }
-.sleep-vital-top em { margin-left: var(--space-1); font-style: normal; font-weight: 700; color: var(--ink); }
+.sleep-vital-top .out-state { margin-left: var(--space-1); }
 .sleep-vital-top b { font: var(--title); color: var(--ink); }
 .sleep-vital-top small { font: var(--caption); color: var(--muted); }
 .sleep-band { position: relative; height: 12px; margin-top: var(--space-1); border-radius: var(--radius-chip); background: var(--line); }

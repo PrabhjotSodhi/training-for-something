@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState, type KeyboardEvent, type PointerEvent, type ReactNode } from "react";
 import { useRowHover } from "../cards/BarRows";
 import { getJson } from "../http";
+import { OutState } from "../today/Tiles";
 import { keepsData, LoadError, useBack } from "../ui/Reach";
 import { datesOf, PeriodSwitch, usePeriod } from "../ui/Period";
 import { Duration } from "./BodyTiles";
@@ -156,13 +157,12 @@ function VitalRow({ id, name, unit, vital, nights, date, hover }: { id: string; 
   const lo = Math.min(...all), hi = Math.max(...all), pad = (hi - lo || 1) * 0.15;
   const frac = (n: number) => (n - (lo - pad)) / (hi - lo + 2 * pad);
   const at = (n: number) => `${frac(n) * 100}%`;
-  const out = normal && normal.state !== "Normal" ? normal.state : null;
   const key = `v${id}`;
   const row = nights > 1 ? {} : hover.bind(key);
   return (
     <div className="sleep-vital" {...(spread ? hover.bind(key) : row)}>
       <div className="sleep-vital-top">
-        <span>{name}{out && <em>{out.startsWith("Below") ? "↓" : "↑"} {out}</em>}</span>
+        <span>{name}<OutState state={normal?.state} /></span>
         <b>{read(value)}<small> {unit}</small></b>
       </div>
       <div className="sleep-band">
