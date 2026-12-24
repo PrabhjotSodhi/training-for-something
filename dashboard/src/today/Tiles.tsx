@@ -3,6 +3,7 @@ import type { Card } from "../catalogue";
 import { STAGES, type SleepProps } from "../cards/Sleep";
 import type { TrendProps } from "../cards/Trend";
 import { Week, type WeekProps } from "../cards/Week";
+import { macroShares } from "../food/MacroBars";
 import type { Totals } from "../food/types";
 import "../cards/sleep.css";
 import "./tiles.css";
@@ -97,16 +98,16 @@ const MACROS = [
 ] as const;
 
 function FoodTile({ food }: { food: Totals }) {
-  const most = Math.max(...MACROS.map(([key]) => food[key] ?? 0), 1);
+  const shares = macroShares(food);
   return (
     <a className="tile" href="#food">
       <Label icon={icons.fork}>Food</Label>
       <Value value={number(food.kcal ?? 0)} unit="kcal" />
       <div className="tile-macros">
-        {MACROS.map(([key, letter]) => (
+        {MACROS.map(([key, letter], index) => (
           <div key={key}>
             <span>{letter}</span>
-            <b><i className={`macro-bar macro-${key}`} style={{ width: `${((food[key] ?? 0) / most) * 100}%` }} /></b>
+            <b><i className={`macro-bar macro-${key}`} style={{ width: `${shares[index] * 100}%` }} /></b>
             <span>{Math.round(food[key] ?? 0)} g</span>
           </div>
         ))}
