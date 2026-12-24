@@ -75,6 +75,8 @@ export function WorkoutView({ workout }: { workout: WorkoutDetail }) {
   const elapsed = workout.elapsed_s == null ? null : clock(workout.elapsed_s);
   const total = workout.total_kcal == null ? null : whole(workout.total_kcal);
   const humidity = workout.humidity_pct == null ? null : whole(workout.humidity_pct);
+  const peak = workout.max_hr == null ? null : whole(workout.max_hr);
+  const heartLine = streams.heart_rate && <Line name="Heart rate" time={time} values={streams.heart_rate} format={(value) => `${whole(value)} bpm`} />;
   const tiles: [string, LucideIcon, string | null, string, ReactNode?][] = [
     workout.minutes == null
       ? ["Elapsed time", Timer, elapsed, ""]
@@ -82,8 +84,9 @@ export function WorkoutView({ workout }: { workout: WorkoutDetail }) {
     ["Distance", Route, workout.km == null ? null : workout.km.toFixed(2), "km"],
     ["Average pace", Gauge, workout.minutes && workout.km ? clock((workout.minutes * 60) / workout.km) : null, "/km",
       streams.speed && <Line name="Average pace" time={time} values={streams.speed} format={pace} />],
-    ["Heart rate", Heart, workout.avg_hr == null ? null : whole(workout.avg_hr), "bpm avg",
-      streams.heart_rate && <Line name="Heart rate" time={time} values={streams.heart_rate} format={(value) => `${whole(value)} bpm`} />],
+    workout.avg_hr == null
+      ? ["Peak heart rate", Heart, peak, "bpm", heartLine]
+      : ["Heart rate", Heart, whole(workout.avg_hr), "bpm avg", <>{peak && <span className="card-note">{peak} bpm peak</span>}{heartLine}</>],
     workout.kcal == null
       ? ["Total calories", ICONS.flame, total, "kcal"]
       : ["Active calories", ICONS.flame, whole(workout.kcal), "kcal", total && <span className="card-note">{total} kcal total</span>],
@@ -94,6 +97,8 @@ export function WorkoutView({ workout }: { workout: WorkoutDetail }) {
       : ["Temperature", ICONS.thermo, whole(workout.temperature_c), "°C", humidity && <span className="card-note">{humidity}% humidity</span>],
   ];
   const visible = tiles.filter(([, , value]) => value != null);
+  // Without a distance no pace chart sits beside heart rate, so its chart goes last, after the plain numbers.
+  if (workout.km == null) visible.sort((a, b) => Number(a[1] === Heart) - Number(b[1] === Heart));
   const form: [string, ...ReturnType<typeof reading>][] = [
     ["Cadence", ...reading(streams.cadence, whole, "spm")],
     ["Power", ...reading(streams.power, whole, "W")],
@@ -102,7 +107,6 @@ export function WorkoutView({ workout }: { workout: WorkoutDetail }) {
     ["Stride length", ...reading(streams.stride_length, (value) => value.toFixed(2), "m")],
   ];
   const heart: [string, string, string][] = [];
-  if (workout.max_hr != null) heart.push(["Peak", whole(workout.max_hr), "bpm"]);
   // Recovery is recorded as a drop. Change is the later reading minus the first.
   if (workout.hr_recovery_bpm != null) heart.push(["Change after 1 min", signed(-workout.hr_recovery_bpm, whole), "bpm"]);
   const duration = Math.max(workout.elapsed_s ?? (workout.minutes ?? 0) * 60, time.at(-1) ?? 0);
