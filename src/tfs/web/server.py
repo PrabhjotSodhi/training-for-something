@@ -165,7 +165,7 @@ def _serve_caller(request: Request) -> str | None:
         return None
 
 
-class _Body(io.RawIOBase):
+class Body(io.RawIOBase):
     """The request body as a file. Reads run in a thread and pull chunks from the event loop."""
 
     def __init__(
@@ -178,9 +178,9 @@ class _Body(io.RawIOBase):
         super().__init__()
         self._chunks = chunks
         self._loop = loop
-        self._max_body = max_body
+        self.max_body = max_body
         self._read_timeout_s = read_timeout_s
-        self._received = 0
+        self.received = 0
         self._pending = b""
 
     def readable(self) -> bool:
@@ -204,9 +204,9 @@ class _Body(io.RawIOBase):
             chunk = asyncio.run_coroutine_threadsafe(pull(), self._loop).result()
         except (TimeoutError, ClientDisconnect) as error:
             raise HTTPException(400, "The body stopped before all of it arrived.") from error
-        self._received += len(chunk)
-        if self._received > self._max_body:
-            raise _too_large(self._max_body)
+        self.received += len(chunk)
+        if self.received > self.max_body:
+            raise _too_large(self.max_body)
         return chunk
 
 
@@ -389,7 +389,7 @@ def _add_push(
         if int(request.headers.get("content-length", 0)) > max_body:
             raise _too_large(max_body)
         loop = asyncio.get_running_loop()
-        body = io.BufferedReader(_Body(request.stream(), loop, max_body, read_timeout_s))
+        body = io.BufferedReader(Body(request.stream(), loop, max_body, read_timeout_s))
         try:
             status, payload = await run_in_threadpool(push_handler, name, body, request.headers)
             return JSONResponse(payload, HTTPStatus(status), CLOSE)

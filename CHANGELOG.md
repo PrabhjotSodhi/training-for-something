@@ -12,6 +12,7 @@ Versions follow Python's PEP 440. Each release starts with "Breaking changes". E
 - When a phone cannot reach TFS, the Home Screen app and Safari show a full screen page with the TFS icon in your plate colour and Try again, in place of the browser's error. It says Can’t reach your TFS, with a Tailscale download link, when Tailscale is off or the computer is asleep. It says TFS isn’t running when the computer answers but TFS is stopped. It works after one visit to the Tailscale address. A small service worker keeps only that page and its styles, never your data. It does not run on the computer's own screen or on home Wi-Fi.
 - An open dashboard that loses TFS shows the same full screen when a page has nothing to show, in place of “Load failed”. A page that already has data keeps it, with one line that says it is the last data TFS sent. It loads again by itself when you come back to the app or the connection returns. The computer's own screen only ever says TFS isn’t running. A meal, photo or lab report that does not send stays there, ready to send again.
 - Settings has a switch to start TFS when you sign in to your computer. It is off until you turn it on, and TFS then runs with no window. `tfs stop` stops TFS.
+- On the computer, Apple Health export in Settings and Welcome takes the export file, so you no longer need `tfs import`. It shows how much is copied, then the month it is reading, newest first. You can close it and come back. `POST /api/apps/{name}/import` backs it.
 
 ### Changed
 

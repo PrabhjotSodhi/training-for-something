@@ -2,9 +2,11 @@ import contextlib
 import hashlib
 import http.client
 import io
+import json
 import os
 import tempfile
 import unittest
+import zipfile
 from pathlib import Path
 from unittest import mock
 
@@ -19,6 +21,7 @@ from tfs.persistence.migrations import migrate
 from tfs.persistence.sqlite import connect
 
 FIXTURES = Path(__file__).parent / "fixtures" / "health_auto_export"
+APPLE_EXPORT = FIXTURES.parent / "apple_health" / "sample_export.xml"
 NOW = "2026-10-27T07:00:00Z"
 # Client side only. A broken server fails a test instead of hanging it.
 SAFETY_TIMEOUT_S = 10
@@ -125,6 +128,62 @@ class EngineWorkerTest(unittest.TestCase):
 
         self.assertEqual(self.file_statuses(), {hashlib.sha256(body).hexdigest(): "ok"})
         self.assertEqual(self.record_count(), 8)
+
+    def add_export(self, file_name: str, body: bytes) -> tuple[int, dict]:
+        """Send a file the way the dashboard does."""
+        client = http.client.HTTPConnection(config.SCREEN_HOST, self.port, timeout=SAFETY_TIMEOUT_S)
+        self.addCleanup(client.close)
+        headers = {"Origin": f"http://{config.SCREEN_HOST}:{self.port}", "X-TFS-Write": "1"}
+        path = f"/api/apps/apple_health/import?file={file_name}"
+        client.request("POST", path, body=body, headers=headers)
+        response = client.getresponse()
+        return response.status, json.loads(response.read())
+
+    def apple_health(self) -> dict:
+        client = http.client.HTTPConnection(config.SCREEN_HOST, self.port, timeout=SAFETY_TIMEOUT_S)
+        self.addCleanup(client.close)
+        client.request("GET", "/api/settings?check_tools=false")
+        apps = json.loads(client.getresponse().read())["apps"]
+        return next(app for app in apps if app["name"] == "apple_health")
+
+    def test_an_export_added_on_the_dashboard_is_read_like_tfs_import(self):
+        # GIVEN an export someone renamed on the way to the computer
+        packed = io.BytesIO()
+        with zipfile.ZipFile(packed, "w") as archive:
+            archive.write(APPLE_EXPORT, "apple_health_export/export.xml")
+        running = self.start_engine()
+
+        # WHEN the dashboard sends it, then sends it again
+        first = self.add_export("health.zip", packed.getvalue())
+        running.drain()
+        done = self.apple_health()["file_import"]
+        second = self.add_export("health.zip", packed.getvalue())
+
+        # THEN its records are stored once and the second send says so
+        self.assertEqual(first, (200, {"ok": True}))
+        self.assertEqual((done["state"], done["stored"]), ("done", self.record_count()))
+        self.assertGreater(done["stored"], 0)
+        self.assertEqual(second[0], 422)
+        self.assertEqual(
+            self.file_statuses(), {hashlib.sha256(packed.getvalue()).hexdigest(): "ok"}
+        )
+
+    def test_a_wrong_file_is_refused_and_leaves_nothing_behind(self):
+        # GIVEN a zip with no export in it, a zip cut short, and a PDF
+        packed = io.BytesIO()
+        with zipfile.ZipFile(packed, "w") as archive:
+            archive.writestr("holiday.jpg", b"x" * 2_000_000)
+        wrong = {"photos.zip": packed.getvalue(), "export.zip": b"PK\x03\x04", "bill.pdf": b"%PDF"}
+        self.start_engine()
+
+        # WHEN the dashboard sends each one
+        answers = [self.add_export(name, body)[0] for name, body in wrong.items()]
+
+        # THEN none is kept, and Apple Health is still not connected
+        self.assertEqual(answers, [422] * 3)
+        self.assertEqual(self.file_statuses(), {})
+        self.assertEqual([p for p in (self.data_dir / "raw").rglob("*") if p.is_file()], [])
+        self.assertFalse(self.apple_health()["connected"])
 
     def test_a_raw_file_with_no_row_is_registered_and_read_on_start(self):
         body = fixture("metrics.json")

@@ -5,6 +5,7 @@ import os
 import re
 import sqlite3
 import tempfile
+from collections.abc import Callable
 from dataclasses import dataclass
 from datetime import UTC, datetime
 from pathlib import Path
@@ -47,8 +48,12 @@ def save_raw(
     *,
     now: str,
     cursor_json: str | None = None,
+    check: Callable[[Path], None] | None = None,
 ) -> SavedFile:
-    """Save the bytes of source under raw/, register them once and mark the source as contacted."""
+    """Save the bytes of source under raw/, register them once and mark the source as contacted.
+
+    check gets the saved bytes first. When it raises, nothing is kept.
+    """
     for label, value, pattern in (
         ("connector", connector, _NAME),
         ("format", fmt, _NAME),
@@ -74,6 +79,8 @@ def save_raw(
                 handle.write(chunk)
             handle.flush()
             os.fsync(handle.fileno())
+        if check:
+            check(temporary)
         sha256 = digest.hexdigest()
         # The check, the rename and the row share one write lock. A second writer of the
         # same bytes waits here, then sees the first writer's row. The file is renamed

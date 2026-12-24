@@ -2,7 +2,7 @@ import { useEffect, useState, type FormEvent } from "react";
 import type { components } from "../api";
 import { ICONS } from "../body/BodyTiles";
 import { GROUPS, METRICS } from "../body/groups";
-import { getJson, HttpError, postJson, SLOW_MS } from "../http";
+import { getJson, HttpError, onThisComputer, postBody, postJson, SLOW_MS } from "../http";
 import { icons } from "../today/Tiles";
 import { AppLogo, connectedFirst } from "../ui/AppLogo";
 import { Notice } from "../ui/Notice";
@@ -12,6 +12,7 @@ import { Icon } from "../ui/Icon";
 import { dayName } from "../ui/Period";
 import { Spinner } from "../ui/Spinner";
 import { arrival, StatusDot } from "../ui/StatusDot";
+import { UploadButton } from "../ui/UploadButton";
 
 type Connections = components["schemas"]["Settings"];
 type App = components["schemas"]["AppStatus"];
@@ -20,8 +21,11 @@ type Tool = components["schemas"]["ToolStatus"];
 const POLL_MS = 3000;
 const away = "Connect apps on this computer's TFS page. Your phone cannot start a connection.";
 
+/** An export file is on its way in. */
+export const importing = (app: App) => ["copying", "reading"].includes(app.file_import?.state ?? "");
+
 const appState = (app: App) =>
-  app.connected
+  importing(app) ? "Importing" : app.connected
     ? app.last_received_at ? "Connected" : `Waiting for ${app.label} data`
     : { key: "Add your API key", sign_in: "Signs in on this computer", phone: "Needs the iPhone app", file: "Export from your iPhone" }[app.way];
 
@@ -115,7 +119,9 @@ type ConnectProps = { app?: App; tool?: Tool; onClose: () => void; onToolConnect
 
 /** The sheet that connects one app or AI tool. Tool checks are cached for a minute, so callers trust onToolConnected. */
 export function ConnectSheet({ app, tool, onClose, onToolConnected }: ConnectProps) {
-  if (app) return app.way === "phone" ? <PhoneSheet app={app} onClose={onClose} /> : <AppSheet app={app} onClose={onClose} />;
+  if (app?.way === "phone") return <PhoneSheet app={app} onClose={onClose} />;
+  if (app?.way === "file") return <FileSheet app={app} onClose={onClose} />;
+  if (app) return <AppSheet app={app} onClose={onClose} />;
   if (tool) return <ToolSheet tool={tool} onClose={onClose} onConnected={() => onToolConnected(tool)} />;
   return null;
 }
@@ -228,6 +234,63 @@ function PhoneSheet({ app, onClose }: { app: App; onClose: () => void }) {
   );
 }
 
+const monthName = (month: string) =>
+  new Date(`${month}-01T12:00`).toLocaleDateString(undefined, { month: "long", year: "numeric" });
+
+/** An app that comes in as an export file. The server keeps the progress, so closing the sheet loses nothing. */
+function FileSheet({ app, onClose }: { app: App; onClose: () => void }) {
+  const [sending, setSending] = useState<"yes" | "sent">();
+  const [error, setError] = useState("");
+  const file = app.file_import;
+  // Callers read the app again every few seconds. The first read after a send knows how far it got.
+  useEffect(() => setSending((now) => (now === "sent" ? undefined : now)), [app]);
+
+  async function send(picked: File) {
+    setSending("yes");
+    setError("");
+    try {
+      await postBody(`/api/apps/${app.name}/import?file=${encodeURIComponent(picked.name)}`, picked);
+      setSending("sent");
+    } catch (reason) {
+      setError(problem(reason));
+      setSending(undefined);
+    }
+  }
+
+  const percent = file?.state === "copying" ? file.percent ?? 0 : 0;
+  const refused = error || (file?.state === "failed" && file.message);
+  return (
+    <Sheet open title={app.label} onClose={onClose}>
+      {file?.state === "reading" ? (
+        <p className="welcome-sheet-state" role="status"><Spinner />{file.month ? `Reading ${monthName(file.month)}` : "Reading the file"}</p>
+      ) : sending || file?.state === "copying" ? (
+        <>
+          <p className="welcome-sheet-state" role="status"><Spinner />Copying {percent}%</p>
+          <div className="step-progress welcome-import" role="progressbar" aria-label="Copying" aria-valuenow={percent}>
+            <span style={{ width: `${percent}%` }} />
+          </div>
+        </>
+      ) : (
+        <>
+          {!app.connected && (
+            <ol className="welcome-steps-list">
+              {app.steps.map((step) => <li key={step}>{step}</li>)}
+            </ol>
+          )}
+          {refused ? <Notice>{refused}</Notice> : file?.state === "done" ? (
+            <Notice done>{`${file.stored!.toLocaleString()} records stored${file.rejected ? `, ${file.rejected.toLocaleString()} rejected` : ""}`}</Notice>
+          ) : app.connected && <p className="welcome-sheet-state">{appState(app)}</p>}
+          {onThisComputer ? (
+            <UploadButton accept=".zip,.xml" className={`button welcome-connect-button${app.connected ? "" : " primary"}`} onFile={send}>
+              {app.connected ? "Add a newer export" : "Choose export file"}
+            </UploadButton>
+          ) : <p className="card-note">Add the file on your computer.</p>}
+        </>
+      )}
+    </Sheet>
+  );
+}
+
 function AppSheet({ app, onClose }: { app: App; onClose: () => void }) {
   const sent = useSent(app);
   const [answers, setAnswers] = useState<Record<string, string>>({});
@@ -307,7 +370,6 @@ function AppSheet({ app, onClose }: { app: App; onClose: () => void }) {
             </label>
           ))}
           {app.way === "sign_in" && <p className="card-note">Connect opens {app.label} in your browser to sign in.</p>}
-          {app.way === "file" && <p className="card-note">Then import it in a terminal: python -m tfs import, then the file's path.</p>}
           {error && <Notice>{error}</Notice>}
           {canConnect && (
             <button className="button primary welcome-connect-button" disabled={busy} aria-busy={busy}>

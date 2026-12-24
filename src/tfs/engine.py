@@ -30,10 +30,12 @@ from tfs.web.connect import (
     computer_router,
     connect_router,
     connect_tool,
+    import_router,
     pair_dashboard,
     pair_phone,
 )
 from tfs.web.devices import Devices
+from tfs.web.file_import import FileImports
 from tfs.web.overview import Overview, read_greeting, read_overview
 from tfs.web.profile import profile_router
 from tfs.web.proposals import proposals_router
@@ -118,6 +120,7 @@ class Engine:
         self._running: list[WebServer] = []
         # Each job is the retry_failed flag for one process_pending run. None ends the worker.
         self._jobs: queue.Queue[bool | None] = queue.Queue()
+        self._files = FileImports(data_dir, on_saved=lambda: self._jobs.put(True))
         self._stopping = threading.Event()
         self._worker: threading.Thread | None = None
         self._delivery_worker: threading.Thread | None = None
@@ -157,7 +160,7 @@ class Engine:
         tools = ToolChecks()
         dashboard = DashboardReaders(
             overview=overview,
-            settings=settings_reader(db_path, tools),
+            settings=settings_reader(db_path, tools, self._files),
             routers=dashboard_routers(db_path, local_now, self._queue_extraction),
         )
         servers: list[WebServer] = []
@@ -175,6 +178,7 @@ class Engine:
                     pair=partial(pair_phone, wifi=self.home_wifi, port=self._home_wifi_port),
                     pair_dashboard=partial(pair_dashboard, self._home_wifi_port),
                 ),
+                import_router(self._files),
                 computer_router(devices),
                 setup_router(self.home_wifi),
             ]
@@ -270,8 +274,11 @@ class Engine:
     def _process(self, retry_failed: bool) -> None:
         with contextlib.suppress(Exception):
             with contextlib.closing(connect(self._data_dir / "tfs.db", "import")) as conn:
-                process_pending(conn, self._data_dir, tz=self._tz, retry_failed=retry_failed)
+                self._files.finished(
+                    process_pending(conn, self._data_dir, tz=self._tz, retry_failed=retry_failed)
+                )
             return
+        self._files.finished([])
         logger.error("Reading new files failed. TFS tries again after the next push.")
 
     def _deliver(self) -> None:
