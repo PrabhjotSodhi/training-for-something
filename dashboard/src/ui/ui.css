@@ -425,7 +425,7 @@
   grid-auto-flow: column;
   margin-bottom: var(--space-2);
   padding: var(--seam);
-  border-radius: var(--radius-control);
+  border-radius: var(--radius-pill);
   background: var(--fill);
 }
 
@@ -433,7 +433,7 @@
   position: relative;
   min-height: 32px;
   border: 0;
-  border-radius: var(--radius-control);
+  border-radius: var(--radius-pill);
   background: transparent;
   color: var(--ink);
   font: var(--caption);
@@ -453,14 +453,68 @@
 .metric-ranges { position: relative; }
 
 .metric-ranges > .glider {
-  border-radius: var(--radius-control);
-  background: var(--card);
+  border-radius: var(--radius-pill);
+  /* White in light. In dark it stands lighter than the track. */
+  background: color-mix(in srgb, var(--card), var(--paper) 22%);
   box-shadow: 0 0 0 1px var(--line);
 }
 
 .metric-ranges button:focus-visible {
   outline: 2px solid var(--ink);
   outline-offset: 2px;
+}
+
+/* A switch (ui/Switch.tsx). The label around it takes taps on the row's full height. */
+.switch {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  min-height: var(--touch);
+  cursor: pointer;
+}
+
+.switch input {
+  margin: 0;
+  accent-color: var(--goal);
+  cursor: inherit;
+}
+
+.switch:has(:disabled) { cursor: default; }
+
+.switch.drawn input {
+  appearance: none;
+  width: 51px;
+  height: 31px;
+  border-radius: var(--radius-pill);
+  background: var(--fill);
+  transition: background-color 450ms var(--ease-punch);
+}
+
+.switch.drawn::after {
+  content: "";
+  position: absolute;
+  left: 2px;
+  width: 27px;
+  height: 27px;
+  border-radius: 50%;
+  box-sizing: border-box;
+  border: 0.5px solid var(--knob-edge);
+  background: var(--paper);
+  transition: translate 500ms var(--ease-elastic);
+}
+
+.switch.drawn input:checked { background: var(--goal); }
+.switch.drawn:has(:checked)::after { translate: 20px 0; }
+.switch.drawn:has(:disabled) { opacity: 0.5; }
+
+.switch input:focus-visible {
+  outline: 2px solid var(--ink);
+  outline-offset: 2px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .switch.drawn input,
+  .switch.drawn::after { transition: none; }
 }
 
 @media (max-width: 599px) {
@@ -1014,7 +1068,7 @@ html button[aria-busy="true"]:disabled { opacity: 1; }
 /* Hover is for a mouse or trackpad only. A phone browser keeps a tapped control in :hover until the next tap. */
 @media (hover: hover) and (pointer: fine) {
   :where(.button:not(.text), .round-button, .add-button, .log-round, .sheet-close, .metric-arrow,
-    .metric-ranges button[aria-pressed="false"], .trend-chip:not([aria-selected="true"], [aria-checked="true"]), .stepper button, .lift-pick,
+    .metric-ranges button:not([aria-pressed="true"], [aria-checked="true"]), .trend-chip:not([aria-selected="true"], [aria-checked="true"]), .stepper button, .lift-pick,
     a.row, button.row, .meal-row, .log-recent-row, .meal-item-head, .sidebar-nav a, .sidebar-add, .sidebar-coach,
     a.lab-row, button.lab-row, .add-menu button):hover:not(:disabled) {
     --tint: color-mix(in srgb, var(--ink) 7%, transparent);

@@ -1,13 +1,13 @@
 import { useEffect, useState, type ReactNode } from "react";
 import type { components } from "./api";
 import { colours as plateMesh, PlateShell, type PlateProps } from "./cards/Plate";
-import "./cards/trend.css";
 import { You } from "./greeting/You";
 import { getJson, HttpError, onThisComputer, postJson, SLOW_MS, WAIT_MS } from "./http";
 import { LoadError, useBack } from "./ui/Reach";
 import { AppLogo, connectedFirst } from "./ui/AppLogo";
 import { Sheet } from "./ui/Sheet";
 import { Spinner } from "./ui/Spinner";
+import { Switch } from "./ui/Switch";
 import { Toast } from "./ui/Toast";
 import { ConnectSheet, type PhoneLink } from "./welcome/Apps";
 import { Notice } from "./ui/Notice";
@@ -175,10 +175,10 @@ function AppearancePicker({ appearance, onTheme }: { appearance?: string; onThem
       {colour && <PlatePreview plate={plate} colour={colour} />}
       <div className="row">
         <span className="row-label" id="theme-label">Theme</span>
-        <span ref={themes} className="trend-chips" role="radiogroup" aria-labelledby="theme-label">
+        <span ref={themes} className="metric-ranges" role="radiogroup" aria-labelledby="theme-label">
           <span className="glider" />
           {THEMES.map((choice) => (
-            <button key={choice} data-glide type="button" role="radio" className="trend-chip"
+            <button key={choice} data-glide type="button" role="radio"
               aria-checked={choice === (appearance ?? "system")} onClick={() => onTheme(choice)}>
               {named(choice)}
             </button>
@@ -263,14 +263,15 @@ export function Settings() {
   const [pairing, setPairing] = useState(false);
   const [busy, setBusy] = useState(false);
   const [removing, setRemoving] = useState<Device>();
-  const autoUpdate = () => data && postJson<{ on: boolean }>("/api/settings/auto-update", { on: !data.auto_update }).then(
-    (saved) => setData({ ...data, auto_update: saved.on }),
-    (reason: Error) => setToast(failure(reason)),
-  );
-  const startAtSignIn = () => data && postJson<{ on: boolean }>("/api/settings/start-at-sign-in", { on: !data.start_at_sign_in }).then(
-    (saved) => setData({ ...data, start_at_sign_in: saved.on }),
-    (reason: Error) => setToast(failure(reason)),
-  );
+  /** The switch moves at once, and goes back if TFS refuses. */
+  const toggle = (url: string, name: "auto_update" | "start_at_sign_in", on: boolean) => {
+    const set = (value: boolean) => setData((current) => current && { ...current, [name]: value });
+    set(on);
+    postJson<{ on: boolean }>(url, { on }).then((saved) => set(saved.on), (reason: Error) => {
+      set(!on);
+      setToast(failure(reason));
+    });
+  };
   const forgetPhones = () => {
     setBusy(true);
     postJson("/api/phones/forget").then(
@@ -342,13 +343,13 @@ export function Settings() {
               <Row label="Version">TFS {data.version}</Row>
               <div className="row">
                 <span className="row-label" id="auto-update">Automatic updates</span>
-                <button type="button" role="switch" className="you-switch" aria-checked={data.auto_update}
-                  aria-labelledby="auto-update" onClick={autoUpdate} />
+                <Switch on={data.auto_update} labelledBy="auto-update"
+                  onToggle={() => toggle("/api/settings/auto-update", "auto_update", !data.auto_update)} />
               </div>
               {onThisComputer && data.start_at_sign_in != null && <div className="row">
                 <span className="row-label" id="start-at-sign-in">Start TFS when I sign in</span>
-                <button type="button" role="switch" className="you-switch" aria-checked={data.start_at_sign_in}
-                  aria-labelledby="start-at-sign-in" onClick={startAtSignIn} />
+                <Switch on={data.start_at_sign_in} labelledBy="start-at-sign-in"
+                  onToggle={() => toggle("/api/settings/start-at-sign-in", "start_at_sign_in", !data.start_at_sign_in)} />
               </div>}
               <LinkRow label="Weather data" href="https://open-meteo.com/">Open-Meteo</LinkRow>
               <LinkRow label="Town names" href="https://www.geonames.org/">GeoNames</LinkRow>
@@ -382,16 +383,10 @@ export function Settings() {
           body="It can't open TFS again, even on Tailscale."
           action="Remove" busy={busy ? "Removing…" : undefined}
           onConfirm={() => removing && removeDevice(removing)} onCancel={() => setRemoving(undefined)} />
-        <Sheet open={forgetting} title="Forget all phones?" onClose={() => setForgetting(false)}>
-          <p className="welcome-sheet-state">Every paired phone loses access to TFS. You can pair a phone again here.</p>
-          <div className="food-actions">
-            <button type="button" className="button" disabled={busy} onClick={() => setForgetting(false)}>Keep phones</button>
-            <button type="button" className="button primary" disabled={busy} aria-busy={busy} onClick={forgetPhones}>
-              {busy && <Spinner />}
-              {busy ? "Forgetting…" : "Forget all"}
-            </button>
-          </div>
-        </Sheet>
+        <Confirm open={forgetting} title="Forget all phones?"
+          body="Every paired phone loses access to TFS. You can pair a phone again here."
+          action="Forget all" busy={busy ? "Forgetting…" : undefined}
+          onConfirm={forgetPhones} onCancel={() => setForgetting(false)} />
       </>}
       <Toast message={toast} onDone={() => setToast(undefined)} />
     </div>
