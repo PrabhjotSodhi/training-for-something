@@ -4,8 +4,10 @@ import { useEffect, useState, type CSSProperties, type PointerEvent, type ReactN
 import { STAGES } from "../cards/Sleep";
 import { day } from "../charts/ChartFrame";
 import { getJson } from "../http";
+import { Locked } from "../ui/Locked";
 import { keepsData, LoadError, useBack } from "../ui/Reach";
 import { outside, type Markers } from "../labs/types";
+import { useOverview } from "../pages/useOverview";
 import { keptAnswer } from "../pages/kept";
 import { icons, Label, OutState, Spark } from "../today/Tiles";
 import { GROUPS, hoursMinutes, METRICS, number, unitOf, type Body, type BodyMetric, type Icon } from "./groups";
@@ -16,6 +18,19 @@ import "./body.css";
 import { Droplet, Flame, Thermometer, Wind, type LucideIcon } from "lucide-react";
 
 export const ICONS: Record<Icon, LucideIcon> = { ...icons, flame: Flame, drop: Droplet, lungs: Wind, thermo: Thermometer };
+
+const APPS = ["Garmin", "Polar", "COROS", "Health Auto Export"];
+// Invented tiles behind the blur, so the locked card shows what body data looks like.
+const sample = (key: string, unit: string, values: number[]): BodyMetric => {
+  const points = values.map((value, index) => ({ date: `2026-01-0${index + 1}`, value }));
+  return { key, unit, points, latest: points.at(-1)!, normal: null };
+};
+const SAMPLE_TILES = [
+  sample("resting_hr", "bpm", [52, 51, 53, 50, 51, 49, 50]),
+  sample("hrv_sdnn", "ms", [58, 62, 55, 64, 60, 66, 63]),
+  sample("steps", "", [7200, 9100, 5400, 8800, 10300, 6700, 8100]),
+  sample("weight", "kg", [71.4, 71.2, 71.5, 71.1, 71, 71.2, 70.9]),
+];
 
 const lastBody = keptAnswer<{ body: Body; query: string }>();
 const lastLabs = keptAnswer<Markers>();
@@ -65,6 +80,7 @@ export function BodyTiles() {
     <>
     {tools}
     {failed}
+    {!body.metrics.length && dates.latest && <NoReadings />}
     <div className={`body-groups${refreshing ? " refreshing" : ""}`} aria-busy={refreshing}>
       {GROUPS.map(([name, keys]) => {
         const tiles = keys.flatMap((key) => byKey.get(key) ?? []);
@@ -83,6 +99,24 @@ export function BodyTiles() {
       })}
     </div>
     </>
+  );
+}
+
+/** Body with no reading from any app in the last 7 days. */
+function NoReadings() {
+  const waiting = useOverview().overview?.first_run?.waiting.map((source) => source.app).filter((app) => APPS.includes(app)) ?? [];
+  return (
+    <div className="card body-locked">
+      <Locked
+        apps={APPS}
+        title="No readings in the last 7 days"
+        note={waiting.length ? `Awaiting sync · ${waiting.join(", ")}` : "Heart rate, HRV, sleep, steps, weight"}
+      >
+        <BodyGrid units={SAMPLE_TILES.length}>
+          {SAMPLE_TILES.map((metric) => <MetricTile key={metric.key} metric={metric} />)}
+        </BodyGrid>
+      </Locked>
+    </div>
   );
 }
 
