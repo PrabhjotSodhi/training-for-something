@@ -126,11 +126,6 @@
   font-weight: 400;
 }
 
-/* Under 700 px the cards stack (theme.css), so Meals keeps the full card height: three meals before it scrolls. */
-@media (max-width: 699px) {
-  .card.food-meals { min-height: 240px; }
-}
-
 /* The Meals card takes the height of its row and never sets it, so switching days moves nothing.
    A longer list scrolls inside, and an empty one centres its note. */
 .food-meals {
@@ -166,6 +161,12 @@
         linear-gradient(black, black) 100% 0 / 10px 100% no-repeat;
     }
   }
+}
+
+/* Where the cards stack (theme.css), Meals goes under the last 7 days and is as tall as its meals, so switching days still leaves the days in place. */
+@media (max-width: 899px) {
+  .card.food-meals { contain: none; min-height: 0; }
+  .food-meals, .food-line { order: 1; }
 }
 
 /* No food data in the last 30 days: one card with the first step. */
