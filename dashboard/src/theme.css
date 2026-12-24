@@ -30,7 +30,6 @@
   --sleep-deep: #3a0f6e;
   --sleep-core: #8a3fd8;
   --sleep-rem: #b678ee;
-  --sleep-awake: #c4731f;
   --sleep-link: rgb(0 0 0 / 0.15);
 
   /* Paper: type, rows and glass on the goal gradient. */
@@ -145,7 +144,6 @@
   --sleep-deep: #9a6af0;
   --sleep-core: #b77cf2;
   --sleep-rem: #e7c6ff;
-  --sleep-awake: #ffb987;
   --sleep-link: rgb(255 255 255 / 0.25);
 
   --glass-blur: blur(24px) saturate(160%);

@@ -25,7 +25,7 @@
   cursor: pointer;
 }
 
-.trend-chip:is([aria-selected="true"], [aria-checked="true"]) {
+.trend-chip[aria-selected="true"] {
   color: var(--ink);
 }
 
