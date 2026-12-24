@@ -1,4 +1,5 @@
-import { useEffect, useState, type FormEvent } from "react";
+import { Fragment, useEffect, useState, type FormEvent } from "react";
+import { ArrowRight } from "lucide-react";
 import type { components } from "../api";
 import { ICONS } from "../body/BodyTiles";
 import { GROUPS, METRICS } from "../body/groups";
@@ -237,17 +238,27 @@ function PhoneSheet({ app, onClose }: { app: App; onClose: () => void }) {
 const monthName = (month: string) =>
   new Date(`${month}-01T12:00`).toLocaleDateString(undefined, { month: "long", year: "numeric" });
 
+/** A step such as "Health > Your picture > Export", with an arrow before each tap that stays on its line. */
+const taps = (step: string) =>
+  step.split(" > ").map((tap, at) => <Fragment key={tap}>{at > 0 && " "}<span>{at > 0 && <Icon of={ArrowRight} label="then" />}{tap}</span></Fragment>);
+
+/** The finished import the person has already read. */
+let read = "";
+
 /** An app that comes in as an export file. The server keeps the progress, so closing the sheet loses nothing. */
 function FileSheet({ app, onClose }: { app: App; onClose: () => void }) {
   const [sending, setSending] = useState<"yes" | "sent">();
   const [error, setError] = useState("");
   const file = app.file_import;
+  const done = file?.state === "done" && read !== JSON.stringify(file);
+  const steps = onThisComputer ? app.steps : [`${app.steps[0]} > Save to Files`];
   // Callers read the app again every few seconds. The first read after a send knows how far it got.
   useEffect(() => setSending((now) => (now === "sent" ? undefined : now)), [app]);
 
   async function send(picked: File) {
     setSending("yes");
     setError("");
+    read = "";
     try {
       await postBody(`/api/apps/${app.name}/import?file=${encodeURIComponent(picked.name)}`, picked);
       setSending("sent");
@@ -259,32 +270,42 @@ function FileSheet({ app, onClose }: { app: App; onClose: () => void }) {
 
   const percent = file?.state === "copying" ? file.percent ?? 0 : 0;
   const refused = error || (file?.state === "failed" && file.message);
+  function close() {
+    if (done) read = JSON.stringify(file);
+    onClose();
+  }
+
   return (
-    <Sheet open title={app.label} onClose={onClose}>
+    <Sheet open title={app.label} onClose={close}>
       {file?.state === "reading" ? (
-        <p className="welcome-sheet-state" role="status"><Spinner />{file.month ? `Reading ${monthName(file.month)}` : "Reading the file"}</p>
+        <>
+          <p className="welcome-sheet-state" role="status"><Spinner />{file.month ? `Reading ${monthName(file.month)}` : "Reading the file"}</p>
+          <p className="card-note">You can close this. It finishes in the background.</p>
+        </>
       ) : sending || file?.state === "copying" ? (
         <>
           <p className="welcome-sheet-state" role="status"><Spinner />Copying {percent}%</p>
           <div className="step-progress welcome-import" role="progressbar" aria-label="Copying" aria-valuenow={percent}>
             <span style={{ width: `${percent}%` }} />
           </div>
+          <p className="card-note">You can close this. Keep TFS open until the file is copied.</p>
+        </>
+      ) : done && !refused ? (
+        <>
+          <Notice done>{`${file.stored!.toLocaleString()} records stored${file.rejected ? `, ${file.rejected.toLocaleString()} rejected` : ""}`}</Notice>
+          <button type="button" className="button primary welcome-connect-button" onClick={close}>Sounds good</button>
         </>
       ) : (
         <>
           {!app.connected && (
             <ol className="welcome-steps-list">
-              {app.steps.map((step) => <li key={step}>{step}</li>)}
+              {steps.map((step) => <li key={step}>{taps(step)}</li>)}
             </ol>
           )}
-          {refused ? <Notice>{refused}</Notice> : file?.state === "done" ? (
-            <Notice done>{`${file.stored!.toLocaleString()} records stored${file.rejected ? `, ${file.rejected.toLocaleString()} rejected` : ""}`}</Notice>
-          ) : app.connected && <p className="welcome-sheet-state">{appState(app)}</p>}
-          {onThisComputer ? (
-            <UploadButton accept=".zip,.xml" className={`button welcome-connect-button${app.connected ? "" : " primary"}`} onFile={send}>
-              {app.connected ? "Add a newer export" : "Choose export file"}
-            </UploadButton>
-          ) : <p className="card-note">Add the file on your computer.</p>}
+          {refused ? <Notice>{refused}</Notice> : app.connected && <p className="welcome-sheet-state">{appState(app)}</p>}
+          <UploadButton accept=".zip,.xml" className={`button welcome-connect-button${app.connected ? "" : " primary"}`} onFile={send}>
+            {app.connected ? "Add a newer export" : "Choose export file"}
+          </UploadButton>
         </>
       )}
     </Sheet>

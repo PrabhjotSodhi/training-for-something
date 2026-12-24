@@ -161,7 +161,10 @@ class Engine:
         dashboard = DashboardReaders(
             overview=overview,
             settings=settings_reader(db_path, tools, self._files),
-            routers=dashboard_routers(db_path, local_now, self._queue_extraction),
+            routers=[
+                *dashboard_routers(db_path, local_now, self._queue_extraction),
+                import_router(self._files),
+            ],
         )
         servers: list[WebServer] = []
         try:
@@ -178,7 +181,6 @@ class Engine:
                     pair=partial(pair_phone, wifi=self.home_wifi, port=self._home_wifi_port),
                     pair_dashboard=partial(pair_dashboard, self._home_wifi_port),
                 ),
-                import_router(self._files),
                 computer_router(devices),
                 setup_router(self.home_wifi),
             ]

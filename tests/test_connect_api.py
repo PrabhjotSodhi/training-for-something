@@ -13,9 +13,8 @@ from tfs.connectors.core import runner
 from tfs.persistence import sqlite
 from tfs.persistence.migrations import migrate
 from tfs.web import connect
-from tfs.web.connect import computer_router, connect_router, import_router
+from tfs.web.connect import computer_router, connect_router
 from tfs.web.devices import Devices
-from tfs.web.file_import import FileImports
 from tfs.web.server import BrowserSignIn, HomeWifi, ServeIdentity, make_server
 
 
@@ -43,11 +42,7 @@ class ConnectApiTest(unittest.TestCase):
             config.SCREEN_HOST,
             0,
             push_handler=lambda *_: (200, {}),
-            routers=[
-                router,
-                computer_router(Devices(Path("unused.db"))),
-                import_router(FileImports(Path("unused"), lambda: None)),
-            ],
+            routers=[router, computer_router(Devices(Path("unused.db")))],
             serve_identity=ServeIdentity("member@example.test"),
         )
         server.start()
@@ -103,11 +98,10 @@ class ConnectApiTest(unittest.TestCase):
             "/api/settings/start-at-sign-in",
             "/api/phones/forget",
             "/api/apps/polar/disconnect",
-            "/api/apps/apple_health/import?file=export.zip",
         ]
         answers = [self.post(path, {"on": False}, tailnet)[0] for path in paths]
         # THEN none of them exist there, and Settings says to use the computer
-        self.assertEqual(answers, [404] * 5)
+        self.assertEqual(answers, [404] * 4)
 
     def test_settings_turns_updates_off_and_forgets_phones(self) -> None:
         # GIVEN a fresh TFS folder with one paired phone

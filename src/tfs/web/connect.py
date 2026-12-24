@@ -184,8 +184,8 @@ def computer_router(devices: Devices) -> APIRouter:
 
 
 def import_router(files: FileImports) -> APIRouter:
-    """Take an app's export file. Only the computer's own screen gets this."""
-    router = APIRouter(dependencies=[Depends(_screen_only)])
+    """Take an app's export file, from the computer or a phone that opens TFS."""
+    router = APIRouter()
 
     @router.post("/api/apps/{name}/import")
     async def post_import(name: str, file: str, request: Request) -> Done:

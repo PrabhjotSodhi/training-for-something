@@ -431,6 +431,19 @@ html:has(.welcome) { scrollbar-gutter: auto; }
   color: inherit;
 }
 
+.welcome-steps-list:not(:has(li + li)) {
+  padding-left: 0;
+  list-style: none;
+}
+
+.welcome-steps-list span:has(svg) { white-space: nowrap; }
+
+.welcome-steps-list svg {
+  margin-right: var(--seam);
+  color: var(--muted);
+  vertical-align: -3px;
+}
+
 .welcome-steps-list li + li {
   margin-top: var(--space-1);
 }

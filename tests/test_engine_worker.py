@@ -129,11 +129,15 @@ class EngineWorkerTest(unittest.TestCase):
         self.assertEqual(self.file_statuses(), {hashlib.sha256(body).hexdigest(): "ok"})
         self.assertEqual(self.record_count(), 8)
 
-    def add_export(self, file_name: str, body: bytes) -> tuple[int, dict]:
-        """Send a file the way the dashboard does."""
+    def add_export(self, file_name: str, body: bytes, phone: bool = False) -> tuple[int, dict]:
+        """Send a file the way the dashboard does, on the computer or on a phone on the tailnet."""
         client = http.client.HTTPConnection(config.SCREEN_HOST, self.port, timeout=SAFETY_TIMEOUT_S)
         self.addCleanup(client.close)
         headers = {"Origin": f"http://{config.SCREEN_HOST}:{self.port}", "X-TFS-Write": "1"}
+        if phone:
+            host = "my-pc.tail1234.ts.net"
+            headers |= {"Host": host, "Origin": f"https://{host}"}
+            headers["Tailscale-User-Login"] = "member@example.test"
         path = f"/api/apps/apple_health/import?file={file_name}"
         client.request("POST", path, body=body, headers=headers)
         response = client.getresponse()
@@ -147,14 +151,16 @@ class EngineWorkerTest(unittest.TestCase):
         return next(app for app in apps if app["name"] == "apple_health")
 
     def test_an_export_added_on_the_dashboard_is_read_like_tfs_import(self):
-        # GIVEN an export someone renamed on the way to the computer
+        # GIVEN an export someone renamed on their phone
         packed = io.BytesIO()
         with zipfile.ZipFile(packed, "w") as archive:
             archive.write(APPLE_EXPORT, "apple_health_export/export.xml")
         running = self.start_engine()
 
-        # WHEN the dashboard sends it, then sends it again
-        first = self.add_export("health.zip", packed.getvalue())
+        running.serve_identity.login = "member@example.test"
+
+        # WHEN the phone sends it, then the computer sends it again
+        first = self.add_export("health.zip", packed.getvalue(), phone=True)
         running.drain()
         done = self.apple_health()["file_import"]
         second = self.add_export("health.zip", packed.getvalue())
