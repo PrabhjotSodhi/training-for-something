@@ -45,6 +45,8 @@ known-first-party = ["tfs"]
 "src/tfs/engine.py" = ["S104"]
 # Connectors fetch only https URLs they build themselves.
 "src/tfs/connectors/core/runner.py" = ["S310"]
+# The demo's athlete is drawn from a seeded random generator, so each build gets the same one.
+"demo/seed.py" = ["S311"]
 "tests/**" = ["S101", "S105", "S106", "S108"]
 
 [format]

@@ -11,6 +11,7 @@ venv/
 # Dashboard
 dashboard/node_modules/
 src/tfs/web/dashboard/
+demo/site/
 
 # Editors and OS
 .vscode/
