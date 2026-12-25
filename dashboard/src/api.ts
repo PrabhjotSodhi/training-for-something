@@ -724,6 +724,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/training/week": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Week
+         * @description Return the week that holds the day, for the arrows on the week card.
+         */
+        get: operations["week_api_training_week_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/training/workouts/{workout_id}": {
         parameters: {
             query?: never;
@@ -2117,7 +2137,9 @@ export interface components {
          * WeekData
          * @description Monday to Sunday with the totals per sport and the number of plan items.
          *
-         *     next_week is true when this week has no planned session left and next week has one.
+         *     first and last are the Mondays the arrows stop at: the week of the first workout or planned
+         *     session, and the last week with a plan. This week is always between them.
+         *     next_week is true when the week starts after today.
          *     week_done is true when this calendar week had planned sessions and every session in it is done,
          *     even while next week shows.
          *     plan_message is what to send the coach when the week has no session and no planned rest.
@@ -2125,6 +2147,10 @@ export interface components {
         WeekData: {
             /** Today */
             today: string;
+            /** First */
+            first: string;
+            /** Last */
+            last: string;
             /** Days */
             days: components["schemas"]["WeekDay"][];
             /** Totals */
@@ -3649,6 +3675,37 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["Recap"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    week_api_training_week_get: {
+        parameters: {
+            query: {
+                day: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["WeekData"];
                 };
             };
             /** @description Validation Error */

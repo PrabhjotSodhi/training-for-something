@@ -21,9 +21,11 @@ from tfs.web.overview import (
     PlanExercise,
     SetsByMuscleData,
     TrendData,
+    WeekData,
     _lift_data,
     _state,
     _trend_data,
+    _week_data,
     fold_sets,
 )
 
@@ -607,6 +609,12 @@ def training_router(db_path: Path, now: Callable[[], datetime]) -> APIRouter:
     def recap(year: int) -> Recap:
         """Return the selected year's training summary."""
         return read_recap(db_path, now().date(), year)
+
+    @router.get("/week", response_model_exclude_unset=True)
+    def week(day: date) -> WeekData:
+        """Return the week that holds the day, for the arrows on the week card."""
+        with closing(open_reader(db_path)) as connection:
+            return _week_data(connection, now(), day)
 
     @router.get("/workouts/{workout_id}")
     def workout(workout_id: str) -> WorkoutDetail:

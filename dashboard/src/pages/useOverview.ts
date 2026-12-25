@@ -21,15 +21,11 @@ export function readOverviewAgain() {
 
 // A send still in flight: read again soon so its button stops spinning when the app answers.
 // The wait doubles from 1.5 s up to 30 s, so a stuck send does not read the overview all day.
-const sending = (overview: Overview) =>
-  overview.cards.some((card) => card.type === "week" && JSON.stringify(card.data).includes('"state":"sending"'));
+const sending = (weeks: unknown[]) => JSON.stringify(weeks).includes('"state":"sending"');
 
-/** Today, Training and Body all read /api/overview. Bump `loads` to read it again. */
-export function useOverview(loads = 0) {
-  const [overview, setOverview] = useState(last.get);
-  const [reason, setReason] = useState<Error>();
+/** `again` goes up when a week must be read again: after a send, and while one is in flight. Pass each answer's weeks to `wait`. */
+export function useAgain() {
   const [again, setAgain] = useState(0);
-  const back = useBack();
   const tries = useRef(0);
   useEffect(() => {
     const read = () => {
@@ -41,6 +37,19 @@ export function useOverview(loads = 0) {
       readers.delete(read);
     };
   }, []);
+  const wait = (weeks: unknown[]) => {
+    if (sending(weeks)) return window.setTimeout(() => setAgain((count) => count + 1), Math.min(1500 * 2 ** tries.current++, 30000));
+    tries.current = 0;
+  };
+  return { again, wait };
+}
+
+/** Today, Training and Body all read /api/overview. Bump `loads` to read it again. */
+export function useOverview(loads = 0) {
+  const [overview, setOverview] = useState(last.get);
+  const [reason, setReason] = useState<Error>();
+  const { again, wait } = useAgain();
+  const back = useBack();
   useEffect(() => {
     let timer: number | undefined;
     let gone = false;
@@ -52,8 +61,7 @@ export function useOverview(loads = 0) {
         setOverview(last.set(fresh));
         setReason(undefined);
         noticeNews(fresh);
-        if (!sending(fresh)) tries.current = 0;
-        else timer = window.setTimeout(() => setAgain((count) => count + 1), Math.min(1500 * 2 ** tries.current++, 30000));
+        timer = wait(fresh.cards.filter((card) => card.type === "week"));
       },
       (error: Error) => { if (!gone) setReason(error); },
     );

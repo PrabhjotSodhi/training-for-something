@@ -102,12 +102,17 @@ function Offline({ stopped, onRetry }: { stopped: boolean; onRetry: () => Promis
 /** Whether a page may still draw: TFS out of reach leaves the last data up, and a refused load does not. */
 export const keepsData = (error?: Error) => !error || error instanceof Unreachable;
 
+/** Has Reach keep checking for TFS while a load is out of reach, so `useBack` goes up once it answers. */
+export function useLost(error?: Error, covers = false) {
+  const { report } = useContext(ReachContext);
+  useEffect(() => (error instanceof Unreachable ? report(error, covers) : undefined), [error, covers, report]);
+}
+
 /** A failed load. Out of reach covers the app when the page has no data. Anything else is the server's own words. */
 export function LoadError({ error, data }: { error?: Error; data: boolean }) {
-  const { report, synced } = useContext(ReachContext);
+  const { synced } = useContext(ReachContext);
   // While other pages open from the saved copy, one without a copy must not cover the way back to them.
-  const covers = !data && !synced;
-  useEffect(() => (error instanceof Unreachable ? report(error, covers) : undefined), [error, covers, report]);
+  useLost(error, !data && !synced);
   if (!error) return null;
   if (!(error instanceof Unreachable)) {
     return <div className="card" role="alert"><Empty icon={CircleAlert} title={error.message.replace(/\.$/, "")} /></div>;

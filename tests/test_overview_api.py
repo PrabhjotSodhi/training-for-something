@@ -10,6 +10,7 @@ from tfs.providers import FIRST_MESSAGE, PLAN_MESSAGE, WEEK_MESSAGE
 from tfs.scores import load
 from tfs.web.overview import read_overview
 from tfs.web.server import make_server
+from tfs.web.training import training_router
 
 TODAY = date(2026, 11, 24)
 
@@ -20,11 +21,16 @@ class OverviewApiTest(unittest.TestCase):
         self.time = time(9)
         self.conn = open_database(self)
         path = Path(self.conn.execute("PRAGMA database_list").fetchone()[2])
+
+        def now() -> datetime:
+            return datetime.combine(self.today, self.time, UTC)
+
         self.server = make_server(
             config.SCREEN_HOST,
             0,
             push_handler=lambda *_: (200, {}),
-            overview=lambda: read_overview(path, datetime.combine(self.today, self.time, UTC)),
+            overview=lambda: read_overview(path, now()),
+            routers=[training_router(path, now)],
         )
         self.server.start()
         self.addCleanup(self.server.stop)
@@ -174,11 +180,11 @@ class OverviewApiTest(unittest.TestCase):
         self.assertNotIn("lift", [card["type"] for card in default])
         self.assertEqual(saved, [])
 
-    def get(self) -> dict:
+    def get(self, url: str = "/api/overview") -> dict:
         host, port = self.server.sock.getsockname()
         client = http.client.HTTPConnection(host, port, timeout=5)
         self.addCleanup(client.close)
-        client.request("GET", "/api/overview")
+        client.request("GET", url)
         return json.loads(client.getresponse().read())
 
     def test_the_default_layout_has_the_nearest_goal_and_only_cards_with_recent_data(self):
@@ -628,6 +634,36 @@ class OverviewApiTest(unittest.TestCase):
         self.assertFalse(week["next_week"])
         self.assertFalse(week["week_done"])
         self.assertEqual(week["days"][0]["date"], "2026-11-23")
+
+    def test_the_arrows_reach_every_week_from_the_first_session_to_the_last_plan(self):
+        # GIVEN a run three weeks ago, Monday's run done, and runs next week and the week after
+        self.workout("w0", "2026-11-04", "run", "First run", 30, km=5)
+        self.workout("w1", "2026-11-23", "run", "Morning run", 50, km=8)
+        self.plan("p1", "2026-11-23", "run", "Easy run", 8, matched="w1")
+        self.plan("p2", "2026-12-02", "run", "Tempo run", 7)
+        self.plan("p3", "2026-12-09", "run", "Long run", 14)
+        # WHEN the card opens on next week and the arrows ask for others by any day in them
+        opened = self.week()
+        this, past, empty = (
+            self.get(f"/api/training/week?day=2026-11-{day}") for day in ("24", "08", "11")
+        )
+        # THEN each is the week that holds the day, and the ends are the same in all of them
+        for week, monday in (
+            (opened, "2026-11-30"),
+            (this, "2026-11-23"),
+            (past, "2026-11-02"),
+            (empty, "2026-11-09"),
+        ):
+            self.assertEqual(week["days"][0]["date"], monday)
+            self.assertEqual((week["first"], week["last"]), ("2026-11-02", "2026-12-07"))
+        self.assertEqual([s["name"] for s in past["days"][2]["sessions"]], ["First run"])
+        self.assertFalse(any(day["sessions"] for day in empty["days"]))
+        self.assertNotIn("plan_message", empty)
+
+    def test_with_no_history_and_no_plan_the_arrows_stay_on_this_week(self):
+        week = self.get("/api/training/week?day=2026-11-24")
+        self.assertEqual((week["first"], week["last"]), ("2026-11-23", "2026-11-23"))
+        self.assertEqual(week["plan_message"], FIRST_MESSAGE)
 
     def test_the_sleep_card_holds_seven_nights_with_a_gap_and_the_saved_target(self):
         # GIVEN six nights averaging 7 h 35 min, a gap on the 21st, and older sleep outside the week
