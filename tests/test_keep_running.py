@@ -2,15 +2,18 @@ import contextlib
 import io
 import itertools
 import os
+import signal
+import subprocess
 import sys
 import tempfile
 import unittest
 from pathlib import Path
+from time import monotonic, sleep
 from unittest import mock
 
-from tfs import keep_running
+from tfs import config, keep_running
 from tfs.cli import main, start, update
-from tfs.engine import EngineAlreadyRunningError
+from tfs.engine import EngineAlreadyRunningError, tfs_answers_ping
 
 KILLED = 1
 STOPPED = 0
@@ -93,6 +96,37 @@ class HiddenStartTest(unittest.TestCase):
             ):
                 self.assertEqual(update.hand_off_auto(self.folder, "uv", []), STOPPED)
                 self.assertEqual("'--hidden'" in handoff.call_args.args[0], bool(hidden))
+
+
+@unittest.skipUnless(os.environ.get("CI"), "starts a real TFS on its own port")
+class RealCrashTest(unittest.TestCase):
+    def test_a_killed_tfs_comes_back_and_a_stopped_one_does_not(self) -> None:
+        folder = Path(self.enterContext(tempfile.TemporaryDirectory(ignore_cleanup_errors=True)))
+        running = folder / update.RUNNING_FILE
+        env = {**os.environ, "TFS_HOME": str(folder), "TFS_NO_UPDATE_CHECK": "1"}
+
+        def started(not_pid: str = "") -> str:
+            deadline = monotonic() + 60
+            pid = ""
+            while pid in ("", not_pid) or not tfs_answers_ping(config.SCREEN_PORT):
+                self.assertLess(monotonic(), deadline, "TFS did not start")
+                sleep(0.5)
+                pid = running.read_text() if running.exists() else ""
+            return pid
+
+        def stop() -> None:
+            subprocess.run([sys.executable, "-m", "tfs", "stop"], env=env, timeout=60, check=False)
+
+        hidden = subprocess.Popen([sys.executable, "-m", "tfs", "start", "--hidden"], env=env)
+        self.addCleanup(hidden.wait, 30)
+        self.addCleanup(stop)
+        first = started()
+        os.kill(int(first), getattr(signal, "SIGKILL", signal.SIGTERM))
+        started(not_pid=first)
+        stop()
+        sleep(keep_running.PAUSE_SECONDS + 5)
+        self.assertFalse(tfs_answers_ping(config.SCREEN_PORT))
+        self.assertEqual(hidden.wait(30), 0)
 
 
 if __name__ == "__main__":
