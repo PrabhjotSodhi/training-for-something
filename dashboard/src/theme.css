@@ -62,8 +62,19 @@
   --lead-size: clamp(36px, 11vw, 64px);
   /* iOS zooms into any input under 16 px. */
   --input-size: max(16px, 1em);
-  --tab-bar-clear: 88px;
+  /* Control sizes from Apple's iOS 27 kit. The smallest tap target, also the height of a button in a toolbar row. */
   --touch: 44px;
+  --button: 50px;
+  --button-pad: 20px;
+  --radius-sheet: 34px;
+  --grab-bar: 60px;
+  --alert: 300px;
+  --alert-pad: 14px;
+  --alert-button: 48px;
+  --tab-bar: 62px;
+  /* 4 with the 1 px glass edge. */
+  --tab-bar-pad: 3px;
+  --tab-bar-clear: calc(var(--tab-bar) + var(--space-3));
   --row-tall: 60px;
   /* The side margin of a phone page, its cards and its sheets. */
   --edge: 16px;
@@ -89,7 +100,10 @@
   );
 
   --number: 700 34px/0.95 "Plus Jakarta Sans", sans-serif;
+  --large-title: 700 34px/41px "Plus Jakarta Sans", sans-serif;
   --title: 700 19px/1.1 "Plus Jakarta Sans", sans-serif;
+  /* The title in a sheet's toolbar and of an alert. */
+  --headline: 700 17px/22px "Plus Jakarta Sans", sans-serif;
   --body: 400 15px/21px "Plus Jakarta Sans", sans-serif;
   --caption: 400 12px/16px "Plus Jakarta Sans", sans-serif;
 
@@ -366,7 +380,7 @@ body {
 
 @media (pointer: coarse), (max-width: 699px) {
   .first-run-copy {
-    min-width: 44px;
-    min-height: 44px;
+    min-width: var(--touch);
+    min-height: var(--touch);
   }
 }

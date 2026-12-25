@@ -196,8 +196,8 @@
   box-sizing: border-box;
   display: grid;
   place-items: center;
-  width: 44px;
-  height: 44px;
+  width: var(--touch);
+  height: var(--touch);
   --circle-inset: calc((var(--touch) - 32px) / 2);
   padding: var(--circle-inset);
   border: 0;

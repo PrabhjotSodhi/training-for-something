@@ -24,7 +24,7 @@
 .chart-gutter {
   position: relative;
   flex: none;
-  width: 44px;
+  width: var(--touch);
 }
 
 .chart-gutter span {

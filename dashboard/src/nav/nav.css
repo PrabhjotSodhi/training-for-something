@@ -81,7 +81,7 @@
 
 .page-head h1 {
   margin: 0;
-  font: 700 34px/41px "Plus Jakarta Sans", sans-serif;
+  font: var(--large-title);
   letter-spacing: -0.04em;
 }
 
@@ -101,9 +101,9 @@
   position: relative;
   flex: 1;
   display: flex;
-  height: 64px;
+  height: var(--tab-bar);
   box-sizing: border-box;
-  padding: var(--space-1);
+  padding: var(--tab-bar-pad);
   border-radius: var(--radius-pill);
   touch-action: none;
   user-select: none;
@@ -134,9 +134,9 @@
 
 .lens {
   position: absolute;
-  inset-block: var(--space-1);
-  left: var(--space-1);
-  width: calc((100% - 2 * var(--space-1)) / 4);
+  inset-block: var(--tab-bar-pad);
+  left: var(--tab-bar-pad);
+  width: calc((100% - 2 * var(--tab-bar-pad)) / 4);
   pointer-events: none;
   transition: opacity 120ms linear;
 }
@@ -168,8 +168,8 @@
 
 .add-button {
   flex: none;
-  width: 64px;
-  height: 64px;
+  width: var(--tab-bar);
+  height: var(--tab-bar);
   display: grid;
   place-items: center;
   padding: 0;

@@ -49,7 +49,7 @@ function holdPage(hold: boolean) {
 }
 
 /** A modal panel: a bottom sheet on a phone, a centred panel on wider screens.
-    A toolbar of glass buttons (close left, confirm right), then a large title at the top of the content. */
+    A toolbar of glass buttons (close left, confirm right) with the title between them, then the content. */
 export function Sheet({ open, title, onClose, saves, tall, alert, cover, children }: Props) {
   const dialog = useRef<HTMLDialogElement>(null);
   const [header, setHeader] = useState<HTMLElement | null>(null);
@@ -130,6 +130,8 @@ export function Sheet({ open, title, onClose, saves, tall, alert, cover, childre
     };
   }, [open]);
 
+  const heading = <h2 id={titleId} className="sheet-title">{title}</h2>;
+
   return (
     <dialog
       ref={dialog}
@@ -161,11 +163,11 @@ export function Sheet({ open, title, onClose, saves, tall, alert, cover, childre
           <button type="button" className="sheet-close glass" aria-label="Close" onClick={onClose}>
             <Icon of={X} />
           </button>
-          <span className="sheet-name" aria-hidden="true">{title}</span>
+          {heading}
         </header>
       )}
       <div className="sheet-body">
-        <h2 id={titleId} className="sheet-title">{title}</h2>
+        {alert && heading}
         <SheetHeader.Provider value={saves ? header : null}>{children}</SheetHeader.Provider>
       </div>
     </dialog>
