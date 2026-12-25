@@ -9,8 +9,8 @@
   "sends": [],
   "setup": {
     "steps": [
-      "On your iPhone: Health, your picture, Export All Health Data, Export.",
-      "Send the file to this computer with AirDrop, iCloud Drive or email."
+      "iPhone Health app > Your picture > Export All Health Data > Export",
+      "Send that file to this computer."
     ]
   }
 }

@@ -850,6 +850,7 @@ export interface components {
             opens: string | null;
             /** Steps */
             steps: string[];
+            file_import?: components["schemas"]["FileImport"] | null;
         };
         /** Ask */
         Ask: {
@@ -961,6 +962,30 @@ export interface components {
         Done: {
             /** Ok */
             ok: boolean;
+        };
+        /**
+         * FileImport
+         * @description How far an app's newest export file got. month is the month being read, newest first.
+         */
+        FileImport: {
+            /**
+             * State
+             * @enum {string}
+             */
+            state: "copying" | "reading" | "done" | "failed";
+            /** Percent */
+            percent?: number | null;
+            /** Month */
+            month?: string | null;
+            /** Stored */
+            stored?: number | null;
+            /**
+             * Rejected
+             * @default 0
+             */
+            rejected: number;
+            /** Message */
+            message?: string | null;
         };
         /** FirstPlan */
         FirstPlan: {

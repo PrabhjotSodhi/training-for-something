@@ -1,5 +1,6 @@
 """Connect apps and AI tools from the dashboard, the same way setup connects them."""
 
+import asyncio
 import secrets
 from collections.abc import Callable
 from functools import partial
@@ -21,10 +22,12 @@ from tfs.persistence.migrations import BackupFailedError, DatabaseTooNewError
 from tfs.providers import mcp_tools
 from tfs.web import setup_page
 from tfs.web.devices import Devices
+from tfs.web.file_import import FileImports
 from tfs.web.pairing import make_pairing_link, wifi_host
-from tfs.web.server import BrowserSignIn, HomeWifi, ServeIdentity
+from tfs.web.server import Body, BrowserSignIn, HomeWifi, ServeIdentity
 from tfs.web.setup_page import fill_link
 
+BODY_TIMEOUT_S = 30
 CONNECT_ERRORS = (
     runner.ConnectorUserError,
     runner.RunnerTimeoutError,
@@ -175,6 +178,21 @@ def computer_router(devices: Devices) -> APIRouter:
     async def post_remove_device(node_id: str) -> Done:
         if not await run_in_threadpool(devices.remove, node_id):
             raise HTTPException(404, "TFS has not seen that device.")
+        return Done(ok=True)
+
+    return router
+
+
+def import_router(files: FileImports) -> APIRouter:
+    """Take an app's export file, from the computer or a phone that opens TFS."""
+    router = APIRouter()
+
+    @router.post("/api/apps/{name}/import")
+    async def post_import(name: str, file: str, request: Request) -> Done:
+        size = int(request.headers.get("content-length", 0))
+        body = Body(request.stream(), asyncio.get_running_loop(), size, BODY_TIMEOUT_S)
+        if problem := await run_in_threadpool(files.receive, name, file, body):
+            raise HTTPException(422, problem)
         return Done(ok=True)
 
     return router

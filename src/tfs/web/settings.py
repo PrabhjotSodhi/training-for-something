@@ -15,6 +15,7 @@ from tfs.config import auto_enabled
 from tfs.connectors.core.contract import load_manifests
 from tfs.diagnostics import quiet_sources
 from tfs.persistence.sqlite import connect
+from tfs.web.file_import import FileImport, FileImports
 
 
 class Ask(BaseModel):
@@ -33,6 +34,7 @@ class AppStatus(BaseModel):
     asks: list[Ask]
     opens: str | None
     steps: list[str]
+    file_import: FileImport | None = None
 
 
 class ToolStatus(BaseModel):
@@ -111,7 +113,9 @@ class ToolChecks:
         return problem
 
 
-def settings_reader(db: Path, tools: ToolChecks | None = None) -> Callable[[bool], Settings]:
+def settings_reader(
+    db: Path, tools: ToolChecks | None = None, files: FileImports | None = None
+) -> Callable[[bool], Settings]:
     """Read the Settings page. Without tool checks, it holds each tool's last known state."""
     checks = tools or ToolChecks()
 
@@ -136,6 +140,12 @@ def settings_reader(db: Path, tools: ToolChecks | None = None) -> Callable[[bool
                     " WHERE removed_at IS NULL ORDER BY last_seen_at DESC, name"
                 )
             ]
+            manifests = load_manifests()
+            imports = {
+                name: files.state(conn, name)
+                for name, manifest in manifests.items()
+                if files and manifest["routes"]["files"]
+            }
         apps = [
             AppStatus(
                 name=name,
@@ -147,8 +157,9 @@ def settings_reader(db: Path, tools: ToolChecks | None = None) -> Callable[[bool
                 asks=manifest["asks"],
                 opens=manifest.get("setup", {}).get("opens"),
                 steps=manifest.get("setup", {}).get("steps", []),
+                file_import=imports.get(name),
             )
-            for name, manifest in load_manifests().items()
+            for name, manifest in manifests.items()
         ]
         return Settings(
             apps=apps,

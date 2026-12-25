@@ -136,6 +136,7 @@ class RoutesTest(ServerTestCase):
                 "asks": [{"key": "api_key", "label": "API key", "secret": True}],
                 "opens": "https://developers.hevy.com/api-key",
                 "steps": ["Needs Hevy Pro."],
+                "file_import": None,
             },
             fast["apps"],
         )

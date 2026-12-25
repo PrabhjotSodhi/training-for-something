@@ -10,7 +10,7 @@ import { Spinner } from "./ui/Spinner";
 import { arrival, StatusDot } from "./ui/StatusDot";
 import { Switch } from "./ui/Switch";
 import { Toast } from "./ui/Toast";
-import { ConnectSheet, type PhoneLink } from "./welcome/Apps";
+import { ConnectSheet, importing, type PhoneLink } from "./welcome/Apps";
 import { Notice } from "./ui/Notice";
 import "./settings.css";
 import "./welcome/welcome.css";
@@ -282,13 +282,20 @@ export function Settings() {
       setRemoving(undefined);
     });
   };
+  const readApps = () => getJson<Connections>("/api/settings?check_tools=false").then(
+    (fresh) => setData((current) => current && { ...current, apps: fresh.apps }),
+    () => undefined,
+  );
   const closeSheet = () => {
     setOpen(undefined);
-    getJson<Connections>("/api/settings?check_tools=false").then(
-      (fresh) => setData((current) => current && { ...current, apps: fresh.apps }),
-      () => undefined,
-    );
+    readApps();
   };
+  const watching = data?.apps.some((app) => importing(app) || (app.way === "file" && app.name === open));
+  useEffect(() => {
+    if (!watching) return;
+    const timer = window.setInterval(readApps, 1500);
+    return () => clearInterval(timer);
+  }, [watching]);
 
   return (
     <div className="settings">
@@ -305,7 +312,7 @@ export function Settings() {
             <Group title="Apps">
               {connectedFirst(data.apps, app => app.connected).map(app => <ConnectRow key={app.name} label={app.label}
                 active={app.connected && !!app.last_received_at} quiet={app.quiet} onOpen={() => setOpen(app.name)}
-                state={app.connected ? app.last_received_at ? arrival(app.last_received_at) : "Waiting for first data" : "Not connected"} />)}
+                state={importing(app) ? "Importing" : app.connected ? app.last_received_at ? arrival(app.last_received_at) : "Waiting for first data" : "Not connected"} />)}
             </Group>
             <Group title="Devices">
               {data.devices.map((device) => <DeviceRow key={device.node_id} device={device}
