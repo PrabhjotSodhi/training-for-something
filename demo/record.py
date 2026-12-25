@@ -26,7 +26,7 @@ from tfs.web.settings import settings_reader
 from tfs.web.weather import Weather
 
 # Without a time zone the page shows the athlete's own time, wherever the visitor is.
-ZONE_MARK = re.compile(r'(?<=T\d\d:\d\d:\d\d)(\.\d+)?(Z|\+00:00)(?=")')
+ZONE_MARK = re.compile(r'(?<=T..:..:..)(\.\d+)?(Z|\+00:00)(?=")')
 CHANGES = ["/api/overview", "/api/proposals", "/api/training"]
 
 
