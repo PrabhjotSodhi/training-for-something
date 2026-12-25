@@ -1,5 +1,5 @@
 import { Fragment, useEffect, useState, type FormEvent } from "react";
-import { ArrowRight } from "lucide-react";
+import { ArrowRight, Check } from "lucide-react";
 import type { components } from "../api";
 import { ICONS } from "../body/BodyTiles";
 import { GROUPS, METRICS } from "../body/groups";
@@ -188,24 +188,113 @@ function Connected({ label, app, sent }: { label: string; app?: App; sent?: Sent
 
 export type PhoneLink = { link: string; qr: string };
 
+type PhoneAccess = {
+  step: "install" | "sign_in" | "turn_on" | "approve" | "port_taken" | "ready";
+  link: string | null;
+  command: string | null;
+  home_wifi: boolean;
+};
+
+const DONE = { install: 0, sign_in: 1, turn_on: 2, approve: 2, port_taken: 2, ready: 3 };
+
+/** The Tailscale steps left before a phone reaches TFS. TFS checks each one, and calls onReady after the last. */
+export function TailscaleSteps({ active = true, onReady }: { active?: boolean; onReady: () => Promise<void> }) {
+  const [access, setAccess] = useState<PhoneAccess>();
+  const [turningOn, setTurningOn] = useState(false);
+  const [unread, setUnread] = useState("");
+  const [error, setError] = useState("");
+  const [pairing, setPairing] = useState(false);
+
+  function pair() {
+    setError("");
+    setPairing(true);
+    onReady().catch((reason) => setError(problem(reason))).finally(() => setPairing(false));
+  }
+
+  useEffect(() => {
+    if (!active) {
+      setTurningOn(false);
+      setError("");
+      return;
+    }
+    let stop = false;
+    let timer = 0;
+    const check = () =>
+      (turningOn ? postJson<PhoneAccess>("/api/phones/tailscale") : getJson<PhoneAccess>("/api/phones/tailscale", {}, SLOW_MS)).then(
+        (now) => {
+          if (stop) return;
+          setAccess(now);
+          setUnread("");
+          if (now.step === "ready") pair();
+          // Tailscale asks for approval first, so the same press tries again until it is given.
+          else if (turningOn && now.step !== "approve") setTurningOn(false);
+          else if (now.step !== "turn_on") timer = window.setTimeout(check, POLL_MS);
+        },
+        (reason) => {
+          if (stop) return;
+          (turningOn ? setError : setUnread)(problem(reason));
+          setTurningOn(false);
+          if (!turningOn) timer = window.setTimeout(check, POLL_MS);
+        },
+      );
+    check();
+    return () => {
+      stop = true;
+      clearTimeout(timer);
+    };
+  }, [active, turningOn]);
+
+  const notice = error || unread;
+  if (!access || access.step === "ready") return notice ? <Notice>{notice}</Notice> : <Spinner />;
+  const { step, link, command, home_wifi } = access;
+  const steps = [
+    <>Install <a href="https://tailscale.com/download" target="_blank" rel="noopener noreferrer">Tailscale</a> on this computer.</>,
+    "Open Tailscale and sign in.",
+    step === "approve" ? "Approve phone access in Tailscale."
+      : step === "port_taken" ? "Run this in a terminal to use another port."
+      : "Turn on phone access.",
+  ];
+  return (
+    <>
+      <ol className="welcome-steps-list">
+        {steps.map((text, at) => (
+          <li key={at} aria-current={at === DONE[step] ? "step" : undefined}>
+            {text}{at < DONE[step] && <> <Icon of={Check} label="Done" /></>}
+          </li>
+        ))}
+      </ol>
+      {command && (
+        <>
+          <p className="pair-address">{command}</p>
+          <Notice>Another service uses port 443 in Tailscale. TFS did not change it.</Notice>
+        </>
+      )}
+      {notice && <Notice>{notice}</Notice>}
+      {step === "turn_on" ? (
+        <button type="button" className="button primary welcome-connect-button" disabled={turningOn} aria-busy={turningOn}
+          onClick={() => {
+            setError("");
+            setTurningOn(true);
+          }}>
+          {turningOn && <Spinner />}
+          {turningOn ? "Turning on…" : "Turn on"}
+        </button>
+      ) : (
+        <p className="welcome-sheet-state" role="status"><Spinner />Waiting for {step === "approve" ? "your approval" : "Tailscale"}</p>
+      )}
+      {link && <a className="button primary welcome-connect-button" href={link} target="_blank" rel="noopener noreferrer">Approve</a>}
+      {home_wifi && <button type="button" className="button welcome-connect-button" disabled={pairing} aria-busy={pairing} onClick={pair}>
+        {pairing && <Spinner />}Use home Wi-Fi
+      </button>}
+    </>
+  );
+}
+
 /** A phone app: TFS shows a code, the phone opens the steps and adds the automations. */
 function PhoneSheet({ app, onClose }: { app: App; onClose: () => void }) {
   const sent = useSent(app);
   const [phone, setPhone] = useState<PhoneLink>();
-  const [busy, setBusy] = useState(false);
-  const [error, setError] = useState("");
-
-  async function pair() {
-    setBusy(true);
-    setError("");
-    try {
-      setPhone(await postJson<PhoneLink>(`/api/apps/${app.name}/pair`));
-    } catch (reason) {
-      setError(problem(reason));
-    } finally {
-      setBusy(false);
-    }
-  }
+  const [pairing, setPairing] = useState(false);
 
   return (
     <Sheet open={!!sent} cover={!!app.last_received_at} title={app.label} onClose={onClose}>
@@ -221,14 +310,12 @@ function PhoneSheet({ app, onClose }: { app: App; onClose: () => void }) {
           </ol>
           <p className="welcome-sheet-state" role="status">Waiting for {app.label} data</p>
         </div>
+      ) : pairing ? (
+        <TailscaleSteps onReady={() => postJson<PhoneLink>(`/api/apps/${app.name}/pair`).then(setPhone)} />
       ) : (
         <>
           <p className="welcome-sheet-state">{app.label} sends your Apple Health data from your iPhone to TFS. You need {app.label} Premium on your iPhone.</p>
-          {error && <Notice>{error}</Notice>}
-          <button type="button" className="button primary welcome-connect-button" disabled={busy} aria-busy={busy} onClick={pair}>
-            {busy && <Spinner />}
-            {busy ? "Making your code…" : "Pair iPhone"}
-          </button>
+          <button type="button" className="button primary welcome-connect-button" onClick={() => setPairing(true)}>Pair iPhone</button>
         </>
       )}
     </Sheet>

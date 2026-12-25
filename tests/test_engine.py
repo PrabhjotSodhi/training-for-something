@@ -1,4 +1,5 @@
 import contextlib
+import hashlib
 import http.client
 import json
 import os
@@ -236,6 +237,37 @@ class EngineTest(unittest.TestCase):
         link = json.loads(app[1])["link"]
         self.assertTrue(link.startswith(f"{tailnet}setup/"))
         self.assertEqual(request("GET", link.removeprefix(tailnet[:-1]))[0], 200)
+
+    def test_a_paired_phone_on_home_wifi_cannot_reach_the_tailscale_steps(self) -> None:
+        # GIVEN a paired phone on home Wi-Fi, and a computer without Tailscale
+        screen, wifi = free_port(), free_port()
+        running = self.new_engine(home_wifi=True, screen_port=screen, home_wifi_port=wifi)
+        running.start()
+        token = "invented-phone-token"
+        with contextlib.closing(connect(self.data_dir / "tfs.db", "save")) as conn:
+            conn.execute(
+                "INSERT INTO phone_pairings (secret_hash, code_expires_at) VALUES (?, NULL)",
+                (hashlib.sha256(token.encode()).digest(),),
+            )
+            conn.commit()
+
+        def status(port: int, method: str, path: str = "/api/phones/tailscale") -> int:
+            headers = {
+                "Cookie": f"tfs_phone={token}",
+                "Origin": f"http://{config.SCREEN_HOST}:{port}",
+                "X-TFS-Write": "1",
+            }
+            with contextlib.closing(
+                http.client.HTTPConnection(config.SCREEN_HOST, port, timeout=5)
+            ) as client:
+                client.request(method, path, headers=headers)
+                return client.getresponse().status
+
+        # WHEN each asks for the steps, THEN only the computer's own screen gets them
+        with mock.patch("tfs.web.connect._tailscale._program", return_value=None):
+            self.assertEqual([status(screen, method) for method in ("GET", "POST")], [200, 200])
+            self.assertEqual(status(wifi, "GET", "/api/overview"), 200)
+            self.assertEqual([status(wifi, method) for method in ("GET", "POST")], [404, 404])
 
     def test_same_readings_over_wifi_and_tailscale_count_once(self) -> None:
         # GIVEN two routes to the same engine and three invented step readings

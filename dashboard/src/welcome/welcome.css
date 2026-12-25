@@ -422,6 +422,8 @@ html:has(.welcome) { scrollbar-gutter: auto; }
   margin: 0;
 }
 
+.sheet-notice + .welcome-sheet-state { margin-top: var(--space-2); }
+
 .welcome-steps-list {
   margin: 0 0 var(--space-2);
   padding-left: var(--space-3);
@@ -443,6 +445,9 @@ html:has(.welcome) { scrollbar-gutter: auto; }
   color: var(--muted);
   vertical-align: -3px;
 }
+
+/* Steps TFS checks: the one to do now stands out. */
+.welcome-steps-list:has([aria-current]) li:not([aria-current]) { color: var(--muted); }
 
 .welcome-steps-list li + li {
   margin-top: var(--space-1);
@@ -467,6 +472,18 @@ html:has(.welcome) { scrollbar-gutter: auto; }
   margin: 0;
 }
 
+/* An address or command, as text a person can type or copy. */
+.pair-address {
+  justify-self: stretch;
+  margin: 0;
+  padding: var(--space-2) var(--space-3);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-inner);
+  background: var(--card);
+  overflow-wrap: anywhere;
+  user-select: all;
+}
+
 .welcome-link {
   display: inline-flex;
   align-items: center;
@@ -480,9 +497,12 @@ html:has(.welcome) { scrollbar-gutter: auto; }
 .welcome-import { width: 100%; margin-top: var(--space-2); }
 
 .welcome-connect-button {
+  box-sizing: border-box;
   width: 100%;
   margin-top: var(--space-3);
 }
+
+.welcome-connect-button + .welcome-connect-button { margin-top: var(--space-1); }
 
 /* A connected app: its big logo on the goal colour's glow, its name and state, then a card of what it sends. */
 .connected {

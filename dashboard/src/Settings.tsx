@@ -6,12 +6,10 @@ import { getJson, HttpError, onThisComputer, postJson, SLOW_MS, WAIT_MS } from "
 import { LoadError, useBack } from "./ui/Reach";
 import { AppLogo, connectedFirst } from "./ui/AppLogo";
 import { Sheet } from "./ui/Sheet";
-import { Spinner } from "./ui/Spinner";
 import { arrival, StatusDot } from "./ui/StatusDot";
 import { Switch } from "./ui/Switch";
 import { Toast } from "./ui/Toast";
-import { ConnectSheet, importing, type PhoneLink } from "./welcome/Apps";
-import { Notice } from "./ui/Notice";
+import { ConnectSheet, importing, TailscaleSteps, type PhoneLink } from "./welcome/Apps";
 import "./settings.css";
 import "./welcome/welcome.css";
 import { ArrowUpRight, ChevronRight, Laptop, Smartphone } from "lucide-react";
@@ -73,17 +71,12 @@ function DeviceRow({ device, onRemove }: { device: Device; onRemove?: () => void
 /** The phone's address to open: the Tailscale address, or a one-time Wi-Fi code. */
 function PairPhoneSheet({ open, onClose }: { open: boolean; onClose: () => void }) {
   const [phone, setPhone] = useState<PhoneLink>();
-  const [error, setError] = useState("");
   useEffect(() => {
-    if (!open) return;
-    setPhone(undefined);
-    setError("");
-    postJson<PhoneLink>("/api/phones/pair").then(setPhone, (reason: Error) =>
-      setError(reason instanceof HttpError && reason.status === 404 ? "Only on this computer" : reason.message));
+    if (open) setPhone(undefined);
   }, [open]);
   return (
     <Sheet open={open} title="Pair a phone" onClose={onClose}>
-      {error ? <Notice>{error}</Notice> : phone ? (
+      {phone ? (
         <div className="welcome-pair">
           <img className="welcome-qr" src={`data:image/svg+xml;charset=utf-8,${encodeURIComponent(phone.qr)}`} alt={`Code for ${phone.link}`} />
           {new URL(phone.link).hostname.endsWith(".ts.net") ? <>
@@ -100,7 +93,7 @@ function PairPhoneSheet({ open, onClose }: { open: boolean; onClose: () => void 
             </ol>
           )}
         </div>
-      ) : <Spinner />}
+      ) : <TailscaleSteps active={open} onReady={() => postJson<PhoneLink>("/api/phones/pair").then(setPhone)} />}
     </Sheet>
   );
 }

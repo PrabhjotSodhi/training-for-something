@@ -5,6 +5,7 @@ import secrets
 from collections.abc import Callable
 from functools import partial
 from pathlib import Path
+from typing import Literal
 
 import qrcode
 import qrcode.image.svg
@@ -58,6 +59,13 @@ class Disconnected(BaseModel):
 class PhoneLink(BaseModel):
     link: str
     qr: str
+
+
+class PhoneAccess(BaseModel):
+    step: Literal["install", "sign_in", "turn_on", "approve", "port_taken", "ready"]
+    link: str | None
+    command: str | None
+    home_wifi: bool
 
 
 def _wifi_problem(port: int | None) -> str | None:
@@ -179,6 +187,34 @@ def computer_router(devices: Devices) -> APIRouter:
         if not await run_in_threadpool(devices.remove, node_id):
             raise HTTPException(404, "TFS has not seen that device.")
         return Done(ok=True)
+
+    return router
+
+
+def tailscale_router(live: ServeIdentity, home_wifi_port: int | None) -> APIRouter:
+    """The steps to private phone access. Only the computer's own screen gets them."""
+    router = APIRouter(dependencies=[Depends(_screen_only)])
+
+    async def access(*, turn_on: bool) -> PhoneAccess:
+        # A fresh identity, because reading status clears the live login until it finishes.
+        identity = ServeIdentity()
+        found = await run_in_threadpool(partial(_tailscale.access, identity, turn_on=turn_on))
+        if found.step == "unreadable":
+            raise HTTPException(422, "TFS could not read your Tailscale settings.")
+        if found.step == "failed":
+            raise HTTPException(422, "Tailscale did not turn on phone access. Try again.")
+        if found.step == "ready":
+            # TFS lets in phones with this login, and Tailscale can start after TFS.
+            live.login = identity.login
+        return PhoneAccess(**found._asdict(), home_wifi=home_wifi_port is not None)
+
+    @router.get("/api/phones/tailscale")
+    async def get_access() -> PhoneAccess:
+        return await access(turn_on=False)
+
+    @router.post("/api/phones/tailscale")
+    async def post_access() -> PhoneAccess:
+        return await access(turn_on=True)
 
     return router
 
