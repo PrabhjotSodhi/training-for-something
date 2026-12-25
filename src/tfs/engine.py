@@ -33,6 +33,7 @@ from tfs.web.connect import (
     import_router,
     pair_dashboard,
     pair_phone,
+    tailscale_router,
 )
 from tfs.web.devices import Devices
 from tfs.web.file_import import FileImports
@@ -181,6 +182,7 @@ class Engine:
                     pair=partial(pair_phone, wifi=self.home_wifi, port=self._home_wifi_port),
                     pair_dashboard=partial(pair_dashboard, self._home_wifi_port),
                 ),
+                tailscale_router(self.serve_identity, self._home_wifi_port),
                 computer_router(devices),
                 setup_router(self.home_wifi),
             ]

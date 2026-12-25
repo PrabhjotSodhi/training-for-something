@@ -9,6 +9,7 @@ import sys
 import webbrowser
 from collections.abc import Callable
 from pathlib import Path
+from typing import Literal, NamedTuple
 
 from tfs import config
 from tfs.web.server import ServeIdentity
@@ -140,6 +141,52 @@ def _shell_program(program: str) -> str:
     return prefix + shlex.quote(program)
 
 
+class Access(NamedTuple):
+    """How far this computer is with opening TFS to a phone through Tailscale."""
+
+    step: Literal[
+        "install", "sign_in", "turn_on", "approve", "port_taken", "unreadable", "failed", "ready"
+    ]
+    # The phone's address when ready, or Tailscale's own approval page.
+    link: str | None = None
+    # What the person can run when another service holds port 443.
+    command: str | None = None
+
+
+def _served(program: str, host: str) -> Access:
+    ports = _ports(program, host)
+    if ports is None:
+        return Access("unreadable")
+    if url := _link(host, ports):
+        return Access("ready", url)
+    if 443 in ports:
+        port = next(n for n in range(8443, 65536) if n not in ports)
+        command = f"{_shell_program(program)} serve --bg --https={port} {_TARGET}"
+        return Access("port_taken", command=command)
+    return Access("turn_on")
+
+
+def _turn_on(program: str, host: str) -> Access:
+    """Serve TFS privately, unless it is served already or another service holds port 443."""
+    if (access := _served(program, host)).step != "turn_on":
+        return access
+    output = _run(program, "serve", "--bg", _TARGET)
+    if output and output.startswith(_APPROVAL_PREFIX):
+        return Access("approve", output)
+    if output is not None and (access := _served(program, host)).step == "ready":
+        return access
+    return Access("failed")
+
+
+def access(identity: ServeIdentity, *, turn_on: bool = False) -> Access:
+    """Say what is left before a phone reaches TFS. Only turn_on changes Tailscale."""
+    if not (program := _program()):
+        return Access("install")
+    if not (host := _hostname(program, identity)):
+        return Access("sign_in")
+    return _turn_on(program, host) if turn_on else _served(program, host)
+
+
 def set_up(
     confirm: Callable[[str, bool], bool], print_qr: Callable[[str], None], identity: ServeIdentity
 ) -> str | None:
@@ -184,31 +231,25 @@ def set_up(
 
 
 def _serve(program: str, host: str) -> str | None:
-    for attempt in range(2):
-        ports = _ports(program, host)
-        if ports is None:
-            print("Could not read Tailscale Serve settings. Run python -m tfs setup again.")
-            return None
-        if url := _link(host, ports):
-            print(f"Tailscale already serves TFS. Open this link on your phone: {url}")
-            return url
-        if 443 in ports:
-            port = next((n for n in range(8443, 65536) if n not in ports), None)
+    access = _served(program, host)
+    if access.step == "ready":
+        print(f"Tailscale already serves TFS. Open this link on your phone: {access.link}")
+        return access.link
+    access = _turn_on(program, host)
+    if access.step == "approve":
+        print(f"Open this link to approve Tailscale Serve: {access.link}", flush=True)
+        webbrowser.open(access.link or "")
+        input("Press Enter after approval to try again. ")
+        access = _turn_on(program, host)
+    match access.step:
+        case "ready":
+            print(f"Open this link on your phone: {access.link}")
+            return access.link
+        case "port_taken":
             print("Port 443 is in use. TFS kept its settings.")
-            if port:
-                print(
-                    f"To use another private port, run: {_shell_program(program)} serve --bg --https={port} {_TARGET}"
-                )
-            return None
-        output = _run(program, "serve", "--bg", _TARGET)
-        if output and output.startswith(_APPROVAL_PREFIX) and attempt == 0:
-            print(f"Open this link to approve Tailscale Serve: {output}", flush=True)
-            webbrowser.open(output)
-            input("Press Enter after approval to try again. ")
-            continue
-        if output is not None and (url := _link(host, _ports(program, host) or {})):
-            print(f"Open this link on your phone: {url}")
-            return url
-        break
-    print("TFS could not set up the phone link. Run python -m tfs setup again.")
+            print(f"To use another private port, run: {access.command}")
+        case "unreadable":
+            print("Could not read Tailscale Serve settings. Run python -m tfs setup again.")
+        case _:
+            print("TFS could not set up the phone link. Run python -m tfs setup again.")
     return None
