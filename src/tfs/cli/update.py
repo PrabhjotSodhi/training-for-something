@@ -20,7 +20,7 @@ from time import monotonic, sleep
 
 # The handoff runs this file with only the standard library while uv replaces TFS.
 if __name__ != "__main__":
-    from tfs import __version__, config
+    from tfs import __version__, config, keep_running
     from tfs.config import auto_enabled
     from tfs.connectors.core.runner import http_get
     from tfs.engine import tfs_answers_ping
@@ -570,7 +570,15 @@ def hand_off_auto(data_dir: Path, uv: str, flags: list[str], *, recover: bool = 
     mode = "recover" if recover else "install"
     if sys.platform == "win32":
         command = [sys.executable, "-I", "-S", __file__, mode, str(data_dir), uv, *flags]
-        _windows_handoff("& " + " ".join(map(_quoted, command)), keep_open=False)
+        script = "& " + " ".join(map(_quoted, command))
+        if keep_running.HIDDEN in os.environ:
+            # The process that starts TFS again ends for the update, so a later crash starts a new one.
+            start = [sys.executable, "-m", "tfs", "start", "--hidden", *flags]
+            script += (
+                f"\nif ($LASTEXITCODE -notin 0, {keep_running.REFUSED})"
+                f" {{ & {' '.join(map(_quoted, start))} }}"
+            )
+        _windows_handoff(script, keep_open=False)
         return 0
     return supervise(data_dir, uv, flags, recover=recover)
 
@@ -628,10 +636,10 @@ def _resume(data_dir: Path, flags: list[str]) -> int:
     child = pending / "child"
     if _alive(pid) or (child.exists() and _alive(int(child.read_text()))):
         print("An automatic update is in progress.", file=sys.stderr)
-        return 1
+        return keep_running.refusal()
     if not (uv := shutil.which("uv")):
         print("TFS needs uv to recover the interrupted update.", file=sys.stderr)
-        return 1
+        return keep_running.refusal()
     return hand_off_auto(data_dir, uv, flags, recover=True)
 
 

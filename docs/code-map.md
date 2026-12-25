@@ -19,6 +19,7 @@ training-for-something/
   src/tfs/
     __main__.py               `python -m tfs` runs the CLI
     engine.py                 the background process: starts the web server, scheduler and job worker
+    keep_running.py           starts a hidden TFS again after a crash, as its own small process
     config.py                 where the data folder is, per OS
     cli/                      commands: start, connect, import, setup, sync, status, mcp, update, phones forget
     persistence/

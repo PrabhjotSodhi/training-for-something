@@ -20,7 +20,7 @@ from typing import TextIO
 
 import qrcode
 
-from tfs import config, password_store
+from tfs import config, keep_running, password_store
 from tfs.cli import _tailscale, terminal_command, update
 from tfs.connectors.core.contract import load_manifests, to_utc_text
 from tfs.engine import Engine, EngineAlreadyRunningError, PortInUseError
@@ -197,7 +197,7 @@ def add_parser(subparsers: argparse._SubParsersAction) -> None:
     )
     parser.add_argument("--open", action="store_true", help=argparse.SUPPRESS)
     parser.add_argument("--hidden", action="store_true", help=argparse.SUPPRESS)
-    parser.set_defaults(run=lambda args: 0 if args.hidden and _hide() else run(args))
+    parser.set_defaults(run=lambda args: _hide(args) if args.hidden else run(args))
 
 
 def run(
@@ -208,11 +208,7 @@ def run(
     """Start the engine, finish any setup, then show the banner and wait for Ctrl+C."""
     data_dir = config.data_dir()
     candidate = os.environ.pop("TFS_UPDATE_VERSION", None)
-    flags = [
-        flag
-        for flag, enabled in (("--open", args.open), ("--home-wifi", args.home_wifi))
-        if enabled
-    ]
+    flags = _flags(args)
     if (
         result := update.before_start(data_dir, flags, candidate, setup=finish_setup is not None)
     ) is not None:
@@ -238,7 +234,7 @@ def run(
         password_store.PasswordStoreError,
     ) as error:
         print(error, file=sys.stderr)
-        return 1
+        return keep_running.refusal()
     if engine.backup_path is not None:
         print(f"Saved a backup of your database before updating it: {engine.backup_path}")
     running = data_dir / update.RUNNING_FILE
@@ -291,16 +287,24 @@ def run(
     return update.hand_off_auto(data_dir, updates[0], flags) if updates else 0
 
 
-def _hide() -> bool:
-    """Run with no window or output. Say whether another process took over."""
+def _flags(args: argparse.Namespace) -> list[str]:
+    choices = (("--open", args.open), ("--home-wifi", args.home_wifi))
+    return [flag for flag, enabled in choices if enabled]
+
+
+def _hide(args: argparse.Namespace) -> int:
+    """Run TFS with no window or output, and start it again after a crash."""
     if sys.platform == "win32":
         # A console with no window, so the programs TFS runs open no window either.
         python = Path(sys.executable).with_name("python.exe")
-        subprocess.Popen([python, "-m", "tfs", "start"], creationflags=subprocess.CREATE_NO_WINDOW)
-        return True
+        subprocess.Popen(
+            [python, "-I", "-S", keep_running.__file__, config.data_dir(), *_flags(args)],
+            creationflags=subprocess.CREATE_NO_WINDOW,
+        )
+        return 0
     # The banner holds the push token, which must not reach the system log.
     os.dup2(os.open(os.devnull, os.O_WRONLY), 1)
-    return False
+    return keep_running.run(config.data_dir(), _flags(args))
 
 
 def _home_wifi_enabled() -> bool:
