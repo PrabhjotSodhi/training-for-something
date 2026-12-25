@@ -2,6 +2,7 @@ import { useCallback, useEffect, useState } from "react";
 import { getJson, postJson } from "../http";
 import { useBack } from "../ui/Reach";
 import { Sheet } from "../ui/Sheet";
+import { Switch } from "../ui/Switch";
 import { Toast } from "../ui/Toast";
 import { TownFinder } from "./TownFinder";
 import type { Profile } from "./types";
@@ -45,13 +46,17 @@ export function You() {
   }
 
   function save(change: Partial<Profile>, message = "Saved") {
+    setProfile({ ...profile!, ...change });
     postJson<Profile>("/api/profile", { ...profile, ...change }).then(
       (saved) => {
         setProfile(saved);
         setName(saved.first_name ?? "");
         setToast(message);
       },
-      (reason: Error) => setToast(`Not saved: ${reason.message}`),
+      (reason: Error) => {
+        setProfile(profile);
+        setToast(`Not saved: ${reason.message}`);
+      },
     );
   }
 
@@ -82,15 +87,8 @@ export function You() {
         <span className="row-label" id="you-weather">Weather</span>
         <span className="you-weather">
           {!hasTown && <span>Add your town first</span>}
-          <button
-            type="button"
-            role="switch"
-            className="you-switch"
-            aria-checked={profile.weather}
-            aria-labelledby="you-weather"
-            disabled={!hasTown}
-            onClick={() => save({ weather: !profile.weather }, profile.weather ? "Weather off" : "Weather on")}
-          />
+          <Switch on={profile.weather} labelledBy="you-weather" disabled={!hasTown}
+            onToggle={() => save({ weather: !profile.weather }, profile.weather ? "Weather off" : "Weather on")} />
         </span>
       </div>
       <Sheet open={finding} title="Your town" onClose={() => setFinding(false)}>

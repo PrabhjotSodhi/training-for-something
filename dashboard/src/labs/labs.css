@@ -396,7 +396,7 @@
 .lab-link {
   display: inline-flex;
   align-items: center;
-  min-height: 44px;
+  min-height: var(--touch);
   color: var(--goal-ink);
   font-weight: 700;
   border-radius: var(--radius-chip);
@@ -608,7 +608,7 @@
   display: inline-flex;
   align-items: center;
   gap: var(--space-1);
-  min-height: 44px;
+  min-height: var(--touch);
   margin-top: calc(var(--space-2) * -1);
   color: var(--ink);
   text-decoration: none;

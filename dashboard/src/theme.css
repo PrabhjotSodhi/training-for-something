@@ -22,7 +22,6 @@
   --faint: rgb(60 60 67 / 0.3);
   --line: var(--page-line);
   --fill: rgb(120 120 128 / 0.12);
-  --band: rgb(120 120 128 / 0.12);
   --stage-awake: rgb(120 120 128 / 0.32);
   --scrim: rgb(0 0 0 / 0.4);
   --scrim-light: rgb(0 0 0 / 0.12);
@@ -30,7 +29,6 @@
   --sleep-deep: #3a0f6e;
   --sleep-core: #8a3fd8;
   --sleep-rem: #b678ee;
-  --sleep-awake: #c4731f;
   --sleep-link: rgb(0 0 0 / 0.15);
 
   /* Paper: type, rows and glass on the goal gradient. */
@@ -64,9 +62,23 @@
   --lead-size: clamp(36px, 11vw, 64px);
   /* iOS zooms into any input under 16 px. */
   --input-size: max(16px, 1em);
-  --tab-bar-clear: 88px;
+  /* Control sizes from Apple's iOS 27 kit. The smallest tap target, also the height of a button in a toolbar row. */
   --touch: 44px;
+  --button: 50px;
+  --button-pad: 20px;
+  --radius-sheet: 34px;
+  --grab-bar: 60px;
+  --alert: 300px;
+  --alert-pad: 14px;
+  --alert-button: 48px;
+  --tab-bar: 62px;
+  /* 4 with the 1 px glass edge. */
+  --tab-bar-pad: 3px;
+  --tab-bar-clear: calc(var(--tab-bar) + var(--space-3));
   --row-tall: 60px;
+  --logo-large: 88px;
+  /* The side margin of a phone page, its cards and its sheets. */
+  --edge: 16px;
   /* Hairline seam between touching marks and inside a switch track. Not layout spacing. */
   --seam: 2px;
 
@@ -89,7 +101,10 @@
   );
 
   --number: 700 34px/0.95 "Plus Jakarta Sans", sans-serif;
+  --large-title: 700 34px/41px "Plus Jakarta Sans", sans-serif;
   --title: 700 19px/1.1 "Plus Jakarta Sans", sans-serif;
+  /* The title in a sheet's toolbar and of an alert. */
+  --headline: 700 17px/22px "Plus Jakarta Sans", sans-serif;
   --body: 400 15px/21px "Plus Jakarta Sans", sans-serif;
   --caption: 400 12px/16px "Plus Jakarta Sans", sans-serif;
 
@@ -140,12 +155,10 @@
   --faint: rgb(235 235 245 / 0.5);
   --page-line: #2c2c2e;
   --fill: rgb(120 120 128 / 0.24);
-  --band: rgb(120 120 128 / 0.22);
   --stage-awake: rgb(235 235 245 / 0.32);
   --sleep-deep: #9a6af0;
   --sleep-core: #b77cf2;
   --sleep-rem: #e7c6ff;
-  --sleep-awake: #ffb987;
   --sleep-link: rgb(255 255 255 / 0.25);
 
   --glass-blur: blur(24px) saturate(160%);
@@ -342,6 +355,7 @@ body {
 
 /* Sits above the data it speaks for. */
 .error.kept { margin-bottom: var(--space-2); }
+.synced { font: var(--caption); }
 
 .new-version {
   display: flex;
@@ -358,17 +372,17 @@ body {
 
 @media (max-width: 699px) {
   .page {
-    padding: 16px;
+    padding: var(--edge);
   }
 
   .card {
-    padding: 16px;
+    padding: var(--edge);
   }
 }
 
 @media (pointer: coarse), (max-width: 699px) {
   .first-run-copy {
-    min-width: 44px;
-    min-height: 44px;
+    min-width: var(--touch);
+    min-height: var(--touch);
   }
 }

@@ -50,12 +50,16 @@ TFS now has a dashboard with Today, Training, Body and Food pages, a welcome scr
 - On a phone, This week shows the done and planned amount for each sport, then seven days with a mark for every session. Tap a day to see its sessions. A done session opens its workout. A planned one shows every exercise or run part, why your coach picked it, and Send to Hevy. On Today it takes the place of the session and week tiles.
 - The dashboard on a phone moves with your finger. The tab bar's highlight follows it, buttons grow under it, and sheets pull down and close with a throw. Pages slide in, and a swipe right goes back to where you were. A tab you have opened comes back at once with its last numbers. They stay in memory only. With Reduce Motion on, things change at once.
 - Your coach can plan rest days. Only a planned rest day says Rest, and a day with no plan stays blank. A rest day is never missed and counts in no total.
-- When a phone cannot reach TFS, the Home Screen app and Safari show a full screen page with the TFS icon in your plate colour and Try again, in place of the browser's error. It says Can’t reach your TFS, with a Tailscale download link, when Tailscale is off or the computer is asleep. It says TFS isn’t running when the computer answers but TFS is stopped. It works after one visit to the Tailscale address. A small service worker keeps only that page and its styles, never your data. It does not run on the computer's own screen or on home Wi-Fi.
+- When a phone cannot reach TFS, the Home Screen app and Safari show a full screen page with the TFS icon in your plate colour and Try again, in place of the browser's error. It says Can’t reach your TFS, with a Tailscale download link, when Tailscale is off or the computer is asleep. It says TFS isn’t running when the computer answers but TFS is stopped. It works after one visit to the Tailscale address. It does not run on the computer's own screen or on home Wi-Fi.
+- The Home Screen app opens Today, Training, Body and Food from the last data when your computer is off, with the time of the last sync under the title. It needs the Tailscale address and one visit with the computer on. You can read but not change anything. The phone keeps at most 40 answers, each for at most 7 days. The Labs page, your profile, uploads, settings and keys are never kept, but Today's short lab summary is. A phone you remove erases its copy the next time it reaches your computer. A browser tab keeps no data.
+- Apple Health export in Settings and Welcome takes the export file, on the computer or straight from your iPhone, so you no longer need `tfs import`. It shows how much is copied, then the month it is reading, newest first. Once the file is copied you can close TFS and the import finishes on the computer. `POST /api/apps/{name}/import` backs it.
 - An open dashboard that loses TFS shows the same full screen when a page has nothing to show, in place of “Load failed”. A page that already has data keeps it, with one line that says it is the last data TFS sent. It loads again by itself when you come back to the app or the connection returns. The computer's own screen only ever says TFS isn’t running. A meal, photo or lab report that does not send stays there, ready to send again.
 - The first time TFS opens in a phone browser, a sheet recommends adding it to the Home Screen, with the steps for Safari or Chrome. It never shows on a computer or once TFS runs from its icon. The Add to Home Screen row in Settings stays.
 - Settings lists each device that opened TFS through Tailscale, with its system and when TFS last saw it. On the computer, Remove takes a device off the list and stops it from opening TFS, even while it is on Tailscale. It sees a This device was removed page. Only the computer's own screen can remove a device, through `POST /api/devices/{node_id}/remove`.
 - Settings has a switch to start TFS when you sign in to your computer. It is off until you turn it on, and TFS then runs with no window. `tfs stop` stops TFS.
 - What's new opens once after an update, over Today. A small release has one page with Done. A big one has pages with Continue and a progress bar. Someone who skipped versions sees only the newest notes. A new install starts with them read. Reading them on the computer or a phone marks them read on both. `GET` and `POST /api/profile/whats-new` back it.
+- A connected app in Settings opens to its logo, the time of its last data and what it sends, with the last day of each.
+- Each session in a plan can carry its own coach note, marked with the coach's star.
 - Browser sign-in works with providers that grant one long-lived token without a refresh token, and with providers that wrap token replies in their own status.
 
 ### Changed
@@ -82,6 +86,10 @@ TFS now has a dashboard with Today, Training, Body and Food pages, a welcome scr
 - The plate's moving colours start from a new look each visit.
 - Pairing a phone says when the Windows firewall would block it, instead of showing a code that cannot work.
 - When a delivery, schedule or fetch fails, the log names the error class. It still leaves out the message, so tokens and paths stay out of the log.
+- On a phone, sheets, buttons, alerts, switches and the tab bar use iOS 27 sizes. The page name shows small in the top row once the large title scrolls away, and a tap on the open tab goes back to the top.
+- A finished workout's heart rate and pace read against your earlier workouts with the same name, with your normal range drawn on the graph. Time asleep, walking speed and step length read against normal too.
+- The calorie average leaves out today, which is not over yet.
+- A card with no data shows empty tiles and a button to connect an app. A week with no sessions shows a message to copy for your coach, on a computer too.
 
 ### Fixed
 
@@ -92,7 +100,8 @@ TFS now has a dashboard with Today, Training, Body and Food pages, a welcome scr
 ### Known gaps
 
 - On Mac and Linux, starting TFS at sign-in was checked by running its sign-in entry, not by restarting the computer.
-- Tailscale setup and Apple Health export file import are terminal only.
+- Tailscale setup is terminal only.
+- Importing an Apple Health export has not been tried with a real multi GB file.
 - Reading photos and PDFs needs an AI tool that can read files. Screens say so when the connected one cannot.
 - Older lab results are drawn against the latest printed range.
 - Polar and Withings have not been tried with a real account. Polar shows only workouts uploaded after you connect, up to 30 days back.

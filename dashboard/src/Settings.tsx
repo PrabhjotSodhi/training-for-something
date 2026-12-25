@@ -1,15 +1,16 @@
 import { useEffect, useState, type ReactNode } from "react";
 import type { components } from "./api";
 import { colours as plateMesh, PlateShell, type PlateProps } from "./cards/Plate";
-import "./cards/trend.css";
 import { You } from "./greeting/You";
 import { getJson, HttpError, onThisComputer, postJson, SLOW_MS, WAIT_MS } from "./http";
 import { LoadError, useBack } from "./ui/Reach";
 import { AppLogo, connectedFirst } from "./ui/AppLogo";
 import { Sheet } from "./ui/Sheet";
 import { Spinner } from "./ui/Spinner";
+import { arrival, StatusDot } from "./ui/StatusDot";
+import { Switch } from "./ui/Switch";
 import { Toast } from "./ui/Toast";
-import { ConnectSheet, type PhoneLink } from "./welcome/Apps";
+import { ConnectSheet, importing, type PhoneLink } from "./welcome/Apps";
 import { Notice } from "./ui/Notice";
 import "./settings.css";
 import "./welcome/welcome.css";
@@ -104,10 +105,6 @@ function PairPhoneSheet({ open, onClose }: { open: boolean; onClose: () => void 
   );
 }
 
-function StatusDot({ active, quiet }: { active: boolean; quiet?: boolean }) {
-  return <span className={quiet ? "status-dot quiet" : active ? "status-dot active" : "status-dot"} aria-hidden="true" />;
-}
-
 /** An app or AI tool with its state under its name. A tap opens its connect sheet. */
 function ConnectRow({ label, state, active, quiet, onOpen }: { label: string; state: string; active: boolean; quiet?: boolean; onOpen: () => void }) {
   return (
@@ -175,10 +172,10 @@ function AppearancePicker({ appearance, onTheme }: { appearance?: string; onThem
       {colour && <PlatePreview plate={plate} colour={colour} />}
       <div className="row">
         <span className="row-label" id="theme-label">Theme</span>
-        <span ref={themes} className="trend-chips" role="radiogroup" aria-labelledby="theme-label">
+        <span ref={themes} className="metric-ranges" role="radiogroup" aria-labelledby="theme-label">
           <span className="glider" />
           {THEMES.map((choice) => (
-            <button key={choice} data-glide type="button" role="radio" className="trend-chip"
+            <button key={choice} data-glide type="button" role="radio"
               aria-checked={choice === (appearance ?? "system")} onClick={() => onTheme(choice)}>
               {named(choice)}
             </button>
@@ -218,15 +215,6 @@ function LinkRow({ label, href, children }: { label: string; href: string; child
 // The phone's copy of the dashboard has no routes for these, so the computer's screen is the only place they work.
 const failure = (reason: Error) => reason instanceof HttpError && reason.status === 404 ? "Only on this computer" : `Not saved: ${reason.message}`;
 
-function arrival(timestamp: string, label = "Last data") {
-  const minutes = Math.max(0, Math.floor((Date.now() - Date.parse(timestamp)) / 60000));
-  if (minutes < 1) return `${label} just now`;
-  if (minutes < 60) return `${label} ${minutes} min ago`;
-  if (minutes < 1440) return `${label} ${Math.floor(minutes / 60)} h ago`;
-  const days = Math.floor(minutes / 1440);
-  return `${label} ${days} ${days === 1 ? "day" : "days"} ago`;
-}
-
 export function Settings() {
   const [appearance, setChoice] = useState(document.documentElement.dataset.appearance);
   const [data, setData] = useState<Connections>();
@@ -263,14 +251,15 @@ export function Settings() {
   const [pairing, setPairing] = useState(false);
   const [busy, setBusy] = useState(false);
   const [removing, setRemoving] = useState<Device>();
-  const autoUpdate = () => data && postJson<{ on: boolean }>("/api/settings/auto-update", { on: !data.auto_update }).then(
-    (saved) => setData({ ...data, auto_update: saved.on }),
-    (reason: Error) => setToast(failure(reason)),
-  );
-  const startAtSignIn = () => data && postJson<{ on: boolean }>("/api/settings/start-at-sign-in", { on: !data.start_at_sign_in }).then(
-    (saved) => setData({ ...data, start_at_sign_in: saved.on }),
-    (reason: Error) => setToast(failure(reason)),
-  );
+  /** The switch moves at once, and goes back if TFS refuses. */
+  const toggle = (url: string, name: "auto_update" | "start_at_sign_in", on: boolean) => {
+    const set = (value: boolean) => setData((current) => current && { ...current, [name]: value });
+    set(on);
+    postJson<{ on: boolean }>(url, { on }).then((saved) => set(saved.on), (reason: Error) => {
+      set(!on);
+      setToast(failure(reason));
+    });
+  };
   const forgetPhones = () => {
     setBusy(true);
     postJson("/api/phones/forget").then(
@@ -293,13 +282,20 @@ export function Settings() {
       setRemoving(undefined);
     });
   };
+  const readApps = () => getJson<Connections>("/api/settings?check_tools=false").then(
+    (fresh) => setData((current) => current && { ...current, apps: fresh.apps }),
+    () => undefined,
+  );
   const closeSheet = () => {
     setOpen(undefined);
-    getJson<Connections>("/api/settings?check_tools=false").then(
-      (fresh) => setData((current) => current && { ...current, apps: fresh.apps }),
-      () => undefined,
-    );
+    readApps();
   };
+  const watching = data?.apps.some((app) => importing(app) || (app.way === "file" && app.name === open));
+  useEffect(() => {
+    if (!watching) return;
+    const timer = window.setInterval(readApps, 1500);
+    return () => clearInterval(timer);
+  }, [watching]);
 
   return (
     <div className="settings">
@@ -316,7 +312,7 @@ export function Settings() {
             <Group title="Apps">
               {connectedFirst(data.apps, app => app.connected).map(app => <ConnectRow key={app.name} label={app.label}
                 active={app.connected && !!app.last_received_at} quiet={app.quiet} onOpen={() => setOpen(app.name)}
-                state={app.connected ? app.last_received_at ? arrival(app.last_received_at) : "Waiting for first data" : "Not connected"} />)}
+                state={importing(app) ? "Importing" : app.connected ? app.last_received_at ? arrival(app.last_received_at) : "Waiting for first data" : "Not connected"} />)}
             </Group>
             <Group title="Devices">
               {data.devices.map((device) => <DeviceRow key={device.node_id} device={device}
@@ -342,13 +338,13 @@ export function Settings() {
               <Row label="Version">TFS {data.version}</Row>
               <div className="row">
                 <span className="row-label" id="auto-update">Automatic updates</span>
-                <button type="button" role="switch" className="you-switch" aria-checked={data.auto_update}
-                  aria-labelledby="auto-update" onClick={autoUpdate} />
+                <Switch on={data.auto_update} labelledBy="auto-update"
+                  onToggle={() => toggle("/api/settings/auto-update", "auto_update", !data.auto_update)} />
               </div>
               {onThisComputer && data.start_at_sign_in != null && <div className="row">
                 <span className="row-label" id="start-at-sign-in">Start TFS when I sign in</span>
-                <button type="button" role="switch" className="you-switch" aria-checked={data.start_at_sign_in}
-                  aria-labelledby="start-at-sign-in" onClick={startAtSignIn} />
+                <Switch on={data.start_at_sign_in} labelledBy="start-at-sign-in"
+                  onToggle={() => toggle("/api/settings/start-at-sign-in", "start_at_sign_in", !data.start_at_sign_in)} />
               </div>}
               <LinkRow label="Weather data" href="https://open-meteo.com/">Open-Meteo</LinkRow>
               <LinkRow label="Town names" href="https://www.geonames.org/">GeoNames</LinkRow>
@@ -382,16 +378,10 @@ export function Settings() {
           body="It can't open TFS again, even on Tailscale."
           action="Remove" busy={busy ? "Removing…" : undefined}
           onConfirm={() => removing && removeDevice(removing)} onCancel={() => setRemoving(undefined)} />
-        <Sheet open={forgetting} title="Forget all phones?" onClose={() => setForgetting(false)}>
-          <p className="welcome-sheet-state">Every paired phone loses access to TFS. You can pair a phone again here.</p>
-          <div className="food-actions">
-            <button type="button" className="button" disabled={busy} onClick={() => setForgetting(false)}>Keep phones</button>
-            <button type="button" className="button primary" disabled={busy} aria-busy={busy} onClick={forgetPhones}>
-              {busy && <Spinner />}
-              {busy ? "Forgetting…" : "Forget all"}
-            </button>
-          </div>
-        </Sheet>
+        <Confirm open={forgetting} title="Forget all phones?"
+          body="Every paired phone loses access to TFS. You can pair a phone again here."
+          action="Forget all" busy={busy ? "Forgetting…" : undefined}
+          onConfirm={forgetPhones} onCancel={() => setForgetting(false)} />
       </>}
       <Toast message={toast} onDone={() => setToast(undefined)} />
     </div>

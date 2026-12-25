@@ -9,6 +9,7 @@ from tests.helpers import insert_file, insert_measurement, insert_workout, open_
 from tfs import config
 from tfs.web.body import (
     body_router,
+    read_app_data,
     read_body,
     read_chart,
     read_heart_day,
@@ -140,6 +141,18 @@ class BodyTest(unittest.TestCase):
         self.assertEqual(heart.key, "heart_rate")
         self.assertEqual((heart.latest.value, heart.latest.low, heart.latest.high), (72, 72, 90))
         self.assertEqual((heart.points[-2].low, heart.points[-2].high), (48, 150))
+
+    def test_an_app_lists_only_what_it_sent_with_the_last_day(self) -> None:
+        for day, connector in (("20", "watch"), ("23", "watch"), ("24", "watch"), ("22", "phone")):
+            start = f"2026-11-{day}T06:00:00Z"
+            insert_measurement(self.conn, day, connector, "steps", start, {"value": 60})
+        self.conn.execute("UPDATE source_records SET deleted_at = start_utc WHERE id = '24'")
+        start = "2026-11-20T07:00:00Z"
+        insert_workout(self.conn, "run", "watch", start=start, end="2026-11-20T07:30:00Z")
+        self.assertEqual(
+            read_app_data(self.path, "watch", TODAY),
+            {"steps": "2026-11-23", "workouts": "2026-11-20"},
+        )
 
     def test_heart_rate_tracks_corrections_and_removed_readings(self) -> None:
         self.beat("morning", 0, 7, 65)

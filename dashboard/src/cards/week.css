@@ -48,6 +48,14 @@ button.week-tile {
   cursor: pointer;
 }
 
+/* A button centres its words in a tall tile, so the grid keeps them at the top. */
+.week-day .week-tile {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  align-content: start;
+  text-decoration: none;
+}
+
 .week-tile {
   height: var(--tile-height);
   position: relative;
@@ -268,10 +276,10 @@ button.week-tile {
 
 .week-picked .week-tile b { display: block; }
 /* The press layer in ui.css is important, so the stripes have to join it. */
-.week-picked .strength.done { background-image: linear-gradient(var(--tint), var(--tint)), var(--stripes-soft) !important; }
+:is(a, button).week-tile.strength.done { background-image: linear-gradient(var(--tint), var(--tint)), var(--stripes-soft) !important; }
 
 .week-strip button:focus-visible,
-.week-picked .week-tile:focus-visible {
+:is(a, button).week-tile:focus-visible {
   outline: 2px solid var(--ink);
   outline-offset: 2px;
 }
@@ -291,7 +299,8 @@ button.week-tile {
 .session-when svg { color: var(--goal-ink); }
 .session-size { display: flex; flex-wrap: wrap; gap: var(--space-1) var(--space-3); }
 .session-card .rows { margin: var(--space-1) 0 calc(var(--space-1) * -1); }
-.session-note h3 { margin: 0; }
+.session-note h3 { display: flex; align-items: center; gap: var(--space-1); margin: 0; }
+.session-note h3 svg { color: var(--goal-ink); }
 .session-plan .session-note p { margin-top: var(--space-1); color: var(--muted); }
 
 .session-shape { display: flex; align-items: flex-end; gap: var(--seam); margin-top: var(--space-3); }

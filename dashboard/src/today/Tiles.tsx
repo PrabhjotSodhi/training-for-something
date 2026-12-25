@@ -3,6 +3,7 @@ import type { Card } from "../catalogue";
 import { STAGES, type SleepProps } from "../cards/Sleep";
 import type { TrendProps } from "../cards/Trend";
 import { Week, type WeekProps } from "../cards/Week";
+import { macroShares } from "../food/MacroBars";
 import type { Totals } from "../food/types";
 import "../cards/sleep.css";
 import "./tiles.css";
@@ -20,13 +21,15 @@ export function TodayTiles({ cards }: { cards: Card[] }) {
     return data?.parts[0]?.value != null ? [data] : [];
   });
   const night = sleep?.nights.filter((night) => night.hours != null).at(-1);
+  // The state is last night's, so an older night shows none.
+  const sleepState = night && night === sleep?.nights.at(-1) ? sleep.state : null;
 
   return (
     <div className="today-tiles">
       {week && <div className="card"><Week week={week} /></div>}
       {(night || food?.kcal != null) && (
         <div className="grid tiles-2">
-          {night && <SleepTile night={night} />}
+          {night && <SleepTile night={night} state={sleepState} />}
           {food?.kcal != null && <FoodTile food={food} />}
         </div>
       )}
@@ -66,7 +69,13 @@ function Value({ value, unit }: { value: string; unit?: string | null }) {
   );
 }
 
-function SleepTile({ night }: { night: SleepProps["nights"][number] }) {
+/** The state word of a reading outside its normal band. A normal reading shows nothing. */
+export function OutState({ state }: { state?: string | null }) {
+  if (!state || state === "Normal") return null;
+  return <span className="out-state">{/^(Below|Slower)/.test(state) ? "↓" : "↑"} {state}</span>;
+}
+
+function SleepTile({ night, state }: { night: SleepProps["nights"][number]; state?: string | null }) {
   const total = Math.round((night.hours ?? 0) * 60);
   const [h, m] = [Math.floor(total / 60), total % 60];
   return (
@@ -75,6 +84,7 @@ function SleepTile({ night }: { night: SleepProps["nights"][number] }) {
       <div className="tile-value big-number">
         {h}<span> h </span>{m > 0 && <>{m}<span> min</span></>}
       </div>
+      <OutState state={state} />
       <div className="tile-stages" aria-hidden="true">
         {STAGES.filter((name) => night.stages[name]).map((name) => (
           <i key={name} className={`part-${name}`} style={{ flexGrow: night.stages[name] }} />
@@ -91,16 +101,16 @@ const MACROS = [
 ] as const;
 
 function FoodTile({ food }: { food: Totals }) {
-  const most = Math.max(...MACROS.map(([key]) => food[key] ?? 0), 1);
+  const shares = macroShares(food);
   return (
     <a className="tile" href="#food">
       <Label icon={icons.fork}>Food</Label>
       <Value value={number(food.kcal ?? 0)} unit="kcal" />
       <div className="tile-macros">
-        {MACROS.map(([key, letter]) => (
+        {MACROS.map(([key, letter], index) => (
           <div key={key}>
             <span>{letter}</span>
-            <b><i className={`macro-bar macro-${key}`} style={{ width: `${((food[key] ?? 0) / most) * 100}%` }} /></b>
+            <b><i className={`macro-bar macro-${key}`} style={{ width: `${shares[index] * 100}%` }} /></b>
             <span>{Math.round(food[key] ?? 0)} g</span>
           </div>
         ))}
@@ -124,6 +134,7 @@ function TrendTile({ trend }: { trend: TrendProps }) {
   return (
     <a className="tile" href="#body">
       <TileReading icon={TREND_ICONS[trend.title] ?? icons.wave} name={trend.title} value={number(part.value ?? 0)} unit={trend.unit} />
+      <OutState state={part.state} />
       <Spark values={values} />
     </a>
   );
@@ -134,12 +145,13 @@ export function Spark({ values, band }: { values: number[]; band?: { low: number
   if (values.length < 2) return null;
   const all = band ? [...values, band.low, band.high] : values;
   const [low, high] = [Math.min(...all), Math.max(...all)];
-  const y = (value: number) => 22 - ((value - low) / (high - low || 1)) * 18;
+  // A reading that never changes runs through the middle.
+  const y = (value: number) => high === low ? 13 : 22 - ((value - low) / (high - low)) * 18;
   const x = (index: number) => 2 + (index / (values.length - 1)) * 96;
   const points = values.map((value, index) => `${x(index).toFixed(1)},${y(value).toFixed(1)}`).join(" ");
   return (
     <svg className="tile-spark" viewBox="0 0 100 24" preserveAspectRatio="none" aria-hidden="true">
-      {band && <rect x="0" y={y(band.high)} width="100" height={y(band.low) - y(band.high)} rx="2" fill="var(--band)" />}
+      {band && <rect x="0" y={y(band.high)} width="100" height={y(band.low) - y(band.high)} rx="2" fill="var(--goal-band)" />}
       <polyline points={points} fill="none" stroke="currentColor" strokeWidth="1.8" vectorEffect="non-scaling-stroke" strokeLinejoin="round" />
     </svg>
   );

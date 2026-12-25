@@ -54,7 +54,7 @@ function createLens(bar: HTMLElement) {
     });
   };
 
-  let finger: { id: number; x: number; y: number; born: number; trail: ReturnType<typeof tracker> } | undefined;
+  let finger: { id: number; x: number; y: number; born: number; left: boolean; trail: ReturnType<typeof tracker> } | undefined;
   /** True while a picked tab's page has yet to open. */
   let opening = false;
   let loop = 0;
@@ -77,7 +77,7 @@ function createLens(bar: HTMLElement) {
   const start = (event: TouchEvent) => {
     if (finger) return;
     const { identifier: id, clientX: x, clientY: y } = event.changedTouches[0];
-    finger = { id, x, y, born: event.timeStamp, trail: tracker() };
+    finger = { id, x, y, born: event.timeStamp, left: false, trail: tracker() };
     finger.trail.add(x, event.timeStamp);
     lens.hold();
     if (aimed < 0) lens.set({ x: [clamp(Math.round(aim().place / width), 0, last) * width, 0] });
@@ -107,12 +107,14 @@ function createLens(bar: HTMLElement) {
     if (!touch) return;
     Object.assign(finger!, { x: touch.clientX, y: touch.clientY });
     finger!.trail.add(touch.clientX, event.timeStamp);
+    const over = aimed;
     follow();
+    finger!.left ||= aimed !== over;
   };
   const drop = (event: TouchEvent) => {
     if (!touchOf(event)) return;
     cancelAnimationFrame(loop);
-    const { born, trail } = finger!;
+    const { born, left, trail } = finger!;
     const tapped = event.timeStamp - born < 160;
     const ok = event.type === "touchend" && !aim().away;
     // The touch has picked the tab, so the browser's own click must not follow.
@@ -120,12 +122,13 @@ function createLens(bar: HTMLElement) {
     finger = undefined;
     land(ok ? aimed : page, tapped ? lens.state.x[1] : trail.speed(event.timeStamp), tapped);
     // The highlight starts to land before the page changes, so drawing a page never holds it up.
-    if (ok) {
-      const { hash } = links[aimed];
+    // Dragged away and back to the open page's tab, it is a change of mind and not a tap.
+    if (ok && !(left && aimed === page)) {
+      const picked = links[aimed];
       opening = true;
       requestAnimationFrame(() => setTimeout(() => {
         opening = false;
-        location.hash = hash;
+        picked.click();
       }));
     }
   };

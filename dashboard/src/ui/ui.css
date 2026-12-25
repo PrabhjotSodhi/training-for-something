@@ -6,7 +6,7 @@
   max-height: min(720px, 100% - 48px);
   padding: 0;
   border: 0;
-  border-radius: var(--radius-card);
+  border-radius: var(--radius-sheet);
   background: var(--page);
   color: var(--ink);
   overflow: auto;
@@ -27,7 +27,7 @@
   align-items: center;
   justify-content: space-between;
   gap: var(--space-2);
-  padding: var(--space-2) var(--space-3) 0;
+  padding: var(--space-3) var(--space-3) 0;
 }
 
 /* Apple's soft scroll edge: while content sits under a bar, a fade of the sheet colour shows behind
@@ -70,23 +70,36 @@
   .sheet-header, .food-actions { background: var(--page); }
 }
 
+/* As in Apple's sheets, the title sits between the toolbar buttons. */
+.sheet-title {
+  margin: 0;
+  font: var(--headline);
+  letter-spacing: -0.01em;
+}
+
+.sheet-header > .sheet-title {
+  position: absolute;
+  inset-inline: calc(var(--space-3) + var(--touch) + var(--space-1));
+  overflow: hidden;
+  text-align: center;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  pointer-events: none;
+}
+
+/* The content brings its own heading, or a field that edits the title. The title still names the sheet for screen readers. */
+.sheet.cover > .sheet-header > .sheet-title,
+.sheet:has(.sheet-title-input) > .sheet-header > .sheet-title { opacity: 0; }
+
 @media (prefers-reduced-transparency: reduce) {
   .sheet-header, .food-actions { background: var(--page); }
   .sheet-header::before, .food-actions::before { animation: none; }
 }
 
-/* The page large title (.page-head h1), so a sheet reads like an Apple sheet with a large title. */
-.sheet-title,
-.sheet .sheet-title-input {
-  margin: 0 0 var(--space-2);
-  font: 700 34px/41px "Plus Jakarta Sans", sans-serif;
-  letter-spacing: -0.04em;
-}
-
 .sheet-close {
   flex: none;
-  width: 44px;
-  height: 44px;
+  width: var(--touch);
+  height: var(--touch);
   display: grid;
   place-items: center;
   padding: 0;
@@ -94,6 +107,10 @@
   color: var(--ink);
   cursor: pointer;
 }
+
+/* The mark fills about 16 of the 44 px, as in Apple's sheet toolbar. */
+.sheet-close svg { width: 32px; height: 32px; }
+.sheet-confirm svg { width: 28px; height: 28px; }
 
 .sheet-close:focus-visible { outline: 2px solid var(--ink); }
 
@@ -105,11 +122,11 @@
 }
 
 /* A child of a saving sheet may swap the title for a field that edits it. */
-/* Only the sheet's own title, so a sheet opened inside it keeps its title. */
-.sheet:has(.sheet-title-input) > .sheet-body > .sheet-title { display: none; }
-
 .sheet .sheet-title-input {
   display: block;
+  margin-block: 0 var(--space-2);
+  font: var(--large-title);
+  letter-spacing: -0.04em;
   box-sizing: content-box;
   width: 100%;
   margin-inline: calc(var(--space-1) * -1);
@@ -151,33 +168,23 @@
 
 /* An alert: small and centred on every screen, with a headline title. */
 .sheet.alert[open] {
-  width: min(320px, 100% - 48px);
+  --button: var(--alert-button);
+  width: min(var(--alert), 100% - 48px);
   margin: auto;
-  border-radius: var(--radius-card);
+  border-radius: var(--radius-sheet);
 }
 
-.sheet.alert .sheet-body { padding: var(--space-3); }
+/* The words sit further in than the buttons. */
+.sheet.alert .sheet-body { padding: var(--alert-pad); }
+.sheet.alert .sheet-body > :not(.food-actions) { margin-inline: var(--space-1); }
+.sheet.alert .food-actions { margin: var(--space-3) 0 0; padding: 0; }
 
-.sheet.alert .sheet-title {
-  margin-bottom: var(--space-1);
-  font: var(--title);
-  font-weight: 700;
-}
+.sheet.alert .sheet-title { margin-block: var(--space-1); }
 
 /* A cover sheet: the content runs to the top edge, under the close button. */
 .sheet.cover > .sheet-header { position: absolute; inset: 0 0 auto; z-index: 1; }
 .sheet.cover > .sheet-header::before { display: none; }
 .sheet.cover > .sheet-body { padding-top: 0; }
-
-.sheet.cover > .sheet-body > .sheet-title {
-  position: absolute;
-  width: 1px;
-  height: 1px;
-  margin: 0;
-  overflow: hidden;
-  clip-path: inset(50%);
-  white-space: nowrap;
-}
 
 /* Progress through steps or pages: a short track that fills. */
 .step-progress {
@@ -203,17 +210,34 @@
 @media (max-width: 599px) {
   /* Sheet.tsx sets --visible and --below from the visual viewport, so an open keyboard pushes the sheet up and shortens it. */
   .sheet {
+    /* The strip kept clear for the home indicator. */
+    --foot: env(safe-area-inset-bottom);
+    --body-end: calc(var(--space-3) + var(--foot));
+    --below: 0px;
     width: 100%;
     max-width: 100%;
     max-height: calc(var(--visible, 100%) - 48px);
-    margin: auto 0 var(--below, 0);
+    margin: auto 0 var(--below);
     border-width: 1px 0 0;
-    border-radius: var(--radius-card) var(--radius-card) 0 0;
+    border-radius: var(--radius-sheet) var(--radius-sheet) 0 0;
+  }
+
+  /* As on iOS, a sheet that is not full height floats inside the edges of the screen. */
+  .sheet:not(.tall, .alert) {
+    --foot: max(0px, env(safe-area-inset-bottom) - var(--space-1));
+    --body-end: calc(var(--edge) + var(--foot));
+    width: calc(100% - 2 * var(--space-1));
+    max-height: calc(var(--visible, 100%) - 48px - var(--space-1));
+    margin: auto var(--space-1) calc(var(--below) + var(--space-1));
+    border-width: 1px;
+    /* The bottom corners sit inside the screen's own, which curve about as far as the status bar is tall. */
+    --radius-screen: max(var(--radius-sheet), env(safe-area-inset-top) - var(--space-1));
+    border-radius: var(--radius-sheet) var(--radius-sheet) var(--radius-screen) var(--radius-screen);
   }
 
   @media (pointer: coarse) {
-    /* The shadow fills the gap below a sheet that is pulled up. */
-    .sheet:not(.alert) { box-shadow: 0 calc(var(--space-4) * 2) 0 var(--page); }
+    /* The shadow fills the gap below a full sheet that is pulled up. */
+    .sheet.tall { box-shadow: 0 calc(var(--space-4) * 2) 0 var(--page); }
     .sheet::backdrop { opacity: var(--dim, 1); }
     .sheet-header { touch-action: none; }
 
@@ -221,9 +245,9 @@
     .sheet-header::after {
       content: "";
       position: absolute;
-      top: 6px;
-      left: calc(50% - 18px);
-      width: 36px;
+      top: 5px;
+      left: calc(50% - var(--grab-bar) / 2);
+      width: var(--grab-bar);
       height: 4px;
       border-radius: var(--radius-pill);
       background: color-mix(in srgb, var(--muted) 50%, transparent);
@@ -235,13 +259,13 @@
   }
 
   .sheet-header {
-    padding: var(--space-1) var(--space-2) 0;
+    padding: var(--edge) var(--edge) 0;
   }
 
   .sheet.tall { height: calc(var(--visible, 100%) - 48px); }
 
   .sheet-body {
-    padding: var(--space-2) var(--space-2) calc(var(--space-3) + env(safe-area-inset-bottom));
+    padding: var(--space-2) var(--edge) var(--body-end);
   }
 }
 
@@ -260,7 +284,7 @@
   display: flex;
   align-items: center;
   gap: var(--space-1);
-  min-height: 44px;
+  min-height: var(--touch);
   margin: 0;
   padding: 0 var(--space-3) 0 var(--space-2);
   box-sizing: border-box;
@@ -287,8 +311,8 @@
   justify-content: center;
   gap: var(--space-1);
   min-width: 96px;
-  min-height: 44px;
-  padding: 0 var(--space-3);
+  min-height: var(--button);
+  padding: 0 var(--button-pad);
   border: 0;
   border-radius: var(--radius-pill);
   background: var(--fill);
@@ -304,10 +328,14 @@
   color: var(--on-goal);
 }
 
+.button.destructive {
+  background: var(--red);
+  color: var(--paper);
+}
+
 /* The main step of a full screen flow, such as Welcome. */
 .button.large {
   min-width: 240px;
-  min-height: 52px;
 }
 
 /* On a plate the buttons turn to glass, and the main one to paper with the plate's deep colour. Sheets keep their own. */
@@ -366,6 +394,7 @@
 
 @media (max-width: 899px) {
   .page-title { display: none; }
+  .page-tools { margin-top: 0; }
   .page-tools:has(> .page-title:only-child) { display: none; }
 }
 
@@ -376,6 +405,9 @@
   gap: var(--space-1);
 }
 
+/* A button beside a title or the date control is a toolbar button. */
+:is(.metric-step, .page-tools, .lab-title) > .button { --button: var(--touch); }
+
 /* Dates with years stay on one line where space allows. */
 .metric-step > .button { white-space: nowrap; }
 
@@ -385,7 +417,7 @@
   grid-auto-flow: column;
   margin-bottom: var(--space-2);
   padding: var(--seam);
-  border-radius: var(--radius-control);
+  border-radius: var(--radius-pill);
   background: var(--fill);
 }
 
@@ -393,7 +425,7 @@
   position: relative;
   min-height: 32px;
   border: 0;
-  border-radius: var(--radius-control);
+  border-radius: var(--radius-pill);
   background: transparent;
   color: var(--ink);
   font: var(--caption);
@@ -407,20 +439,74 @@
   position: absolute;
   inset: 50% 0 auto;
   transform: translateY(-50%);
-  height: 44px;
+  height: var(--touch);
 }
 
 .metric-ranges { position: relative; }
 
 .metric-ranges > .glider {
-  border-radius: var(--radius-control);
-  background: var(--card);
+  border-radius: var(--radius-pill);
+  /* White in light. In dark it stands lighter than the track. */
+  background: color-mix(in srgb, var(--card), var(--paper) 22%);
   box-shadow: 0 0 0 1px var(--line);
 }
 
 .metric-ranges button:focus-visible {
   outline: 2px solid var(--ink);
   outline-offset: 2px;
+}
+
+/* A switch (ui/Switch.tsx). The label around it takes taps on the row's full height. */
+.switch {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  min-height: var(--touch);
+  cursor: pointer;
+}
+
+.switch input {
+  margin: 0;
+  accent-color: var(--goal);
+  cursor: inherit;
+}
+
+.switch:has(:disabled) { cursor: default; }
+
+.switch.drawn input {
+  appearance: none;
+  width: 64px;
+  height: 28px;
+  border-radius: var(--radius-pill);
+  background: var(--fill);
+  transition: background-color 450ms var(--ease-punch);
+}
+
+.switch.drawn::after {
+  content: "";
+  position: absolute;
+  left: 2px;
+  width: 38px;
+  height: 24px;
+  border-radius: var(--radius-pill);
+  box-sizing: border-box;
+  border: 0.5px solid var(--knob-edge);
+  background: var(--paper);
+  transition: translate 500ms var(--ease-elastic);
+}
+
+.switch.drawn input:checked { background: var(--goal); }
+.switch.drawn:has(:checked)::after { translate: 22px 0; }
+.switch.drawn:has(:disabled) { opacity: 0.5; }
+
+.switch input:focus-visible {
+  outline: 2px solid var(--ink);
+  outline-offset: 2px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .switch.drawn input,
+  .switch.drawn::after { transition: none; }
 }
 
 @media (max-width: 599px) {
@@ -539,6 +625,26 @@
   color: var(--goal-ink);
 }
 
+/* An icon before a row's title. */
+.row-label {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.status-dot {
+  display: inline-block;
+  width: 8px;
+  height: 8px;
+  margin-right: var(--space-1);
+  border-radius: 50%;
+  background: var(--faint);
+  vertical-align: middle;
+}
+
+.status-dot.active { background: var(--goal); }
+.status-dot.quiet { background: var(--red); }
+
 /* Content waiting on new data dims, but only after a short wait, so a fast answer never flickers. */
 .refreshing { opacity: 0.5; transition: opacity 200ms var(--ease-standard) 150ms; }
 
@@ -612,9 +718,9 @@
 
 /* Screen readers and keyboards reach the button under a resting row. It comes forward when focused. */
 .swipe-row:not(.moved) .swipe-drop:focus-visible {
-  width: 44px;
+  width: var(--touch);
   inset: 8px 8px auto auto;
-  height: 44px;
+  height: var(--touch);
   border-radius: var(--radius-pill);
   z-index: 1;
 }
@@ -624,6 +730,7 @@
 }
 
 .button.text {
+  --button: var(--touch);
   min-width: 0;
   padding: 0;
   background: none;
@@ -684,8 +791,8 @@ html button[aria-busy="true"]:disabled { opacity: 1; }
 
 @media (max-width: 599px) {
   .food-actions {
-    margin: var(--space-3) calc(var(--space-2) * -1) calc(calc(var(--space-3) * -1) - env(safe-area-inset-bottom));
-    padding: var(--space-2) var(--space-2) calc(var(--space-2) + env(safe-area-inset-bottom));
+    margin: var(--space-3) calc(var(--edge) * -1) calc(var(--body-end) * -1);
+    padding: var(--space-2) var(--edge) calc(var(--space-2) + var(--foot));
   }
 }
 
@@ -784,7 +891,7 @@ html button[aria-busy="true"]:disabled { opacity: 1; }
   position: relative;
   display: grid;
   place-items: center;
-  height: 44px;
+  height: var(--touch);
   padding: 0;
   border: 0;
   background: none;
@@ -925,8 +1032,8 @@ html button[aria-busy="true"]:disabled { opacity: 1; }
 .log-round {
   display: grid;
   place-items: center;
-  width: 44px;
-  height: 44px;
+  width: var(--touch);
+  height: var(--touch);
   padding: 0;
   border-radius: 50%;
   color: var(--ink);
@@ -974,7 +1081,7 @@ html button[aria-busy="true"]:disabled { opacity: 1; }
 /* Hover is for a mouse or trackpad only. A phone browser keeps a tapped control in :hover until the next tap. */
 @media (hover: hover) and (pointer: fine) {
   :where(.button:not(.text), .round-button, .add-button, .log-round, .sheet-close, .metric-arrow,
-    .metric-ranges button[aria-pressed="false"], .trend-chip:not([aria-selected="true"], [aria-checked="true"]), .stepper button, .lift-pick,
+    .metric-ranges button:not([aria-pressed="true"], [aria-checked="true"]), .trend-chip:not([aria-selected="true"], [aria-checked="true"]), .stepper button, .lift-pick,
     a.row, button.row, .meal-row, .log-recent-row, .meal-item-head, .sidebar-nav a, .sidebar-add, .sidebar-coach,
     a.lab-row, button.lab-row, .add-menu button):hover:not(:disabled) {
     --tint: color-mix(in srgb, var(--ink) 7%, transparent);
@@ -1061,41 +1168,39 @@ html button[aria-busy="true"]:disabled { opacity: 1; }
 
 .confetti { position: fixed; inset: 0; width: 100vw; height: 100vh; margin: 0; padding: 0; border: 0; background: none; pointer-events: none; }
 
-/* A blurred sample of what an app would add, under its connect note. */
-.locked {
+/* What an app would add, blurred so the call in front of it reads first. */
+.locked { display: grid; }
+.locked > * { grid-area: 1 / 1; }
+
+.locked-tiles {
   display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--gap);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  filter: blur(5px);
 }
 
-.locked > * {
-  grid-area: 1 / 1;
-}
+.locked-tiles .tile { gap: var(--space-2); }
+.locked-tiles :is(.tile-spark, .body-bars) { height: 72px; color: color-mix(in srgb, var(--goal) 50%, var(--card)); }
+.locked-tiles polyline { stroke-width: 6; }
+.locked-tiles .body-bars i { background: currentColor; }
 
-.locked-sample {
-  filter: blur(10px);
-  opacity: 0.5;
-  pointer-events: none;
-  user-select: none;
-}
-
-/* The blurred sample paints as its own layer, so the cover needs one above it. */
-.locked-cover {
+.locked-call {
   position: relative;
   display: flex;
   flex-direction: column;
   align-items: center;
   justify-content: center;
-  gap: var(--space-1);
-  padding: var(--space-3);
+  gap: var(--space-2);
   text-align: center;
 }
+
+.locked-call .card-title { margin: 0; }
 
 .locked-logos {
   --logo-size: 36px;
   display: flex;
   gap: var(--space-1);
-  margin-bottom: var(--space-1);
-}
-
-.locked-cover .button {
-  margin-top: var(--space-2);
 }

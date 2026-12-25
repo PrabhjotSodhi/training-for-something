@@ -10,14 +10,21 @@ const MACROS = [
 
 export const grams = (value: number) => `${value.toLocaleString(undefined, { maximumFractionDigits: 0 })} g`;
 
+/** Each macro's share of the energy, from 0 to 1. */
+export function macroShares(macros: { [key in keyof Macros]: number | null }) {
+  const energy = MACROS.map((macro) => (macros[macro.key] ?? 0) * macro.kcal);
+  const total = energy.reduce((sum, kcal) => sum + kcal, 0) || 1;
+  return energy.map((kcal) => kcal / total);
+}
+
 /** Protein, carbs and fat in grams. Each bar is that macro's share of the energy, at 4, 4 and 9 kcal a gram.
     A day with no data keeps the same rows, empty. */
 export function MacroBars({ macros }: { macros: Macros | null }) {
-  const energy = macros ? MACROS.reduce((sum, macro) => sum + macros[macro.key] * macro.kcal, 0) || 1 : 1;
+  const shares = macros && macroShares(macros);
   return (
     <div className="macro-bars">
-      {MACROS.map((macro) => {
-        const share = macros ? (macros[macro.key] * macro.kcal) / energy : 0;
+      {MACROS.map((macro, index) => {
+        const share = shares ? shares[index] : 0;
         return (
           <div key={macro.key} className="macro-row" title={macros ? `${Math.round(share * 100)}% of energy` : undefined}>
             <span className="macro-name">{macro.name}</span>

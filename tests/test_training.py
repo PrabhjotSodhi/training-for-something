@@ -18,7 +18,13 @@ class TrainingTest(unittest.TestCase):
         insert_file(self.conn, 1, "2026-10-01T00:00:00Z")
 
     def workout(
-        self, key: str, day: str, family: str, minutes: float, km: float | None = None
+        self,
+        key: str,
+        day: str,
+        family: str,
+        minutes: float,
+        km: float | None = None,
+        bpm: float | None = None,
     ) -> None:
         insert_workout(self.conn, key, "invented", start=f"{day}T07:00:00Z", family=family)
         chosen = {
@@ -28,6 +34,8 @@ class TrainingTest(unittest.TestCase):
         }
         if km:
             chosen["distance_m"] = {"value": km * 1000, "record_id": key}
+        if bpm:
+            chosen["avg_hr"] = {"value": bpm, "record_id": key}
         self.conn.execute(
             "INSERT INTO session_groups VALUES (?, ?, ?, ?, ?)",
             (key, day, family, f"{day}T07:00:00Z", json.dumps(chosen)),
@@ -327,6 +335,40 @@ class TrainingTest(unittest.TestCase):
         )
         self.conn.commit()
         self.assertEqual(read_workout(self.path, "long").zones, [])
+
+    def test_heart_rate_reads_above_normal_against_the_same_workout_before_it(self) -> None:
+        # GIVEN five runs at 138 to 142 bpm, one lift at 90 and then a run at 160
+        for index, bpm in enumerate([138, 139, 140, 141, 142]):
+            self.workout(f"r{index}", f"2026-11-0{index + 1}", "run", 30, bpm=bpm)
+        self.workout("lift", "2026-11-06", "strength", 30, bpm=90)
+        self.workout("hard", "2026-11-07", "run", 30, bpm=160)
+
+        # AND a sixth lift at 120 bpm after five with watch readings of 98 to 102
+        for index, bpm in enumerate([98, 99, 100, 101, 102, 120]):
+            self.workout(f"s{index}", f"2026-11-1{index}", "strength", 30)
+            insert_measurement(
+                self.conn,
+                f"w{index}",
+                "invented",
+                "heart_rate",
+                f"2026-11-1{index}T07:10:00Z",
+                {"value": bpm},
+            )
+        self.conn.commit()
+        self.assertEqual(read_workout(self.path, "s5").hr_normal.state, "Above normal")
+
+        # THEN it is above the runs before it, and an early run has too few to compare with
+        self.assertEqual(read_workout(self.path, "hard").hr_normal.state, "Above normal")
+        self.assertIsNone(read_workout(self.path, "r4").hr_normal)
+
+    def test_pace_reads_against_the_same_workout_before_it(self) -> None:
+        # GIVEN five 30 minute runs of 4.8 to 5.2 km and then one of 6 km
+        for index, km in enumerate([4.8, 4.9, 5, 5.1, 5.2, 6]):
+            self.workout(f"r{index}", f"2026-11-0{index + 1}", "run", 30, km)
+
+        # THEN 300 seconds a km is under the usual 349 to 371
+        usual = read_workout(self.path, "r5").pace_normal
+        self.assertEqual((usual.low, usual.high, usual.state), (349, 371, "Below normal"))
 
     def test_workout_preserves_every_set_and_only_recorded_effort(self) -> None:
         self.workout("lift", "2026-11-24", "strength", 40)

@@ -82,15 +82,18 @@ and a stable `item` ID. Unknown fields are errors.
 
 | Action | Additional fields |
 |---|---|
-| add_session | date, family, label, parts; optional goal_ids naming existing goals, start_hint, send_into |
+| add_session | date, family, label, parts; optional goal_ids naming existing goals, start_hint, send_into, why |
 | move_session, restore_session | to; optional start_hint |
-| change_session | at least one of label, parts, start_hint, send_into |
+| change_session | at least one of label, parts, start_hint, send_into, why |
 | remove_session, mark_done | none |
 | unlink_plan_match | record_ids: complete sorted unique non-empty list from matched_record_ids_json |
 
 `start_hint` is a local 24-hour HH:MM time, or null for no preferred time.
 Omission on add means null; omission on move/change keeps the previous hint.
 Explicit null clears it. Seconds and timezone offsets are not accepted.
+
+An action's `why` is the coach note on that session. Without one the session shows
+the proposal's `why`.
 
 `send_into` maps a connector ID to the `remote_id` of one of its rows in
 `coach_v1_app_targets`, such as a Hevy routine. Preview and Save refuse a target

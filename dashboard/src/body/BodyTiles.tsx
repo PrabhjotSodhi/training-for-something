@@ -4,10 +4,11 @@ import { useEffect, useState, type CSSProperties, type PointerEvent, type ReactN
 import { STAGES } from "../cards/Sleep";
 import { day } from "../charts/ChartFrame";
 import { getJson } from "../http";
+import { Locked, type LockedTile } from "../ui/Locked";
 import { keepsData, LoadError, useBack } from "../ui/Reach";
 import { outside, type Markers } from "../labs/types";
 import { keptAnswer } from "../pages/kept";
-import { icons, Label, Spark } from "../today/Tiles";
+import { icons, Label, OutState, Spark } from "../today/Tiles";
 import { GROUPS, hoursMinutes, METRICS, number, unitOf, type Body, type BodyMetric, type Icon } from "./groups";
 import "../cards/sleep.css";
 import "../labs/labs.css";
@@ -16,6 +17,9 @@ import "./body.css";
 import { Droplet, Flame, Thermometer, Wind, type LucideIcon } from "lucide-react";
 
 export const ICONS: Record<Icon, LucideIcon> = { ...icons, flame: Flame, drop: Droplet, lungs: Wind, thermo: Thermometer };
+
+const APPS = ["Garmin", "Polar", "COROS", "Health Auto Export"];
+const AWAITED: LockedTile[] = [["Resting HR", icons.heart, "line"], ["HRV", icons.wave, "line"], ["Time asleep", icons.moon, "bars"], ["Steps", icons.run, "bars"]];
 
 const lastBody = keptAnswer<{ body: Body; query: string }>();
 const lastLabs = keptAnswer<Markers>();
@@ -65,6 +69,7 @@ export function BodyTiles() {
     <>
     {tools}
     {failed}
+    {!body.metrics.length && dates.latest && <NoReadings />}
     <div className={`body-groups${refreshing ? " refreshing" : ""}`} aria-busy={refreshing}>
       {GROUPS.map(([name, keys]) => {
         const tiles = keys.flatMap((key) => byKey.get(key) ?? []);
@@ -83,6 +88,15 @@ export function BodyTiles() {
       })}
     </div>
     </>
+  );
+}
+
+/** Body with no reading from any app in the last 7 days. */
+function NoReadings() {
+  return (
+    <div className="card body-locked">
+      <Locked apps={APPS} title="See your heart, sleep and steps" tiles={AWAITED} />
+    </div>
   );
 }
 
@@ -108,6 +122,8 @@ function MetricTile({ metric }: { metric: BodyMetric }) {
           {avg}
         </div>
       )}
+      {/* The state is the latest day's, so an average goes without. */}
+      {!metric.average && <OutState state={metric.normal?.state} />}
       <TileChart metric={metric} />
     </>
   );
@@ -244,7 +260,7 @@ function LabsTile({ labs }: { labs?: Markers }) {
             ))}
           </div>
         </>
-      ) : <div className="tile-name">Add report</div>}
+      ) : labs && <div className="tile-name">Add report</div>}
     </a>
   );
 }

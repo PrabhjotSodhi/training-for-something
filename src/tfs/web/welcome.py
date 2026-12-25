@@ -193,7 +193,10 @@ def start_plan(
         ' "action", "item" (a new id), "date" (YYYY-MM-DD), "family"'
         f' (one of {", ".join(FAMILIES)}, or rest with empty "parts" for a day you mean as rest),'
         ' "label", "parts" (each with "part_kind" and any of'
-        ' "duration_s", "distance_m", "reps", "weight_kg") and "goal_ids".'
+        ' "duration_s", "distance_m", "reps", "weight_kg", "avg_hr"), "goal_ids" and "why"'
+        " (one or two short sentences: how the session should feel and what it is for)."
+        " A run has one part for each step: warmup, run, recovery or cooldown, each with"
+        " duration_s and distance_m, and avg_hr as its target when my heart rate history supports one."
     )
     with closing(connect(db_path)) as conn, transaction(conn):
         running = conn.execute(

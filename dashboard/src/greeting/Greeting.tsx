@@ -3,7 +3,7 @@ import "./greeting.css";
 import { Sunrise, Sunset } from "lucide-react";
 import { Icon } from "../ui/Icon";
 
-const clock = (iso: string) =>
+export const clock = (iso: string) =>
   new Date(iso).toLocaleTimeString(undefined, { hour: "numeric", minute: "2-digit" });
 
 function SunIcon({ rising }: { rising: boolean }) {

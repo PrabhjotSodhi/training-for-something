@@ -1,6 +1,6 @@
 ---
 name: tfs
-description: Use Training For Something to answer questions about personal training and health data, build plans, review progress or talk through a setback.
+description: Answer questions about the person's own runs, lifts, workouts, sleep, heart rate, recovery, food, weight and lab results with Training For Something (TFS). Also use it to plan their training week, change a session, review progress toward a goal or talk through a setback.
 ---
 
 # TFS

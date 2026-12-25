@@ -1,11 +1,13 @@
 import { useEffect, useRef, useState, type KeyboardEvent, type PointerEvent, type ReactNode } from "react";
 import { useRowHover } from "../cards/BarRows";
 import { getJson } from "../http";
+import { OutState } from "../today/Tiles";
 import { keepsData, LoadError, useBack } from "../ui/Reach";
 import { datesOf, PeriodSwitch, usePeriod } from "../ui/Period";
 import { Duration } from "./BodyTiles";
 import { hm, METRICS, type BodyChart, type BodyPoint } from "./groups";
 import { Head } from "./MetricCards";
+import "../cards/sleep.css";
 import "./sleep.css";
 
 type Stages = Record<string, number>;
@@ -156,13 +158,12 @@ function VitalRow({ id, name, unit, vital, nights, date, hover }: { id: string; 
   const lo = Math.min(...all), hi = Math.max(...all), pad = (hi - lo || 1) * 0.15;
   const frac = (n: number) => (n - (lo - pad)) / (hi - lo + 2 * pad);
   const at = (n: number) => `${frac(n) * 100}%`;
-  const out = normal && normal.state !== "Normal" ? normal.state : null;
   const key = `v${id}`;
   const row = nights > 1 ? {} : hover.bind(key);
   return (
     <div className="sleep-vital" {...(spread ? hover.bind(key) : row)}>
       <div className="sleep-vital-top">
-        <span>{name}{out && <em>{out.startsWith("Below") ? "↓" : "↑"} {out}</em>}</span>
+        <span>{name}<OutState state={normal?.state} /></span>
         <b>{read(value)}<small> {unit}</small></b>
       </div>
       <div className="sleep-band">
@@ -429,7 +430,7 @@ export function SleepPage() {
   );
 
   return (
-    <section className="metric sleep-page">
+    <section className="metric sleep-page sleep">
       <header className="metric-head">
         <h1>{METRICS.sleep_asleep.label}</h1>
         <PeriodSwitch busy={refreshing} period={period} today={today} first={chart?.first} offerToday daily onPick={choose} />

@@ -1,11 +1,19 @@
-import { useEffect, useState, type FormEvent } from "react";
+import { Fragment, useEffect, useState, type FormEvent } from "react";
+import { ArrowRight } from "lucide-react";
 import type { components } from "../api";
-import { getJson, HttpError, postJson, SLOW_MS } from "../http";
+import { ICONS } from "../body/BodyTiles";
+import { GROUPS, METRICS } from "../body/groups";
+import { getJson, HttpError, onThisComputer, postBody, postJson, SLOW_MS } from "../http";
+import { icons } from "../today/Tiles";
 import { AppLogo, connectedFirst } from "../ui/AppLogo";
 import { Notice } from "../ui/Notice";
 import { Sheet } from "../ui/Sheet";
 import { Confirm } from "../ui/Confirm";
+import { Icon } from "../ui/Icon";
+import { dayName } from "../ui/Period";
 import { Spinner } from "../ui/Spinner";
+import { arrival, StatusDot } from "../ui/StatusDot";
+import { UploadButton } from "../ui/UploadButton";
 
 type Connections = components["schemas"]["Settings"];
 type App = components["schemas"]["AppStatus"];
@@ -14,8 +22,11 @@ type Tool = components["schemas"]["ToolStatus"];
 const POLL_MS = 3000;
 const away = "Connect apps on this computer's TFS page. Your phone cannot start a connection.";
 
+/** An export file is on its way in. */
+export const importing = (app: App) => ["copying", "reading"].includes(app.file_import?.state ?? "");
+
 const appState = (app: App) =>
-  app.connected
+  importing(app) ? "Importing" : app.connected
     ? app.last_received_at ? "Connected" : `Waiting for ${app.label} data`
     : { key: "Add your API key", sign_in: "Signs in on this computer", phone: "Needs the iPhone app", file: "Export from your iPhone" }[app.way];
 
@@ -109,7 +120,9 @@ type ConnectProps = { app?: App; tool?: Tool; onClose: () => void; onToolConnect
 
 /** The sheet that connects one app or AI tool. Tool checks are cached for a minute, so callers trust onToolConnected. */
 export function ConnectSheet({ app, tool, onClose, onToolConnected }: ConnectProps) {
-  if (app) return app.way === "phone" ? <PhoneSheet app={app} onClose={onClose} /> : <AppSheet app={app} onClose={onClose} />;
+  if (app?.way === "phone") return <PhoneSheet app={app} onClose={onClose} />;
+  if (app?.way === "file") return <FileSheet app={app} onClose={onClose} />;
+  if (app) return <AppSheet app={app} onClose={onClose} />;
   if (tool) return <ToolSheet tool={tool} onClose={onClose} onConnected={() => onToolConnected(tool)} />;
   return null;
 }
@@ -119,10 +132,65 @@ function problem(reason: unknown) {
   return reason instanceof Error ? reason.message : String(reason);
 }
 
+/** What an app can send, named and ordered as on the Body and Training tabs. */
+const SENDS = [
+  { name: "Workouts", icon: icons.lift, metrics: ["workouts"] },
+  ...GROUPS.map(([name, metrics]) => ({ name, icon: ICONS[METRICS[metrics[0]].icon], metrics })),
+  { name: "Food", icon: icons.fork, metrics: ["dietary_energy", "protein", "carbohydrates", "fat"] },
+];
+
+type Sent = Record<string, string>;
+
+/** The last day an app sent each kind of data. Undefined for a moment on a connected app, so its sheet can rise at its full height. */
+function useSent({ name, last_received_at: last }: App) {
+  const [sent, setSent] = useState<Sent | undefined>(last ? undefined : {});
+  useEffect(() => {
+    if (!last) return;
+    // A slow or failed read does not hold the sheet back.
+    const late = window.setTimeout(() => setSent((now) => now ?? {}), 300);
+    getJson<Sent>(`/api/body/apps/${name}`).then(setSent, () => undefined);
+    return () => clearTimeout(late);
+  }, [name, last]);
+  return sent;
+}
+
+/** What a connected app or AI tool's cover sheet shows: its logo, how fresh it is, then what it sends and when each last came. */
+function Connected({ label, app, sent }: { label: string; app?: App; sent?: Sent }) {
+  const last = app?.last_received_at;
+  const today = new Date().toLocaleDateString("en-CA");
+  const rows = SENDS.flatMap(({ name, icon, metrics }) => {
+    const day = metrics.flatMap((metric) => sent?.[metric] ?? []).sort().at(-1);
+    return day ? [{ name, icon, day }] : [];
+  });
+  return (
+    <>
+      <div className="connected">
+        <AppLogo label={label} />
+        <p className="connected-name" aria-hidden="true">{label}</p>
+        <p className="connected-state" role="status">
+          <StatusDot active={!app || !!last} quiet={app?.quiet} />
+          {!app ? "Connected" : last ? arrival(last) : "Waiting for first data"}
+        </p>
+      </div>
+      {rows.length > 0 && (
+        <div className="card connected-rows">
+          {rows.map(({ name, icon, day }) => (
+            <div key={name} className="row">
+              <span className="row-label"><Icon of={icon} />{name}</span>
+              <span>{dayName(day, today)}</span>
+            </div>
+          ))}
+        </div>
+      )}
+    </>
+  );
+}
+
 export type PhoneLink = { link: string; qr: string };
 
 /** A phone app: TFS shows a code, the phone opens the steps and adds the automations. */
 function PhoneSheet({ app, onClose }: { app: App; onClose: () => void }) {
+  const sent = useSent(app);
   const [phone, setPhone] = useState<PhoneLink>();
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
@@ -140,9 +208,9 @@ function PhoneSheet({ app, onClose }: { app: App; onClose: () => void }) {
   }
 
   return (
-    <Sheet open title={app.label} onClose={onClose}>
+    <Sheet open={!!sent} cover={!!app.last_received_at} title={app.label} onClose={onClose}>
       {app.last_received_at ? (
-        <p className="welcome-sheet-state">Connected. {app.label} sends new data as it arrives.</p>
+        <Connected label={app.label} app={app} sent={sent} />
       ) : phone ? (
         <div className="welcome-pair">
           <img className="welcome-qr" src={`data:image/svg+xml;charset=utf-8,${encodeURIComponent(phone.qr)}`} alt={`Code for ${phone.link}`} />
@@ -167,7 +235,87 @@ function PhoneSheet({ app, onClose }: { app: App; onClose: () => void }) {
   );
 }
 
+const monthName = (month: string) =>
+  new Date(`${month}-01T12:00`).toLocaleDateString(undefined, { month: "long", year: "numeric" });
+
+/** A step such as "Health > Your picture > Export", with an arrow before each tap that stays on its line. */
+const taps = (step: string) =>
+  step.split(" > ").map((tap, at) => <Fragment key={tap}>{at > 0 && " "}<span>{at > 0 && <Icon of={ArrowRight} label="then" />}{tap}</span></Fragment>);
+
+/** The finished import the person has already read. */
+let read = "";
+
+/** An app that comes in as an export file. The server keeps the progress, so closing the sheet loses nothing. */
+function FileSheet({ app, onClose }: { app: App; onClose: () => void }) {
+  const [sending, setSending] = useState<"yes" | "sent">();
+  const [error, setError] = useState("");
+  const sent = useSent(app);
+  const file = app.file_import;
+  const done = file?.state === "done" && read !== JSON.stringify(file);
+  const steps = onThisComputer ? app.steps : [`${app.steps[0]} > Save to Files`];
+  // Callers read the app again every few seconds. The first read after a send knows how far it got.
+  useEffect(() => setSending((now) => (now === "sent" ? undefined : now)), [app]);
+
+  async function send(picked: File) {
+    setSending("yes");
+    setError("");
+    read = "";
+    try {
+      await postBody(`/api/apps/${app.name}/import?file=${encodeURIComponent(picked.name)}`, picked);
+      setSending("sent");
+    } catch (reason) {
+      setError(problem(reason));
+      setSending(undefined);
+    }
+  }
+
+  const percent = file?.state === "copying" ? file.percent ?? 0 : 0;
+  const refused = error || (file?.state === "failed" && file.message);
+  const idle = !sending && file?.state !== "reading" && file?.state !== "copying" && (!done || !!refused);
+  function close() {
+    if (done) read = JSON.stringify(file);
+    onClose();
+  }
+
+  return (
+    <Sheet open={!!sent} cover={app.connected && idle} title={app.label} onClose={close}>
+      {file?.state === "reading" ? (
+        <>
+          <p className="welcome-sheet-state" role="status"><Spinner />{file.month ? `Reading ${monthName(file.month)}` : "Reading the file"}</p>
+          <p className="card-note">You can close this. It finishes in the background.</p>
+        </>
+      ) : sending || file?.state === "copying" ? (
+        <>
+          <p className="welcome-sheet-state" role="status"><Spinner />Copying {percent}%</p>
+          <div className="step-progress welcome-import" role="progressbar" aria-label="Copying" aria-valuenow={percent}>
+            <span style={{ width: `${percent}%` }} />
+          </div>
+          <p className="card-note">You can close this. Keep TFS open until the file is copied.</p>
+        </>
+      ) : done && !refused ? (
+        <>
+          <Notice done>{`${file.stored!.toLocaleString()} records stored${file.rejected ? `, ${file.rejected.toLocaleString()} rejected` : ""}`}</Notice>
+          <button type="button" className="button primary welcome-connect-button" onClick={close}>Sounds good</button>
+        </>
+      ) : (
+        <>
+          {app.connected ? <Connected label={app.label} app={app} sent={sent} /> : (
+            <ol className="welcome-steps-list">
+              {steps.map((step) => <li key={step}>{taps(step)}</li>)}
+            </ol>
+          )}
+          {refused && <Notice>{refused}</Notice>}
+          <UploadButton accept=".zip,.xml" className={`button welcome-connect-button${app.connected ? "" : " primary"}`} onFile={send}>
+            {app.connected ? "Add a newer export" : "Choose export file"}
+          </UploadButton>
+        </>
+      )}
+    </Sheet>
+  );
+}
+
 function AppSheet({ app, onClose }: { app: App; onClose: () => void }) {
+  const sent = useSent(app);
   const [answers, setAnswers] = useState<Record<string, string>>({});
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
@@ -206,7 +354,7 @@ function AppSheet({ app, onClose }: { app: App; onClose: () => void }) {
 
   const canConnect = app.way === "key" || app.way === "sign_in";
   return (
-    <Sheet open title={app.label} onClose={onClose}>
+    <Sheet open={!!sent} cover={app.connected && !notice} title={app.label} onClose={onClose}>
       {notice ? (
         <>
           <Notice>{notice}</Notice>
@@ -216,15 +364,15 @@ function AppSheet({ app, onClose }: { app: App; onClose: () => void }) {
         </>
       ) : app.connected ? (
         <>
-          <p className="welcome-sheet-state">{appState(app)}</p>
+          <Connected label={app.label} app={app} sent={sent} />
           {error && <Notice>{error}</Notice>}
           {canConnect && (
-            <div className="food-actions">
-              <button type="button" className="button" onClick={() => setLeaving(true)}>Disconnect</button>
+            <>
+              <button type="button" className="connected-leave" onClick={() => setLeaving(true)}>Disconnect</button>
               <Confirm open={leaving} title={`Disconnect ${app.label}?`}
                 body="Your data stays in TFS."
                 action="Disconnect" busy={busy ? "Disconnecting…" : undefined} onConfirm={disconnect} onCancel={() => setLeaving(false)} />
-            </div>
+            </>
           )}
         </>
       ) : (
@@ -245,7 +393,6 @@ function AppSheet({ app, onClose }: { app: App; onClose: () => void }) {
             </label>
           ))}
           {app.way === "sign_in" && <p className="card-note">Connect opens {app.label} in your browser to sign in.</p>}
-          {app.way === "file" && <p className="card-note">Then import it in a terminal: python -m tfs import, then the file's path.</p>}
           {error && <Notice>{error}</Notice>}
           {canConnect && (
             <button className="button primary welcome-connect-button" disabled={busy} aria-busy={busy}>
@@ -278,9 +425,9 @@ function ToolSheet({ tool, onClose, onConnected }: { tool: Tool; onClose: () => 
   }
 
   return (
-    <Sheet open title={tool.label} onClose={onClose}>
+    <Sheet open cover={tool.status === "Connected"} title={tool.label} onClose={onClose}>
       {tool.status === "Connected" ? (
-        <p className="welcome-sheet-state">Connected. {tool.label} can read your TFS data and suggest changes.</p>
+        <Connected label={tool.label} />
       ) : tool.status === "Not installed" ? (
         <p className="welcome-sheet-state">Install {tool.label} on this computer first, then come back here.</p>
       ) : (
