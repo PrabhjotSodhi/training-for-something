@@ -35,7 +35,7 @@ async function change(url: string, body: BodyInit | null | undefined) {
     picked = JSON.parse(String(body));
     return answer(picked);
   }
-  if (!url.startsWith("/api/proposals/")) return refuse("This is a demo, so it does not save this.");
+  if (!url.startsWith("/api/proposals/")) return refuse("This does not work in the demo.");
   const { drop = [] }: { drop?: number[] } = JSON.parse(String(body));
   const response = await recorded(`${url}?${drop.sort().join("-")}`);
   changed = await response.json();

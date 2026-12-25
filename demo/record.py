@@ -6,11 +6,10 @@ Usage, from the repo root: uv run python -m demo.record <site folder>
 import http.client
 import json
 import re
-import shutil
 import sys
 import tempfile
 from collections.abc import Iterator
-from contextlib import contextmanager
+from contextlib import closing, contextmanager
 from datetime import date, timedelta
 from itertools import combinations
 from pathlib import Path
@@ -20,6 +19,7 @@ from urllib.parse import quote, unquote
 from demo.seed import DAYS, FIRST_WEEK, NOW, TODAY, finish_sends, seed
 from tfs import providers
 from tfs.engine import dashboard_routers
+from tfs.persistence.sqlite import connect
 from tfs.web.overview import Overview, read_greeting, read_overview
 from tfs.web.server import make_server
 from tfs.web.settings import settings_reader
@@ -52,7 +52,9 @@ class Answers:
 
     def get(self, url: str) -> str:
         """Return the JSON text of an answer, with its times in the athlete's own zone."""
-        return ZONE_MARK.sub("", self._ask("GET", url).decode())
+        text = self._ask("GET", url).decode()
+        # The workout page works out the athlete's own time itself.
+        return text if "/workouts/" in url else ZONE_MARK.sub("", text)
 
     def post(self, url: str, body: dict) -> None:
         """Send a change."""
@@ -204,7 +206,10 @@ def _write(site: Path, url: str, text: str) -> None:
 def _record_change(site: Path, db: Path, action: str, drop: tuple[int, ...] = ()) -> None:
     """Save or dismiss the suggestion on a copy, and keep the answers it changes."""
     with tempfile.TemporaryDirectory(dir=db.parent) as folder:
-        copy = Path(shutil.copy(db, folder))
+        copy = Path(folder) / "tfs.db"
+        # A plain file copy misses rows SQLite still holds in its write-ahead log.
+        with closing(connect(db)) as conn:
+            conn.execute("VACUUM INTO ?", (str(copy),))
         with _serve(copy) as answers:
             before = {url: answers.get(url) for url in CHANGES}
             answers.post(f"/api/proposals/1/{action}", {"drop": drop} if drop else {})

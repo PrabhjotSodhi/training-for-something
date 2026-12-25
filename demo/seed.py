@@ -651,6 +651,8 @@ def seed(folder: Path) -> Path:
     _suggestion(db)
     _lab_reports(db)
     log_meals(db, NOW)
-    lisbon = Profile(first_name="Alex", place="Lisbon, Portugal", latitude=38.72, longitude=-9.14)
+    lisbon = Profile(
+        first_name="Alex", place="Lisbon, Portugal", latitude=38.72, longitude=-9.14, weather=True
+    )
     save_profile(db, lisbon)
     return db

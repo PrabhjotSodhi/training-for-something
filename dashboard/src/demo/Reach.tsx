@@ -4,7 +4,7 @@ export * from "../ui/Reach";
 export function Synced() {
   return (
     <p className="new-version">
-      <span>This demo shows a made-up person’s data.</span>
+      <span>This is made-up data.</span>
       <a className="button small" href="https://github.com/PrabhjotSodhi/training-for-something#install" target="_blank" rel="noreferrer">Install TFS</a>
     </p>
   );
