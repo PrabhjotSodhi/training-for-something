@@ -24,6 +24,7 @@ async function read(url: string, signal?: AbortSignal | null) {
   if (picked && url === "/api/profile/plate-colour") return answer(picked);
   const response = url in changed ? answer(changed[url]) : await recorded(url, signal);
   if (response.status === 404) return refuse("The demo has no data for these dates.");
+  if (!response.ok) return refuse("This did not load. Try again.");
   if (!picked || url !== "/api/overview") return response;
   const overview: Overview = await response.json();
   return answer({ ...overview, plate: overview.plate && { ...overview.plate, ...picked } });

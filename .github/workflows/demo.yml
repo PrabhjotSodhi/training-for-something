@@ -1,0 +1,51 @@
+name: demo
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+  # The demo's today is the last Saturday before the build.
+  schedule:
+    - cron: "0 9 * * 6"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: demo-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4.4.0
+      - uses: actions/setup-node@v6.5.0
+        with:
+          node-version: "24"
+      - uses: astral-sh/setup-uv@v10.4.0
+        with:
+          python-version: "3.12"
+      - run: npm --prefix dashboard ci
+      - run: npm --prefix dashboard run build -- --config vite.demo.config.ts
+      - run: uv sync --locked
+      - run: uv run python -m demo.record demo/site
+      - uses: actions/upload-pages-artifact@v5.0.1
+        if: github.event_name != 'pull_request'
+        with:
+          path: demo/site
+
+  deploy:
+    needs: build
+    if: github.event_name != 'pull_request'
+    runs-on: ubuntu-latest
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deploy.outputs.page_url }}
+    steps:
+      - id: deploy
+        uses: actions/deploy-pages@v5.0.1

@@ -16,6 +16,8 @@ training-for-something/
   pyproject.toml              package metadata, the `tfs` command
   docs/                       HLD, specs, card rules, this map
   dashboard/                  the dashboard source: Vite, React and TypeScript, built into src/tfs/web/dashboard/
+    src/demo/                 the live demo's entry: recorded answers and its clock, only in vite.demo.config.ts builds
+  demo/                       the live demo's invented athlete, and the recorder that saves TFS's answers for it
   src/tfs/
     __main__.py               `python -m tfs` runs the CLI
     engine.py                 the background process: starts the web server, scheduler and job worker
