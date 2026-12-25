@@ -7,6 +7,7 @@ import { LoadError, useBack } from "./ui/Reach";
 import { AppLogo, connectedFirst } from "./ui/AppLogo";
 import { Sheet } from "./ui/Sheet";
 import { Spinner } from "./ui/Spinner";
+import { arrival, StatusDot } from "./ui/StatusDot";
 import { Switch } from "./ui/Switch";
 import { Toast } from "./ui/Toast";
 import { ConnectSheet, type PhoneLink } from "./welcome/Apps";
@@ -102,10 +103,6 @@ function PairPhoneSheet({ open, onClose }: { open: boolean; onClose: () => void 
       ) : <Spinner />}
     </Sheet>
   );
-}
-
-function StatusDot({ active, quiet }: { active: boolean; quiet?: boolean }) {
-  return <span className={quiet ? "status-dot quiet" : active ? "status-dot active" : "status-dot"} aria-hidden="true" />;
 }
 
 /** An app or AI tool with its state under its name. A tap opens its connect sheet. */
@@ -217,15 +214,6 @@ function LinkRow({ label, href, children }: { label: string; href: string; child
 
 // The phone's copy of the dashboard has no routes for these, so the computer's screen is the only place they work.
 const failure = (reason: Error) => reason instanceof HttpError && reason.status === 404 ? "Only on this computer" : `Not saved: ${reason.message}`;
-
-function arrival(timestamp: string, label = "Last data") {
-  const minutes = Math.max(0, Math.floor((Date.now() - Date.parse(timestamp)) / 60000));
-  if (minutes < 1) return `${label} just now`;
-  if (minutes < 60) return `${label} ${minutes} min ago`;
-  if (minutes < 1440) return `${label} ${Math.floor(minutes / 60)} h ago`;
-  const days = Math.floor(minutes / 1440);
-  return `${label} ${days} ${days === 1 ? "day" : "days"} ago`;
-}
 
 export function Settings() {
   const [appearance, setChoice] = useState(document.documentElement.dataset.appearance);

@@ -469,6 +469,32 @@ html:has(.welcome) { scrollbar-gutter: auto; }
   margin-top: var(--space-3);
 }
 
+/* A connected app: its big logo on the goal colour's glow, its name and state, then a card of what it sends. */
+.connected {
+  --logo-size: var(--logo-large);
+  display: grid;
+  justify-items: center;
+  margin: 0 calc(var(--edge) * -1);
+  padding: var(--space-4) var(--edge) var(--space-3);
+  background: radial-gradient(50% 60% at 50% 36%, var(--goal-tint), transparent);
+}
+
+.connected-name { margin: var(--space-2) 0 0; font: var(--title); }
+.connected-state { margin: var(--space-1) 0 0; color: var(--muted); }
+.card.connected-rows { min-height: 0; padding: var(--space-1) var(--space-3); }
+
+.connected-leave {
+  display: block;
+  min-height: var(--touch);
+  margin: var(--space-2) auto 0;
+  padding: 0 var(--space-3);
+  border: 0;
+  background: none;
+  color: var(--red);
+  font: var(--body);
+  cursor: pointer;
+}
+
 /* Plan: progress while it builds, then the week as a list. */
 
 .welcome-progress {

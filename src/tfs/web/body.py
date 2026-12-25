@@ -52,6 +52,8 @@ DISPLAY = {
 }
 # 6M and Y show one point a week, so 26 and 52 points.
 RANGES = {"W": 7, "M": 30, "6M": 182, "Y": 364}
+# How far back an app's sheet in Settings looks for what the app sends.
+APP_DAYS = 90
 # Metrics with a By weekday card, and how many days back each day's value belongs.
 # A night is dated by the morning, so it counts toward the evening before.
 WEEKDAY_SHIFT = {
@@ -651,6 +653,25 @@ def _local(utc: str, offset: int) -> str:
     return moment.replace(tzinfo=None).isoformat(timespec="minutes")
 
 
+def read_app_data(db_path: Path, name: str, today: date) -> dict[str, str]:
+    """The last day an app sent each daily metric, and workouts, over the past APP_DAYS days."""
+    # Metrics without a daily value, such as heart rate, hold too many readings to search quickly.
+    daily = [metric for metric, info in METRICS.items() if info.daily != "none"]
+    since = (today - timedelta(days=APP_DAYS)).isoformat()
+    with closing(connect(db_path, "read_only")) as conn:
+        rows = conn.execute(
+            "SELECT value, (SELECT local_date FROM source_records WHERE metric = value"
+            " AND local_date >= :since AND connector = :name AND deleted_at IS NULL"
+            " ORDER BY local_date DESC LIMIT 1) FROM json_each(:metrics)"
+            " UNION ALL SELECT 'workouts', (SELECT local_date FROM source_records"
+            # The + keeps SQLite off the index by app, which would read the app's whole history.
+            " WHERE kind = 'session' AND local_date >= :since AND +connector = :name"
+            " AND deleted_at IS NULL ORDER BY local_date DESC LIMIT 1)",
+            {"name": name, "since": since, "metrics": json.dumps(daily)},
+        ).fetchall()
+    return {metric: day for metric, day in rows if day}
+
+
 def body_router(db_path: Path, now: Callable[[], datetime]) -> APIRouter:
     """Body routes. `now` gives the person's local time."""
     router = APIRouter(prefix="/api/body")
@@ -670,6 +691,10 @@ def body_router(db_path: Path, now: Callable[[], datetime]) -> APIRouter:
     @router.get("/sleep_asleep/nights")
     def nights(start: date | None = None, end: date | None = None) -> SleepNights:
         return read_nights(db_path, now().date(), start, end)
+
+    @router.get("/apps/{name}")
+    def app_data(name: str) -> dict[str, str]:
+        return read_app_data(db_path, name, now().date())
 
     @router.get("/{metric}")
     def chart(

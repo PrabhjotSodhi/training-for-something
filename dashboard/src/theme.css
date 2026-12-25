@@ -76,6 +76,7 @@
   --tab-bar-pad: 3px;
   --tab-bar-clear: calc(var(--tab-bar) + var(--space-3));
   --row-tall: 60px;
+  --logo-large: 88px;
   /* The side margin of a phone page, its cards and its sheets. */
   --edge: 16px;
   /* Hairline seam between touching marks and inside a switch track. Not layout spacing. */

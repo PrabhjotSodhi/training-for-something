@@ -43,25 +43,6 @@
   vertical-align: 1px;
 }
 
-.row-label {
-  display: inline-flex;
-  align-items: center;
-  gap: var(--space-2);
-}
-
-.status-dot {
-  display: inline-block;
-  width: 8px;
-  height: 8px;
-  margin-right: var(--space-1);
-  border-radius: 50%;
-  background: var(--faint);
-  vertical-align: middle;
-}
-
-.status-dot.active { background: var(--goal); }
-.status-dot.quiet { background: var(--red); }
-
 /* Matches the one-line rows around it in the Devices group. */
 .settings-home-screen .row-text > :first-child { font-weight: inherit; }
 
