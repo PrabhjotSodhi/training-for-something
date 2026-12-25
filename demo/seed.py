@@ -267,7 +267,12 @@ def _lift(rng: random.Random, lifts: list[tuple], week: int) -> tuple[dict, list
         (s, round(rest + 25 * max(0, math.sin(2 * math.pi * s / 150)) + rng.uniform(-4, 4)))
         for s in range(0, seconds, 30)
     ]
-    return {"duration_s": seconds, "active_energy_kcal": round(seconds / 60 * 5.5)}, pulse, sets
+    values = {
+        "duration_s": seconds,
+        "avg_hr": round(mean(bpm for _, bpm in pulse)),
+        "active_energy_kcal": round(seconds / 60 * 5.5),
+    }
+    return values, pulse, sets
 
 
 def _session(
@@ -332,7 +337,7 @@ def _planned_workouts(conn, rng: random.Random) -> None:
         (str(TODAY),),
     ).fetchall()
     for item, day, label, planned in rows:
-        km = (planned + rng.randint(-300, 300)) / 1000 if planned else 0
+        km = (planned + rng.randint(-600, 600)) / 1000 if planned else 0
         week = HISTORY_WEEKS + int(item.rsplit("-", 1)[1])
         _session(conn, rng, f"w-{item}", date.fromisoformat(day), label, km, week)
 
@@ -354,7 +359,9 @@ def _history(conn, rng: random.Random) -> None:
             if day == RACE_DAY:
                 _session(conn, rng, key, day, "Harbour 10K", 10, week)
             elif rng.random() >= 0.07:
-                _session(conn, rng, key, day, label, round(km * light, 1), week)
+                _session(
+                    conn, rng, key, day, label, round(km * light * rng.uniform(0.85, 1.15), 1), week
+                )
 
 
 def _night(conn, rng: random.Random, morning: date) -> dict[str, float]:

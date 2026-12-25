@@ -1,6 +1,7 @@
 """Invented meals, logged through the real food code."""
 
 import json
+import random
 from contextlib import closing
 from datetime import datetime, timedelta
 from pathlib import Path
@@ -59,12 +60,9 @@ FIELDS = (
     "confidence",
     "basis",
 )
-# Breakfast, lunch and dinner, by turns.
-DAYS = [
-    ("Eggs on toast", "Spaghetti and meatballs", "Salmon rice bowl"),
-    ("Oats with berries", "Chicken wrap", "Spaghetti and meatballs"),
-    ("Eggs on toast", "Salmon rice bowl", "Steak and potatoes"),
-]
+BREAKFASTS = ["Eggs on toast", "Oats with berries"]
+LUNCHES = ["Chicken wrap", "Salmon rice bowl", "Spaghetti and meatballs"]
+DINNERS = ["Salmon rice bowl", "Spaghetti and meatballs", "Steak and potatoes"]
 
 
 def finish_reading(db: Path, upload: int, result: str, done: datetime) -> None:
@@ -78,24 +76,26 @@ def finish_reading(db: Path, upload: int, result: str, done: datetime) -> None:
         )
 
 
-def _log(db: Path, title: str, eaten: datetime) -> None:
+def _log(db: Path, title: str, eaten: datetime, scale: float = 1) -> None:
     items = [dict(zip(FIELDS, each, strict=True)) for each in MEALS[title]]
     text = json.dumps({"text": title}).encode()
     upload = uploads.receive(db, "food", "application/json", text, eaten)
     finish_reading(db, upload, json.dumps({"title": title, "items": items}), eaten)
-    rows = [{"row": row, "name": each["name"], "scale": 1} for row, each in enumerate(items)]
+    rows = [{"row": row, "name": each["name"], "scale": scale} for row, each in enumerate(items)]
     food.confirm(db, food.NewMeal(upload=upload, title=title, eaten_at=eaten, rows=rows), eaten)
 
 
 def log_meals(db: Path, now: datetime) -> None:
-    """Log four meals on each of the last 29 days, and breakfast today."""
+    """Log three or four meals on each of the last 29 days, and breakfast today."""
+    rng = random.Random(7)
     midnight = now.replace(hour=0, minute=0)
     for back in range(29, 0, -1):
         day = midnight - timedelta(days=back)
-        breakfast, lunch, dinner = DAYS[back % 3]
-        late = timedelta(minutes=back * 7 % 40)
-        _log(db, breakfast, day + timedelta(hours=7, minutes=10) + late)
-        _log(db, lunch, day + timedelta(hours=12, minutes=15) + late)
-        _log(db, "Banana protein smoothie", day + timedelta(hours=16) + late)
-        _log(db, dinner, day + timedelta(hours=19) + late)
+        late = timedelta(minutes=rng.randrange(40))
+        _log(db, rng.choice(BREAKFASTS), day + timedelta(hours=7, minutes=10) + late)
+        _log(db, rng.choice(LUNCHES), day + timedelta(hours=12, minutes=15) + late)
+        if rng.random() < 0.7:
+            _log(db, "Banana protein smoothie", day + timedelta(hours=16) + late)
+        portion = rng.choice([1, 1.25, 1.5])
+        _log(db, rng.choice(DINNERS), day + timedelta(hours=19) + late, portion)
     _log(db, "Eggs on toast", midnight + timedelta(hours=7, minutes=40))
