@@ -171,13 +171,17 @@ class WeekTotal(BaseModel):
 class WeekData(BaseModel):
     """Monday to Sunday with the totals per sport and the number of plan items.
 
-    next_week is true when this week has no planned session left and next week has one.
+    first and last are the Mondays the arrows stop at: the week of the first workout or planned
+    session, and the last week with a plan. This week is always between them.
+    next_week is true when the week starts after today.
     week_done is true when this calendar week had planned sessions and every session in it is done,
     even while next week shows.
     plan_message is what to send the coach when the week has no session and no planned rest.
     """
 
     today: str
+    first: str
+    last: str
     days: list[WeekDay]
     totals: list[WeekTotal]
     planned_sessions: int
@@ -547,14 +551,20 @@ def _sends(
     return sends
 
 
-def _week_data(connection, now: datetime) -> WeekData:
-    today = now.date()
-    monday = today - timedelta(days=today.weekday())
+def _monday(day: date) -> date:
+    return day - timedelta(days=day.weekday())
+
+
+def _week_data(connection, now: datetime, day: date | None = None) -> WeekData:
+    """The week that holds the day. With no day, this week, or next week once this one is finished."""
+    monday = _monday(now.date())
+    if day and _monday(day) != monday:
+        return _week_from(connection, now, _monday(day))
     week = _week_from(connection, now, monday)
     week.week_done = week.planned_sessions > 0 and all(
         session.state == "done" for day in week.days for session in day.sessions
     )
-    if not any(
+    if day is None and not any(
         session.state == "planned"
         for day in week.days
         if day.date >= week.today
@@ -656,6 +666,19 @@ def _session_state(
     return "missed" if checkable and now >= cutoff else "unknown"
 
 
+def _week_ends(connection, today: date) -> tuple[str, str]:
+    """The Mondays of the first week with a session and the last week with a plan."""
+    [[workout, session, plan]] = _rows(
+        connection,
+        "SELECT (SELECT min(local_date) FROM coach_v1_workouts),"
+        " min(local_date) FILTER (WHERE family != 'rest'), max(local_date)"
+        " FROM coach_v1_plan_items WHERE status NOT IN ('removed', 'replaced', 'skipped')",
+    )
+    days = [today.isoformat(), *filter(None, (workout, session, plan))]
+    first, last = (_monday(date.fromisoformat(end)).isoformat() for end in (min(days), max(days)))
+    return first, last
+
+
 def _week_from(connection, now: datetime, monday: date) -> WeekData:
     today = now.date()
     days = [(monday + timedelta(days=offset)).isoformat() for offset in range(7)]
@@ -753,8 +776,11 @@ def _week_from(connection, now: datetime, monday: date) -> WeekData:
             sport = family or "other"
             done, minutes = workout_amount(workout_id, sport)
             add(day, label or sport, sport, minutes, done, None, workout=workout_id)
+    first, last = _week_ends(connection, today)
     return WeekData(
         today=today.isoformat(),
+        first=first,
+        last=last,
         days=[
             WeekDay(date=day, sessions=sessions[day], rest=day in rest and not sessions[day])
             for day in days

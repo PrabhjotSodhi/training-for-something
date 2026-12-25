@@ -1,3 +1,18 @@
+.week-head {
+  position: relative;
+  z-index: 1;
+  display: flex;
+  align-items: center;
+  font: var(--title);
+}
+
+.week-head .card-title { flex: 1; text-wrap: balance; }
+/* The touch size reaches past the title's line, so the row stays as tall as the title. */
+.week-head .metric-arrow { margin-block: calc((1lh - var(--touch)) / 2); font: inherit; }
+/* The last circle ends at the card's edge. */
+.week-head .metric-arrow:last-child { margin-right: calc(var(--circle-inset) * -1); }
+.week .error.kept { margin: var(--space-1) 0 0; }
+
 .week-body {
   display: grid;
   grid-template-columns: minmax(0, 1fr) 210px;

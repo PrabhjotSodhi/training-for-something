@@ -7,7 +7,7 @@ import { Sheet } from "./Sheet";
 import { Spinner } from "./Spinner";
 
 const DAY = 86_400_000;
-const shift = (date: string, days: number) => new Date(Date.parse(date) + days * DAY).toISOString().slice(0, 10);
+export const shift = (date: string, days: number) => new Date(Date.parse(date) + days * DAY).toISOString().slice(0, 10);
 const span = (start: string, end: string) => Math.round((Date.parse(end) - Date.parse(start)) / DAY) + 1;
 
 export const RANGES = ["1M", "3M", "6M", "1Y"] as const;

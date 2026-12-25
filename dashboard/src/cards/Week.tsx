@@ -1,8 +1,13 @@
-import { type CSSProperties, type ReactNode, useState } from "react";
+import { type CSSProperties, type ReactNode, useEffect, useState } from "react";
 import { Calendar } from "lucide-react";
 import type { components } from "../api";
+import { getJson } from "../http";
+import { useAgain } from "../pages/useOverview";
 import { CopyMessage } from "../ui/CopyMessage";
 import { Empty } from "../ui/Empty";
+import { Chevron } from "../ui/MonthGrid";
+import { periodLabel, shift } from "../ui/Period";
+import { useBack, useLost } from "../ui/Reach";
 import { type Session, SessionSheet, sizeOf, states } from "./SessionSheet";
 import "./week.css";
 
@@ -28,25 +33,86 @@ function SessionTile({ session, onOpen, ...tile }: { session: Session; onOpen: (
     : <button type="button" onClick={onOpen} {...tile} />;
 }
 
-export function Week({ week }: { week: WeekProps }) {
+const mondayOf = (week: WeekProps) => week.days[0].date;
+
+function weekName({ days, today }: WeekProps) {
+  const holds = (day: string) => days.some(({ date }) => date === day);
+  if (holds(today)) return "This week";
+  if (holds(shift(today, -7))) return "Last week";
+  if (holds(shift(today, 7))) return "Next week";
+  return periodLabel(days[0].date, days[6].date, today);
+}
+
+/** The overview's week until an arrow picks another. The week on screen stays up while the next one loads. */
+function useWeek(current: WeekProps) {
+  const [picked, setPicked] = useState<{ monday: string }>();
+  const [loaded, setLoaded] = useState<WeekProps>();
+  const [error, setError] = useState<Error>();
+  const { again, wait } = useAgain();
+  const back = useBack();
+  useEffect(() => {
+    if (!picked) return;
+    // Not aborted: the server counts dropped requests for a while, and quick taps would reach its limit.
+    let live = true;
+    let timer: number | undefined;
+    getJson<WeekProps>(`/api/training/week?day=${picked.monday}`).then(
+      (fresh) => {
+        if (!live) return;
+        setLoaded(fresh);
+        setError(undefined);
+        timer = wait([fresh]);
+      },
+      (reason: Error) => { if (live) setError(reason); },
+    );
+    return () => {
+      live = false;
+      clearTimeout(timer);
+    };
+  }, [picked, current, again, back]);
+  useLost(error);
+  const week = loaded ?? current;
+  // A week that did not load is not where the arrows stand.
+  const monday = error || !picked ? mondayOf(week) : picked.monday;
+  const flip = (weeks: number) => {
+    const next = shift(monday, weeks * 7);
+    const home = next === mondayOf(current);
+    setPicked(home ? undefined : { monday: next });
+    if (home) setLoaded(undefined);
+    setError(undefined);
+  };
+  return { week, flip, earlier: monday > current.first, later: monday < current.last, failed: picked?.monday !== mondayOf(week) ? error : undefined };
+}
+
+export function Week({ week: current }: { week: WeekProps }) {
+  const { week, flip, earlier, later, failed } = useWeek(current);
   const [open, setOpen] = useState<{ date: string; index: number }>();
   const sessions = week.days.flatMap((day) => day.sessions);
   const done = sessions.filter((session) => session.state === "done").length;
   const planned = week.planned_sessions > 0;
   const count = planned ? sessions.length : done;
-  if (week.plan_message) {
+  const head = (
+    <>
+      <div className="week-head">
+        <div className="card-title">{weekName(week)}</div>
+        <button type="button" className="metric-arrow" aria-label="Earlier week" disabled={!earlier} onClick={() => flip(-1)}><Chevron /></button>
+        <button type="button" className="metric-arrow" aria-label="Later week" disabled={!later} onClick={() => flip(1)}><Chevron next /></button>
+      </div>
+      {failed && <p className="error kept" role="alert">{failed.message}</p>}
+    </>
+  );
+  if (!week.days.some((day) => day.sessions.length > 0 || day.rest)) {
     return (
       <div className="week">
-        <div className="card-title">This week</div>
-        <Empty icon={Calendar} title="No sessions this week">
-          <CopyMessage message={week.plan_message} label="Copy message" />
+        {head}
+        <Empty icon={Calendar} title={week.plan_message ? "No sessions this week" : "No sessions"}>
+          {week.plan_message && <CopyMessage message={week.plan_message} label="Copy message" />}
         </Empty>
       </div>
     );
   }
   return (
     <div className="week">
-      <div className="card-title">{week.next_week ? "Next week" : "This week"}</div>
+      {head}
       <div className="week-body">
         <div className="week-days">
           {week.days.map((day) => {
