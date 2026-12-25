@@ -220,7 +220,7 @@ button.week-tile {
 @media (max-width: 699px) {
   .week-body { display: none; }
   .week, .week-phone { display: flex; flex: 1; flex-direction: column; }
-  .week-phone .empty { padding-block: var(--space-2); }
+  .week .empty { padding-block: var(--space-2); }
 }
 
 .week-sums {

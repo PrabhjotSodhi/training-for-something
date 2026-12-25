@@ -6,7 +6,6 @@ import { colours, visit } from "../../cards/Plate";
 import { getJson, Unreachable } from "../../http";
 import { LoadError, useBack } from "../../ui/Reach";
 import { Icon } from "../../ui/Icon";
-import { Notice } from "../../ui/Notice";
 import { Spinner } from "../../ui/Spinner";
 import { slides, type Recap, type Slide } from "./facts";
 import { saveCard } from "./saveCard";
@@ -241,6 +240,11 @@ function Share({ stats, plate }: { stats: Extract<Slide, { kind: "share" }>["sta
   );
 }
 
+/** The one line shown when there are no slides. */
+const Words = ({ children }: { children: string }) => (
+  <div className="recap26-slide" role="alert"><div className="recap26-middle"><div className="recap26-say">{children}</div></div></div>
+);
+
 /** The 2026 recap: full screen story slides on the goal plate's shader, with the plate's line as progress. */
 export function Recap2026() {
   const [deck, setDeck] = useState<Slide[]>();
@@ -292,7 +296,8 @@ export function Recap2026() {
           grainMixer={0.6} grainOverlay={0.5} speed={matchMedia("(prefers-reduced-motion: reduce)").matches ? 0 : 0.25} />
         <div className="recap26-shade" />
         {failed instanceof Unreachable && !deck ? <LoadError error={failed} data={false} />
-          : failed && !deck ? <div className="recap26-slide"><Notice>Recap unavailable</Notice></div>
+          : failed && !deck ? <Words>Recap unavailable</Words>
+          : deck && !slide ? <Words>No workouts in 2026 yet</Words>
           : !slide ? <div className="recap26-slide recap26-wait"><Spinner /></div>
           : <div key={at} className="recap26-slide" aria-live="polite"><Body slide={slide} plate={plate} /></div>}
         {slide && slide.kind !== "share" && (
@@ -302,7 +307,7 @@ export function Recap2026() {
           </>
         )}
         <button type="button" className="round-button recap26-close" aria-label="Close" onClick={close}><Icon of={X} size={20} /></button>
-        {deck && slide?.kind !== "share" && (
+        {deck && slide && slide.kind !== "share" && (
           <div className="recap26-road">
             <div className="recap26-road-labels"><span>2026</span><span>{at + 1} of {deck.length}</span></div>
             <div className="recap26-line">
