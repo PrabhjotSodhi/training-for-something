@@ -249,6 +249,7 @@ let read = "";
 function FileSheet({ app, onClose }: { app: App; onClose: () => void }) {
   const [sending, setSending] = useState<"yes" | "sent">();
   const [error, setError] = useState("");
+  const sent = useSent(app);
   const file = app.file_import;
   const done = file?.state === "done" && read !== JSON.stringify(file);
   const steps = onThisComputer ? app.steps : [`${app.steps[0]} > Save to Files`];
@@ -270,13 +271,14 @@ function FileSheet({ app, onClose }: { app: App; onClose: () => void }) {
 
   const percent = file?.state === "copying" ? file.percent ?? 0 : 0;
   const refused = error || (file?.state === "failed" && file.message);
+  const idle = !sending && file?.state !== "reading" && file?.state !== "copying" && (!done || !!refused);
   function close() {
     if (done) read = JSON.stringify(file);
     onClose();
   }
 
   return (
-    <Sheet open title={app.label} onClose={close}>
+    <Sheet open={!!sent} cover={app.connected && idle} title={app.label} onClose={close}>
       {file?.state === "reading" ? (
         <>
           <p className="welcome-sheet-state" role="status"><Spinner />{file.month ? `Reading ${monthName(file.month)}` : "Reading the file"}</p>
@@ -297,12 +299,12 @@ function FileSheet({ app, onClose }: { app: App; onClose: () => void }) {
         </>
       ) : (
         <>
-          {!app.connected && (
+          {app.connected ? <Connected label={app.label} app={app} sent={sent} /> : (
             <ol className="welcome-steps-list">
               {steps.map((step) => <li key={step}>{taps(step)}</li>)}
             </ol>
           )}
-          {refused ? <Notice>{refused}</Notice> : app.connected && <p className="welcome-sheet-state">{appState(app)}</p>}
+          {refused && <Notice>{refused}</Notice>}
           <UploadButton accept=".zip,.xml" className={`button welcome-connect-button${app.connected ? "" : " primary"}`} onFile={send}>
             {app.connected ? "Add a newer export" : "Choose export file"}
           </UploadButton>
