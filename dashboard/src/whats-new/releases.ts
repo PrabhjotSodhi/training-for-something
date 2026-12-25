@@ -29,7 +29,7 @@ export const releases: Record<string, Page[]> = {
       rows: [
         { icon: Camera, title: "Log food from a photo", text: "Snap a meal or type a sentence. Fix the portions, then Confirm." },
         { icon: ListChecks, title: "Review coach suggestions", text: "See each change. Drop what you do not want, then Save." },
-        { icon: Smartphone, title: "Pair your phone", text: "Scan a code to open TFS on your phone." },
+        { icon: Smartphone, title: "Add TFS to your phone", text: "Scan a code, then add it to your Home Screen." },
       ],
     },
   ],
