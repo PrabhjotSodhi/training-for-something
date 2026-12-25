@@ -34,6 +34,16 @@ export function Week({ week }: { week: WeekProps }) {
   const done = sessions.filter((session) => session.state === "done").length;
   const planned = week.planned_sessions > 0;
   const count = planned ? sessions.length : done;
+  if (week.plan_message) {
+    return (
+      <div className="week">
+        <div className="card-title">This week</div>
+        <Empty icon={Calendar} title="No sessions this week">
+          <CopyMessage message={week.plan_message} label="Copy message" />
+        </Empty>
+      </div>
+    );
+  }
   return (
     <div className="week">
       <div className="card-title">{week.next_week ? "Next week" : "This week"}</div>
@@ -122,15 +132,6 @@ function PhoneWeek({ week, onOpen }: { week: WeekProps; onOpen: (date: string, i
   const emptyWords = (day: WeekProps["days"][number]) => (day.rest ? "Rest" : day.date < today ? "No sessions" : "Nothing planned");
   const line = (session: Session) => (session.state === "missed" ? "Missed" : sizeOf(session).map(([, value, unit]) => `${value} ${unit}`).join(" · "));
   const spoken = (session: Session) => [session.name, line(session), session.state !== "missed" && states[session.state]].filter(Boolean).join(", ");
-  if (week.plan_message) {
-    return (
-      <div className="week-phone">
-        <Empty icon={Calendar} title="No sessions this week">
-          <CopyMessage message={week.plan_message} label="Copy message" />
-        </Empty>
-      </div>
-    );
-  }
   return (
     <div className="week-phone">
       <div className="week-sums">

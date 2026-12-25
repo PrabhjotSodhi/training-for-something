@@ -19,10 +19,10 @@ A reading outside its normal band says “↑ Above normal” or “↓ Below no
 
 ## Shell
 
-1. The page has no sidebar. Its content is centred, at most 1440 px wide, with 24 px on the left and right.
-2. Overview starts with its content. The settings gear is a 44 px round button that stays in the bottom right corner while you scroll, 24 px from the edges (16 px on phones). It is a small card: card fill, 1 px line edge, no shadow. Hover fills it with the fill colour and a press shrinks it slightly. The page ends with enough space that it never covers the last card. The Settings back button is a 36 px round button with the fill and ink colours. Both have a visible focus ring.
+1. From 900 px a sidebar holds Add, Today, Training, Body and Food, then coach suggestions, the recap and Settings at the bottom. Below 900 px a tab bar holds the four pages, with Add beside it. The page is at most 1440 px wide.
+2. Each page opens with its large title. A pushed page has a round back button above it. Every control has a visible focus ring.
 3. The page uses the appearance saved on this device. System follows the device setting. Light and Dark set a fixed theme before the page paints.
-4. Desktop width comes first.
+4. A place with nothing in it shows the shared empty view: an icon, a title and at most one action, centred. A page that TFS refuses to load shows its own words the same way.
 
 ## Settings
 
@@ -42,7 +42,7 @@ The week card is the same on Today and Training. Under its title, one line gives
 
 Under the row, each session of the picked day is a full-width tile with its name, amount and minutes. A missed one says "Missed". A done session opens its workout. Any other opens a sheet with every exercise or run part, the coach's reason and the app it can go to. A picked day with no session says "Rest" if the plan holds a rest day, "Nothing planned" from today on and "No sessions" before today.
 
-A week with no session and no planned rest shows the shared empty view, "No sessions this week", with a button that copies a message for the coach. On Today with no goal the button shows once, on the first-run panel where that is on screen.
+A week with no session and no planned rest shows the shared empty view at every width, "No sessions this week", with a button that copies a message for the coach. On Today with no goal the button shows once, on the first-run panel where that is on screen.
 
 Hover details must also open on tap. Give each touch target at least 44 px in both directions. On a 320 px phone the seven days are narrower than that, and stay 82 px tall.
 
@@ -70,7 +70,7 @@ Every card takes one goal colour from the layout's plate, orange with no plate: 
 2. Cards in one row share one height.
 3. No orphan tiles. Tiles on a short last row grow to fill it, so a lone tile spans the full width and no row has an empty gap.
 4. While the page loads, empty cards keep their size so nothing jumps.
-5. A failed load shows one muted line that says the page cannot reach TFS and why.
+5. When TFS cannot be reached and the page has no data, one screen covers the app and says why. With data, the last data stays up under a muted line.
 6. A card type the page does not know is skipped and logged in the console.
 
 ## Goal plate

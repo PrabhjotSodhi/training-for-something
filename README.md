@@ -163,7 +163,14 @@ To have TFS always running, open Settings and turn on Start TFS when I sign in. 
 <details>
 <summary><b>How do I view TFS on my phone?</b></summary>
 
-On your home Wi-Fi, scan the pairing code from Pair a phone in Settings, or from terminal setup. On Windows, setup asks for admin approval when it needs to add or repair its own firewall rule. Home Wi-Fi traffic is not encrypted, so add Tailscale with `python -m tfs setup` to view TFS away from home with encrypted traffic. Run `python -m tfs phones forget` to remove access for all paired phones.
+On your home Wi-Fi, scan the pairing code from Pair a phone in Settings, or from terminal setup. On Windows, setup asks for admin approval when it needs to add or repair its own firewall rule. Home Wi-Fi traffic is not encrypted, so add Tailscale with `python -m tfs setup` to view TFS away from home with encrypted traffic. Over Tailscale you can also add TFS to your Home Screen, where the last data it loaded stays open while your computer is off. Remove a phone in Settings, or run `python -m tfs phones forget` to remove them all.
+
+</details>
+
+<details>
+<summary><b>How do I bring in my Apple Health history?</b></summary>
+
+In the Health app on your iPhone, tap your picture, then Export All Health Data. Open Settings in TFS, choose Apple Health export and pick the zip file. TFS imports it in the background.
 
 </details>
 

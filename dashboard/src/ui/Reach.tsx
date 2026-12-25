@@ -1,8 +1,10 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { createPortal } from "react-dom";
+import { CircleAlert } from "lucide-react";
 import offlinePage from "../../offline.html?raw";
 import { clock } from "../greeting/Greeting";
 import { getJson, onCopy, Unreachable, WAIT_MS } from "../http";
+import { Empty } from "./Empty";
 import { dayLabel } from "./MonthGrid";
 import "./offline.css";
 
@@ -107,7 +109,9 @@ export function LoadError({ error, data }: { error?: Error; data: boolean }) {
   const covers = !data && !synced;
   useEffect(() => (error instanceof Unreachable ? report(error, covers) : undefined), [error, covers, report]);
   if (!error) return null;
-  if (!(error instanceof Unreachable)) return <p className="error" role="alert">{error.message}</p>;
+  if (!(error instanceof Unreachable)) {
+    return <div className="card" role="alert"><Empty icon={CircleAlert} title={error.message.replace(/\.$/, "")} /></div>;
+  }
   if (synced) return data ? null : <p className="error kept" role="alert">{error.message}</p>;
   return data ? <p className="error kept" role="alert">{error.message} This is the last data it sent.</p> : null;
 }

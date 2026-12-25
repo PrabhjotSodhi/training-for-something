@@ -32,6 +32,7 @@ const monthOf = (yyyyMm: string) => MONTHS[Number(yyyyMm.slice(5)) - 1];
 
 /** The slides a year has data for, in order. A slide with too little behind it is left out. */
 export function slides(recap: Recap): Slide[] {
+  if (!recap.workouts) return [];
   const out: Slide[] = [{ kind: "open", workouts: recap.workouts, through: recap.through }];
   const share: Stat[] = [{ value: whole(recap.workouts), label: "workouts" }];
 
