@@ -31,7 +31,7 @@ v1.0 includes every feature that the website says works.
 |---|---|
 | Goals and plans | A goal, a date and a target give a plan from research. Six goals at launch, any sport or goal without new code. A forecast range. A missed session rewrites the week. A session shows done when the workout arrives. |
 | Coach | Answers from training, sleep, food and records. Live research that prefers reviews of many studies, every source linked and labelled by type. Suggests, says why, changes nothing until you say yes. The same coach in your own AI chat and in TFS's phone and computer screens. |
-| Dashboard and phone | Readiness against your own normal. Today's plan, coach, food and notes on the phone over Tailscale while the computer is on. |
+| Dashboard and phone | Readiness against your own normal. Today's plan, coach, food and notes on the phone over Tailscale while the computer is on. The last loaded pages stay readable when it is off. |
 | Food and records | Food from a sentence or a photo, with how sure it is and its sources. Blood tests and medical records. |
 | Apps | Any app with a way in for a personal user: an API, a phone push app or an export file. The website names 16, plus anything that syncs to a health hub such as Apple Health or Health Connect. Apps that accept data get the approved plan, for example Hevy and Garmin. |
 | Trust | Health data stays on your computer. Export everything. Opt-in usage counts only. Free, open source, one-command install. |
@@ -57,7 +57,7 @@ v1.0 includes every feature that the website says works.
 
 ### 2.4 Out of scope for v1.0
 
-v1.0 excludes teams, sharing, coach accounts and cloud sync between computers. It also excludes medical advice and phone use while the computer is off.
+v1.0 excludes teams, sharing, coach accounts and cloud sync between computers. It also excludes medical advice and changes from the phone while the computer is off.
 
 A remote MCP endpoint for cloud chat apps such as ChatGPT, Claude and Grok on the phone comes later, as described in section 12. User-written trigger rules and Auto mode also come later, as described in section 10.
 
@@ -597,7 +597,9 @@ Options considered. Manifest write-safety flags with engine branches move app kn
 
 ## 12. Phone and security
 
-The engine binds to 127.0.0.1. Tailscale Serve exposes it through HTTPS inside your private tailnet, the devices on your Tailscale network. It never exposes the engine to the public internet. The phone gets the same TFS chat, today's plan, food and notes. The computer must be on.
+The engine binds to 127.0.0.1. Tailscale Serve exposes it through HTTPS inside your private tailnet, the devices on your Tailscale network. It never exposes the engine to the public internet. The phone gets the same TFS chat, today's plan, food and notes. The computer must be on for live data, chat and changes.
+
+An installed phone app keeps a read-only copy of the last answers it loaded for Today, Training, Body and Food. It shows them, with the time of the last sync, when the computer does not answer. The copy holds at most 40 answers, each for at most 7 days. It includes the short lab summary on Today. The Labs page, the profile, uploads, settings and keys are never in it. A browser tab, the computer's own screen and a phone on plain home Wi-Fi never make a copy. When the computer refuses a removed phone, that phone erases its copy. A removed phone that never reaches the computer again keeps its copy on the device until the app next opens after the 7 days.
 
 Terminal setup starts on home Wi-Fi. You can add Tailscale for use away from home.
 

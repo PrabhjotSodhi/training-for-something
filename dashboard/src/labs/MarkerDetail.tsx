@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { getJson, postJson } from "../http";
-import { keepsData, LoadError, useBack } from "../ui/Reach";
+import { LoadError, useBack } from "../ui/Reach";
 import { Sheet } from "../ui/Sheet";
 import { RangeChart } from "./RangeChart";
 import { MarkerRow } from "./Reading";
@@ -48,7 +48,7 @@ export function MarkerDetail({ name }: { name: string }) {
       </header>
       {error && <p className="error" role="alert">{error}</p>}
       <LoadError error={failed} data={!!history} />
-      {!latest && !error && keepsData(failed) && <div className="grid cards"><div className="card" /><div className="card" /></div>}
+      {!latest && !error && !failed && <div className="grid cards"><div className="card" /><div className="card" /></div>}
       {latest && history && (
         <div className="grid cards">
           <section className={`card lead-card lab-trend${outside(latest) ? " outside" : ""}`}>

@@ -107,8 +107,8 @@ export function Training() {
       <h1 className="page-title">Training</h1>
       <PeriodSwitch busy={refreshing} period={period} today={today} onPick={setPeriod} />
     </div>
-    {/* Cards shows the same line when the overview is out of reach too. */}
-    {!state.reason && <LoadError error={failed} data={!!state.overview} />}
+    {/* Cards shows the same line when it is on the page and the overview failed too. */}
+    {(!state.reason || !keepsData(failed)) && <LoadError error={failed} data={!!state.overview} />}
     {keepsData(failed) && <Cards
       page="training"
       busy={refreshing}

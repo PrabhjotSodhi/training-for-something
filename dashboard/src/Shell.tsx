@@ -9,7 +9,7 @@ import { backOf, pageOf, resolveRoute } from "./routes";
 import { pageStack, type Pair } from "./nav/stack";
 import { watchPresses } from "./ui/press";
 import { ease, play } from "./ui/motion";
-import { Reach } from "./ui/Reach";
+import { Reach, Synced } from "./ui/Reach";
 import { Toast } from "./ui/Toast";
 import { onAnnounce } from "./ui/celebrate";
 import "./ui/ui.css";
@@ -25,6 +25,7 @@ const Page = memo(function Page({ page, from }: { page: string; from: string }) 
     <main className="page" data-page={page}>
       {!route.pushed && route.tab && <PageHead title={route.tab} />}
       {route.pushed && back && <PushedHead back={back} />}
+      {!route.bare && <Synced />}
       <route.page hash={page} />
     </main>
   );
