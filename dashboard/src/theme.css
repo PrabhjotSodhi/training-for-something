@@ -355,6 +355,7 @@ body {
 
 /* Sits above the data it speaks for. */
 .error.kept { margin-bottom: var(--space-2); }
+.synced { font: var(--caption); }
 
 .new-version {
   display: flex;

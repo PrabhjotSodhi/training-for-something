@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { getJson } from "../http";
-import { keepsData, LoadError, useBack } from "../ui/Reach";
+import { LoadError, useBack } from "../ui/Reach";
 import { AddReport } from "./AddReport";
 import { MarkerDetail } from "./MarkerDetail";
 import { MarkerRow } from "./Reading";
@@ -114,7 +114,7 @@ function MarkerList() {
         <button type="button" className="button primary" onClick={() => setAdding(true)}>Add report</button>
       </header>
       <LoadError error={error} data={!!data} />
-      {!data && keepsData(error) && <div className="grid cards"><div className="card full" /><div className="card full" /></div>}
+      {!data && !error && <div className="grid cards"><div className="card full" /><div className="card full" /></div>}
       {data && !data.markers.length && (
         <div className="card"><Empty icon={Droplet} title="No lab reports yet" /></div>
       )}

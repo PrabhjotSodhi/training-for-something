@@ -260,7 +260,7 @@ function LabsTile({ labs }: { labs?: Markers }) {
             ))}
           </div>
         </>
-      ) : <div className="tile-name">Add report</div>}
+      ) : labs && <div className="tile-name">Add report</div>}
     </a>
   );
 }
