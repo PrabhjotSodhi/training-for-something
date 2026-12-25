@@ -30,7 +30,7 @@ jobs:
       - run: npm --prefix dashboard ci
       - run: npm --prefix dashboard run build -- --config vite.demo.config.ts
       - run: uv sync --locked
-      - run: uv run python -m demo.record demo/site
+      - run: uv run python -m demo.record demo/site ${{ github.event_name == 'pull_request' && '--quick' || '' }}
       - uses: actions/upload-pages-artifact@v5.0.1
         if: github.event_name != 'pull_request'
         with:

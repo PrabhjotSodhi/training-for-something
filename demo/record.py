@@ -1,6 +1,8 @@
 """Record TFS's answers for the invented athlete as files a static site can serve.
 
-Usage, from the repo root: uv run python -m demo.record <site folder>
+Usage, from the repo root: uv run python -m demo.record <site folder> [--quick]
+
+--quick asks each page once, whatever its dates. It proves the recording works but is no full demo.
 """
 
 import http.client
@@ -219,12 +221,15 @@ def _record_change(site: Path, db: Path, action: str, drop: tuple[int, ...] = ()
     _write(site, f"/api/proposals/1/{action}?{'-'.join(map(str, drop))}", json.dumps(changed))
 
 
-def record(site: Path) -> None:
-    """Seed the athlete and write every answer under site/api."""
+def record(site: Path, quick: bool) -> None:
+    """Seed the athlete and write the answers under site/api."""
     with tempfile.TemporaryDirectory() as folder:
         db = seed(Path(folder))
         with _serve(db) as answers:
-            for url in dict.fromkeys(_urls(answers)):
+            urls = dict.fromkeys(_urls(answers))
+            if quick:
+                urls = {url.partition("?")[0]: url for url in urls}.values()
+            for url in urls:
                 _write(site, url, answers.get(url))
             for upload in _reports(answers):
                 file = site / f"api/uploads/{upload}/file.pdf"
@@ -238,4 +243,4 @@ def record(site: Path) -> None:
 
 
 if __name__ == "__main__":
-    record(Path(sys.argv[1]))
+    record(Path(sys.argv[1]), quick="--quick" in sys.argv)
