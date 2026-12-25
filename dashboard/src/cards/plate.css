@@ -106,7 +106,7 @@
 }
 
 .plate-today > .plate-label {
-  min-height: 44px;
+  min-height: var(--touch);
   padding-right: var(--space-4);
 }
 
@@ -217,7 +217,7 @@
 
   .plate-body:not(:has(.plate-road-top)) .plate-forecast > .plate-label,
   .plate-road-top {
-    min-height: 44px;
+    min-height: var(--touch);
     padding-right: var(--space-4);
   }
 

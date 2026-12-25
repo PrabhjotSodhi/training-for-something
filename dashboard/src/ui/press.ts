@@ -18,12 +18,13 @@ const presses = new WeakMap<HTMLElement, Press>();
 function pressOf(element: HTMLElement): Press {
   let press = presses.get(element);
   if (!press) {
-    // In pixels, so a wide button does not balloon.
+    // Growth and stretch are in pixels, so a wide button does not balloon.
     const size = Math.max(element.offsetWidth, element.offsetHeight);
     const grow = element.matches(GROWS) ? (size > 48 ? 10 : 8) : -6;
+    const give = Math.max(160, 3 * size);
     press = new Mover({ down: 0, x: 0, y: 0 }, { down: 0.004, x: 0.1, y: 0.1 }, ({ down: [down], x: [x], y: [y] }) => {
       if (calm()) return [[element, { scale: "none" }]];
-      const [wide, high] = [Math.abs(x) / 160, Math.abs(y) / 160];
+      const [wide, high] = [Math.abs(x) / give, Math.abs(y) / give];
       const scale = 1 + (down * grow) / size;
       return [[element, {
         translate: `${x.toFixed(2)}px ${y.toFixed(2)}px`,
@@ -104,8 +105,10 @@ export function watchPresses() {
       else up();
     }
     if (inside && moved > 4) {
+      // A full width button has only the sheet's margin to move in.
+      const most = element.offsetWidth > 200 ? 8 : REACH;
       const now = press.read();
-      press.go({ down: spring(now.down, 1, DOWN), x: spring(now.x, rubber(x, REACH), LEAN), y: spring(now.y, rubber(y, REACH), LEAN) });
+      press.go({ down: spring(now.down, 1, DOWN), x: spring(now.x, rubber(x, most), LEAN), y: spring(now.y, rubber(y, most), LEAN) });
     }
   };
   const end = (event: TouchEvent) => {

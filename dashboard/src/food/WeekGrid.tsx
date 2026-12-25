@@ -1,7 +1,7 @@
 import type { CSSProperties } from "react";
 import { day as dayLabel } from "../charts/ChartFrame";
 import { kcal } from "./MealEditor";
-import type { Totals } from "./types";
+import { finishedDays, type Totals } from "./types";
 import "./food.css";
 
 const ENERGY = [
@@ -19,10 +19,10 @@ const MACROS = [
 const weekday = (date: string) => new Date(`${date}T00:00`).toLocaleDateString(undefined, { weekday: "short" });
 
 /** One bar per macro, sized by its energy. A day without data stays empty. */
-export function WeekGrid({ days, selected, onPick }: { days: Totals[]; selected: string; onPick: (date: string) => void }) {
+export function WeekGrid({ days, today, selected, onPick }: { days: Totals[]; today: string; selected: string; onPick: (date: string) => void }) {
   const energy = (day: Totals, key: (typeof ENERGY)[number][0], per: number) => (day[key] ?? 0) * per;
   const top = Math.max(1, ...days.flatMap((day) => ENERGY.map(([key, per]) => energy(day, key, per))));
-  const logged = days.filter((day) => day.kcal !== null);
+  const logged = finishedDays(days, today).filter((day) => day.kcal !== null);
   const average = logged.reduce((sum, day) => sum + day.kcal!, 0) / (logged.length || 1);
   return (
     <>

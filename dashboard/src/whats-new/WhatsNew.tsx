@@ -122,7 +122,7 @@ function PagesSheet({ title, version, pages, finish, onClose }: { title: string;
     <Sheet open={open} title={title} cover tall={pages.length > 1} onClose={close}>
       <div className="wn" ref={content} key={at}>
         <div className="wn-art"><Art version={version} /></div>
-        <div className="wn-mask"><h3 className="sheet-title wn-title">{page.title}</h3></div>
+        <div className="wn-mask"><h3 className="wn-title">{page.title}</h3></div>
         <p className="wn-text">{page.text}</p>
         {page.rows && (
           <ul className="wn-rows">

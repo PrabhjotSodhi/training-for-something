@@ -15,6 +15,8 @@ Plus Jakarta Sans for everything, with tabular figures on numbers. The font file
 
 The number a card or tile leads with uses `.big-number`. Its unit is a `span` inside it, in muted body text. Smaller numbers keep their unit in muted caption text.
 
+A reading outside its normal band says “↑ Above normal” or “↓ Below normal” in bold caption text. A tile puts the words under its number. A reading inside its band says nothing, and neither does a tile showing an average.
+
 ## Shell
 
 1. The page has no sidebar. Its content is centred, at most 1440 px wide, with 24 px on the left and right.
@@ -24,7 +26,7 @@ The number a card or tile leads with uses `.big-number`. Its unit is a `span` in
 
 ## Settings
 
-1. Settings starts with a round back button with a left chevron. The title sits beside it, vertically centred. Groups appear in this order: You, Appearance, Apps, AI tools, Phones and About.
+1. Settings starts with a round back button with a left chevron. The title sits beside it, vertically centred. Below 900 px the title sits under it, and the top row works as on every phone page. Groups appear in this order: You, Appearance, Apps, AI tools, Phones and About.
 2. Each group has a title above one card. Rows are 44 px tall, with a label on the left and a muted value on the right. No lines separate rows; spacing alone groups them.
 3. Appearance has a segmented System, Light and Dark control and a row of plate colour swatches. The goal sets the default colour, and a pick stays across goal changes. Apps and AI tool rows open the same connect sheets as the welcome. Phones gives the command to forget all pairings.
 4. Apps and AI tools show a 6 px decorative dot before the muted status text, under the name. “Connected” and “Last data” use `var(--goal)`. All other states use `var(--faint)`. Hide the dot from screen readers.
@@ -33,6 +35,8 @@ The number a card or tile leads with uses `.big-number`. Its unit is a `span` in
 ## Phone
 
 Below 700 px, cards fill one column with 16 px page margins. The goal name and date sit above the road, followed by the forecast and Today rows.
+
+Below 900 px the top row stays on screen while the page moves under it: back on a pushed page, then the coach and Settings. Each page opens with its large title. Once that title has scrolled past the row, its name shows small in the middle of the row. The page fades out behind the top row and the tab bar. A tap on the open page's own tab scrolls to the top.
 
 The week card is the same on Today and Training. Under its title, one line gives done of planned for each sport. Below it, seven days sit on one row, each with its weekday, date and one small mark per session in its tile look. A busy day makes the row taller, so no session is hidden. Tap a day to pick it. Today starts picked, or in next week the first day with a session.
 
@@ -90,7 +94,7 @@ Every card takes one goal colour from the layout's plate, orange with no plate: 
 ## This week card
 
 1. The card spans both columns. It shows Monday to Sunday of the current week, one column per day, today's column marked.
-2. Each session is one tile. Its height follows its time. The tile shows the session name and its amount with the sport's unit: km for run and ride, m for swim, sets for strength. Time shows only in the hover, which also opens on keyboard focus.
+2. Each session is one tile. Its height follows its time. The tile shows the session name and its amount with the sport's unit: km for run and ride, m for swim, sets for strength. Time shows only in the hover, which also opens on keyboard focus. A click opens the same workout or sheet as on a phone.
 3. Tiles tell the states apart by look. A done session fills with the goal colour: strength is hatched, ride is the deep shade, swim the light shade. A planned session is grey. A planned session today is outlined in the goal colour. A missed session has a dashed outline and reads "Missed".
 4. A sport with no unit, or a session with no distance or sets, shows minutes.
 5. A done session counts its own distance, or every set it holds. A workout matched to a plan item shows once, on that item's tile. A workout with no plan item is its own done tile.

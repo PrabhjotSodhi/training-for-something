@@ -188,7 +188,7 @@ def prepare(conn: sqlite3.Connection, proposal: dict, today: date) -> tuple[dict
             _unlink(conn, action, before, after)
         else:
             _session(conn, action, today, before, after)
-            after["items"][item]["why"] = proposal["why"]
+            after["items"][item]["why"] = action.get("why") or proposal["why"]
             after["items"][item]["sources"] = copy.deepcopy(proposal["sources"])
     for state in after["items"].values():
         state["version"] += 1

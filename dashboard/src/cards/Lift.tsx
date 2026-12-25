@@ -18,13 +18,12 @@ const JOIN_DAYS = 14;
 
 const number = (kg: number) => kg.toLocaleString(undefined, { maximumFractionDigits: 1 });
 
-/** The heaviest set against the first in view: "+5 kg since Oct 9", "Same as Oct 9" or "First logged Oct 9". */
+/** The heaviest set against the first in view: "+5 kg since Oct 9", "0 kg since Oct 9" or "First logged Oct 9". */
 function since(sessions: LiftData["exercises"][number]["sessions"]) {
   const [first, last] = [sessions[0], sessions.at(-1)!];
   if (sessions.length < 2) return `First logged ${day(first.date)}`;
   const kg = last.kg - first.kg;
-  if (!kg) return `Same as ${day(first.date)}`;
-  return `${kg > 0 ? "+" : "−"}${number(Math.abs(kg))} kg since ${day(first.date)}`;
+  return `${kg > 0 ? "+" : kg < 0 ? "−" : ""}${number(Math.abs(kg))} kg since ${day(first.date)}`;
 }
 
 export function Lift({ lift }: { lift: LiftData }) {

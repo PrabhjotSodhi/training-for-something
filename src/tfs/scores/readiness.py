@@ -15,6 +15,12 @@ _COEFFICIENTS = tomllib.loads(
 FORMULA_VERSION = _COEFFICIENTS["formula_version"]
 
 
+def middle_and_spread(values: list[float]) -> tuple[float, float]:
+    """Return the median and the usual distance from it, which one odd value cannot move."""
+    middle = median(values)
+    return middle, _MAD_TO_SIGMA * median(abs(value - middle) for value in values)
+
+
 def normal_band(
     source: str, history: dict[date, tuple[float, str]], day: date
 ) -> tuple[float, float, int] | str:
@@ -26,8 +32,7 @@ def normal_band(
     needed = _COEFFICIENTS["min_baseline_days"]
     if len(baseline) < needed:
         return f"needs {needed} days, has {len(baseline)}"
-    normal = median(baseline)
-    spread = _MAD_TO_SIGMA * median(abs(other - normal) for other in baseline)
+    normal, spread = middle_and_spread(baseline)
     if spread == 0:
         return "baseline never varies"
     return normal, spread, len(baseline)

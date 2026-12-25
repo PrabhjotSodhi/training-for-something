@@ -31,6 +31,12 @@ export type Meal = {
   items: FoodRow[];
 };
 
+/** The days before today. Today counts only while it is the one day with food, because it is not over yet. */
+export function finishedDays(days: Totals[], today: string) {
+  const finished = days.filter((day) => day.date !== today);
+  return finished.some((day) => day.kcal !== null) ? finished : days;
+}
+
 /** All numbers null means the day has no food data. */
 export type Totals = {
   date: string;

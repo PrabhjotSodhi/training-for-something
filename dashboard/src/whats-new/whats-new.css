@@ -56,7 +56,7 @@
 .wn-legend span { display: flex; align-items: center; gap: var(--space-1); }
 .wn-legend i { width: 8px; height: 8px; border-radius: 50%; }
 
-.wn-title { margin: 0; }
+.wn-title { margin: 0; font: var(--large-title); letter-spacing: -0.04em; }
 .wn-text { margin: var(--space-1) 0 0; color: var(--muted); }
 
 /* The version sits on the plate picture, bottom left, in the plate's own type. */
@@ -118,7 +118,7 @@
 @keyframes wn-grow { from { transform: scaleX(0); } }
 
 @media (max-width: 599px) {
-  .wn-art { height: 360px; margin-inline: calc(var(--space-2) * -1); }
+  .wn-art { height: 360px; margin-inline: calc(var(--edge) * -1); }
   .wn:has(.wn-rows) .wn-art { height: 232px; }
   .sheet:not(.tall) .wn-art { height: 280px; }
   .sheet:not(.tall) .wn:has(.wn-rows) .wn-art { height: 208px; }

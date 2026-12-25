@@ -1,5 +1,5 @@
-import { useEffect, useState, type ReactNode } from "react";
-import { Activity, Gauge, Heart, Mountain, MoveVertical, Ruler, Route, Timer, Zap, type LucideIcon } from "lucide-react";
+import { useEffect, useState, type ComponentProps, type ReactNode } from "react";
+import { Activity, Footprints, Gauge, Heart, Mountain, MoveVertical, Ruler, Route, Timer, Zap, type LucideIcon } from "lucide-react";
 import { BarRows } from "../cards/BarRows";
 import { BodyGrid, ICONS, Scrub } from "../body/BodyTiles";
 import { Head, signed } from "../body/MetricCards";
@@ -8,29 +8,18 @@ import { LineChart } from "../charts/LineChart";
 import type { components } from "../api";
 import { getJson } from "../http";
 import { Exercises, TileStats } from "../today/Exercises";
-import { Spark, TileReading } from "../today/Tiles";
+import { OutState, Spark, TileReading } from "../today/Tiles";
 import { LoadError, useBack } from "../ui/Reach";
-import { Locked } from "../ui/Locked";
+import { LIFTING, Locked, type LockedTile } from "../ui/Locked";
 import "../body/body.css";
 import "../today/tiles.css";
 import "./workout.css";
 
 type Readings = (number | null)[];
 
-export type WorkoutDetail = components["schemas"]["WorkoutDetail"];
+const FORM: LockedTile[] = [["Power", Zap, "line"], ["Vertical oscillation", MoveVertical, "line"], ["Ground contact", Footprints, "line"], ["Stride length", Ruler, "line"]];
 
-// Invented samples behind the blur of a locked card.
-const SAMPLE_SETS = ([["Squat", 100], ["Bench press", 70], ["Barbell row", 60]] as const).map(([name, weight_kg]) => ({
-  name, sets: 4, volume_kg: weight_kg * 32,
-  entries: Array.from({ length: 4 }, () => ({ kind: "normal" as const, reps: 8, weight_kg, minutes: null, km: null, rpe: null })),
-}));
-const wave = (phase: number) => Array.from({ length: 24 }, (_, index) => Math.sin(index / 3 + phase));
-const SAMPLE_FORM: [string, LucideIcon, string, string][] = [
-  ["Power", Zap, "262", "W avg"],
-  ["Vertical oscillation", MoveVertical, "8.2", "cm avg"],
-  ["Ground contact", Activity, "248", "ms avg"],
-  ["Stride length", Ruler, "1.10", "m avg"],
-];
+export type WorkoutDetail = components["schemas"]["WorkoutDetail"];
 
 const clock = (seconds: number) => {
   const total = Math.round(seconds);
@@ -65,7 +54,7 @@ export function Workout({ hash }: { hash: string }) {
 
 /** Body's tiles for a workout: each total, and each reading through the workout as a line to point at. */
 export function WorkoutView({ workout }: { workout: WorkoutDetail }) {
-  const { streams } = workout;
+  const { streams, pace_normal } = workout;
   // The contract keeps time free of gaps.
   const time = (streams.time ?? []) as number[];
   const pace = (speed: number) => speed > 0 ? `${clock(1000 / speed)} /km` : "Stopped";
@@ -75,15 +64,18 @@ export function WorkoutView({ workout }: { workout: WorkoutDetail }) {
   const elapsed = workout.elapsed_s == null ? null : clock(workout.elapsed_s);
   const total = workout.total_kcal == null ? null : whole(workout.total_kcal);
   const humidity = workout.humidity_pct == null ? null : whole(workout.humidity_pct);
+  const peak = workout.max_hr == null ? null : whole(workout.max_hr);
+  const heartLine = streams.heart_rate && <Line name="Heart rate" time={time} values={streams.heart_rate} format={(value) => `${whole(value)} bpm`} band={workout.hr_normal} />;
   const tiles: [string, LucideIcon, string | null, string, ReactNode?][] = [
     workout.minutes == null
       ? ["Elapsed time", Timer, elapsed, ""]
       : ["Workout time", Timer, clock(workout.minutes * 60), "", elapsed !== clock(workout.minutes * 60) && elapsed && <span className="card-note">{elapsed} elapsed</span>],
     ["Distance", Route, workout.km == null ? null : workout.km.toFixed(2), "km"],
     ["Average pace", Gauge, workout.minutes && workout.km ? clock((workout.minutes * 60) / workout.km) : null, "/km",
-      streams.speed && <Line name="Average pace" time={time} values={streams.speed} format={pace} />],
-    ["Heart rate", Heart, workout.avg_hr == null ? null : whole(workout.avg_hr), "bpm avg",
-      streams.heart_rate && <Line name="Heart rate" time={time} values={streams.heart_rate} format={(value) => `${whole(value)} bpm`} />],
+      <><OutState state={PACE_WORDS[pace_normal?.state ?? ""]} />{streams.speed && <Line name="Average pace" time={time} values={streams.speed} format={pace} band={pace_normal && { low: 1000 / pace_normal.high, high: 1000 / pace_normal.low }} />}</>],
+    workout.avg_hr == null
+      ? ["Peak heart rate", Heart, peak, "bpm", heartLine]
+      : ["Heart rate", Heart, whole(workout.avg_hr), "bpm avg", <><OutState state={workout.hr_normal?.state} />{heartLine}</>],
     workout.kcal == null
       ? ["Total calories", ICONS.flame, total, "kcal"]
       : ["Active calories", ICONS.flame, whole(workout.kcal), "kcal", total && <span className="card-note">{total} kcal total</span>],
@@ -94,6 +86,8 @@ export function WorkoutView({ workout }: { workout: WorkoutDetail }) {
       : ["Temperature", ICONS.thermo, whole(workout.temperature_c), "°C", humidity && <span className="card-note">{humidity}% humidity</span>],
   ];
   const visible = tiles.filter(([, , value]) => value != null);
+  // Without a distance no pace chart sits beside heart rate, so its chart goes last, after the plain numbers.
+  if (workout.km == null) visible.sort((a, b) => Number(a[1] === Heart) - Number(b[1] === Heart));
   const form: [string, ...ReturnType<typeof reading>][] = [
     ["Cadence", ...reading(streams.cadence, whole, "spm")],
     ["Power", ...reading(streams.power, whole, "W")],
@@ -102,11 +96,11 @@ export function WorkoutView({ workout }: { workout: WorkoutDetail }) {
     ["Stride length", ...reading(streams.stride_length, (value) => value.toFixed(2), "m")],
   ];
   const heart: [string, string, string][] = [];
-  if (workout.max_hr != null) heart.push(["Peak", whole(workout.max_hr), "bpm"]);
+  const zoneMax = Math.max(...workout.zones.map((zone) => zone.seconds));
+  if (zoneMax > 0 && peak) heart.push(["Peak", peak, "bpm"]);
   // Recovery is recorded as a drop. Change is the later reading minus the first.
   if (workout.hr_recovery_bpm != null) heart.push(["Change after 1 min", signed(-workout.hr_recovery_bpm, whole), "bpm"]);
   const duration = Math.max(workout.elapsed_s ?? (workout.minutes ?? 0) * 60, time.at(-1) ?? 0);
-  const zoneMax = Math.max(...workout.zones.map((zone) => zone.seconds));
   const fastest = Math.min(...workout.splits.map((split) => split.seconds));
   const hasRoute = workout.route.length > 1;
   const splits = workout.splits.length > 0 && (
@@ -152,23 +146,12 @@ export function WorkoutView({ workout }: { workout: WorkoutDetail }) {
           )}
           {workout.locked.includes("sets") && (
             <div className="card metric-card">
-              <Locked apps={["Hevy"]} title="Exercise sets" note="Hevy · Sets, reps, weight">
-                <Exercises exercises={SAMPLE_SETS} />
-              </Locked>
+              <Locked apps={["Hevy"]} title="See every set" tiles={LIFTING} />
             </div>
           )}
           {workout.locked.includes("form") && (
             <div className="card metric-card">
-              <Locked apps={["Health Auto Export", "Garmin", "Polar", "COROS"]} title="Running form" note="Power, vertical oscillation, ground contact, stride length">
-                <BodyGrid units={2}>
-                  {SAMPLE_FORM.map(([name, icon, value, unit], index) => (
-                    <div className="tile" key={name}>
-                      <TileReading icon={icon} name={name} value={value} unit={unit} />
-                      <Spark values={wave(index)} />
-                    </div>
-                  ))}
-                </BodyGrid>
-              </Locked>
+              <Locked apps={["Health Auto Export", "Garmin", "Polar", "COROS"]} title="See your running form" tiles={FORM} />
             </div>
           )}
           {form.some(([, value]) => value != null) && (
@@ -220,17 +203,20 @@ export function WorkoutView({ workout }: { workout: WorkoutDetail }) {
   );
 }
 
+/** Seconds a km run the other way from speed, so pace has its own words. */
+const PACE_WORDS: Record<string, string> = { "Below normal": "Faster than normal", "Above normal": "Slower than normal" };
+
 /** A reading's average and its line, or nothing when the device never recorded it. */
 function reading(values: Readings | undefined, format: (value: number) => string, unit: string): [string | null, string, Readings?, ((value: number) => string)?] {
   const mean = values && average(values);
   return mean == null ? [null, unit] : [format(mean), unit, values, (value) => `${format(value)} ${unit}`];
 }
 
-function Line({ name, time, values, format }: { name: string; time: number[]; values: Readings; format: (value: number) => string }) {
+function Line({ name, time, values, format, band }: { name: string; time: number[]; values: Readings; format: (value: number) => string; band?: ComponentProps<typeof Spark>["band"] }) {
   const kept = values.flatMap((value, index) => (value == null ? [] : [{ value, second: time[index] }]));
   return (
     <Scrub touch label={name} rows={kept.map((row) => ({ when: clock(row.second), text: format(row.value) }))}>
-      <Spark values={kept.map((row) => row.value)} />
+      <Spark values={kept.map((row) => row.value)} band={band} />
     </Scrub>
   );
 }

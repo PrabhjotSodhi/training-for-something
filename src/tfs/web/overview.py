@@ -205,10 +205,11 @@ class SleepNight(BaseModel):
 
 
 class SleepData(BaseModel):
-    """The last 7 nights, oldest first, with the saved sleep goal."""
+    """The last 7 nights, oldest first, with the saved sleep goal. state compares last night with your normal."""
 
     nights: list[SleepNight]
     target_h: float | None
+    state: Literal["Below normal", "Normal", "Above normal"] | None
 
 
 class SleepOverviewCard(SleepCard):
@@ -770,22 +771,29 @@ def _week_from(connection, now: datetime, monday: date) -> WeekData:
 def _sleep_data(connection, target_h: float | None, today: date) -> SleepData:
     days = [(today - timedelta(days=offset)).isoformat() for offset in range(6, -1, -1)]
     asleep = {}
+    history = {}
     stages = {day: {} for day in days}
-    for day, metric, hours in _rows(
+    for day, metric, hours, source in _rows(
         connection,
-        "SELECT local_date, metric, value FROM coach_v1_day_facts"
+        "SELECT local_date, metric, value, source FROM coach_v1_day_facts"
         " WHERE metric IN ('sleep_asleep', 'sleep_awake', 'sleep_rem', 'sleep_core', 'sleep_deep')"
         " ORDER BY local_date DESC",
     ):
+        if metric == "sleep_asleep":
+            history[date.fromisoformat(day)] = (hours, source)
         if day not in stages:
             continue
         if metric == "sleep_asleep":
             asleep[day] = hours
         else:
             stages[day][metric.removeprefix("sleep_")] = hours
+    band = normal_band(history[today][1], history, today) if today in history else ""
     return SleepData(
         nights=[SleepNight(date=day, hours=asleep.get(day), stages=stages[day]) for day in days],
         target_h=target_h,
+        state=None
+        if isinstance(band, str)
+        else _state(history[today][0], band[0] - band[1], band[0] + band[1]),
     )
 
 

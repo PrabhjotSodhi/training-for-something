@@ -1,6 +1,7 @@
 import { useEntrance } from "../ui/motion";
 import { useEffect, useState } from "react";
 import { FIRST_MEAL } from "../ui/celebrate";
+import { day as dayLabel } from "../charts/ChartFrame";
 import { LineChart } from "../charts/LineChart";
 import { getJson } from "../http";
 import { Empty } from "../ui/Empty";
@@ -13,7 +14,7 @@ import { LogFood } from "./LogFood";
 import { MacroBars } from "./MacroBars";
 import { kcal } from "./MealEditor";
 import { MealSheet } from "./MealSheet";
-import type { FoodDay, FoodTrend, Meal, Totals } from "./types";
+import { finishedDays, type FoodDay, type FoodTrend, type Meal, type Totals } from "./types";
 import { WeekGrid } from "./WeekGrid";
 import "../settings.css";
 import "./food.css";
@@ -129,6 +130,8 @@ export function Food() {
 
   const failed = <LoadError error={reason} data={!!day && !!trend} />;
   if (!keepsData(reason)) return failed;
+  const finished = day && trend ? finishedDays(trend, day.today) : [];
+  const lastFinished = finished.at(-1)?.date;
   // Nothing in the last 30 days and nothing on the day: one card asks for the first meal.
   const empty = day && trend && !day.meals.length && day.glucose_mmol == null && trend.every((each) => each.kcal == null);
 
@@ -176,6 +179,7 @@ export function Food() {
           <div className="card full food-week">
             <WeekGrid
               days={trend.slice(-7)}
+              today={day.today}
               selected={day.date}
               onPick={(picked) => {
                 setCounting(false);
@@ -186,9 +190,10 @@ export function Food() {
           <div className="card full food-line">
             <div className="card-title">Calories</div>
             <LineChart
-              points={trend.map((each) => ({ date: each.date, value: each.kcal }))}
+              points={finished.map((each) => ({ date: each.date, value: each.kcal }))}
               start={trend[0].date}
-              end={trend.at(-1)!.date}
+              end={lastFinished!}
+              endLabel={lastFinished === day.today ? undefined : dayLabel(lastFinished!)}
               joinDays={1}
               name="Calories"
               format={kcal}

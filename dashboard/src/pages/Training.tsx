@@ -7,7 +7,7 @@ import { WeeklyBars } from "../charts/WeeklyBars";
 import { getJson } from "../http";
 import { keepsData, LoadError, useBack } from "../ui/Reach";
 import { Muscles } from "../cards/Muscles";
-import { Locked } from "../ui/Locked";
+import { LIFTING, Locked } from "../ui/Locked";
 import { Icon } from "../ui/Icon";
 import { datesOf, InPeriod, PeriodSwitch, usePeriod } from "../ui/Period";
 import { Cards } from "./Cards";
@@ -18,10 +18,6 @@ type Workout = components["schemas"]["RecentWorkout"];
 type Training = components["schemas"]["Training"];
 
 const APPS = ["Hevy", "Garmin", "COROS", "Polar"];
-// An invented week behind the blur, so the locked card shows what lifting data looks like.
-const SAMPLE_MUSCLES = {
-  muscles: [{ name: "back", sets: 14 }, { name: "chest", sets: 12 }, { name: "quads", sets: 10 }, { name: "shoulders", sets: 8 }, { name: "hamstrings", sets: 6 }],
-};
 // The answer and the period it covers.
 const lastTraining = keptAnswer<{ query: string; end: string; training: Training }>();
 const SPORTS: Record<string, LucideIcon> = { run: PersonRunning, strength: Dumbbell };
@@ -99,7 +95,6 @@ export function Training() {
   // A picked period keeps the person's cards and order, with the period's numbers inside them.
   const swapped = answer && !latest ? swap(cards, answer.training) : cards;
   const overview = state.overview && swapped && { ...state.overview, cards: swapped };
-  const waiting = state.overview?.first_run?.waiting.map((source) => source.app) ?? [];
   // Lifts and sets only show once a workout has arrived, so without either nothing has synced yet.
   const empty = cards && !cards.some((card) => card.type === "lift" || card.type === "sets_by_muscle");
   const more = [];
@@ -121,13 +116,7 @@ export function Training() {
       overview={overview}
       more={more}
       lead={empty && (
-        <Locked
-          apps={APPS}
-          title="No lifts yet"
-          note={waiting.length ? `Awaiting sync · ${waiting.join(", ")}` : "Sets, reps, weight"}
-        >
-          <Muscles muscles={SAMPLE_MUSCLES} />
-        </Locked>
+        <Locked apps={APPS} title="See your lifts" tiles={LIFTING} />
       )}
     />}
     </ChartEnd.Provider>
