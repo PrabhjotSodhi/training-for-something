@@ -7,6 +7,8 @@ Quote numbers exactly as `query` returns them, with their unit and source. Inclu
 
 A day or metric with no row means no data, never zero. A null value is missing too. If the tool is unavailable or returns an error, explain that limitation rather than inventing a value.
 
+These tools cannot log food, add a lab report or connect an app. The person does those in the TFS dashboard: food on the Food page, lab reports on Labs (opened from Body) and apps in Settings. `python -m tfs start --open` opens it.
+
 Cardio, strength and effort load are separate scores. Never add them together. Describe a load only against the person's own normal, such as "heavier than usual". Never call a load safe, risky or likely to cause injury.
 
 ## Weekly review

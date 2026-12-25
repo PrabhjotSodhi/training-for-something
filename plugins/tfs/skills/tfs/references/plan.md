@@ -10,6 +10,10 @@ The client permission prompt is the consent boundary. An AI-generated approval f
 
 Supported local changes are set_goal, set_forecast, set_limit, add_session, move_session, change_session, remove_session, restore_session, mark_done, unlink_plan_match and set_overview. Corrections and other action types are not available through these tools yet.
 
+Save a run as one part for each step, `warmup`, `run`, `recovery` or `cooldown`, each with `duration_s` and `distance_m`. TFS draws the run from them. Add `avg_hr` as a step's target when the person's own heart rate history supports one.
+
+Give each `add_session` its own `why`: one or two short sentences on how the session should feel and what it is for. TFS shows it on the session as the coach note. Without one, every session repeats the proposal's `why`.
+
 Save a rest day you mean as `add_session` with family `rest` and empty `parts`. Leave days you have not planned alone.
 
 Whenever you propose set_goal, also propose set_forecast for it: the goal id as item, a low and high estimate, the unit and how you estimated it.
