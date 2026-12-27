@@ -28,11 +28,12 @@ const recorded = (url: string, signal?: AbortSignal | null) => {
   return load(`${base}${path}/${query || "index"}.json`, { signal });
 };
 
-/** A planned session shows the routine the visitor sent it into. */
-const withSends = (_: string, value: { item?: string; sends?: SessionSend[] } | null) =>
-  value?.sends && value.item && value.item in sent
-    ? { ...value, sends: value.sends.map((send) => ({ ...send, state: "sent", routine: sent[value.item!], retry: false })) }
-    : value;
+/** A planned session is unsent until the visitor sends it, then shows the routine it went into. */
+const withSends = (_: string, value: { item?: string; sends?: SessionSend[] } | null) => {
+  if (!value?.sends || !value.item) return value;
+  const routine = sent[value.item] ?? null;
+  return { ...value, sends: value.sends.map((send) => ({ ...send, state: routine && "sent", routine })) };
+};
 
 async function read(url: string, signal?: AbortSignal | null) {
   if (/whats-new|phones/.test(url)) return refuse(NEEDS_TFS);
