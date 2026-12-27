@@ -12,6 +12,12 @@ import { Icon } from "../ui/Icon";
 /** The Overview card: today's calories and macro bars, and Log food. */
 export function FoodCard({ totals }: { totals: Totals }) {
   const [day, setDay] = useState(totals);
+  // The card opens on the kept answer, then takes the fresh one.
+  const [last, setLast] = useState(totals);
+  if (totals !== last) {
+    setLast(totals);
+    setDay(totals);
+  }
   const [counting, setCounting] = useState(false);
   const [logging, setLogging] = useState(false);
   const [toast, setToast] = useState<string>();
