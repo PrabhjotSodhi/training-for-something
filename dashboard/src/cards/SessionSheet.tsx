@@ -136,8 +136,11 @@ export function SessionSheet({ open, day, onClose }: { open?: Session; day: stri
   const [picked, setPicked] = useState<string>();
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string>();
+  /** The routine sent from this open sheet, so the button can say it arrived. */
+  const [sentTo, setSentTo] = useState<string>();
 
   useEffect(() => {
+    setSentTo(undefined);
     setTargets(undefined);
     setError(undefined);
     if (!send) return;
@@ -157,13 +160,17 @@ export function SessionSheet({ open, day, onClose }: { open?: Session; day: stri
     if (!session?.item || !send || !picked) return;
     setBusy(true);
     setError(undefined);
-    postJson(`/api/plan/${encodeURIComponent(session.item)}/send/${send.app}`, { target: picked }).then(readOverviewAgain, (failed: Error) => {
+    postJson(`/api/plan/${encodeURIComponent(session.item)}/send/${send.app}`, { target: picked }).then(() => {
+      setSentTo(picked);
+      readOverviewAgain();
+    }, (failed: Error) => {
       setError(failed.message);
       setBusy(false);
     });
   };
 
   const working = busy || send?.state === "sending";
+  const arrived = !working && send?.state === "sent" && !!sentTo && sentTo === picked;
   const routine = send?.state === "sending" ? send.routine : targets?.find((target) => target.id === picked)?.title;
   return (
     <Sheet open={!!open} title={session?.name ?? ""} onClose={onClose}>
@@ -190,9 +197,10 @@ export function SessionSheet({ open, day, onClose }: { open?: Session; day: stri
           {!working && send.state === "needs_you" && send.message && <Notice>{send.message}</Notice>}
           {error && <Notice>{error}</Notice>}
           <div className="food-actions">
-            <button type="button" className="button primary" disabled={!picked || working} aria-busy={working} onClick={go}>
+            <button type="button" className="button primary" disabled={!picked || working || arrived} aria-busy={working} onClick={go}>
               {working && <Spinner />}
-              {working ? `Sending to ${routine ?? send.label}…` : send.retry ? "Try again" : `Send to ${send.label}`}
+              {arrived && <Icon of={Check} size={20} />}
+              {working ? `Sending to ${routine ?? send.label}…` : arrived ? `Sent to ${send.label}` : send.retry ? "Try again" : `Send to ${send.label}`}
             </button>
           </div>
         </>

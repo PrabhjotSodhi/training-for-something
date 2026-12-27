@@ -4,7 +4,6 @@ import { defineConfig } from "vite";
 /** The same dashboard on GitHub Pages, over recorded answers. demo/record.py writes those beside it. */
 export default defineConfig({
   base: "/training-for-something/",
-  resolve: { alias: [{ find: /^\.\/ui\/Reach$/, replacement: "/src/demo/Reach.tsx" }] },
   plugins: [
     react(),
     {
