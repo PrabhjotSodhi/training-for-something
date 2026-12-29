@@ -303,6 +303,8 @@ class Engine:
 
     def _schedule(self) -> None:
         while not self._stopping.is_set():
+            # The morning check needs the newest workouts.
+            self._fetch_due()
             try:
                 db_path = self._data_dir / "tfs.db"
                 now = self._now_fn()
@@ -318,7 +320,6 @@ class Engine:
                 logger.error(
                     "Scheduler run failed (%s). TFS tries again in a minute.", type(error).__name__
                 )
-            self._fetch_due()
             self._stopping.wait(SCHEDULER_INTERVAL_S)
 
     def _fetch_due(self) -> None:

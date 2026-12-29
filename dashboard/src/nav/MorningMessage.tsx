@@ -39,6 +39,8 @@ export function MorningMessage({ onToast }: { onToast: (message: string) => void
       onToast(reason.message);
     }).finally(() => setBusy(false));
   };
+  // The online dashboard has no TFS behind it to send a message.
+  if (import.meta.env.BASE_URL !== "/") return null;
   return (
     <div className="row">
       <span className="row-label" id="morning-message">Morning message</span>
