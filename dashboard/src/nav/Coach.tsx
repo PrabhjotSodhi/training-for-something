@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type ReactNode } from "react";
+import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
 import { getJson, HttpError, postJson } from "../http";
 import type { Change, Suggestion } from "../suggestions/types";
 import { AppLogo } from "../ui/AppLogo";
@@ -20,9 +20,16 @@ const SPORTS: Record<string, LucideIcon> = { run: PersonRunning, strength: Dumbb
 export function useSuggestions() {
   const [suggestions, setSuggestions] = useState<Suggestion[]>([]);
   const [held, setHeld] = useState<Suggestion>();
-  useEffect(() => {
-    getJson<Suggestion[]>("/api/proposals").then(setSuggestions, () => setSuggestions([]));
+  const settling = useRef<number>(undefined);
+  settling.current = held?.id;
+  const read = useCallback(() => {
+    getJson<Suggestion[]>("/api/proposals").then(
+      // One waiting on its Undo is still open on the computer.
+      (open) => setSuggestions(open.filter((each) => each.id !== settling.current)),
+      () => undefined,
+    );
   }, []);
+  useEffect(read, [read]);
   const gone = (id: number) => setSuggestions((left) => left.filter((other) => other.id !== id));
   // A dismiss that fails for any reason but "already gone" puts the suggestion back, so the person can drop it again.
   const send = (suggestion: Suggestion) =>
@@ -32,6 +39,7 @@ export function useSuggestions() {
   return {
     first: suggestions[0],
     held,
+    read,
     gone,
     hold: (suggestion: Suggestion) => {
       // A second hold inside the first one's Undo time settles the first.
@@ -50,10 +58,10 @@ export function useSuggestions() {
   };
 }
 
-/** The coach button with its dot. It shows only while a suggestion waits. */
-export function CoachButton({ row }: { row?: boolean }) {
+/** The coach button with its dot. It shows only while a suggestion waits. `onOpen` opens something other than the popover. */
+export function CoachButton({ row, onOpen }: { row?: boolean; onOpen?: () => void }) {
   return (
-    <button type="button" className={row ? "sidebar-coach" : "round-button coach-button"} popoverTarget={POPOVER} aria-label={row ? undefined : "Coach suggestion"}>
+    <button type="button" className={row ? "sidebar-coach" : "round-button coach-button"} popoverTarget={onOpen ? undefined : POPOVER} onClick={onOpen} aria-label={row ? undefined : "Coach suggestion"}>
       {spark}
       {row && "Coach suggestion"}
       <i className="coach-dot" aria-hidden="true" />
@@ -64,7 +72,7 @@ export function CoachButton({ row }: { row?: boolean }) {
 const km = (metres: number) => (metres / 1000).toLocaleString(undefined, { maximumFractionDigits: 1 });
 const minutes = (seconds: number) => String(Math.round(seconds / 60));
 
-/** Distance, time and the apps it goes to. An old value that differs is struck before the new one. */
+/** Distance, time or sets, and the apps it goes to. An old value that differs is struck before the new one. */
 function details(change: Change): [string, ReactNode][] {
   const rows: [string, ReactNode][] = [];
   const pair = (now: number, was: number | null | undefined, show: (value: number) => string, unit: string) => (
@@ -73,7 +81,8 @@ function details(change: Change): [string, ReactNode][] {
     </>
   );
   if (change.distance_m) rows.push(["Distance", pair(change.distance_m, change.was_distance_m, km, "km")]);
-  if (change.duration_s) rows.push(["Time", pair(change.duration_s, change.was_duration_s, minutes, "min")]);
+  if (change.sets) rows.push(["Sets", pair(change.sets, change.was_sets, String, "")]);
+  else if (change.duration_s) rows.push(["Time", pair(change.duration_s, change.was_duration_s, minutes, "min")]);
   if (change.apps?.length)
     rows.push([
       "Sends to",
@@ -107,8 +116,8 @@ function Line({ change }: { change: Change }) {
 }
 
 /** One change, in a swipe row that drops it. Tap for its details. */
-function Row({ change, onDrop }: { change: Change; onDrop: () => void }) {
-  const [open, setOpen] = useState(false);
+export function Row({ change, startOpen = false, onDrop }: { change: Change; startOpen?: boolean; onDrop: () => void }) {
+  const [open, setOpen] = useState(startOpen);
   // Drop asks first.
   const [dropping, setDropping] = useState(false);
   const more = details(change);
@@ -150,52 +159,63 @@ function Row({ change, onDrop }: { change: Change; onDrop: () => void }) {
 
 type State = "open" | "saving" | "stale";
 
-/** One suggestion's changes and Save. Save applies the changes left, and dropping the last one dismisses it.
-    Closing brings dropped ones back. */
-export function CoachPopover({ suggestion, onSaved, onGone, onDropAll }: { suggestion: Suggestion; onSaved: () => void; onGone: () => void; onDropAll: () => void }) {
+export type Answers = { onSaved: () => void; onGone: () => void; onDropAll: () => void };
+
+/** The person's answer to one suggestion. Save applies the changes left, and dropping the last one dismisses it. */
+export function useDecision(suggestion: Suggestion | null | undefined, close: () => void, { onSaved, onGone, onDropAll }: Answers) {
   const [state, setState] = useState<State>("open");
   const [error, setError] = useState<string>();
   const [dropped, setDropped] = useState<number[]>([]);
+
+  async function save() {
+    setError(undefined);
+    setState("saving");
+    try {
+      await postJson(`/api/proposals/${suggestion!.id}/save`, { drop: dropped });
+    } catch (reason) {
+      if (reason instanceof HttpError && reason.status === 409) {
+        setError(reason.message);
+        return setState("stale");
+      }
+      if (reason instanceof HttpError && reason.status === 404) {
+        close();
+        return onGone();
+      }
+      setError(reason instanceof Error ? reason.message : String(reason));
+      return setState("open");
+    }
+    close();
+    onSaved();
+    onGone();
+  }
+
+  const changes = suggestion?.changes ?? [];
+  const drop = (index: number) => {
+    if (dropped.length + 1 < changes.length) return setDropped((list) => [...list, index]);
+    close();
+    onDropAll();
+  };
+  const left = changes.map((change, index) => ({ change, index })).filter(({ index }) => !dropped.includes(index));
+  return { state, error, dropped, left, save, drop, restore: () => setDropped([]) };
+}
+
+/** One suggestion's changes and Save. Closing brings dropped ones back. */
+export function CoachPopover({ suggestion, ...answers }: { suggestion: Suggestion } & Answers) {
   const [opens, setOpens] = useState(0);
   const popover = useRef<HTMLDivElement>(null);
+  const { state, error, dropped, left, save, drop, restore } = useDecision(suggestion, () => popover.current?.hidePopover(), answers);
 
   useEffect(() => {
     const element = popover.current;
     const reset = (event: Event) => {
       if ((event as ToggleEvent).newState !== "closed") return;
-      setDropped([]);
+      restore();
       setOpens((count) => count + 1);
     };
     element?.addEventListener("beforetoggle", reset);
     return () => element?.removeEventListener("beforetoggle", reset);
   }, []);
 
-  async function save() {
-    setError(undefined);
-    setState("saving");
-    try {
-      await postJson(`/api/proposals/${suggestion.id}/save`, { drop: dropped });
-    } catch (reason) {
-      if (reason instanceof HttpError && reason.status === 409) {
-        setError(reason.message);
-        return setState("stale");
-      }
-      if (reason instanceof HttpError && reason.status === 404) return onGone();
-      setError(reason instanceof Error ? reason.message : String(reason));
-      return setState("open");
-    }
-    popover.current?.hidePopover();
-    onSaved();
-    onGone();
-  }
-
-  const drop = (index: number) => {
-    if (dropped.length + 1 < suggestion.changes.length) return setDropped((list) => [...list, index]);
-    popover.current?.hidePopover();
-    onDropAll();
-  };
-
-  const left = suggestion.changes.map((change, index) => ({ change, index })).filter(({ index }) => !dropped.includes(index));
   return (
     <div ref={popover} id={POPOVER} popover="auto" className="coach-popover glass glass-text" role="dialog" aria-labelledby="coach-title">
       <h2 id="coach-title" className="coach-title">{spark}Coach suggestion</h2>
@@ -210,7 +230,7 @@ export function CoachPopover({ suggestion, onSaved, onGone, onDropAll }: { sugge
       {error && state !== "stale" && <p className="suggestion-error" role="alert">{error}</p>}
       <div className="coach-actions">
         {state === "stale" ? (
-          <button type="button" className="button" onClick={onGone}>Close</button>
+          <button type="button" className="button" onClick={answers.onGone}>Close</button>
         ) : (
           <button type="button" className="button primary" disabled={state === "saving"} aria-busy={state === "saving"} onClick={save}>
             {state === "saving" && <Spinner />}

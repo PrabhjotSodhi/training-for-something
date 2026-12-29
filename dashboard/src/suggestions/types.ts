@@ -10,6 +10,8 @@ export type Change = {
   was_distance_m?: number | null;
   duration_s?: number | null;
   was_duration_s?: number | null;
+  sets?: number | null;
+  was_sets?: number | null;
   apps?: string[];
 };
 

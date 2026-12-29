@@ -105,7 +105,7 @@ To migrate from 0.1.0a3 or earlier, stop TFS, close your AI tools and rerun the 
 <br>
 <p align="center"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/images/headings/data-dark.png"><img src="docs/images/headings/data.png" alt="Your data stays on your computer" width="670"></picture></p>
 
-- **Runs on your computer.** Your data goes only to the apps you connect and the AI tool you choose. If you turn weather on, TFS sends your town's rounded location to Open-Meteo.
+- **Runs on your computer.** Your data goes only to the apps you connect and the AI tool you choose. If you turn weather on, TFS sends your town's rounded location to Open-Meteo. If you turn the morning message on, it goes through your phone maker's push service, encrypted so only your phone can read it.
 - **Changes need your yes.** Your coach shows each change and the reason. Nothing saves until you approve it.
 - **Free and open source.** Read every line, or change it.
 
@@ -140,7 +140,7 @@ For Apple Health, yes. Garmin and Hevy connect without a phone, so they work wit
 
 Ask for a change, like "Limit my sessions to 45 minutes and add an easy run tomorrow." TFS shows the exact changes and the reason for each. Nothing saves until you approve it in your AI tool's permission prompt.
 
-Your coach also leaves suggestions in the dashboard, for example after a missed session. Drop the changes you do not want, then press Save.
+Your coach also leaves suggestions in the dashboard, for example after a bad night or a missed session. Drop the changes you do not want, then press Save.
 
 Approved strength sessions go to Hevy, into a routine you pick or a new one.
 

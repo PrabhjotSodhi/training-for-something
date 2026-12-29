@@ -22,9 +22,9 @@ def middle_and_spread(values: list[float]) -> tuple[float, float]:
 
 
 def normal_band(
-    source: str, history: dict[date, tuple[float, str]], day: date
+    source: str, history: dict[date, tuple[float, str]], day: date, least: float = 0
 ) -> tuple[float, float, int] | str:
-    """Return the median, the spread and the days used from the same source's previous days, or the reason there is no band."""
+    """Return the median, the spread and the days used from the same source's previous days, or the reason there is no band. The spread is never under `least`."""
     window = [
         day - timedelta(days=offset) for offset in range(1, _COEFFICIENTS["baseline_days"] + 1)
     ]
@@ -33,6 +33,7 @@ def normal_band(
     if len(baseline) < needed:
         return f"needs {needed} days, has {len(baseline)}"
     normal, spread = middle_and_spread(baseline)
+    spread = max(spread, least)
     if spread == 0:
         return "baseline never varies"
     return normal, spread, len(baseline)

@@ -2,6 +2,18 @@
 
 Versions follow Python's PEP 440. Each release starts with "Breaking changes". Each breaking change says what to use instead. Changes to `coach_v1` views and the ask TFS tool come first.
 
+## Unreleased
+
+### Added
+
+- A morning check. Once a day TFS looks at last night's sleep, HRV and resting heart rate, yesterday's session, missed sessions and your training load, without using AI. When something stands out, it asks Claude Code for a plan change and keeps it as a coach suggestion. Your plan changes only when you tap.
+- A morning message on your phone. Turn on Morning message in Settings from the TFS app on your Home Screen, opened through Tailscale. Tap the message to see the numbers and change or keep the plan. The text is encrypted for your phone before it goes through the phone maker's push service.
+
+### Changed
+
+- A missed session now goes into the morning check, so its suggestion comes the next morning.
+- A suggested strength change shows its working sets.
+
 ## 0.1.2, 2026-12-25
 
 TFS now has a dashboard with Today, Training, Body and Food pages, a welcome screen that plans your first week, coach suggestions you review and save, food logging, lab reports, a phone app that moves with your finger, and Polar and Withings. Report bugs on GitHub Issues.

@@ -4,6 +4,7 @@ import { Plate } from "../cards/Plate";
 import { Greeting } from "../greeting/Greeting";
 import { TodayTiles } from "../today/Tiles";
 import { needsWelcome } from "../welcome/seen";
+import { fromMessage } from "../nav/Morning";
 import { UpdateSheets } from "../whats-new/WhatsNew";
 import { Cards } from "./Cards";
 import { useOverview } from "./useOverview";
@@ -33,7 +34,7 @@ export function Today() {
       {overview && <TodayTiles cards={overview.cards} />}
       {overview?.first_run && <FirstRun firstRun={overview.first_run} />}
     </Cards>
-    {welcomeChecked && <UpdateSheets />}
+    {welcomeChecked && !fromMessage && <UpdateSheets />}
     </>
   );
 }

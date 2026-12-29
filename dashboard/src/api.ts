@@ -174,6 +174,74 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/morning": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Morning */
+        get: operations["morning_api_morning_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/messages/key": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Key */
+        get: operations["key_api_messages_key_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/messages/on": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Turn On */
+        post: operations["turn_on_api_messages_on_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/messages/off": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Turn Off */
+        post: operations["turn_off_api_messages_off_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/apps/{app}/targets": {
         parameters: {
             query?: never;
@@ -670,6 +738,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/body/apps/{name}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** App Data */
+        get: operations["app_data_api_body_apps__name__get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/body/{metric}": {
         parameters: {
             query?: never;
@@ -972,6 +1057,10 @@ export interface components {
             duration_s?: number | null;
             /** Was Duration S */
             was_duration_s?: number | null;
+            /** Sets */
+            sets?: number | null;
+            /** Was Sets */
+            was_sets?: number | null;
             /**
              * Apps
              * @default []
@@ -982,6 +1071,11 @@ export interface components {
         Done: {
             /** Ok */
             ok: boolean;
+        };
+        /** Endpoint */
+        Endpoint: {
+            /** Endpoint */
+            endpoint: string;
         };
         /**
          * FileImport
@@ -1177,6 +1271,13 @@ export interface components {
             /** Results */
             results: components["schemas"]["Result"][];
         };
+        /** Keys */
+        Keys: {
+            /** P256Dh */
+            p256dh: string;
+            /** Auth */
+            auth: string;
+        };
         /**
          * LabsOverviewCard
          * @description The latest confirmed lab report on Overview.
@@ -1259,6 +1360,16 @@ export interface components {
             km: number | null;
             /** Rpe */
             rpe: number | null;
+        };
+        /**
+         * LoadPart
+         * @description The last 7 days of one kind of load, in percent over the usual week.
+         */
+        LoadPart: {
+            /** Name */
+            name: string;
+            /** Percent */
+            percent: number;
         };
         /**
          * Manual
@@ -1368,6 +1479,53 @@ export interface components {
             /** Items */
             items: components["schemas"]["FoodRow"][];
         };
+        /** Missed */
+        Missed: {
+            /** Item */
+            item: string;
+            /** Version */
+            version: number;
+            /** Label */
+            label: string;
+            /** Family */
+            family: string;
+            /** Date */
+            date: string;
+        };
+        /**
+         * MorningCheck
+         * @description `note` is the coach's own words. `problem` says why the coach could not answer.
+         */
+        MorningCheck: {
+            /**
+             * Fired
+             * @default []
+             */
+            fired: ("bad_night" | "missed" | "hard_session" | "load" | "fresh")[];
+            /**
+             * Night
+             * @default []
+             */
+            night: components["schemas"]["Reading"][];
+            session?: components["schemas"]["SessionResult"] | null;
+            /**
+             * Load
+             * @default []
+             */
+            load: components["schemas"]["LoadPart"][];
+            /**
+             * Missed
+             * @default []
+             */
+            missed: components["schemas"]["Missed"][];
+            /** Date */
+            date: string;
+            /** Note */
+            note?: string | null;
+            /** Problem */
+            problem?: string | null;
+            suggestion?: components["schemas"]["Suggestion"] | null;
+        };
         /**
          * MuscleSets
          * @description One muscle and its working sets this week.
@@ -1437,6 +1595,15 @@ export interface components {
             device: string | null;
             /** Paired At */
             paired_at: string | null;
+        };
+        /**
+         * Phone
+         * @description What a browser gives when someone turns messages on.
+         */
+        Phone: {
+            /** Endpoint */
+            endpoint: string;
+            keys: components["schemas"]["Keys"];
         };
         /**
          * Picked
@@ -1620,6 +1787,28 @@ export interface components {
              */
             weather: boolean;
         };
+        /** PublicKey */
+        PublicKey: {
+            /** Key */
+            key: string;
+        };
+        /**
+         * Reading
+         * @description One number from last night beside the person's normal.
+         */
+        Reading: {
+            /**
+             * Metric
+             * @enum {string}
+             */
+            metric: "sleep_asleep" | "hrv_sdnn" | "resting_hr";
+            /** Value */
+            value: number;
+            /** Unit */
+            unit: string;
+            /** Usual */
+            usual: number | null;
+        };
         /**
          * Recap
          * @description Calendar year totals. Months start in January and weekdays start on Monday.
@@ -1789,6 +1978,28 @@ export interface components {
             minutes: number;
         };
         /**
+         * SessionResult
+         * @description Yesterday's planned session that ended early or ran hot. Only the numbers the plan held are set.
+         */
+        SessionResult: {
+            /** Label */
+            label: string;
+            /** Family */
+            family: string;
+            /** Minutes */
+            minutes?: number | null;
+            /** Planned Minutes */
+            planned_minutes?: number | null;
+            /** Km */
+            km?: number | null;
+            /** Planned Km */
+            planned_km?: number | null;
+            /** Avg Hr */
+            avg_hr?: number | null;
+            /** Planned Hr */
+            planned_hr?: number | null;
+        };
+        /**
          * SessionSend
          * @description An app a planned session can go to, and how its last send went.
          */
@@ -1851,7 +2062,7 @@ export interface components {
         };
         /**
          * SleepData
-         * @description The last 7 nights, oldest first, with the saved sleep goal.
+         * @description The last 7 nights, oldest first, with the saved sleep goal. state compares last night with your normal.
          */
         SleepData: {
             /** Nights */
@@ -2110,6 +2321,21 @@ export interface components {
             /** Message */
             message: string | null;
         };
+        /**
+         * Usual
+         * @description Where most earlier workouts of the same name sit, and where this one does.
+         */
+        Usual: {
+            /** Low */
+            low: number;
+            /** High */
+            high: number;
+            /**
+             * State
+             * @enum {string}
+             */
+            state: "Below normal" | "Normal" | "Above normal";
+        };
         /** ValidationError */
         ValidationError: {
             /** Location */
@@ -2248,21 +2474,6 @@ export interface components {
             plan_message: string;
             /** Planner */
             planner: string | null;
-        };
-        /**
-         * Usual
-         * @description Where most earlier workouts of the same name sit, and where this one does.
-         */
-        Usual: {
-            /** Low */
-            low: number;
-            /** High */
-            high: number;
-            /**
-             * State
-             * @enum {string}
-             */
-            state: "Below normal" | "Normal" | "Above normal";
         };
         /** WhatsNew */
         WhatsNew: {
@@ -2614,6 +2825,112 @@ export interface operations {
             cookie?: never;
         };
         requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Done"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    morning_api_morning_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MorningCheck"] | null;
+                };
+            };
+        };
+    };
+    key_api_messages_key_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PublicKey"];
+                };
+            };
+        };
+    };
+    turn_on_api_messages_on_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["Phone"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Done"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    turn_off_api_messages_off_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["Endpoint"];
+            };
+        };
         responses: {
             /** @description Successful Response */
             200: {
@@ -3577,6 +3894,39 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["SleepNights"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    app_data_api_body_apps__name__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                name: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: string;
+                    };
                 };
             };
             /** @description Validation Error */

@@ -75,7 +75,8 @@ training-for-something/
     scheduling/
       scheduler.py            the 60 second loop, next_due
       jobs.py                 atomic queue, manual deletion tasks, claim, finish and crash reconciliation
-      triggers.py             the missed-session rule
+      signals.py              the morning's numbers, checked without AI
+      triggers.py             the morning check and its coach review
     web/
       server.py               HTTP server on 127.0.0.1, request checks
       push.py                 the push endpoint for phone apps

@@ -1,4 +1,5 @@
 import { MeshGradient } from "@paper-design/shaders-react";
+import { useEffect, useState } from "react";
 import type { components } from "../api";
 import { dayLabel } from "../ui/MonthGrid";
 import { useRowHover } from "./BarRows";
@@ -26,6 +27,20 @@ const labels: Record<string, string> = {
 const stillSetting = "(prefers-reduced-motion: reduce)";
 
 const roll = (min: number, max: number) => min + Math.random() * (max - min);
+type Colour = keyof typeof colours;
+const goal = () => (document.documentElement.dataset.goal ?? "orange") as Colour;
+
+/** The plate colour can arrive after the first draw. */
+export function useGoal() {
+  const [colour, setColour] = useState(goal);
+  useEffect(() => {
+    const watch = new MutationObserver(() => setColour(goal()));
+    watch.observe(document.documentElement, { attributeFilter: ["data-goal"] });
+    return () => watch.disconnect();
+  }, []);
+  return colour;
+}
+
 /** A new look each time the dashboard opens: where the colours start, the angle and how much they swirl. */
 export const visit = {
   // Frames are milliseconds. Phones run the shader at half precision, so a start past 10 s makes the motion step.

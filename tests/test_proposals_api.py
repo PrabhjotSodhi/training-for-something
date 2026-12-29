@@ -19,7 +19,7 @@ from tfs.web.proposals import proposals_router
 from tfs.web.server import make_server
 
 ZONE = timezone(timedelta(hours=12))
-NOW = datetime(2026, 3, 3, 8, 1, tzinfo=ZONE)
+NOW = datetime(2026, 3, 3, 9, 1, tzinfo=ZONE)
 MOVE = {"action": "move_session", "item": "practice", "to": "2026-03-04"}
 
 
@@ -115,6 +115,8 @@ class ProposalsApiTest(unittest.TestCase):
                             "was_distance_m": None,
                             "duration_s": None,
                             "was_duration_s": None,
+                            "sets": None,
+                            "was_sets": None,
                             "apps": [],
                         },
                         {
@@ -128,6 +130,8 @@ class ProposalsApiTest(unittest.TestCase):
                             "was_distance_m": None,
                             "duration_s": None,
                             "was_duration_s": None,
+                            "sets": None,
+                            "was_sets": None,
                             "apps": [],
                         },
                     ],
@@ -203,6 +207,17 @@ class ProposalsApiTest(unittest.TestCase):
         numbers = ("distance_m", "was_distance_m", "duration_s", "was_duration_s")
         self.assertEqual([move[key] for key in numbers], [14000, 14000, 4800, 4800])
         self.assertEqual([change[key] for key in numbers], [10000, 14000, 3600, 4800])
+
+    def test_a_shorter_lift_shows_its_working_sets(self):
+        self.conn.executemany(
+            "INSERT INTO session_parts (plan_item_id, seq, part_kind, reps)"
+            " VALUES ('practice', ?, ?, 8)",
+            enumerate(["warmup", "set", "set", "dropset"], 1),
+        )
+        parts = [{"part_kind": "warmup", "reps": 8}, {"part_kind": "set", "reps": 8}]
+        self.suggest({"action": "change_session", "item": "practice", "parts": parts})
+        change = self.request("GET", "/api/proposals")[1][0]["changes"][0]
+        self.assertEqual([change["sets"], change["was_sets"]], [1, 3])
 
     def test_dropping_the_goal_drops_its_forecast_keeps_its_sessions_and_saves(self):
         # GIVEN a first plan: a goal, its forecast, a session for it and a plate showing it
