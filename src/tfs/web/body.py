@@ -16,9 +16,9 @@ from tfs.connectors.core.contract import METRICS, SLEEP_STAGES
 from tfs.mcp.tool_access import open_reader
 from tfs.persistence.sqlite import connect
 from tfs.scores import vo2
-from tfs.scores.readiness import normal_band
+from tfs.scores.readiness import band_state, normal_band
 from tfs.scores.sleep_need import SleepNeed, tonight
-from tfs.web.overview import _state
+from tfs.web.catalogue import LEAST_SPREAD
 from tfs.web.profile import read_profile
 
 # Food has its own tab. Sleep stages ride inside the Time asleep tile.
@@ -232,20 +232,20 @@ def _metric(metric: str, days: dict[date, dict], end: date, length: int) -> Body
         key=metric,
         unit=DISPLAY[metric][0] if metric in DISPLAY else METRICS[metric].unit,
         latest=latest,
-        normal=_normal(metric, days, day),
+        normal=normal_of(metric, days, day),
         points=_points(days, end, length),
     )
 
 
-def _normal(metric: str, days: dict[date, dict], day: date) -> Normal | None:
+def normal_of(metric: str, days: dict[date, dict], day: date) -> Normal | None:
     if metric not in BANDED:
         return None
     history = {d: (entry["value"], entry["source"]) for d, entry in days.items()}
-    band = normal_band(history[day][1], history, day)
+    band = normal_band(history[day][1], history, day, LEAST_SPREAD.get(metric, 0))
     if isinstance(band, str):
         return None
     low, high = round(band[0] - band[1], 1), round(band[0] + band[1], 1)
-    return Normal(low=low, high=high, state=_state(days[day]["value"], low, high))
+    return Normal(low=low, high=high, state=band_state(days[day]["value"], low, high))
 
 
 def _weekdays(days: dict[date, dict], shift: int) -> list[float | None]:
@@ -256,7 +256,7 @@ def _weekdays(days: dict[date, dict], shift: int) -> list[float | None]:
     return [round(mean(group), 2) if group else None for group in groups]
 
 
-def _night(
+def vitals_of(
     days: dict[str, dict[date, dict]], day: date, since: date | None = None
 ) -> dict[str, NightVital]:
     """The vitals of one night, their normal and the 7 nights before it, oldest first.
@@ -274,7 +274,7 @@ def _night(
         value = mean(readings[d]["value"] for d in dates) if since else readings[day]["value"]
         night[metric] = NightVital(
             value=round(value, 2) if since else value,
-            normal=_normal(metric, days[metric], day),
+            normal=normal_of(metric, days[metric], day),
             past=[readings[d]["value"] for d in dates],
             past_dates=[d.isoformat() for d in dates],
         )
@@ -374,7 +374,7 @@ def read_chart(
         average=_merge(start, list(period.values())),
         previous=_merge(before, [e for d, e in own.items() if before <= d < start]),
         weekdays=None if shift is None else _weekdays(period, shift),
-        night=_night(days, date.fromisoformat(chart.latest.date), start if picked else None)
+        night=vitals_of(days, date.fromisoformat(chart.latest.date), start if picked else None)
         if metric == "sleep_asleep"
         else None,
         **_extras(db_path, metric, own, today, end),

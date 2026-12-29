@@ -25,14 +25,16 @@ from tfs.proposals.models import (
     SetsByMuscleCard,
     SleepCard,
     TrendCard,
+    VitalsCard,
     WeekCard,
 )
-from tfs.scores.readiness import normal_band
+from tfs.scores.readiness import band_state, normal_band
 from tfs.scores.sleep_need import SleepNeed, tonight
 from tfs.web import food, labs
 from tfs.web.catalogue import (
     DEFAULT_CARDS,
     JOIN_DAYS,
+    LEAST_SPREAD,
     LOAD_BAND,
     LOAD_PARTS,
     LOAD_SCORES,
@@ -43,6 +45,7 @@ from tfs.web.catalogue import (
 from tfs.web.daylight import sun_times
 from tfs.web.profile import picked_plate_colour, read_profile
 from tfs.web.recovery import Recovery, read_recovery
+from tfs.web.vitals import Vitals, read_vitals
 from tfs.web.weather import Weather
 
 WINDOW_DAYS = 28
@@ -323,6 +326,12 @@ class LabsOverviewCard(LabsCard):
     data: labs.Summary
 
 
+class VitalsOverviewCard(VitalsCard):
+    """Last night's readings beside their normal."""
+
+    data: Vitals
+
+
 class RecoveryOverviewCard(RecoveryCard):
     """Hours until each kind of training has faded."""
 
@@ -378,6 +387,7 @@ class Overview(BaseModel):
             | LiftOverviewCard
             | FoodOverviewCard
             | LabsOverviewCard
+            | VitalsOverviewCard
             | RecoveryOverviewCard,
             Field(discriminator="type"),
         ]
@@ -405,7 +415,7 @@ def _rows(connection, sql: str) -> list[list]:
 
 
 def _has_data(card: dict, have: set[str]) -> bool:
-    if card["type"] in ("week", "lift", "labs", "recovery"):
+    if card["type"] in ("week", "lift", "labs", "vitals", "recovery"):
         return True
     if card["type"] == "sleep":
         return "sleep_asleep" in have
@@ -824,14 +834,18 @@ def _sleep_data(connection, target_h: float | None, today: date) -> SleepData:
             asleep[day] = hours
         else:
             stages[day][metric.removeprefix("sleep_")] = hours
-    band = normal_band(history[today][1], history, today) if today in history else ""
+    band = (
+        normal_band(history[today][1], history, today, LEAST_SPREAD["sleep_asleep"])
+        if today in history
+        else ""
+    )
     return SleepData(
         nights=[SleepNight(date=day, hours=asleep.get(day), stages=stages[day]) for day in days],
         target_h=target_h,
         need=tonight({day: hours for day, (hours, _) in history.items()}, target_h, today),
         state=None
         if isinstance(band, str)
-        else _state(history[today][0], band[0] - band[1], band[0] + band[1]),
+        else band_state(history[today][0], band[0] - band[1], band[0] + band[1]),
     )
 
 
@@ -883,10 +897,6 @@ def _first_run(connection) -> FirstRun:
     )
 
 
-def _state(value: float, low: float, high: float) -> str:
-    return "Above normal" if value > high else "Below normal" if value < low else "Normal"
-
-
 def _trend_days(today: date, start: date | None = None) -> list[date]:
     """The last 30 days, or every day from `start`, ending today."""
     length = (today - start).days + 1 if start else TREND_DAYS
@@ -911,7 +921,7 @@ def _metric_part(connection, metric: str, today: date) -> tuple[TrendPart, str] 
             points.append(TrendPoint(date=day.isoformat(), value=None, low=None, high=None))
             continue
         value, source = history[day]
-        band = normal_band(source, history, day)
+        band = normal_band(source, history, day, LEAST_SPREAD.get(metric, 0))
         low, high = (
             (None, None) if isinstance(band, str) else (band[0] - band[1], band[0] + band[1])
         )
@@ -926,7 +936,7 @@ def _metric_part(connection, metric: str, today: date) -> tuple[TrendPart, str] 
     latest = next((point for point in reversed(points) if point.value is not None), None)
     if latest is None:
         return None
-    state = None if latest.low is None else _state(latest.value, latest.low, latest.high)
+    state = None if latest.low is None else band_state(latest.value, latest.low, latest.high)
     part = TrendPart(
         key=metric,
         name=TREND_TITLES[metric],
@@ -997,7 +1007,7 @@ def _load_parts(connection, today: date, start: date | None = None) -> list[Tren
                     key=key,
                     name=name,
                     value=None,
-                    state=_state(last, *LOAD_BAND),
+                    state=band_state(last, *LOAD_BAND),
                     percent=round((last - 1) * 100),
                     points=points,
                 )
@@ -1093,6 +1103,7 @@ def _card_data(
     | LiftData
     | food.Totals
     | labs.Summary
+    | Vitals
     | Recovery
     | None
 ):
@@ -1101,6 +1112,7 @@ def _card_data(
         "labs": lambda: labs.summary(connection),
         "food": lambda: food.totals(connection, today, today)[0],
         "week": lambda: _week_data(connection, now),
+        "vitals": lambda: read_vitals(connection, today),
         "recovery": lambda: read_recovery(connection, now),
         "sets_by_muscle": lambda: _sets_by_muscle_data(connection, today),
         "lift": lambda: _lift_data(connection, card.get("exercise"), today),
@@ -1139,8 +1151,9 @@ def _read_layout(db_path: Path, now: datetime) -> Overview:
             layout = json.loads(saved[0][0])
             saved_types = {card["type"] for card in layout["cards"]}
             after_week = bool(layout["cards"]) and layout["cards"][0]["type"] == "week"
-            if "recovery" not in saved_types:
-                layout["cards"].insert(after_week, {"type": "recovery"})
+            layout["cards"][after_week:after_week] = [
+                {"type": name} for name in ("vitals", "recovery") if name not in saved_types
+            ]
             if "labs" not in saved_types:
                 layout["cards"].append({"type": "labs"})
             plate = {**layout["plate"], "data": _plate_data(connection, layout["plate"], today)}

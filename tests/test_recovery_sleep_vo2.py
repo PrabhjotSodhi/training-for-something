@@ -10,6 +10,7 @@ from tfs.scores.sleep_need import tonight
 from tfs.scores.vo2 import for_age
 from tfs.web.records import read_records
 from tfs.web.recovery import read_recovery
+from tfs.web.vitals import read_vitals
 
 NOW = datetime(2026, 11, 24, 9, tzinfo=UTC)
 TODAY = NOW.date()
@@ -103,6 +104,24 @@ class FromTheDatabaseTest(unittest.TestCase):
             (key, day, family, f"{day}T07:00:00Z", json.dumps(picked)),
         )
         self.conn.execute("INSERT INTO session_group_members VALUES (?, ?)", (key, key))
+
+    def test_vitals_read_the_latest_night(self) -> None:
+        # GIVEN steady nights, a warm fast-breathing night, and only a heart rate today
+        for back in range(1, 40):
+            night = TODAY - timedelta(days=back)
+            self.fact(night, "sleep_asleep", 8)
+            self.fact(night, "resting_hr", 50)
+            self.fact(night, "respiratory_rate", 18 if back == 1 else 14)
+            self.fact(night, "wrist_temperature", 36 if back == 1 else 35)
+        self.fact(TODAY, "resting_hr", 50)
+        # WHEN the overnight check reads them
+        vitals = read_vitals(self.reader(), TODAY)
+        # THEN it shows last night, with temperature as a change
+        self.assertEqual(vitals.date, "2026-11-23")
+        shown = {each.key: (each.value, each.normal.state) for each in vitals.readings}
+        self.assertEqual(shown["resting_hr"], (50, "Normal"))
+        self.assertEqual(shown["respiratory_rate"], (18, "Above normal"))
+        self.assertEqual(shown["wrist_temperature"], (1, "Above normal"))
 
     def test_recovery_shows_a_session_without_load_as_unknown(self) -> None:
         # GIVEN runs with a heart rate every four days, and one lift with no load

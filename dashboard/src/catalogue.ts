@@ -5,6 +5,7 @@ import { Muscles } from "./cards/Muscles";
 import { Recovery } from "./cards/Recovery";
 import { Sleep } from "./cards/Sleep";
 import { Trend } from "./cards/Trend";
+import { Vitals } from "./cards/Vitals";
 import { Week } from "./cards/Week";
 import { FoodCard } from "./food/FoodCard";
 
@@ -48,7 +49,8 @@ export const catalogue: Record<string, { full: boolean; draw: (card: Card) => Re
         ? createElement(Trend, { trend: card.data })
         : placeholder(card),
   },
-  recovery: { full: true, draw: (card) => card.type === "recovery" && createElement(Recovery, card.data) },
+  vitals: { full: false, draw: (card) => card.type === "vitals" && createElement(Vitals, card.data) },
+  recovery: { full: false, draw: (card) => card.type === "recovery" && createElement(Recovery, card.data) },
   labs: { full: false, draw: (card) => card.type === "labs" && createElement(LabCard, { data: card.data }) },
   food: {
     full: false,

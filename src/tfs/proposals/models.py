@@ -223,6 +223,12 @@ class LabsCard(_Model):
     type: Literal["labs"]
 
 
+class VitalsCard(_Model):
+    """Last night's readings beside the person's normal."""
+
+    type: Literal["vitals"]
+
+
 class RecoveryCard(_Model):
     """Hours until recent training has faded, cardio and strength apart."""
 
@@ -242,6 +248,7 @@ class Layout(_Model):
             | LiftCard
             | FoodCard
             | LabsCard
+            | VitalsCard
             | RecoveryCard,
             Field(discriminator="type"),
         ]

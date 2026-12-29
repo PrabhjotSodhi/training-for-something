@@ -14,7 +14,7 @@ from fastapi import APIRouter, HTTPException
 from pydantic import BaseModel
 
 from tfs.mcp.tool_access import WORKOUT_PARTS_FROM, open_reader
-from tfs.scores.readiness import middle_and_spread
+from tfs.scores.readiness import band_state, middle_and_spread
 from tfs.web.overview import (
     LiftData,
     MuscleSets,
@@ -23,7 +23,6 @@ from tfs.web.overview import (
     TrendData,
     WeekData,
     _lift_data,
-    _state,
     _trend_data,
     _week_data,
     fold_sets,
@@ -510,7 +509,7 @@ def _usual(value: float | None, before: list[float | None]) -> Usual | None:
     if not spread:
         return None
     low, high = round(middle - spread), round(middle + spread)
-    return Usual(low=low, high=high, state=_state(round(value), low, high))
+    return Usual(low=low, high=high, state=band_state(round(value), low, high))
 
 
 def _locked(family: str | None, sets: bool, streams: dict, apps: set[str]) -> list:

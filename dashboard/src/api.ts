@@ -1613,7 +1613,7 @@ export interface components {
             plate: components["schemas"]["PlateOverview"] | null;
             first_run: components["schemas"]["FirstRun"] | null;
             /** Cards */
-            cards: (components["schemas"]["WeekOverviewCard"] | components["schemas"]["SleepOverviewCard"] | components["schemas"]["TrendOverviewCard"] | components["schemas"]["SetsByMuscleOverviewCard"] | components["schemas"]["LiftOverviewCard"] | components["schemas"]["FoodOverviewCard"] | components["schemas"]["LabsOverviewCard"] | components["schemas"]["RecoveryOverviewCard"])[];
+            cards: (components["schemas"]["WeekOverviewCard"] | components["schemas"]["SleepOverviewCard"] | components["schemas"]["TrendOverviewCard"] | components["schemas"]["SetsByMuscleOverviewCard"] | components["schemas"]["LiftOverviewCard"] | components["schemas"]["FoodOverviewCard"] | components["schemas"]["LabsOverviewCard"] | components["schemas"]["VitalsOverviewCard"] | components["schemas"]["RecoveryOverviewCard"])[];
             /** New Version */
             new_version?: string | null;
             /** Update Notice */
@@ -2478,6 +2478,42 @@ export interface components {
             input?: unknown;
             /** Context */
             ctx?: Record<string, never>;
+        };
+        /**
+         * Vital
+         * @description One reading. Wrist temperature is the change from the nights before.
+         */
+        Vital: {
+            /** Key */
+            key: string;
+            /** Value */
+            value: number;
+            /** Unit */
+            unit: string;
+            normal: components["schemas"]["Normal"] | null;
+        };
+        /**
+         * Vitals
+         * @description The latest night within a week that has three readings or more. The Sleep page opens on the same
+         *     night.
+         */
+        Vitals: {
+            /** Date */
+            date: string;
+            /** Readings */
+            readings: components["schemas"]["Vital"][];
+        };
+        /**
+         * VitalsOverviewCard
+         * @description Last night's readings beside their normal.
+         */
+        VitalsOverviewCard: {
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            type: "vitals";
+            data: components["schemas"]["Vitals"];
         };
         /**
          * WaitingSource
