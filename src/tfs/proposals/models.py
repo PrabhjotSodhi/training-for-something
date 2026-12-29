@@ -223,13 +223,33 @@ class LabsCard(_Model):
     type: Literal["labs"]
 
 
+class VitalsCard(_Model):
+    """Last night's readings beside the person's normal."""
+
+    type: Literal["vitals"]
+
+
+class RecoveryCard(_Model):
+    """Hours until recent training has faded, cardio and strength apart."""
+
+    type: Literal["recovery"]
+
+
 class Layout(_Model):
     """The plate and the cards below it."""
 
     plate: Plate
     cards: list[
         Annotated[
-            WeekCard | SleepCard | TrendCard | SetsByMuscleCard | LiftCard | FoodCard | LabsCard,
+            WeekCard
+            | SleepCard
+            | TrendCard
+            | SetsByMuscleCard
+            | LiftCard
+            | FoodCard
+            | LabsCard
+            | VitalsCard
+            | RecoveryCard,
             Field(discriminator="type"),
         ]
     ]

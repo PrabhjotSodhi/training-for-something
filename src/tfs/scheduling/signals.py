@@ -9,16 +9,17 @@ from pydantic import BaseModel
 
 from tfs.mcp.tool_access import open_reader
 from tfs.scores.readiness import normal_band
-from tfs.web.catalogue import LOAD_BAND
+from tfs.web.catalogue import LEAST_SPREAD, LOAD_BAND
 from tfs.web.overview import _load_parts
 
 Trigger = Literal["bad_night", "missed", "hard_session", "load", "fresh"]
 
 # Which way is good: more sleep and HRV, a lower resting heart rate.
 _NIGHT = {"sleep_asleep": 1, "hrv_sdnn": 1, "resting_hr": -1}
-# The least spread to assume, so a very steady person is not flagged for one beat.
-_LEAST = {"sleep_asleep": 0.5, "hrv_sdnn": 3, "resting_hr": 2.5}
 # Distance from normal, in the person's usual spread. One is the edge of the band the dashboard shows.
+# Readings that only ever warn, so they show when they leave the normal band: a raised breathing
+# rate or wrist temperature, or low blood oxygen.
+_WARNINGS = {"respiratory_rate": -1, "blood_oxygen": 1, "wrist_temperature": -1}
 _SLIGHT, _FAR = 1, 2
 _FAR_LOAD = 1.3
 _SHORT = 0.7
@@ -28,7 +29,14 @@ _HIGH_BPM = 10
 class Reading(BaseModel):
     """One number from last night beside the person's normal."""
 
-    metric: Literal["sleep_asleep", "hrv_sdnn", "resting_hr"]
+    metric: Literal[
+        "sleep_asleep",
+        "hrv_sdnn",
+        "resting_hr",
+        "respiratory_rate",
+        "blood_oxygen",
+        "wrist_temperature",
+    ]
     value: float
     unit: str
     usual: float | None
@@ -72,10 +80,11 @@ class Signals(BaseModel):
     missed: list[Missed] = []
 
 
-def _night(conn, today: date) -> tuple[list[Reading], list[float]]:
-    """Last night's readings, and how far each with a normal band sits on the good side of it."""
-    readings, distances = [], []
-    for metric, good in _NIGHT.items():
+def _night(conn, today: date) -> tuple[list[Reading], list[float], list[float]]:
+    """Last night's readings, how far each with a normal band sits on the good side of it, and
+    the same for the warnings outside theirs."""
+    readings, distances, warnings = [], [], []
+    for metric, good in {**_NIGHT, **_WARNINGS}.items():
         rows = conn.execute(
             "SELECT local_date, value, source, unit FROM coach_v1_day_facts"
             " WHERE metric=? AND local_date BETWEEN ? AND ?",
@@ -85,12 +94,17 @@ def _night(conn, today: date) -> tuple[list[Reading], list[float]]:
         if today not in history:
             continue
         value, source = history[today]
-        band = normal_band(source, history, today, _LEAST[metric])
+        band = normal_band(source, history, today, LEAST_SPREAD[metric])
         usual = None if isinstance(band, str) else band[0]
+        distance = None if isinstance(band, str) else good * (value - band[0]) / band[1]
+        if metric in _WARNINGS:
+            if distance is None or distance > -_SLIGHT:
+                continue
+            warnings.append(distance)
+        elif distance is not None:
+            distances.append(distance)
         readings.append(Reading(metric=metric, value=value, unit=rows[-1][3], usual=usual))
-        if usual is not None:
-            distances.append(good * (value - usual) / band[1])
-    return readings, distances
+    return readings, distances, warnings
 
 
 def _total(parts: list, column: int) -> float | None:
@@ -143,18 +157,19 @@ def read(db_path: Path, today: date, missed: list[Missed], recent: set[str]) -> 
     High load and a fresh day can last for days, so each speaks up once a week.
     """
     with closing(open_reader(db_path)) as conn:
-        night, distances = _night(conn, today)
+        night, distances, warnings = _night(conn, today)
         session = _session(conn, today - timedelta(days=1))
         load = [LoadPart(name=part.name, percent=part.percent) for part in _load_parts(conn, today)]
     ratios = [1 + part.percent / 100 for part in load]
     above = [ratio for ratio in ratios if ratio > LOAD_BAND[1]]
     # One number far off, or two a little off. One low number alone is an ordinary day.
-    bad = any(each <= -_FAR for each in distances) or (
-        sum(each <= -_SLIGHT for each in distances) >= 2
+    bad = any(each <= -_FAR for each in distances + warnings) or (
+        sum(each <= -_SLIGHT for each in distances + warnings) >= 2
     )
     heavy = any(ratio >= _FAR_LOAD for ratio in above) or len(above) >= 2
     fresh = (
         len(distances) >= 2
+        and not warnings
         and min(distances) >= 0
         and max(distances) >= _SLIGHT
         and bool(load)

@@ -34,3 +34,50 @@ resting_days = 28
 max_days = 365
 trimp_factor = 0.64
 trimp_exponent = 1.92
+
+# Hours for a load to fade to about a third (the "fast" and "slow" ends of the range). An easy
+# session takes up to 24 h, a threshold one 24 to 48 h and a hard one 48 h or more
+# (doi 10.1007/s40279-013-0083-4). Lifting short of failure takes 24 to 48 h, and longer to failure
+# (doi 10.1007/s00421-017-3725-7).
+[recovery]
+formula_version = "recovery-1"
+baseline_days = 42
+min_sessions = 6
+rested = 0.3
+max_hours = 96
+
+[recovery.cardio]
+fast_h = 20
+slow_h = 28
+
+[recovery.strength]
+fast_h = 30
+slow_h = 42
+
+# Adults need 7 hours or more a night. Over 9 can suit someone catching up, so TFS stops there
+# (American Academy of Sleep Medicine and Sleep Research Society, 2015).
+[sleep_need]
+formula_version = "sleep-need-1"
+nights = 7
+min_nights = 4
+least_h = 7
+most_h = 9
+payback = 0.2
+
+# Mean and standard deviation in mL/kg/min by age group, measured on a treadmill
+# (HUNT, doi 10.1371/journal.pone.0064319, table under CC BY).
+[vo2_reference.male]
+20 = [54.4, 8.4]
+30 = [49.1, 7.5]
+40 = [47.2, 7.7]
+50 = [42.6, 7.4]
+60 = [39.2, 6.7]
+70 = [35.3, 6.5]
+
+[vo2_reference.female]
+20 = [43.0, 7.7]
+30 = [40.0, 6.8]
+40 = [38.4, 6.9]
+50 = [34.4, 5.7]
+60 = [31.1, 5.1]
+70 = [28.3, 5.2]

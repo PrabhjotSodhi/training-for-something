@@ -76,6 +76,11 @@
   background: transparent;
 }
 
+.you-sex {
+  text-align-last: right;
+  cursor: pointer;
+}
+
 .you-town {
   display: flex;
   align-items: center;

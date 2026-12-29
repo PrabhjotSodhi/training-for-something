@@ -7,6 +7,7 @@ import { keepsData, LoadError, useBack } from "../ui/Reach";
 import { datesOf, PeriodSwitch, usePeriod, type Period } from "../ui/Period";
 import { Bars } from "./Bars";
 import { hm, METRICS, number, spanDays, unitOf, type BodyChart, type Kind } from "./groups";
+import { AddBirthYear, ForAge } from "./ForAge";
 import { Head, signed } from "./MetricCards";
 import { short, SleepPage, Stat, WeekdayBars } from "./SleepPage";
 import "../cards/sleep.css";
@@ -222,6 +223,8 @@ function PeriodView({ chart, label, kind, format, unit, length, endLabel, refres
         </section>
       </div>
       <div className="metric-column">
+        {chart.for_age && <ForAge {...chart.for_age} value={chart.latest.value!} date={chart.latest.date} />}
+        {chart.needs_birth_year && <AddBirthYear />}
         {now != null && (
           <section className="card metric-card sleep-side metric-period">
             <div>

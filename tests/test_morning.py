@@ -66,6 +66,12 @@ class MorningTest(unittest.TestCase):
             ],
         )
 
+    def breathing(self, day: date, value: float) -> None:
+        self.conn.execute(
+            "INSERT INTO day_facts VALUES (?, 'respiratory_rate', ?, 'brpm', 'watch', 'full', '1')",
+            (day.isoformat(), value),
+        )
+
     def say(self, answer: str) -> None:
         event = json.dumps({"type": "result", "subtype": "success", "result": answer})
         self.script.write_text(f"print({event!r})\n", encoding="utf-8")
@@ -136,6 +142,15 @@ class MorningTest(unittest.TestCase):
                 self.conn.execute("DELETE FROM morning_checks")
                 self.night(TODAY, night)
                 self.assertEqual(self.check(), ["bad_night"])
+
+    def test_fast_breathing_adds_to_a_slightly_low_number(self) -> None:
+        # GIVEN steady breathing before a night with fast breathing and slightly low HRV
+        for back in range(1, 43):
+            self.breathing(TODAY - timedelta(days=back), 14 + back % 2)
+        self.breathing(TODAY, 15.8)
+        self.night(TODAY, {"sleep_asleep": 0, "hrv_sdnn": -1.4, "resting_hr": 0})
+        # WHEN the morning check runs, THEN the two together are a bad night
+        self.assertEqual(self.check(), ["bad_night"])
 
     def test_waits_for_sleep_until_nine_then_checks_once(self) -> None:
         # GIVEN high load and no sleep data yet

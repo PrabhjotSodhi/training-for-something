@@ -1,4 +1,4 @@
-"""The person's first name, town, plate colour and the release notes they read, kept on this
+"""The person's first name, town, birth year, plate colour and the release notes they read, kept on this
 computer, and the one town search."""
 
 import json
@@ -26,6 +26,8 @@ class Profile(BaseModel):
     latitude: float | None = Field(default=None, ge=-90, le=90)
     longitude: float | None = Field(default=None, ge=-180, le=180)
     weather: bool = False
+    birth_year: int | None = Field(default=None, ge=1900, le=2100)
+    reference_sex: Literal["female", "male"] | None = None
 
     @model_validator(mode="after")
     def _coarse(self) -> "Profile":
@@ -83,7 +85,8 @@ def read_profile(db_path: Path) -> Profile:
     """Return the saved profile, or an empty one."""
     with closing(connect(db_path, "read_only")) as conn:
         row = conn.execute(
-            "SELECT first_name, place, latitude, longitude, weather FROM profile"
+            "SELECT first_name, place, latitude, longitude, weather, birth_year, reference_sex"
+            " FROM profile"
         ).fetchone()
     return Profile.model_validate(dict(row)) if row else Profile()
 
@@ -92,11 +95,13 @@ def save_profile(db_path: Path, profile: Profile) -> None:
     """Replace the saved profile."""
     with closing(connect(db_path, "save")) as conn, transaction(conn):
         conn.execute(
-            "INSERT INTO profile (id, first_name, place, latitude, longitude, weather)"
-            " VALUES (1, :first_name, :place, :latitude, :longitude, :weather)"
+            "INSERT INTO profile (id, first_name, place, latitude, longitude, weather,"
+            " birth_year, reference_sex) VALUES (1, :first_name, :place, :latitude, :longitude,"
+            " :weather, :birth_year, :reference_sex)"
             " ON CONFLICT (id) DO UPDATE SET first_name=excluded.first_name,"
             " place=excluded.place, latitude=excluded.latitude,"
-            " longitude=excluded.longitude, weather=excluded.weather",
+            " longitude=excluded.longitude, weather=excluded.weather,"
+            " birth_year=excluded.birth_year, reference_sex=excluded.reference_sex",
             profile.model_dump(),
         )
 

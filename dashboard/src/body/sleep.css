@@ -134,3 +134,7 @@
   .sleep-night { --bar: 5px; }
   .sleep-nights[data-staged] .sleep-night { --bar: 16px; }
 }
+
+.sleep-need .big-number { margin-top: var(--space-2); }
+.sleep-need .sleep-bar { margin: var(--space-2) 0; }
+@media (max-width: 899.98px) { .sleep-need, .for-age { order: 2; } }
