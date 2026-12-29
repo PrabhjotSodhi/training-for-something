@@ -1,16 +1,6 @@
 """The cards, trend metrics and plate rows the Overview can show."""
 
-CARD_TYPES = (
-    "week",
-    "sleep",
-    "trend",
-    "sets_by_muscle",
-    "lift",
-    "food",
-    "labs",
-    "vitals",
-    "recovery",
-)
+CARD_TYPES = ("week", "sleep", "trend", "sets_by_muscle", "lift", "food", "labs", "recovery")
 TREND_METRICS = ("resting_hr", "hrv_sdnn", "weight", "vo2_max", "training_load")
 TREND_TITLES = {
     "resting_hr": "Resting heart rate",
@@ -37,18 +27,8 @@ LOAD_PARTS = {
 }
 LOAD_SCORES = tuple(score for _, score in LOAD_PARTS.values())
 LOAD_BAND = (0.88, 1.1)
-# The least spread to assume, so a very steady person is not flagged for one beat.
-LEAST_SPREAD = {
-    "sleep_asleep": 0.5,
-    "hrv_sdnn": 3,
-    "resting_hr": 2.5,
-    "respiratory_rate": 0.5,
-    "blood_oxygen": 1,
-    "wrist_temperature": 0.2,
-}
 DEFAULT_CARDS = (
     {"type": "week"},
-    {"type": "vitals"},
     {"type": "recovery"},
     {"type": "trend", "metric": "training_load"},
     {"type": "food"},

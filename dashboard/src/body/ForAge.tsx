@@ -7,16 +7,8 @@ type Group = components["schemas"]["ReferenceGroup"];
 
 const WORDS = ["Low", "Below average", "Above average", "High"];
 
-/** Where the value sits across the four equal parts. The end parts are as wide in VO2 max as the ones beside them. */
-function place(value: number, [low, middle, high]: number[]) {
-  const edges = [low - (middle - low), low, middle, high, high + (high - middle)];
-  const part = Math.max(0, Math.min(3, edges.findIndex((edge) => value < edge) - 1 + (value >= edges[4] ? 5 : 0)));
-  const within = (value - edges[part]) / (edges[part + 1] - edges[part]);
-  return `${((part + Math.max(0.05, Math.min(0.95, within))) / 4) * 100}%`;
-}
-
 /** The latest VO2 max beside measured people of the same age, for each reference sex the profile leaves open. */
-export function ForAge({ ages, groups, value, date }: { ages: string; groups: Group[]; value: number; date: string }) {
+export function ForAge({ ages, groups, date }: { ages: string; groups: Group[]; date: string }) {
   return (
     <section className="card metric-card for-age">
       <Head title="For your age" note={day(date)} />
@@ -28,7 +20,7 @@ export function ForAge({ ages, groups, value, date }: { ages: string; groups: Gr
           </p>
           <div className="for-age-bar" aria-hidden="true">
             {WORDS.map((word) => <i key={word} data-on={word === group.word ? "" : undefined} />)}
-            <u style={{ left: place(value, group.cuts) }} />
+            <u style={{ left: `${group.percentile}%` }} />
           </div>
           <div className="for-age-cuts" aria-hidden="true">{group.cuts.map((cut) => <span key={cut}>{number(Math.round(cut))}</span>)}</div>
         </div>

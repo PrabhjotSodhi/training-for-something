@@ -19,8 +19,7 @@ function clock(minutes: number) {
 
 function parts(record: Record): [string, string, string] {
   if (record.kind === "lift") {
-    const most = record.max_kg != null && record.reps! > 1 ? `, about ${Math.round(record.max_kg)} kg for 1 rep` : "";
-    return [size(record.kg!), " kg", `${record.reps} ${record.reps === 1 ? "rep" : "reps"}${most}`];
+    return [size(record.kg!), " kg", `${record.reps} ${record.reps === 1 ? "rep" : "reps"}`];
   }
   return record.longest ? [size(record.km!), " km", hm(record.minutes! / 60)] : [clock(record.minutes!), "", `${size(record.km!)} km`];
 }

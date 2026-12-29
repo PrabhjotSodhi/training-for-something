@@ -1613,7 +1613,7 @@ export interface components {
             plate: components["schemas"]["PlateOverview"] | null;
             first_run: components["schemas"]["FirstRun"] | null;
             /** Cards */
-            cards: (components["schemas"]["WeekOverviewCard"] | components["schemas"]["SleepOverviewCard"] | components["schemas"]["TrendOverviewCard"] | components["schemas"]["SetsByMuscleOverviewCard"] | components["schemas"]["LiftOverviewCard"] | components["schemas"]["FoodOverviewCard"] | components["schemas"]["LabsOverviewCard"] | components["schemas"]["VitalsOverviewCard"] | components["schemas"]["RecoveryOverviewCard"])[];
+            cards: (components["schemas"]["WeekOverviewCard"] | components["schemas"]["SleepOverviewCard"] | components["schemas"]["TrendOverviewCard"] | components["schemas"]["SetsByMuscleOverviewCard"] | components["schemas"]["LiftOverviewCard"] | components["schemas"]["FoodOverviewCard"] | components["schemas"]["LabsOverviewCard"] | components["schemas"]["RecoveryOverviewCard"])[];
             /** New Version */
             new_version?: string | null;
             /** Update Notice */
@@ -1929,7 +1929,7 @@ export interface components {
         };
         /**
          * Record
-         * @description One best. A lift has kg, reps and maybe an estimated one rep max. A run has km and minutes.
+         * @description One best. A lift has kg and reps. A run has km and minutes.
          */
         Record: {
             /**
@@ -1947,8 +1947,6 @@ export interface components {
             kg?: number | null;
             /** Reps */
             reps?: number | null;
-            /** Max Kg */
-            max_kg?: number | null;
             /** Km */
             km?: number | null;
             /** Minutes */
@@ -2480,41 +2478,6 @@ export interface components {
             input?: unknown;
             /** Context */
             ctx?: Record<string, never>;
-        };
-        /**
-         * Vital
-         * @description One reading. Wrist temperature is the change from the nights before.
-         */
-        Vital: {
-            /** Key */
-            key: string;
-            /** Value */
-            value: number;
-            /** Unit */
-            unit: string;
-            normal: components["schemas"]["Normal"] | null;
-        };
-        /**
-         * Vitals
-         * @description The latest night within a week that has three readings or more.
-         */
-        Vitals: {
-            /** Date */
-            date: string;
-            /** Readings */
-            readings: components["schemas"]["Vital"][];
-        };
-        /**
-         * VitalsOverviewCard
-         * @description Last night's readings beside their normal.
-         */
-        VitalsOverviewCard: {
-            /**
-             * @description discriminator enum property added by openapi-typescript
-             * @enum {string}
-             */
-            type: "vitals";
-            data: components["schemas"]["Vitals"];
         };
         /**
          * WaitingSource

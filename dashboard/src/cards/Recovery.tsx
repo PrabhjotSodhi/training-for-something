@@ -1,56 +1,30 @@
-import { Dumbbell, Heart } from "lucide-react";
 import type { components } from "../api";
-import { Icon } from "../ui/Icon";
+import { BarRows } from "./BarRows";
 import "./recovery.css";
 
 type Channel = components["schemas"]["Channel"];
 
-const HOUR = 3_600_000;
+const range = ({ low_h: low, high_h: high }: Channel) => (low === high ? `${high}` : `${low} to ${high}`);
 
-function left({ low_h: low, high_h: high }: Channel) {
-  if (high == null || low == null) return "Unknown";
-  if (!high) return "Recovered";
-  if (low === high) return <>{high}<span> h</span></>;
-  return low ? <>{low}<span> to </span>{high}<span> h</span></> : <><span>Up to </span>{high}<span> h</span></>;
-}
-
-/** Hours until cardio and strength have faded, each a range on one shared timeline from now. */
+/** Hours until cardio and strength have faded. The solid part is the shortest likely time, the light part the longest. */
 export function Recovery({ channels }: { channels: Channel[] }) {
-  const now = new Date();
-  const longest = Math.max(...channels.map((channel) => channel.high_h ?? 0));
-  const span = Math.max(24, longest * 1.05);
-  const at = (hours: number) => `${(hours / span) * 100}%`;
-  // Midnights split the timeline into days.
-  const days: number[] = [];
-  const midnight = new Date(now.getFullYear(), now.getMonth(), now.getDate() + 1);
-  for (let hours = (+midnight - +now) / HOUR; hours < span; hours += 24) days.push(hours);
-  const name = (hours: number) => new Date(+now + (hours + 1) * HOUR).toLocaleDateString(undefined, { weekday: "short" });
+  const longest = channels.reduce((a, b) => ((b.high_h ?? 0) > (a.high_h ?? 0) ? b : a));
   return (
     <div className="recovery">
       <div className="card-title">Recovery time</div>
-      {channels.map((channel) => (
-        <div className="recovery-row" key={channel.name}>
-          <span className="row-icon"><Icon of={channel.name === "Strength" ? Dumbbell : Heart} size={20} /></span>
-          <span className="row-text">
-            <span>{channel.name}</span>
-            <span>{channel.session ?? "Workout"}, {new Date(channel.ended).toLocaleDateString(undefined, { weekday: "long" })}</span>
-          </span>
-          <b className="recovery-left">{left(channel)}</b>
-          {longest > 0 && (
-            <div className="recovery-track" aria-hidden="true">
-              <i style={{ width: at(channel.high_h ?? 0) }} />
-              <i style={{ width: at(channel.low_h ?? 0) }} />
-              {days.map((hours) => <u key={hours} style={{ left: at(hours) }} />)}
-            </div>
-          )}
-        </div>
-      ))}
-      {longest > 0 && (
-        <div className="recovery-days" aria-hidden="true">
-          <span>Now</span>
-          {days.map((hours) => hours / span > 0.12 && hours / span < 0.92 && <span key={hours} style={{ left: at(hours) }}>{name(hours)}</span>)}
-        </div>
-      )}
+      <div className="card-headline big-number">{longest.high_h ? <>{range(longest)}<span> h</span></> : "Recovered"}</div>
+      {channels.some((channel) => channel.high_h !== 0) && <BarRows
+        rows={channels.map((channel) => ({
+          key: channel.name,
+          label: channel.name,
+          value: channel.high_h,
+          text: channel.high_h ? `${range(channel)} h` : "Recovered",
+          parts: channel.high_h ? [{ name: "sure", value: channel.low_h! }, { name: "likely", value: channel.high_h - channel.low_h! }] : [],
+          hover: <><b>{channel.session ?? "Workout"}</b><span>Ended<i>{new Date(channel.ended).toLocaleString(undefined, { weekday: "short", hour: "numeric", minute: "2-digit" })}</i></span></>,
+        }))}
+        max={Math.max(24, longest.high_h ?? 0)}
+        missing="Unknown"
+      />}
     </div>
   );
 }

@@ -223,7 +223,7 @@ function PeriodView({ chart, label, kind, format, unit, length, endLabel, refres
         </section>
       </div>
       <div className="metric-column">
-        {chart.for_age && <ForAge {...chart.for_age} value={chart.latest.value!} date={chart.latest.date} />}
+        {chart.for_age && <ForAge {...chart.for_age} date={chart.latest.date} />}
         {chart.needs_birth_year && <AddBirthYear />}
         {now != null && (
           <section className="card metric-card sleep-side metric-period">

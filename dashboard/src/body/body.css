@@ -397,11 +397,11 @@
 .metric-strip-ends > :last-child { text-align: right; }
 .metric-strip-ends > :nth-child(2):not(:last-child) { text-align: center; }
 
-/* VO2 max for your age */
+/* VO2 max for your age. Each part is as wide as its share of people, so the dot sits at the percentile. */
 .for-age { display: grid; gap: var(--space-2); }
 .for-age-word { font: var(--number); letter-spacing: -0.04em; }
-.for-age-bar { position: relative; display: grid; grid-template-columns: repeat(4, 1fr); gap: var(--seam); height: 12px; margin-top: var(--space-2); }
+.for-age-bar { position: relative; display: grid; grid-template-columns: 2fr 3fr 3fr 2fr; gap: var(--seam); height: 12px; margin-top: var(--space-2); }
 .for-age-bar i { border-radius: var(--radius-chip); background: var(--line); }
 .for-age-bar i[data-on] { background: var(--goal); }
 .for-age-bar u { position: absolute; top: -2px; width: 16px; height: 16px; margin-left: -8px; border-radius: 50%; background: var(--goal-text); box-shadow: 0 0 0 2px var(--card); }
-.for-age-cuts { display: grid; grid-template-columns: repeat(3, 1fr); margin: var(--space-1) 12.5% 0; color: var(--muted); font: var(--caption); text-align: center; }
+.for-age-cuts { display: grid; grid-template-columns: repeat(3, 1fr); margin: var(--space-1) 5% 0; color: var(--muted); font: var(--caption); text-align: center; }

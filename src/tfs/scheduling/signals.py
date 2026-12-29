@@ -9,17 +9,26 @@ from pydantic import BaseModel
 
 from tfs.mcp.tool_access import open_reader
 from tfs.scores.readiness import normal_band
-from tfs.web.catalogue import LEAST_SPREAD, LOAD_BAND
+from tfs.web.catalogue import LOAD_BAND
 from tfs.web.overview import _load_parts
 
 Trigger = Literal["bad_night", "missed", "hard_session", "load", "fresh"]
 
 # Which way is good: more sleep and HRV, a lower resting heart rate.
 _NIGHT = {"sleep_asleep": 1, "hrv_sdnn": 1, "resting_hr": -1}
-# Distance from normal, in the person's usual spread. One is the edge of the band the dashboard shows.
 # Readings that only ever warn, so they show when they leave the normal band: a raised breathing
 # rate or wrist temperature, or low blood oxygen.
 _WARNINGS = {"respiratory_rate": -1, "blood_oxygen": 1, "wrist_temperature": -1}
+# The least spread to assume, so a very steady person is not flagged for one beat.
+_LEAST = {
+    "sleep_asleep": 0.5,
+    "hrv_sdnn": 3,
+    "resting_hr": 2.5,
+    "respiratory_rate": 0.5,
+    "blood_oxygen": 1,
+    "wrist_temperature": 0.2,
+}
+# Distance from normal, in the person's usual spread. One is the edge of the band the dashboard shows.
 _SLIGHT, _FAR = 1, 2
 _FAR_LOAD = 1.3
 _SHORT = 0.7
@@ -94,7 +103,7 @@ def _night(conn, today: date) -> tuple[list[Reading], list[float], list[float]]:
         if today not in history:
             continue
         value, source = history[today]
-        band = normal_band(source, history, today, LEAST_SPREAD[metric])
+        band = normal_band(source, history, today, _LEAST[metric])
         usual = None if isinstance(band, str) else band[0]
         distance = None if isinstance(band, str) else good * (value - band[0]) / band[1]
         if metric in _WARNINGS:

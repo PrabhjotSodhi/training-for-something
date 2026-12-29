@@ -20,11 +20,6 @@ def coefficients() -> dict:
     return _COEFFICIENTS
 
 
-def band_state(value: float, low: float, high: float) -> str:
-    """Say where a value sits against a normal band."""
-    return "Above normal" if value > high else "Below normal" if value < low else "Normal"
-
-
 def middle_and_spread(values: list[float]) -> tuple[float, float]:
     """Return the median and the usual distance from it, which one odd value cannot move."""
     middle = median(values)

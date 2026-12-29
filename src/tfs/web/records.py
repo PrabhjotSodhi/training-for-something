@@ -11,12 +11,10 @@ RANK_DAYS = 90
 _DISTANCES = ((5, "Fastest 5 km"), (10, "Fastest 10 km"), (21.0975, "Fastest half marathon"),
               (42.195, "Fastest marathon"))  # fmt: skip
 _LONGER = 1.05
-# Above 10 reps the estimate drifts, so those sets show no estimate.
-_MOST_REPS = 10
 
 
 class Record(BaseModel):
-    """One best. A lift has kg, reps and maybe an estimated one rep max. A run has km and minutes."""
+    """One best. A lift has kg and reps. A run has km and minutes."""
 
     kind: Literal["lift", "run"]
     name: str
@@ -24,15 +22,9 @@ class Record(BaseModel):
     workout_id: str
     kg: float | None = None
     reps: int | None = None
-    max_kg: float | None = None
     km: float | None = None
     minutes: float | None = None
     longest: bool = False
-
-
-def _one_rep_max(kg: float, reps: int) -> float:
-    """Epley's estimate."""
-    return kg if reps == 1 else kg * (1 + reps / 30)
 
 
 def _lifts(connection, today: date) -> list[Record]:
@@ -53,7 +45,6 @@ def _lifts(connection, today: date) -> list[Record]:
     for exercise in sorted((e for e in sets if counts[e]), key=lambda e: -counts[e])[:LIFTS]:
         # The first day it was lifted keeps the record.
         label, kg, reps, day, workout = max(sets[exercise], key=lambda s: (s[1], s[2]))
-        estimates = [_one_rep_max(s[1], s[2]) for s in sets[exercise] if s[2] <= _MOST_REPS]
         records.append(
             Record(
                 kind="lift",
@@ -62,7 +53,6 @@ def _lifts(connection, today: date) -> list[Record]:
                 workout_id=workout,
                 kg=kg,
                 reps=reps,
-                max_kg=round(max(estimates), 1) if estimates else None,
             )
         )
     return records
