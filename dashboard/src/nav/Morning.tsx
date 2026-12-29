@@ -80,11 +80,11 @@ function heroOf({ fired: [first], night, session, load, missed }: Check): Hero {
       if (done && mark) return { label: session.label, value: <>{show(done)}{unit(of)}</>, done, mark, note: `Planned ${show(mark)}` };
     }
   }
-  if (first === "load") {
-    const top = load.reduce((most, part) => (part.percent > most.percent ? part : most));
-    return { label: `${top.name} load, last 7 days`, value: <>+{top.percent}{unit("%")}</>, done: 100 + top.percent, mark: 100, note: "Usual" };
-  }
   const sleep = night.find((reading) => reading.metric === "sleep_asleep");
+  if (first === "load" || (!sleep && load.length)) {
+    const top = load.reduce((most, part) => (part.percent > most.percent ? part : most));
+    return { label: `${top.name} load, last 7 days`, value: <>{top.percent > 0 && "+"}{top.percent}{unit("%")}</>, done: 100 + top.percent, mark: 100, note: "Usual" };
+  }
   if (!sleep) return { label: "Sleep", value: "–" };
   return { label: "Sleep", value: time(sleep.value), done: sleep.value, mark: sleep.usual, note: sleep.usual ? `Usual ${shortTime(sleep.usual)}` : undefined };
 }

@@ -147,6 +147,22 @@ class MorningTest(unittest.TestCase):
         self.night(TODAY, dict.fromkeys(NORMAL, -3))
         self.assertIsNone(triggers.claim(self.path, self.now, tz=ZONE))
 
+    def test_waits_while_no_app_has_synced_this_week(self) -> None:
+        # GIVEN no sleep, and training that stops 7 days ago
+        self.now = self.now.replace(hour=9)
+        self.load(0)
+        self.assertIsNone(self.check())
+        # WHEN this week's workouts are still being read, THEN the check waits for them
+        self.conn.execute("DELETE FROM scores")
+        self.load(1.5)
+        self.conn.execute(
+            "INSERT INTO files (sha256, arrival_seq, connector, format, ext, size_bytes,"
+            " received_at, status) VALUES ('new', 1, 'watch', 'json', 'json', 1, '', 'new')"
+        )
+        self.assertIsNone(self.check())
+        self.conn.execute("UPDATE files SET status='ok'")
+        self.assertEqual(self.check(), ["load"])
+
     def test_high_load_speaks_up_once_a_week(self) -> None:
         self.load(1.5)
         self.now = self.now.replace(hour=9)

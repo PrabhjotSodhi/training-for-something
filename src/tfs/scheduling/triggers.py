@@ -164,6 +164,7 @@ def _due(conn: sqlite3.Connection, local_now: datetime) -> bool:
     if (
         local_now.hour < _FROM_HOUR
         or conn.execute("SELECT 1 FROM morning_checks WHERE local_date=?", (today,)).fetchone()
+        or conn.execute("SELECT 1 FROM files WHERE status IN ('new', 'reading')").fetchone()
     ):
         return False
     return local_now.hour >= _WITHOUT_SLEEP_HOUR or bool(
@@ -181,7 +182,8 @@ def claim(db_path: Path, now: datetime, *, tz: tzinfo | None = None) -> Callable
         if not _due(conn, local_now):
             return None
         found = _look(conn, db_path, local_now.date(), tz)
-        if not (found.fired or found.night or found.load):
+        # An empty week means the apps have not synced, so a later look may know more.
+        if not (found.fired or found.night or any(part.percent > -100 for part in found.load)):
             return None
         question = _question(found, local_now.date())
         run_id = None
