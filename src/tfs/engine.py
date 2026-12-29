@@ -25,7 +25,7 @@ from tfs.importer.session import process_pending, sync
 from tfs.persistence.migrations import migrate
 from tfs.persistence.sqlite import connect, transaction
 from tfs.scheduling import jobs, scheduler, triggers
-from tfs.web import body, food, labs, training
+from tfs.web import body, food, labs, messages, training
 from tfs.web.connect import (
     computer_router,
     connect_router,
@@ -37,6 +37,7 @@ from tfs.web.connect import (
 )
 from tfs.web.devices import Devices
 from tfs.web.file_import import FileImports
+from tfs.web.morning import morning_router
 from tfs.web.overview import Overview, read_greeting, read_overview
 from tfs.web.profile import profile_router
 from tfs.web.proposals import proposals_router
@@ -69,6 +70,8 @@ def dashboard_routers(
     """The dashboard's API routes. `npm run types` builds the screen's types from these."""
     return [
         proposals_router(db_path, now),
+        morning_router(db_path, now),
+        messages.messages_router(db_path, now),
         sends_router(db_path, now),
         profile_router(db_path),
         welcome_router(db_path, now),
@@ -310,6 +313,7 @@ class Engine:
                     if review is not None:
                         self._coach_worker = threading.Thread(target=review, daemon=True)
                         self._coach_worker.start()
+                messages.send_due(db_path, now.astimezone(self._tz))
             except (OSError, ValueError, sqlite3.Error) as error:
                 logger.error(
                     "Scheduler run failed (%s). TFS tries again in a minute.", type(error).__name__

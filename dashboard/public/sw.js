@@ -73,6 +73,23 @@ self.addEventListener("message", (event) => {
   event.waitUntil(keepPage(COPY, "/").catch(() => undefined));
 });
 
+// The morning message, written by src/tfs/web/messages.py. Phones show every message they get, so this never skips one.
+self.addEventListener("push", (event) => {
+  const { title, body } = event.data.json();
+  event.waitUntil(self.registration.showNotification(title, { body, icon: "/icon-192.png", tag: "morning" }));
+});
+
+self.addEventListener("notificationclick", (event) => {
+  event.notification.close();
+  event.waitUntil(
+    self.clients.matchAll({ type: "window", includeUncontrolled: true }).then(async ([app]) => {
+      if (!app) return self.clients.openWindow("/?morning");
+      await app.focus();
+      app.postMessage("morning");
+    }),
+  );
+});
+
 self.addEventListener("fetch", (event) => {
   const { request } = event;
   if (request.mode === "navigate") {

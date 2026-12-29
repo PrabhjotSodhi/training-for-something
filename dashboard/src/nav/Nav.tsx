@@ -72,7 +72,7 @@ export function TabBar({ active }: { active?: Tab | "Settings" }) {
 
 /** Under 900 px the top row stays while pages move under it: back on a pushed page, the page's name once its large title
     has scrolled away, then the coach and Settings in one glass capsule. Settings leaves the capsule while Settings is open. */
-export function TopBar({ page, back, coach, settings }: { page: string; back?: Back; coach: boolean; settings: boolean }) {
+export function TopBar({ page, back, coach, onCoach, settings }: { page: string; back?: Back; coach: boolean; onCoach?: () => void; settings: boolean }) {
   const { bar, name, gone } = useLargeTitle(page);
   return (
     <header ref={bar} className="top-bar" data-titled={gone || undefined}>
@@ -81,7 +81,7 @@ export function TopBar({ page, back, coach, settings }: { page: string; back?: B
       <span className="top-bar-end">
         {(coach || settings) && (
           <span className="head-capsule glass">
-            {coach && <CoachButton />}
+            {coach && <CoachButton onOpen={onCoach} />}
             {settings && (
               <a className="round-button" href="#settings" aria-label="Settings">
                 <TabIcon name="Settings" size={20} />

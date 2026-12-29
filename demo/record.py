@@ -147,6 +147,7 @@ def _urls(answers: Answers) -> Iterator[str]:
         "/api/food/recent",
         "/api/labs",
         "/api/labs/names",
+        "/api/morning",
         "/api/training/recap?year=2026",
         "/api/apps/hevy/targets",
     )

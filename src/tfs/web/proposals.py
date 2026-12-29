@@ -46,6 +46,8 @@ class Change(BaseModel):
     was_distance_m: float | None = None
     duration_s: float | None = None
     was_duration_s: float | None = None
+    sets: int | None = None
+    was_sets: int | None = None
     apps: list[str] = []
 
 
@@ -74,11 +76,13 @@ def _day(value: str) -> str:
 
 
 def _totals(parts) -> dict:
-    """Total distance and time over a session's parts, or None where no part has one."""
-    return {
+    """Total distance, time and working sets over a session's parts, or None where no part has one."""
+    totals = {
         key: sum(values) if (values := [part[key] for part in parts if part.get(key)]) else None
         for key in ("distance_m", "duration_s")
     }
+    sets = sum(part["part_kind"] in ("set", "normal", "dropset", "failure") for part in parts)
+    return {**totals, "sets": sets or None}
 
 
 def _details(
@@ -87,7 +91,7 @@ def _details(
     """This change's own numbers. `parts` holds each session's parts as the earlier changes left them."""
     key = action["item"]
     if key not in parts:
-        query = "SELECT distance_m, duration_s FROM session_parts WHERE plan_item_id=?"
+        query = "SELECT part_kind, distance_m, duration_s FROM session_parts WHERE plan_item_id=?"
         parts[key] = [dict(row) for row in conn.execute(query, (key,))]
     before = parts[key]
     parts[key] = action.get("parts") or before

@@ -21,7 +21,7 @@ class MissedSessionTest(unittest.TestCase):
         self.conn = self.enterContext(closing(connect(self.path)))
         migrate(self.conn)
         self.zone = timezone(timedelta(hours=12))
-        self.now = datetime(2026, 3, 3, 8, 1, tzinfo=self.zone)
+        self.now = datetime(2026, 3, 3, 9, 1, tzinfo=self.zone)
         self.conn.execute(
             "INSERT INTO journal VALUES (1, 'plan', '{}', '{}', 'chat', '2026-02-01T00:00:00Z', 1)"
         )
@@ -74,9 +74,7 @@ class MissedSessionTest(unittest.TestCase):
         (run,) = self.conn.execute("SELECT id, status FROM coach_runs").fetchall()
         self.assertEqual(run["status"], "done")
         (row,) = self.conn.execute("SELECT * FROM pending_proposals").fetchall()
-        self.assertEqual(
-            (row["item_id"], row["item_version"], row["coach_run_id"]), ("practice", 1, run["id"])
-        )
+        self.assertEqual(row["coach_run_id"], run["id"])
         self.assertEqual(json.loads(row["proposal_json"])["actions"], [self.move])
         self.assertEqual(json.loads(row["preview_json"])["items"][0]["local_date"], "2026-03-04")
         pending = json.loads(briefing(self.path, self.now.date()))["pending_proposals"]
@@ -168,23 +166,17 @@ class MissedSessionTest(unittest.TestCase):
         self.assertFalse(self.check())
 
     def test_a_late_completion_during_review_leaves_only_the_coach_answer(self) -> None:
-        # GIVEN one missed session under review and a second one due
+        # GIVEN one missed session under review
         review = triggers.claim(self.path, self.now, tz=self.zone)
         self.assertIsNotNone(review)
-        self.conn.execute(
-            "INSERT INTO plan_items (id, version, plan_version, local_date, family, label, why)"
-            " VALUES ('second', 1, 1, '2026-03-02', 'run', 'Practice', 'Training')"
-        )
-        self.assertIsNone(triggers.claim(self.path, self.now, tz=self.zone))
-        # WHEN the user marks the first item done before its answer arrives
+        # WHEN the user marks the item done before its answer arrives
         self.conn.execute("UPDATE plan_items SET status='done' WHERE id='practice'")
         review()
-        # THEN the answer survives, its proposal does not, and another review can start
+        # THEN the answer survives and its proposal does not
         self.assertEqual(self.conn.execute("SELECT status FROM coach_runs").fetchone()[0], "done")
         self.assertEqual(
             self.conn.execute("SELECT count(*) FROM pending_proposals").fetchone()[0], 0
         )
-        self.assertTrue(self.check())
 
     def test_invalid_answers_leave_only_the_run_for_each_version(self) -> None:
         # GIVEN answers without a proposal, stale previews or actions outside the rule
@@ -198,6 +190,7 @@ class MissedSessionTest(unittest.TestCase):
             start=1,
         ):
             with self.subTest(version=version):
+                self.conn.execute("DELETE FROM morning_checks")
                 self.conn.execute("UPDATE plan_items SET version=?", (version,))
                 self.answer(proposal)
                 # WHEN a new item version is reviewed

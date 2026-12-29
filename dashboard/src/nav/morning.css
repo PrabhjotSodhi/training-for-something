@@ -1,0 +1,30 @@
+/* The coach's morning check: a cover sheet with what stood out on the plate. */
+.sheet-body:has(> .morning-actions) > .plate { --side: var(--space-3); min-height: 0; margin: 0 calc(var(--side) * -1) var(--space-3); border-radius: 0; }
+.sheet-body:has(> .morning-actions) .plate-body { display: flex; flex-direction: column; padding: var(--space-3) var(--side); }
+
+.morning-day { display: grid; place-items: center; height: var(--touch); margin-bottom: var(--space-3); font: var(--headline); }
+.morning-title { font: var(--title); }
+
+.morning-readings { display: grid; grid-auto-columns: 1fr; grid-auto-flow: column; gap: var(--space-2); margin: 0; padding-top: var(--space-2); }
+.morning-readings > div { display: flex; flex-direction: column; }
+.morning-readings dt { margin-bottom: auto; }
+.morning-readings dt, .morning-readings dd.morning-usual { color: var(--ink-2); font: var(--caption); }
+.morning-readings dd { margin: 0; font: var(--number); }
+.morning-readings dd span { color: var(--ink-2); font: var(--body); }
+
+.card.morning-note { min-height: 0; padding: var(--space-2); }
+.morning-note .card-title { margin: 0; display: flex; align-items: center; gap: var(--space-1); }
+.morning-note .card-title svg { color: var(--goal-ink); }
+.morning-note p { margin: var(--space-1) 0 0; }
+
+.morning-actions { flex-direction: column; }
+
+@media (max-width: 599px) {
+  .sheet-body:has(> .morning-actions) > .plate { --side: var(--edge); }
+}
+
+/* Short phones keep room for the note above the buttons. */
+@media (max-height: 680px) {
+  .morning-day { margin-bottom: 0; }
+  .morning-actions { flex-direction: row-reverse; }
+}

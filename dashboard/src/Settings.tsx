@@ -2,6 +2,7 @@ import { useEffect, useState, type ReactNode } from "react";
 import type { components } from "./api";
 import { colours as plateMesh, PlateShell, type PlateProps } from "./cards/Plate";
 import { You } from "./greeting/You";
+import { MorningMessage } from "./nav/MorningMessage";
 import { getJson, HttpError, onThisComputer, postJson, SLOW_MS, WAIT_MS } from "./http";
 import { LoadError, useBack } from "./ui/Reach";
 import { AppLogo, connectedFirst } from "./ui/AppLogo";
@@ -324,6 +325,7 @@ export function Settings() {
                   <span>Recommended: Share in Safari, menu in Chrome</span>
                 </span>
               </div>}
+              <MorningMessage onToast={setToast} />
               {data.phones.length > 0
                 && <button type="button" className="row settings-danger" onClick={() => setForgetting(true)}>Forget all phones</button>}
             </Group>

@@ -1,6 +1,6 @@
 import { EllipsisVertical, Share, SquarePlus } from "lucide-react";
 import { useEffect, useRef, useState, type CSSProperties, type ReactNode } from "react";
-import { colours, PlateShell } from "../cards/Plate";
+import { PlateShell, useGoal } from "../cards/Plate";
 import { getJson, postJson } from "../http";
 import { Icon } from "../ui/Icon";
 import { ease, play } from "../ui/motion";
@@ -8,20 +8,6 @@ import { Sheet } from "../ui/Sheet";
 import { newest, releases, type Art, type Page, type Row } from "./releases";
 import "../food/food.css";
 import "./whats-new.css";
-
-type Colour = keyof typeof colours;
-const goal = () => (document.documentElement.dataset.goal ?? "orange") as Colour;
-
-/** The plate colour can arrive after the first draw. */
-function useGoal() {
-  const [colour, setColour] = useState(goal);
-  useEffect(() => {
-    const watch = new MutationObserver(() => setColour(goal()));
-    watch.observe(document.documentElement, { attributeFilter: ["data-goal"] });
-    return () => watch.disconnect();
-  }, []);
-  return colour;
-}
 
 function TMark() {
   return (

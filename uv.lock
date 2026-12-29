@@ -774,6 +774,7 @@ wheels = [
 name = "training-for-something-engine"
 source = { editable = "." }
 dependencies = [
+    { name = "cryptography" },
     { name = "fastapi" },
     { name = "mcp" },
     { name = "qrcode" },
@@ -789,6 +790,7 @@ dev = [
 
 [package.metadata]
 requires-dist = [
+    { name = "cryptography", specifier = ">=50.0.2" },
     { name = "fastapi", specifier = ">=0.165.0" },
     { name = "mcp", specifier = ">=2.3,<3" },
     { name = "qrcode", specifier = ">=8.2" },

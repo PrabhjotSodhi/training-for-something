@@ -2,6 +2,7 @@ import { Activity, memo, useCallback, useEffect, useLayoutEffect, useRef, useSta
 import { flushSync } from "react-dom";
 import { getJson } from "./http";
 import { AddMenu } from "./nav/Add";
+import { Morning, useMorning } from "./nav/Morning";
 import { CoachPopover, useSuggestions } from "./nav/Coach";
 import { PageHead, PushedHead, Sidebar, TabBar, TopBar } from "./nav/Nav";
 import { tabs } from "./nav/tabs";
@@ -59,6 +60,7 @@ export function Shell() {
   const [toast, setToast] = useState<string>();
   const coach = useSuggestions();
   const suggestion = coach.first;
+  const morning = useMorning(coach.read);
   const lastTab = useRef("#today");
   if (!route.pushed && !route.bare) lastTab.current = page;
   const skipEntrance = useRef(true);
@@ -211,7 +213,7 @@ export function Shell() {
   return (
     <div className={route.bare ? "shell bare" : "shell"}>
       {!route.bare && <Sidebar active={route.tab} coach={!!coach.first} />}
-      {!route.bare && <TopBar page={page} back={backTo(page, lastTab.current)} coach={!!coach.first} settings={page !== "#settings"} />}
+      {!route.bare && <TopBar page={page} back={backTo(page, lastTab.current)} coach={!!coach.first} onCoach={morning.isFor(coach.first) ? morning.show : undefined} settings={page !== "#settings"} />}
       <Reach>
         {/* A page that is not shown keeps its drawing with its effects off, and reads again when it comes back. */}
         {kept.map((each) => (
@@ -222,6 +224,23 @@ export function Shell() {
       </Reach>
       <div ref={shade} className="page-shade" hidden />
       {!route.bare && <TabBar active={route.tab} />}
+      {morning.check && (
+        <Morning
+          key={morning.check.date}
+          check={morning.check}
+          open={morning.open}
+          onClose={morning.close}
+          onSaved={() => saved("Saved")}
+          onGone={() => {
+            coach.gone(morning.check!.suggestion!.id);
+            morning.read();
+          }}
+          onDropAll={() => {
+            setToast(undefined);
+            coach.hold(morning.check!.suggestion!);
+          }}
+        />
+      )}
       <AddMenu onSaved={saved} />
       {suggestion && (
         <CoachPopover
