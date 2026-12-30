@@ -699,6 +699,36 @@ class OverviewApiTest(unittest.TestCase):
         self.assertEqual(yesterday["stages"], {"awake": 0.5, "rem": 2, "core": 4, "deep": 1})
         self.assertEqual(today["stages"], {})
 
+    def test_a_trend_reaches_today_after_years_of_readings(self):
+        # GIVEN more days of resting heart rate than one capped read returns
+        self.conn.execute("BEGIN")
+        for days_ago in reversed(range(600)):
+            self.fact(self.ago(days_ago), "resting_hr", 50 + days_ago % 3)
+        self.conn.execute("COMMIT")
+
+        # WHEN the trend card is read
+        [card] = self.trend_cards({"type": "trend", "metric": "resting_hr"})
+
+        # THEN it ends today, with a normal band on its first day too
+        points = card["data"]["parts"][0]["points"]
+        self.assertEqual(points[-1]["date"], self.ago(0))
+        self.assertEqual(points[-1]["value"], 50)
+        self.assertIsNotNone(points[0]["low"])
+
+    def test_a_light_week_keeps_its_sets_after_years_of_lifting(self):
+        # GIVEN more past weeks than one capped read returns, each with more sets than this week
+        self.conn.execute("BEGIN")
+        for week in range(1, 502):
+            self.workout(f"w{week}", self.ago(7 * week), "strength", "Lift", 30, sets=2)
+        self.conn.execute("COMMIT")
+        self.workout("now", self.ago(0), "strength", "Lift", 30, sets=1)
+
+        # WHEN the card is read
+        [card] = self.trend_cards({"type": "sets_by_muscle"})
+
+        # THEN this week's sets are still there
+        self.assertEqual(card["data"]["muscles"], [{"name": "other", "sets": 1}])
+
     def test_the_sets_by_muscle_card_is_empty_in_a_week_with_no_hevy_sets(self):
         # GIVEN a saved layout with the card and no Hevy workouts
         layout = {

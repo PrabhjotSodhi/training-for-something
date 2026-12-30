@@ -851,15 +851,12 @@ def _sleep_data(connection, target_h: float | None, today: date) -> SleepData:
 
 def _sets_by_muscle_data(connection, today: date) -> SetsByMuscleData:
     monday = (today - timedelta(days=today.weekday())).isoformat()
-    rows = _rows(
-        connection,
-        "SELECT week_start, muscle, sets FROM coach_v1_sets_by_muscle ORDER BY sets DESC, muscle",
+    rows = connection.execute(
+        "SELECT muscle, sets FROM coach_v1_sets_by_muscle WHERE week_start = ?"
+        " ORDER BY sets DESC, muscle",
+        (monday,),
     )
-    return SetsByMuscleData(
-        muscles=[
-            MuscleSets(name=muscle, sets=sets) for week, muscle, sets in rows if week == monday
-        ]
-    )
+    return SetsByMuscleData(muscles=[MuscleSets(name=muscle, sets=sets) for muscle, sets in rows])
 
 
 def _first_run(connection) -> FirstRun:
@@ -904,19 +901,18 @@ def _trend_days(today: date, start: date | None = None) -> list[date]:
 
 
 def _metric_part(connection, metric: str, today: date) -> tuple[TrendPart, str] | None:
-    rows = [
-        row
-        for row in _rows(
-            connection,
-            "SELECT local_date, metric, value, unit, source FROM coach_v1_day_facts"
-            " WHERE metric IN ('resting_hr', 'hrv_sdnn', 'weight', 'vo2_max')",
-        )
-        if row[1] == metric
-    ]
-    history = {date.fromisoformat(day): (value, source) for day, _, value, _, source in rows}
-    units = {date.fromisoformat(row[0]): row[3] for row in rows}
+    days = _trend_days(today)
+    # The first day's normal band needs the days before it.
+    since = days[0] - timedelta(days=60)
+    rows = connection.execute(
+        "SELECT local_date, value, unit, source FROM coach_v1_day_facts"
+        " WHERE metric = ? AND local_date BETWEEN ? AND ?",
+        (metric, since.isoformat(), today.isoformat()),
+    ).fetchall()
+    history = {date.fromisoformat(day): (value, source) for day, value, _, source in rows}
+    units = {date.fromisoformat(day): unit for day, _, unit, _ in rows}
     points = []
-    for day in _trend_days(today):
+    for day in days:
         if day not in history:
             points.append(TrendPoint(date=day.isoformat(), value=None, low=None, high=None))
             continue
@@ -1174,10 +1170,9 @@ def _read_layout(db_path: Path, now: datetime) -> Overview:
             " WHERE value IS NOT NULL GROUP BY score",
         )
         have = {name for name, day in latest if day >= since}
-        if any(
-            week >= since
-            for (week,) in _rows(connection, "SELECT week_start FROM coach_v1_sets_by_muscle")
-        ):
+        if (
+            _rows(connection, "SELECT MAX(week_start) FROM coach_v1_sets_by_muscle")[0][0] or ""
+        ) >= since:
             have.add("sets_by_muscle")
         if (
             _rows(connection, "SELECT MAX(local_date) FROM coach_v1_food_days")[0][0] or ""
