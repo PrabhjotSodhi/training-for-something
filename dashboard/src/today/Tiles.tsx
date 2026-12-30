@@ -1,4 +1,5 @@
 import type { ReactNode } from "react";
+import { hm } from "../body/groups";
 import type { Card } from "../catalogue";
 import { STAGES, type SleepProps } from "../cards/Sleep";
 import type { TrendProps } from "../cards/Trend";
@@ -29,7 +30,7 @@ export function TodayTiles({ cards }: { cards: Card[] }) {
       {week && <div className="card"><Week week={week} /></div>}
       {(night || food?.kcal != null) && (
         <div className="grid tiles-2">
-          {night && <SleepTile night={night} state={sleepState} />}
+          {night && <SleepTile night={night} state={sleepState} need={sleep?.need?.hours} />}
           {food?.kcal != null && <FoodTile food={food} />}
         </div>
       )}
@@ -75,7 +76,7 @@ export function OutState({ state }: { state?: string | null }) {
   return <span className="out-state">{/^(Below|Slower)/.test(state) ? "↓" : "↑"} {state}</span>;
 }
 
-function SleepTile({ night, state }: { night: SleepProps["nights"][number]; state?: string | null }) {
+function SleepTile({ night, state, need }: { night: SleepProps["nights"][number]; state?: string | null; need?: number }) {
   const total = Math.round((night.hours ?? 0) * 60);
   const [h, m] = [Math.floor(total / 60), total % 60];
   return (
@@ -90,6 +91,7 @@ function SleepTile({ night, state }: { night: SleepProps["nights"][number]; stat
           <i key={name} className={`part-${name}`} style={{ flexGrow: night.stages[name] }} />
         ))}
       </div>
+      {need != null && <span className="card-note">Need {hm(need)} tonight</span>}
     </a>
   );
 }

@@ -64,6 +64,8 @@ class ProfileApiTest(unittest.TestCase):
                 "latitude": None,
                 "longitude": None,
                 "weather": False,
+                "birth_year": None,
+                "reference_sex": None,
             },
         )
 
@@ -84,6 +86,8 @@ class ProfileApiTest(unittest.TestCase):
                 "latitude": -36.8,
                 "longitude": 174.8,
                 "weather": True,
+                "birth_year": None,
+                "reference_sex": None,
             },
         )
 

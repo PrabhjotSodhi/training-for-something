@@ -1,0 +1,21 @@
+.records-value {
+  display: grid;
+  flex: none;
+  font: var(--caption);
+}
+
+.records-value b {
+  color: var(--ink);
+  font: var(--title);
+}
+
+.records-value small {
+  color: var(--muted);
+  font: var(--caption);
+}
+
+.records-value em {
+  color: var(--goal-ink);
+  font-style: normal;
+  font-weight: 700;
+}

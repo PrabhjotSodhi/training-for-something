@@ -14,7 +14,13 @@ import "./morning.css";
 type Schemas = components["schemas"];
 type Check = Omit<Schemas["MorningCheck"], "suggestion"> & { suggestion?: Suggestion | null };
 
-const names = { sleep_asleep: "Sleep", hrv_sdnn: "HRV", resting_hr: "Resting heart rate" };
+const names = {
+  sleep_asleep: "Sleep", hrv_sdnn: "HRV", resting_hr: "Resting heart rate",
+  respiratory_rate: "Breathing rate", blood_oxygen: "Blood oxygen", wrist_temperature: "Wrist temperature",
+};
+// These move by less than one, so they keep a decimal.
+const rounded = (metric: string, value: number) =>
+  metric === "respiratory_rate" || metric === "wrist_temperature" ? value.toFixed(1) : String(Math.round(value));
 
 /** Opened by a tap on the morning message, so nothing else should cover the sheet. */
 export const fromMessage = new URLSearchParams(location.search).has("morning");
@@ -114,8 +120,8 @@ export function Morning({ check, open, onClose, ...answers }: { check: Check; op
           {check.night.filter((reading) => names[reading.metric] !== hero.label).map(({ metric, value, unit: of, usual }) => (
             <div key={metric}>
               <dt>{names[metric]}</dt>
-              <dd>{metric === "sleep_asleep" ? shortTime(value) : <>{Math.round(value)}<span> {of}</span></>}</dd>
-              {usual != null && <dd className="morning-usual">Usual {metric === "sleep_asleep" ? shortTime(usual) : Math.round(usual)}</dd>}
+              <dd>{metric === "sleep_asleep" ? shortTime(value) : <>{rounded(metric, value)}<span> {of}</span></>}</dd>
+              {usual != null && <dd className="morning-usual">Usual {metric === "sleep_asleep" ? shortTime(usual) : rounded(metric, usual)}</dd>}
             </div>
           ))}
         </dl>

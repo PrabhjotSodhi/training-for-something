@@ -7,6 +7,7 @@ import { WeeklyBars } from "../charts/WeeklyBars";
 import { getJson } from "../http";
 import { keepsData, LoadError, useBack } from "../ui/Reach";
 import { Muscles } from "../cards/Muscles";
+import { Records } from "../cards/Records";
 import { LIFTING, Locked } from "../ui/Locked";
 import { Icon } from "../ui/Icon";
 import { datesOf, InPeriod, PeriodSwitch, usePeriod } from "../ui/Period";
@@ -99,6 +100,7 @@ export function Training() {
   const empty = cards && !cards.some((card) => card.type === "lift" || card.type === "sets_by_muscle");
   const more = [];
   if (training?.run_km.some(Boolean)) more.push({ type: "running", node: <RunDistance weeks={training.weeks} runKm={training.run_km} total={!latest} /> });
+  if (training?.records.length) more.push({ type: "records", node: <Records records={training.records} today={today} /> });
   if (training?.workouts.length) more.push({ type: "recent", node: <RecentWorkouts workouts={training.workouts} /> });
   return (
     <InPeriod.Provider value={!latest}>

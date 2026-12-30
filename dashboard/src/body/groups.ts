@@ -1,3 +1,5 @@
+import type { components } from "../api";
+
 export type BodyPoint = { date: string; value: number | null; low?: number | null; high?: number | null; stages?: Record<string, number> | null };
 export type Normal = { low: number; high: number; state: string };
 export type BodyMetric = { key: string; unit: string; latest: BodyPoint; normal: Normal | null; points: BodyPoint[]; average?: BodyPoint | null };
@@ -11,6 +13,9 @@ export type BodyChart = BodyMetric & {
   previous: BodyPoint;
   weekdays: (number | null)[] | null;
   night: Record<string, { value: number; normal: Normal | null; past: number[]; past_dates?: string[] }> | null;
+  need?: components["schemas"]["SleepNeed"] | null;
+  for_age?: components["schemas"]["ForAge"] | null;
+  needs_birth_year?: boolean;
 };
 
 /** line: a line over the normal band. bars: daily bars and their average. stack: sleep stages a night. range: each day's low to high. */

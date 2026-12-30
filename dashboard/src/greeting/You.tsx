@@ -10,10 +10,11 @@ import "./profile.css";
 import { ChevronRight } from "lucide-react";
 import { Icon } from "../ui/Icon";
 
-/** The rows of the Settings "You" group: first name, town and the weather switch. */
+/** The rows of the Settings "You" group: first name, birth year, sex, town and the weather switch. */
 export function You() {
   const [profile, setProfile] = useState<Profile>();
   const [name, setName] = useState("");
+  const [year, setYear] = useState("");
   const [finding, setFinding] = useState(false);
   const [toast, setToast] = useState<string>();
   const [failed, setFailed] = useState(false);
@@ -24,17 +25,18 @@ export function You() {
     getJson<Profile>("/api/profile").then((saved) => {
       setProfile(saved);
       setName(saved.first_name ?? "");
+      setYear(String(saved.birth_year ?? ""));
     }, () => setFailed(true));
   }, []);
   const back = useBack();
   // Only a failed read runs again, so a name half typed stays.
   useEffect(() => { if (!profile) load(); }, [load, back]);
 
-  // The same three rows as a loaded group, so the card keeps its shape and says what is missing.
+  // The same rows as a loaded group, so the card keeps its shape and says what is missing.
   if (!profile) {
     return (
       <>
-        {["First name", "Town", "Weather"].map((label) => (
+        {["First name", "Birth year", "Sex", "Town", "Weather"].map((label) => (
           <div className="row" key={label}>
             <span className="row-label">{label}</span>
             <span>{failed ? "Not loaded" : "Loading…"}</span>
@@ -51,6 +53,7 @@ export function You() {
       (saved) => {
         setProfile(saved);
         setName(saved.first_name ?? "");
+        setYear(String(saved.birth_year ?? ""));
         setToast(message);
       },
       (reason: Error) => {
@@ -58,6 +61,14 @@ export function You() {
         setToast(`Not saved: ${reason.message}`);
       },
     );
+  }
+
+  function saveYear() {
+    const typed = year.trim() ? Number(year) : null;
+    if (typed === profile!.birth_year) return;
+    if (typed === null || (typed >= 1900 && typed <= new Date().getFullYear())) return save({ birth_year: typed });
+    setYear(String(profile!.birth_year ?? ""));
+    setToast("Not saved: use a year like 1990");
   }
 
   const hasTown = profile.latitude !== null;
@@ -75,6 +86,32 @@ export function You() {
           onBlur={() => name.trim() !== (profile.first_name ?? "") && save({ first_name: name })}
           onKeyDown={(event) => event.key === "Enter" && event.currentTarget.blur()}
         />
+      </label>
+      <label className="row">
+        <span className="row-label">Birth year</span>
+        <input
+          className="profile-field you-name"
+          value={year}
+          placeholder="Add the year"
+          inputMode="numeric"
+          autoComplete="bday-year"
+          maxLength={4}
+          onChange={(event) => setYear(event.target.value.replace(/\D/g, ""))}
+          onBlur={saveYear}
+          onKeyDown={(event) => event.key === "Enter" && event.currentTarget.blur()}
+        />
+      </label>
+      <label className="row">
+        <span className="row-label">Sex</span>
+        <select
+          className="profile-field you-name you-sex"
+          value={profile.reference_sex ?? ""}
+          onChange={(event) => save({ reference_sex: (event.target.value || null) as Profile["reference_sex"] })}
+        >
+          <option value="">Not set</option>
+          <option value="female">Female</option>
+          <option value="male">Male</option>
+        </select>
       </label>
       <div className="row">
         <span className="row-label">Town</span>

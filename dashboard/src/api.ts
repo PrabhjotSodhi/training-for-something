@@ -999,6 +999,13 @@ export interface components {
             night?: {
                 [key: string]: components["schemas"]["NightVital"];
             } | null;
+            need?: components["schemas"]["SleepNeed"] | null;
+            for_age?: components["schemas"]["ForAge"] | null;
+            /**
+             * Needs Birth Year
+             * @default false
+             */
+            needs_birth_year: boolean;
         };
         /** BodyMetric */
         BodyMetric: {
@@ -1066,6 +1073,18 @@ export interface components {
              * @default []
              */
             apps: string[];
+        };
+        /**
+         * Channel
+         * @description How far one kind of training has recovered. Both are null when TFS cannot say.
+         */
+        Channel: {
+            /** Name */
+            name: string;
+            /** Percent */
+            percent: number | null;
+            /** Hours Left */
+            hours_left: number | null;
         };
         /** Done */
         Done: {
@@ -1204,6 +1223,16 @@ export interface components {
         FoodTrend: {
             /** Days */
             days: components["schemas"]["Totals"][];
+        };
+        /**
+         * ForAge
+         * @description The age group, and one comparison for each reference sex, both when none is saved.
+         */
+        ForAge: {
+            /** Ages */
+            ages: string;
+            /** Groups */
+            groups: components["schemas"]["ReferenceGroup"][];
         };
         /**
          * Greeting
@@ -1580,7 +1609,7 @@ export interface components {
             plate: components["schemas"]["PlateOverview"] | null;
             first_run: components["schemas"]["FirstRun"] | null;
             /** Cards */
-            cards: (components["schemas"]["WeekOverviewCard"] | components["schemas"]["SleepOverviewCard"] | components["schemas"]["TrendOverviewCard"] | components["schemas"]["SetsByMuscleOverviewCard"] | components["schemas"]["LiftOverviewCard"] | components["schemas"]["FoodOverviewCard"] | components["schemas"]["LabsOverviewCard"])[];
+            cards: (components["schemas"]["WeekOverviewCard"] | components["schemas"]["SleepOverviewCard"] | components["schemas"]["TrendOverviewCard"] | components["schemas"]["SetsByMuscleOverviewCard"] | components["schemas"]["LiftOverviewCard"] | components["schemas"]["FoodOverviewCard"] | components["schemas"]["LabsOverviewCard"] | components["schemas"]["VitalsOverviewCard"] | components["schemas"]["RecoveryOverviewCard"])[];
             /** New Version */
             new_version?: string | null;
             /** Update Notice */
@@ -1786,6 +1815,10 @@ export interface components {
              * @default false
              */
             weather: boolean;
+            /** Birth Year */
+            birth_year?: number | null;
+            /** Reference Sex */
+            reference_sex?: ("female" | "male") | null;
         };
         /** PublicKey */
         PublicKey: {
@@ -1801,7 +1834,7 @@ export interface components {
              * Metric
              * @enum {string}
              */
-            metric: "sleep_asleep" | "hrv_sdnn" | "resting_hr";
+            metric: "sleep_asleep" | "hrv_sdnn" | "resting_hr" | "respiratory_rate" | "blood_oxygen" | "wrist_temperature";
             /** Value */
             value: number;
             /** Unit */
@@ -1889,6 +1922,79 @@ export interface components {
             minutes: number | null;
             /** Km */
             km: number | null;
+        };
+        /**
+         * Record
+         * @description One best. A lift has kg and reps. A run has km and minutes.
+         */
+        Record: {
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "lift" | "run";
+            /** Name */
+            name: string;
+            /** Date */
+            date: string;
+            /** Workout Id */
+            workout_id: string;
+            /** Kg */
+            kg?: number | null;
+            /** Reps */
+            reps?: number | null;
+            /** Km */
+            km?: number | null;
+            /** Minutes */
+            minutes?: number | null;
+            /**
+             * Longest
+             * @default false
+             */
+            longest: boolean;
+        };
+        /** Recovery */
+        Recovery: {
+            /** Channels */
+            channels: components["schemas"]["Channel"][];
+        };
+        /**
+         * RecoveryOverviewCard
+         * @description Hours until each kind of training has faded.
+         */
+        RecoveryOverviewCard: {
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            type: "recovery";
+            data: components["schemas"]["Recovery"];
+        };
+        /**
+         * ReferenceGroup
+         * @description Where a VO2 max sits among measured people of one sex and age group.
+         *
+         *     `cuts` are the values between the four words. `percentile` stays from 5 to 95.
+         */
+        ReferenceGroup: {
+            /**
+             * Sex
+             * @enum {string}
+             */
+            sex: "female" | "male";
+            /**
+             * Word
+             * @enum {string}
+             */
+            word: "Low" | "Below average" | "Above average" | "High";
+            /** Percentile */
+            percentile: number;
+            /** Cuts */
+            cuts: [
+                number,
+                number,
+                number
+            ];
         };
         /**
          * Result
@@ -2071,6 +2177,21 @@ export interface components {
             target_h: number | null;
             /** State */
             state: ("Below normal" | "Normal" | "Above normal") | null;
+            need?: components["schemas"]["SleepNeed"] | null;
+        };
+        /**
+         * SleepNeed
+         * @description Hours to sleep tonight, and the two parts they add up from.
+         */
+        SleepNeed: {
+            /** Hours */
+            hours: number;
+            /** Base H */
+            base_h: number;
+            /** Extra H */
+            extra_h: number;
+            /** Base */
+            base: string;
         };
         /** SleepNights */
         SleepNights: {
@@ -2232,6 +2353,11 @@ export interface components {
             lift?: components["schemas"]["LiftData"] | null;
             sets?: components["schemas"]["SetsByMuscleData"] | null;
             load?: components["schemas"]["TrendData"] | null;
+            /**
+             * Records
+             * @default []
+             */
+            records: components["schemas"]["Record"][];
         };
         /**
          * TrendData
@@ -2348,6 +2474,42 @@ export interface components {
             input?: unknown;
             /** Context */
             ctx?: Record<string, never>;
+        };
+        /**
+         * Vital
+         * @description One reading. Wrist temperature is the change from the nights before.
+         */
+        Vital: {
+            /** Key */
+            key: string;
+            /** Value */
+            value: number;
+            /** Unit */
+            unit: string;
+            normal: components["schemas"]["Normal"] | null;
+        };
+        /**
+         * Vitals
+         * @description The latest night within a week that has three readings or more. The Sleep page opens on the same
+         *     night.
+         */
+        Vitals: {
+            /** Date */
+            date: string;
+            /** Readings */
+            readings: components["schemas"]["Vital"][];
+        };
+        /**
+         * VitalsOverviewCard
+         * @description Last night's readings beside their normal.
+         */
+        VitalsOverviewCard: {
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            type: "vitals";
+            data: components["schemas"]["Vitals"];
         };
         /**
          * WaitingSource

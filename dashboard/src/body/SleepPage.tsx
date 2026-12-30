@@ -7,6 +7,7 @@ import { datesOf, PeriodSwitch, usePeriod } from "../ui/Period";
 import { Duration } from "./BodyTiles";
 import { hm, METRICS, type BodyChart, type BodyPoint } from "./groups";
 import { Head } from "./MetricCards";
+import { SleepNeed } from "./SleepNeed";
 import "../cards/sleep.css";
 import "./sleep.css";
 
@@ -423,6 +424,7 @@ export function SleepPage() {
         {p.vitals && <section className="card metric-card sleep-vcard"><Head title="While you slept" />{p.vitals}</section>}
       </div>
       <div className="metric-column">
+        {chart?.need && <SleepNeed need={chart.need} />}
         {p.side && <section className="card metric-card sleep-side"><Head title={p.sideTitle} />{p.side}</section>}
         <section className="card metric-card sleep-about"><Head title="About time asleep" /><p>{METRICS.sleep_asleep.about}</p></section>
       </div>

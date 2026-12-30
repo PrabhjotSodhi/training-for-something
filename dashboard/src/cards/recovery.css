@@ -1,0 +1,64 @@
+.recovery-rings {
+  display: flex;
+  justify-content: space-evenly;
+  gap: var(--space-2);
+  margin-top: var(--space-3);
+}
+
+.recovery-ring {
+  display: grid;
+  justify-items: center;
+}
+
+.recovery-dial {
+  position: relative;
+  width: 136px;
+  aspect-ratio: 1;
+  margin-bottom: var(--space-2);
+}
+
+.recovery-dial circle {
+  fill: none;
+  stroke: var(--goal-tint);
+  stroke-width: 10;
+}
+
+/* The filled part starts at the top. */
+.recovery-dial circle + circle {
+  stroke: var(--goal);
+  stroke-linecap: round;
+  transform: rotate(-90deg);
+  transform-origin: center;
+}
+
+.recovery-dial b {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: baseline;
+  justify-content: center;
+  align-content: center;
+  flex-wrap: wrap;
+  font: var(--number);
+}
+
+.recovery-dial b span {
+  color: var(--muted);
+  font: var(--headline);
+}
+
+.recovery-name {
+  display: flex;
+  align-items: center;
+  gap: var(--space-1);
+  font: var(--headline);
+}
+
+.recovery-name svg {
+  color: var(--goal-ink);
+}
+
+.recovery-ready {
+  color: var(--muted);
+  font: var(--body);
+}

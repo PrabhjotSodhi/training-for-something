@@ -8,9 +8,15 @@ Versions follow Python's PEP 440. Each release starts with "Breaking changes". E
 
 - A morning check. Once a day TFS looks at last night's sleep, HRV and resting heart rate, yesterday's session, missed sessions and your training load, without using AI. When something stands out, it asks Claude Code for a plan change and keeps it as a coach suggestion. Your plan changes only when you tap.
 - A morning message on your phone. Turn on Morning message in Settings from the TFS app on your Home Screen, opened through Tailscale. Tap the message to see the numbers and change or keep the plan. The text is encrypted for your phone before it goes through the phone maker's push service.
+- An Overnight card on Today. It places last night's sleep, HRV, resting heart rate, breathing rate, blood oxygen and wrist temperature beside your own normal band.
+- A Recovery time card on Today, with how far cardio and strength have recovered and when each is ready.
+- How much sleep you need tonight, on the Sleep page and the Sleep tile.
+- Personal records on the Training page, for your most trained lifts and your runs.
+- VO2 max for your age and sex. Add your birth year in Settings to see it.
 
 ### Changed
 
+- The morning check also reads breathing rate, blood oxygen and wrist temperature.
 - A missed session now goes into the morning check, so its suggestion comes the next morning.
 - A suggested strength change shows its working sets.
 

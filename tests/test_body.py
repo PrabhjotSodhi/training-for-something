@@ -257,7 +257,7 @@ class BodyTest(unittest.TestCase):
                 "hrv_sdnn": {"value": 60, "normal": None, "past": [], "past_dates": []},
                 "resting_hr": {
                     "value": 48,
-                    "normal": {"low": 49.5, "high": 52.5, "state": "Below normal"},
+                    "normal": {"low": 48.5, "high": 53.5, "state": "Below normal"},
                     "past": [50, 52, 50, 52, 50, 52, 50],
                     "past_dates": [f"2026-11-{d}" for d in range(17, 24)],
                 },

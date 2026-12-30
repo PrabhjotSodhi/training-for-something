@@ -40,7 +40,7 @@ function You({ initial, onNext }: { initial: Details; onNext: (details: Details)
         [found] = await postJson<Town[]>("/api/profile/find-town", { town: town.trim() });
         if (!found) throw new Error("TFS could not find that town. Check the spelling, or leave it empty.");
       }
-      const profile: Profile = { first_name: name.trim() || null, place: null, latitude: null, longitude: null, weather: !!found, ...found };
+      const profile: Profile = { first_name: name.trim() || null, place: null, latitude: null, longitude: null, weather: !!found, birth_year: null, reference_sex: null, ...found };
       await postJson("/api/profile", profile);
       onNext({ name, town });
     } catch (reason) {
