@@ -2,7 +2,9 @@
 
 Versions follow Python's PEP 440. Each release starts with "Breaking changes". Each breaking change says what to use instead. Changes to `coach_v1` views and the ask TFS tool come first.
 
-## Unreleased
+## 0.1.3, 2026-12-30
+
+TFS now checks each morning if today's plan still fits, and sends the notifications you choose to your phone. Today, Training and Body also show recovery time, last night against your own normal, sleep needed tonight, personal records and VO2 max for your age. Report bugs on GitHub Issues.
 
 ### Added
 
@@ -15,6 +17,9 @@ Versions follow Python's PEP 440. Each release starts with "Breaking changes". E
 - How much sleep you need tonight, on the Sleep page and the Sleep tile.
 - Personal records on the Training page, for your most trained lifts and your runs.
 - VO2 max for your age and sex. Add your birth year in Settings to see it.
+- Tailscale setup in the browser. Pair a phone walks through each step and shows the code after the last one.
+- Arrows on the week card move one week back or forward.
+- When TFS runs with no window, it starts again after a crash. After 5 crashes in 10 minutes it stays off and writes why in `keep-running.log`.
 
 ### Changed
 
@@ -25,6 +30,14 @@ Versions follow Python's PEP 440. Each release starts with "Breaking changes". E
 ### Fixed
 
 - The resting heart rate, HRV, weight and VO2 max tiles stopped before today, and Sets by muscle could miss sets, once a person had a long history. They now show the newest days.
+
+### Known gaps
+
+- Notifications need Tailscale, TFS on your Home Screen and a computer that is on. The new workout and connection messages have not been tried on a real phone.
+- The morning check asks only Claude Code for a plan change.
+- Tailscale setup in the browser has not been tried against a real approval page.
+- Importing an Apple Health export has not been tried with a real multi GB file.
+- Polar and Withings have not been tried with a real account.
 
 ## 0.1.2, 2026-12-25
 
