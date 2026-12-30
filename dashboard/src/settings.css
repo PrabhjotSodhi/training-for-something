@@ -43,8 +43,8 @@
   vertical-align: 1px;
 }
 
-/* Matches the one-line rows around it in the Devices group. */
-.settings-home-screen .row-text > :first-child { font-weight: inherit; }
+/* Matches the one-line rows around it. */
+:is(.settings-home-screen, .group-notifications) .row-text > :first-child { font-weight: inherit; }
 
 /* Only a phone or tablet can add TFS to its Home Screen. */
 @media (pointer: fine) {
@@ -56,10 +56,11 @@
   .settings-column { display: contents; }
   .group-you { order: 1; }
   .group-appearance { order: 2; }
-  .group-apps { order: 3; }
-  .group-ai { order: 4; }
-  .group-devices { order: 5; }
-  .group-about { order: 6; }
+  .group-notifications { order: 3; }
+  .group-apps { order: 4; }
+  .group-ai { order: 5; }
+  .group-devices { order: 6; }
+  .group-about { order: 7; }
   .card.settings-rows { padding-inline: var(--space-2); }
 }
 
@@ -144,14 +145,10 @@
 
 .settings-danger { color: var(--red); }
 
-/* Remove sits at the end of a device row, in place of the grey value. */
-.settings-rows .row > .button.device-action {
-  min-height: var(--touch);
-  padding-inline: var(--space-1);
-  color: var(--red);
-}
+.device-name { display: grid; gap: var(--space-1); }
+.device-name > span { color: var(--muted); font: var(--caption); }
 
-/* A phone shows no action, so the name and state keep their place on the left. */
+/* The Home Screen row has no value, so its text keeps its place on the left. */
 .settings-rows .row > .row-text:last-child { color: var(--ink); text-align: left; }
 
 .settings-danger:focus-visible { outline: 2px solid var(--ink); outline-offset: -2px; }

@@ -1,6 +1,6 @@
 import { Activity, Camera, HeartPulse, ListChecks, Moon, Smartphone, type LucideIcon } from "lucide-react";
 
-export type Art = "mark" | "night" | "meal" | "icon";
+export type Art = "mark" | "night" | "meal" | "icon" | "messages";
 export type Row = { icon: LucideIcon; title: string; text: string };
 export type Page = { art: Art; title: string; text: string; rows?: Row[] };
 

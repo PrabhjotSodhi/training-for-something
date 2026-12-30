@@ -1,10 +1,12 @@
-import { EllipsisVertical, Share, SquarePlus } from "lucide-react";
+import { Dumbbell, EllipsisVertical, Share, SquarePlus, Sunrise, Unplug } from "lucide-react";
 import { useEffect, useRef, useState, type CSSProperties, type ReactNode } from "react";
 import { PlateShell, useGoal } from "../cards/Plate";
 import { getJson, postJson } from "../http";
+import { canAsk, turnOn } from "../nav/Notifications";
 import { Icon } from "../ui/Icon";
 import { ease, play } from "../ui/motion";
 import { Sheet } from "../ui/Sheet";
+import { Toast } from "../ui/Toast";
 import { newest, releases, type Art, type Page, type Row } from "./releases";
 import "../food/food.css";
 import "./whats-new.css";
@@ -36,6 +38,27 @@ function AppIcon() {
   return (
     <div className="wn-glow">
       <div className="wn-app-icon"><PlateShell colour={useGoal()}><TMark /></PlateShell></div>
+    </div>
+  );
+}
+
+const messages = [
+  ["You slept 5 h 10", "Swap today’s intervals for an easy run?", "7:40"],
+  ["Easy run synced", "8.2 km · 46 min · 142 bpm", "18:12"],
+];
+
+/** Two notifications as a phone shows them. */
+function Messages() {
+  const colour = useGoal();
+  return (
+    <div className="wn-glow wn-messages">
+      {messages.map(([title, text, time], i) => (
+        <div key={title} className="wn-message" style={{ "--i": i } as CSSProperties}>
+          <span className="wn-message-icon"><PlateShell colour={colour}><TMark /></PlateShell></span>
+          <div><b>{title}</b><span>{text}</span></div>
+          <time>{time}</time>
+        </div>
+      ))}
     </div>
   );
 }
@@ -83,10 +106,10 @@ function Meal() {
   );
 }
 
-const arts: Record<Art, (props: { version: string }) => ReactNode> = { mark: Mark, night: Night, meal: Meal, icon: AppIcon };
+const arts: Record<Art, (props: { version: string }) => ReactNode> = { mark: Mark, night: Night, meal: Meal, icon: AppIcon, messages: Messages };
 
-/** A cover sheet of one or more pages: a picture, a heading, a line and rows. Continue leads to the last page's button. */
-function PagesSheet({ title, version, pages, finish, onClose }: { title: string; version: string; pages: Page[]; finish: string; onClose: () => void }) {
+/** A cover sheet of one or more pages: a picture, a heading, a line and rows. Continue leads to the last page's button, which runs onFinish. */
+function PagesSheet({ title, version, pages, finish, onFinish, onClose }: { title: string; version: string; pages: Page[]; finish: string; onFinish?: () => void; onClose: () => void }) {
   const [at, setAt] = useState(0);
   const [open, setOpen] = useState(true);
   const content = useRef<HTMLDivElement>(null);
@@ -99,7 +122,10 @@ function PagesSheet({ title, version, pages, finish, onClose }: { title: string;
   };
   // The page that leaves fades up and out, then the next one rises in on its own key.
   const next = () => {
-    if (last) return close();
+    if (last) {
+      onFinish?.();
+      return close();
+    }
     play(content.current!, [{ opacity: 1, transform: "none" }, { opacity: 0, transform: "translateY(-12px)" }], { duration: 160, easing: ease.exit })
       .then(() => setAt(at + 1));
   };
@@ -134,6 +160,7 @@ function PagesSheet({ title, version, pages, finish, onClose }: { title: string;
 }
 
 const APP_SHEET_KEY = "tfs-app-sheet-seen";
+const ASKED_KEY = "tfs-notifications-asked";
 const agent = navigator.userAgent;
 const apple = /iPhone|iPad|iPod/.test(agent) || (agent.includes("Macintosh") && navigator.maxTouchPoints > 1);
 const android = agent.includes("Android");
@@ -160,11 +187,27 @@ const appPage: Page[] = [{
   rows: apple ? appleSteps : android ? androidSteps : [...appleSteps, ...androidSteps],
 }];
 
-/** After an update, What's new shows once across all devices. On a later visit in a phone browser, Use TFS like an app shows once on that phone. */
+const notificationsPage: Page[] = [{
+  art: "messages",
+  title: "Would you like notifications?",
+  text: "Know if today’s plan still fits before you open TFS. Choose which ones you get in Settings.",
+  rows: [
+    { icon: Sunrise, title: "Morning message", text: "Once a day, after your sleep syncs." },
+    { icon: Dumbbell, title: "New workouts", text: "When one syncs, with its numbers." },
+    { icon: Unplug, title: "Connection problems", text: "When an app stops syncing." },
+  ],
+}];
+
+/** One sheet a visit. After an update, What's new shows once across all devices. A phone browser then hears once about the
+    Home Screen icon. A device that can show notifications is asked about them once. */
 export function UpdateSheets() {
-  const [due, setDue] = useState<"news" | "app">();
+  const [toast, setToast] = useState<string>();
+  const [due, setDue] = useState<"news" | "app" | "notifications">();
   useEffect(() => {
-    const app = () => inPhoneBrowser() && !localStorage.getItem(APP_SHEET_KEY) && setDue("app");
+    const app = async () => {
+      if (inPhoneBrowser() && !localStorage.getItem(APP_SHEET_KEY)) setDue("app");
+      else if (!localStorage.getItem(ASKED_KEY) && (await canAsk())) setDue("notifications");
+    };
     getJson<{ show: boolean }>(`/api/profile/whats-new?newest=${newest}`).then(
       (answer) => (answer.show ? setDue("news") : app()),
       () => undefined,
@@ -176,5 +219,15 @@ export function UpdateSheets() {
       onClose={() => postJson("/api/profile/whats-new", { version: newest }).catch(() => undefined)} />;
   }
   if (due === "app") return <PagesSheet title="Use TFS like an app" version={newest} pages={appPage} finish="Got it" onClose={() => localStorage.setItem(APP_SHEET_KEY, "1")} />;
+  if (due === "notifications") {
+    return (
+      <>
+        <PagesSheet title="Notifications" version={newest} pages={notificationsPage} finish="Allow notifications"
+          onFinish={() => turnOn().then(() => setToast("Notifications are on"), (reason: Error) => setToast(reason.message))}
+          onClose={() => localStorage.setItem(ASKED_KEY, "1")} />
+        <Toast message={toast} onDone={() => setToast(undefined)} />
+      </>
+    );
+  }
   return null;
 }

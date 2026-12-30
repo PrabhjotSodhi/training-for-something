@@ -61,7 +61,7 @@ class MigrateTest(unittest.TestCase):
         # THEN the old phone stays paired with unknown details
         self.assertEqual(
             tuple(conn.execute("SELECT * FROM phone_pairings").fetchone()),
-            (b"\x01", None, None, None),
+            (b"\x01", None, None, None, None),
         )
 
     def test_an_open_missed_session_suggestion_survives_the_first_week_upgrade(self):

@@ -7,7 +7,9 @@ Versions follow Python's PEP 440. Each release starts with "Breaking changes". E
 ### Added
 
 - A morning check. Once a day TFS looks at last night's sleep, HRV and resting heart rate, yesterday's session, missed sessions and your training load, without using AI. When something stands out, it asks Claude Code for a plan change and keeps it as a coach suggestion. Your plan changes only when you tap.
-- A morning message on your phone. Turn on Morning message in Settings from the TFS app on your Home Screen, opened through Tailscale. Tap the message to see the numbers and change or keep the plan. The text is encrypted for your phone before it goes through the phone maker's push service.
+- A morning message on your phone. Turn on Allow notifications in Settings from the TFS app on your Home Screen, opened through Tailscale. Tap the message to see the numbers and change or keep the plan. The text is encrypted for your phone before it goes through the phone maker's push service.
+- Notifications when a new workout syncs and when an app stops syncing. Settings has a switch for each kind, and TFS asks once on a phone that can show them.
+- Names for your devices. Tap a device in Settings to rename it.
 - An Overnight card on Today. It places last night's sleep, HRV, resting heart rate, breathing rate, blood oxygen and wrist temperature beside your own normal band.
 - A Recovery time card on Today, with how far cardio and strength have recovered and when each is ready.
 - How much sleep you need tonight, on the Sleep page and the Sleep tile.

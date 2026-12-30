@@ -1,4 +1,4 @@
-"""Tailscale devices that opened TFS, and the ones the computer removed."""
+"""Devices that open TFS: Tailscale visits, the ones the computer removed, and their names."""
 
 import sqlite3
 from collections.abc import Callable
@@ -6,10 +6,16 @@ from contextlib import closing, suppress
 from datetime import UTC, datetime, timedelta
 from pathlib import Path
 from threading import Lock
+from typing import Annotated
+
+from fastapi import APIRouter, HTTPException
+from fastapi.concurrency import run_in_threadpool
+from pydantic import BaseModel, StringConstraints
 
 from tfs.cli import _tailscale
 from tfs.connectors.core.contract import to_utc_text
 from tfs.persistence.sqlite import connect, transaction
+from tfs.web.proposals import Done
 
 # How long one Tailscale lookup and its saved visit stand for an address.
 RECHECK_AFTER = timedelta(minutes=1)
@@ -77,3 +83,35 @@ class Devices:
         with self._lock:
             self._checked.clear()
         return changed == 1
+
+
+class DeviceName(BaseModel):
+    """A new name. An empty one brings back the device's own."""
+
+    name: Annotated[str, StringConstraints(strip_whitespace=True, max_length=40)]
+
+
+def rename_router(db: Path) -> APIRouter:
+    """Routes to rename a device, from the computer or a phone."""
+    router = APIRouter()
+
+    async def save(sql: str, key: str | int, new: DeviceName) -> Done:
+        def write() -> int:
+            with closing(connect(db, "save")) as conn:
+                return conn.execute(sql, (new.name or None, key)).rowcount
+
+        if not await run_in_threadpool(write):
+            raise HTTPException(404, "TFS has not seen that device.")
+        return Done(ok=True)
+
+    @router.post("/api/devices/{node_id}/rename")
+    async def rename_device(node_id: str, new: DeviceName) -> Done:
+        return await save(
+            "UPDATE tailscale_devices SET given_name = ? WHERE node_id = ?", node_id, new
+        )
+
+    @router.post("/api/phones/{phone_id}/rename")
+    async def rename_phone(phone_id: int, new: DeviceName) -> Done:
+        return await save("UPDATE phone_pairings SET given_name = ? WHERE rowid = ?", phone_id, new)
+
+    return router

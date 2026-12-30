@@ -290,7 +290,8 @@ class PlanMatchingTest(unittest.TestCase):
         self.conn.execute("DROP TABLE phone_pairings")
         self.conn.execute("DROP TABLE profile")
         self.conn.executescript(
-            "DROP TABLE morning_checks; DROP TABLE message_phones;" "DROP TABLE pending_proposals;"
+            "DROP TABLE morning_checks; DROP TABLE message_phones; DROP TABLE sent_messages;"
+            "DROP TABLE pending_proposals;"
         )
         self.conn.execute("DROP TABLE lab_results")
         self.conn.execute("DROP TABLE lab_reports")

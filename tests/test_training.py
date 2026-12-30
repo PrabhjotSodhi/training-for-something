@@ -60,6 +60,13 @@ class TrainingTest(unittest.TestCase):
         self.assertEqual(previous.through, date(2025, 12, 31))
         self.assertEqual(previous.workouts, 1)
 
+    def test_an_old_link_finds_a_workout_whose_id_a_second_app_changed(self) -> None:
+        self.workout("a", "2026-03-02", "run", 30, 5)
+        self.conn.execute("PRAGMA foreign_keys=OFF")
+        self.conn.execute("INSERT INTO session_group_members VALUES ('a', 'b')")
+        self.conn.commit()
+        self.assertEqual(read_workout(self.path, "b").label, "Run")
+
     def test_recap_counts_working_sets_once_across_sources_and_omits_warmups(self) -> None:
         self.workout("lift", "2026-03-02", "strength", 30)
         insert_workout(self.conn, "copy", "other", start="2026-03-02T07:00:00Z", family="strength")

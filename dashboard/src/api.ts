@@ -225,6 +225,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/messages/choices": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Choices */
+        post: operations["choices_api_messages_choices_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/messages/off": {
         parameters: {
             query?: never;
@@ -460,6 +477,40 @@ export interface paths {
         put?: never;
         /** Discard */
         post: operations["discard_api_uploads__upload__discard_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/devices/{node_id}/rename": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Rename Device */
+        post: operations["rename_device_api_devices__node_id__rename_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/phones/{phone_id}/rename": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Rename Phone */
+        post: operations["rename_phone_api_phones__phone_id__rename_post"];
         delete?: never;
         options?: never;
         head?: never;
@@ -1086,6 +1137,40 @@ export interface components {
             /** Hours Left */
             hours_left: number | null;
         };
+        /**
+         * ChoiceChange
+         * @description The choices to change. With none, it only reads them.
+         */
+        ChoiceChange: {
+            /** Endpoint */
+            endpoint: string;
+            /** Morning */
+            morning?: boolean | null;
+            /** Workouts */
+            workouts?: boolean | null;
+            /** Problems */
+            problems?: boolean | null;
+        };
+        /**
+         * Choices
+         * @description Which messages one phone wants.
+         */
+        Choices: {
+            /** Morning */
+            morning: boolean;
+            /** Workouts */
+            workouts: boolean;
+            /** Problems */
+            problems: boolean;
+        };
+        /**
+         * DeviceName
+         * @description A new name. An empty one brings back the device's own.
+         */
+        DeviceName: {
+            /** Name */
+            name: string;
+        };
         /** Done */
         Done: {
             /** Ok */
@@ -1620,6 +1705,10 @@ export interface components {
         };
         /** PairedPhone */
         PairedPhone: {
+            /** Id */
+            id: number;
+            /** Name */
+            name: string | null;
             /** Device */
             device: string | null;
             /** Paired At */
@@ -3081,6 +3170,39 @@ export interface operations {
             };
         };
     };
+    choices_api_messages_choices_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ChoiceChange"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Choices"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     turn_off_api_messages_off_post: {
         parameters: {
             query?: never;
@@ -3571,6 +3693,76 @@ export interface operations {
             cookie?: never;
         };
         requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Done"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    rename_device_api_devices__node_id__rename_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                node_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["DeviceName"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Done"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    rename_phone_api_phones__phone_id__rename_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                phone_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["DeviceName"];
+            };
+        };
         responses: {
             /** @description Successful Response */
             200: {
