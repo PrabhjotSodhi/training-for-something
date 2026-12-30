@@ -41,6 +41,10 @@
 }
 
 .wn-card-top { display: flex; justify-content: space-between; color: var(--muted); font: var(--caption); }
+/* The rings and their names fill the card. The title below says the rest. */
+.wn-card :is(.card-title, .recovery-ready) { display: none; }
+.wn-card .recovery-rings { margin-top: 0; }
+.wn-card .recovery-dial { width: 88px; }
 .wn-number { margin: var(--space-1) 0 var(--space-2); }
 
 .wn-night { position: relative; height: 48px; }

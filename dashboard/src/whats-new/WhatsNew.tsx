@@ -1,6 +1,7 @@
 import { Dumbbell, EllipsisVertical, Share, SquarePlus, Sunrise, Unplug } from "lucide-react";
 import { useEffect, useRef, useState, type CSSProperties, type ReactNode } from "react";
 import { PlateShell, useGoal } from "../cards/Plate";
+import { Recovery } from "../cards/Recovery";
 import { getJson, postJson } from "../http";
 import { canAsk, turnOn } from "../nav/Notifications";
 import { Icon } from "../ui/Icon";
@@ -63,6 +64,16 @@ function Messages() {
   );
 }
 
+function Rings() {
+  return (
+    <div className="wn-glow">
+      <div className="wn-card">
+        <Recovery channels={[{ name: "Cardio", percent: 82, hours_left: 8 }, { name: "Strength", percent: 46, hours_left: 30 }]} />
+      </div>
+    </div>
+  );
+}
+
 // Lanes from the top: awake, REM, core, deep. Minutes from bedtime.
 const night: [lane: number, from: number, to: number][] = [
   [2, 0, 38], [3, 38, 92], [2, 92, 150], [1, 150, 172], [0, 172, 178], [2, 178, 226], [3, 226, 254],
@@ -106,7 +117,7 @@ function Meal() {
   );
 }
 
-const arts: Record<Art, (props: { version: string }) => ReactNode> = { mark: Mark, night: Night, meal: Meal, icon: AppIcon, messages: Messages };
+const arts: Record<Art, (props: { version: string }) => ReactNode> = { mark: Mark, night: Night, meal: Meal, icon: AppIcon, messages: Messages, recovery: Rings };
 
 /** A cover sheet of one or more pages: a picture, a heading, a line and rows. Continue leads to the last page's button, which runs onFinish. */
 function PagesSheet({ title, version, pages, finish, onFinish, onClose }: { title: string; version: string; pages: Page[]; finish: string; onFinish?: () => void; onClose: () => void }) {
