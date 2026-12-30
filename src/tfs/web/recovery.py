@@ -1,10 +1,10 @@
-"""The recovery card: hours until the last sessions have faded, cardio and strength apart."""
+"""The recovery card: how far the last sessions have faded, cardio and strength apart."""
 
 from datetime import UTC, datetime, timedelta
 
 from pydantic import BaseModel
 
-from tfs.scores.recovery import Channel, recovery_range
+from tfs.scores.recovery import Channel, recovered
 
 _CHANNELS = (("cardio", "Cardio", "load_cardio"), ("strength", "Strength", "load_strength"))
 # Two baselines, so the oldest load in the baseline still has history before it.
@@ -21,7 +21,7 @@ def _feeds(channel: str, family: str | None, avg_hr: float | None) -> bool:
 
 
 def read_recovery(connection, now: datetime) -> Recovery | None:
-    """Each kind of training done in the last week. A session with no load leaves its hours empty."""
+    """Each kind of training done in the last week. A session with no load leaves it unknown."""
     now = now.astimezone(UTC)
     since = (now - timedelta(days=_WINDOW_DAYS)).date().isoformat()
     loads = {
@@ -34,9 +34,9 @@ def read_recovery(connection, now: datetime) -> Recovery | None:
         if value
     }
     sessions = [
-        (day, family, label, avg_hr, end)
-        for day, family, label, avg_hr, start, minutes in connection.execute(
-            "SELECT local_date, family, label, avg_hr, start_utc, duration_min"
+        (day, family, avg_hr, end)
+        for day, family, avg_hr, start, minutes in connection.execute(
+            "SELECT local_date, family, avg_hr, start_utc, duration_min"
             " FROM coach_v1_workouts WHERE local_date >= ? ORDER BY start_utc",
             (since,),
         )
@@ -44,18 +44,16 @@ def read_recovery(connection, now: datetime) -> Recovery | None:
     ]
     channels = []
     for key, name, score in _CHANNELS:
-        own = [each for each in sessions if _feeds(key, each[1], each[3])]
-        if not own or now - own[-1][4] > timedelta(days=7):
+        own = [each for each in sessions if _feeds(key, each[1], each[2])]
+        if not own or now - own[-1][3] > timedelta(days=7):
             continue
-        day, _, label, _, ended = own[-1]
+        day = own[-1][0]
         # A day's load counts from its last session.
         ends = {day: end for day, *_, end in own}
         known = [(end, loads[score, day]) for day, end in ends.items() if (score, day) in loads]
-        hours = recovery_range(key, known, now) if known and (score, day) in loads else None
-        low, high = hours or (None, None)
-        channels.append(
-            Channel(name=name, session=label, ended=ended.isoformat(), low_h=low, high_h=high)
-        )
-    if all(channel.high_h is None for channel in channels):
+        state = recovered(key, known, now) if (score, day) in loads else None
+        percent, hours = state or (None, None)
+        channels.append(Channel(name=name, percent=percent, hours_left=hours))
+    if all(channel.percent is None for channel in channels):
         return None
     return Recovery(channels=channels)

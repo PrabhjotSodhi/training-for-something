@@ -5,21 +5,17 @@ import "./recovery.css";
 
 type Channel = components["schemas"]["Channel"];
 
-const HOUR = 3_600_000;
-
-/** The part of the day when the longest likely time is over, such as "Ready Thu morning". */
+/** The part of the day when recovery ends, such as "Ready Thu morning". */
 function ready(hours: number) {
   const now = new Date();
-  const end = new Date(+now + hours * HOUR);
+  const end = new Date(+now + hours * 3_600_000);
   const part = end.getHours() < 12 ? "morning" : end.getHours() < 17 ? "afternoon" : "evening";
   const day = end.toDateString() === now.toDateString() ? "this" : end.toLocaleDateString(undefined, { weekday: "short" });
   return `Ready ${day} ${part}`;
 }
 
 function Ring({ channel }: { channel: Channel }) {
-  const { name, ended, high_h: left } = channel;
-  const passed = Math.max(0, Date.now() - +new Date(ended)) / HOUR;
-  const percent = left == null ? null : left ? Math.min(99, Math.round((passed / (passed + left)) * 100)) : 100;
+  const { name, percent, hours_left: left } = channel;
   return (
     <div className="recovery-ring">
       <div className="recovery-dial">
@@ -35,7 +31,7 @@ function Ring({ channel }: { channel: Channel }) {
   );
 }
 
-/** How far cardio and strength have recovered since the last session of each, and when they are ready. */
+/** How far cardio and strength have recovered and when they are ready. */
 export function Recovery({ channels }: { channels: Channel[] }) {
   return (
     <div className="recovery">

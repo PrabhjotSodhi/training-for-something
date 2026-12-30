@@ -5,7 +5,7 @@ from pathlib import Path
 
 from tests.helpers import insert_file, insert_workout, open_database
 from tfs.mcp.tool_access import open_reader
-from tfs.scores.recovery import recovery_range
+from tfs.scores.recovery import recovered
 from tfs.scores.sleep_need import tonight
 from tfs.scores.vo2 import for_age
 from tfs.web.records import read_records
@@ -18,26 +18,41 @@ TODAY = NOW.date()
 
 class RecoveryTimeTest(unittest.TestCase):
     def left(self, hours_ago: float, load: float, channel: str = "cardio"):
-        """The range after ten usual sessions of 100, then one more."""
+        """The percent and hours left after ten usual sessions of 100, then one more."""
         usual = [(NOW - timedelta(days=5 * back), 100.0) for back in range(1, 11)]
-        return recovery_range(channel, [*usual, (NOW - timedelta(hours=hours_ago), load)], NOW)
+        return recovered(channel, [*usual, (NOW - timedelta(hours=hours_ago), load)], NOW)
 
     def test_a_harder_session_takes_longer_and_time_brings_it_down(self) -> None:
         usual, hard = self.left(1, 100), self.left(1, 200)
-        self.assertTrue(20 <= usual[0] < usual[1] <= 48, usual)
-        self.assertGreater(hard, usual)
-        self.assertEqual(self.left(25, 100)[0], max(0, usual[0] - 24))
-        self.assertEqual(self.left(96, 100), (0, 0))
+        self.assertTrue(24 <= usual[1] <= 48, usual)
+        self.assertGreater(hard[1], usual[1])
+        self.assertAlmostEqual(self.left(25, 100)[1], usual[1] - 24, delta=1)
+        self.assertEqual(self.left(0, 100)[0], 0)
+        self.assertEqual(self.left(96, 100), (100, 0))
+
+    def test_a_short_walk_does_not_start_the_percent_again(self) -> None:
+        usual = [(NOW - timedelta(days=5 * back), 100.0) for back in range(1, 11)]
+        run, walk = (NOW - timedelta(hours=20), 100.0), (NOW, 5.0)
+        before = recovered("cardio", [*usual, run], NOW)
+        after = recovered("cardio", [*usual, run, walk], NOW)
+        self.assertTrue(before[0] - 10 < after[0] <= before[0], (before, after))
+
+    def test_the_percent_never_falls_during_rest(self) -> None:
+        usual = [(NOW - timedelta(days=5 * back), 100.0) for back in range(2, 12)]
+        loads = [*usual, (NOW - timedelta(hours=90), 800.0), (NOW, 100.0)]
+        rest = [recovered("cardio", loads, NOW + timedelta(hours=h))[0] for h in range(0, 72, 2)]
+        self.assertEqual(rest, sorted(rest))
+        self.assertEqual(rest[-1], 100)
 
     def test_strength_takes_longer_than_cardio_and_never_passes_four_days(self) -> None:
-        self.assertGreater(self.left(1, 100, "strength"), self.left(1, 100))
-        self.assertEqual(self.left(1, 100_000, "strength"), (96, 96))
+        self.assertGreater(self.left(1, 100, "strength")[1], self.left(1, 100)[1])
+        self.assertEqual(self.left(1, 100_000, "strength")[1], 96)
 
-    def test_too_little_history_gives_no_range(self) -> None:
+    def test_too_little_history_gives_no_answer(self) -> None:
         few = [(NOW - timedelta(days=back), 100.0) for back in (1, 20, 50)]
         short = [(NOW - timedelta(days=back), 100.0) for back in range(20)]
-        self.assertIsNone(recovery_range("cardio", few, NOW))
-        self.assertIsNone(recovery_range("cardio", short, NOW))
+        self.assertIsNone(recovered("cardio", few, NOW))
+        self.assertIsNone(recovered("cardio", short, NOW))
 
 
 class SleepNeedTest(unittest.TestCase):
@@ -135,8 +150,8 @@ class FromTheDatabaseTest(unittest.TestCase):
         # WHEN the card reads them
         cardio, strength = read_recovery(self.reader(), NOW).channels
         # THEN cardio has a range from its last run and strength has none
-        self.assertEqual((cardio.session, cardio.low_h > 0), ("run 0", True))
-        self.assertEqual((strength.low_h, strength.high_h), (None, None))
+        self.assertEqual((cardio.percent < 100, cardio.hours_left > 0), (True, True))
+        self.assertEqual((strength.percent, strength.hours_left), (None, None))
 
     def test_records_keep_the_first_best_and_judge_a_run_whole(self) -> None:
         self.workout("slow", 60, "run", distance_m=5000, duration_s=1800)

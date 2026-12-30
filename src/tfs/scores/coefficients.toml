@@ -35,7 +35,7 @@ max_days = 365
 trimp_factor = 0.64
 trimp_exponent = 1.92
 
-# Hours for a load to fade to about a third (the "fast" and "slow" ends of the range). An easy
+# Hours for a load to fade to about a third, on the slow side so nobody is told too early. An easy
 # session takes up to 24 h, a threshold one 24 to 48 h and a hard one 48 h or more
 # (doi 10.1007/s40279-013-0083-4). Lifting short of failure takes 24 to 48 h, and longer to failure
 # (doi 10.1007/s00421-017-3725-7).
@@ -47,12 +47,10 @@ rested = 0.3
 max_hours = 96
 
 [recovery.cardio]
-fast_h = 20
-slow_h = 28
+fade_h = 28
 
 [recovery.strength]
-fast_h = 30
-slow_h = 42
+fade_h = 42
 
 # Adults need 7 hours or more a night. Over 9 can suit someone catching up, so TFS stops there
 # (American Academy of Sleep Medicine and Sleep Research Society, 2015).

@@ -1076,19 +1076,15 @@ export interface components {
         };
         /**
          * Channel
-         * @description Hours until one kind of training has faded, as a range. Both are null when TFS cannot say.
+         * @description How far one kind of training has recovered. Both are null when TFS cannot say.
          */
         Channel: {
             /** Name */
             name: string;
-            /** Session */
-            session: string | null;
-            /** Ended */
-            ended: string;
-            /** Low H */
-            low_h: number | null;
-            /** High H */
-            high_h: number | null;
+            /** Percent */
+            percent: number | null;
+            /** Hours Left */
+            hours_left: number | null;
         };
         /** Done */
         Done: {
