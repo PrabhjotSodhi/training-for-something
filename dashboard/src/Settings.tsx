@@ -2,7 +2,7 @@ import { useEffect, useState, type ReactNode } from "react";
 import type { components } from "./api";
 import { colours as plateMesh, PlateShell, type PlateProps } from "./cards/Plate";
 import { You } from "./greeting/You";
-import { MorningMessage } from "./nav/MorningMessage";
+import { hasNotifications, Notifications } from "./nav/Notifications";
 import { getJson, HttpError, onThisComputer, postJson, SLOW_MS, WAIT_MS } from "./http";
 import { LoadError, useBack } from "./ui/Reach";
 import { AppLogo, connectedFirst } from "./ui/AppLogo";
@@ -34,38 +34,75 @@ function Group({ title, children }: { title: string; children: ReactNode }) {
   );
 }
 
-function Row({ label, tile, children }: { label: string; tile?: ReactNode; children: ReactNode }) {
-  return <div className="row"><span className="row-label">{tile}{label}</span><span>{children}</span></div>;
+function Row({ label, children }: { label: string; children: ReactNode }) {
+  return <div className="row"><span className="row-label">{label}</span><span>{children}</span></div>;
 }
 
-function PhoneRow({ phone }: { phone: components["schemas"]["PairedPhone"] }) {
+/** A phone or computer that opens TFS. A tap opens its name. */
+function DeviceRow({ name, detail, computer, onOpen }: { name: string; detail: string; computer?: boolean; onOpen: () => void }) {
+  return (
+    <button type="button" className="row" onClick={onOpen}>
+      <span className="logo-tile" aria-hidden="true"><Icon of={computer ? Laptop : Smartphone} size={20} /></span>
+      <span className="row-text">
+        <span>{name}</span>
+        <span>{detail}</span>
+      </span>
+      <Icon of={ChevronRight} />
+    </button>
+  );
+}
+
+type Phone = components["schemas"]["PairedPhone"];
+
+function describePhone(phone: Phone) {
   const [device, os] = phone.device?.split(" · ") ?? [];
   const android = device?.startsWith("Android ");
   const kind = android ? "Android" : device ?? "Phone";
   const date = phone.paired_at && new Date(phone.paired_at).toLocaleDateString("en-GB", { day: "numeric", month: "short" });
-  const value = [android ? device : os, date && `Paired ${date}`].filter(Boolean).join(" · ");
-  const tile = <span className="logo-tile" aria-hidden="true">
-    <Icon of={Smartphone} size={20} />
-  </span>;
-  return <Row label={kind} tile={tile}>{value || "Paired"}</Row>;
+  const detail = [android ? device : os, date ? `Paired ${date}` : "Paired"].filter(Boolean).join(" · ");
+  return { name: phone.name ?? kind, detail };
 }
 
 type Device = components["schemas"]["TailscaleDevice"];
 const systems: Record<string, string> = { windows: "Windows", linux: "Linux", android: "Android" };
 
-/** A device that opened TFS through Tailscale: its system and when TFS last saw it. */
-function DeviceRow({ device, onRemove }: { device: Device; onRemove?: () => void }) {
-  const phone = device.os === "iOS" || device.os === "android";
-  const system = device.os && (systems[device.os] ?? device.os);
+const isPhone = (device: Device) => device.os === "iOS" || device.os === "android";
+const describeDevice = (device: Device) =>
+  [device.os && (systems[device.os] ?? device.os), arrival(device.last_seen_at, "Last seen")].filter(Boolean).join(" · ");
+
+type Renaming = { url: string; name: string; device?: Device };
+
+/** One device: its name to change, and on the computer a way to remove it. */
+function DeviceSheet({ of, onSaved, onRemove, onClose }: { of?: Renaming; onSaved: () => void; onRemove: (device: Device) => void; onClose: () => void }) {
+  const [name, setName] = useState("");
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<string>();
+  useEffect(() => {
+    if (!of) return;
+    setName(of.name);
+    setError(undefined);
+  }, [of]);
+  const save = () => {
+    setBusy(true);
+    postJson(`${of!.url}/rename`, { name }).then(onSaved, (reason: Error) => setError(`Not saved: ${reason.message}`)).finally(() => setBusy(false));
+  };
   return (
-    <div className="row">
-      <span className="logo-tile" aria-hidden="true"><Icon of={phone ? Smartphone : Laptop} size={20} /></span>
-      <span className="row-text">
-        <span>{device.name}</span>
-        <span>{[system, arrival(device.last_seen_at, "Last seen")].filter(Boolean).join(" · ")}</span>
-      </span>
-      {onRemove && <button type="button" className="button text device-action" onClick={onRemove}>Remove</button>}
-    </div>
+    <Sheet open={!!of} title="Device" onClose={onClose}>
+      <form className="device-form" onSubmit={(event) => {
+        event.preventDefault();
+        save();
+      }}>
+        <label className="device-name">
+          <span>Name</span>
+          <input className="profile-field" value={name} maxLength={40} autoComplete="off" onChange={(event) => setName(event.target.value)} />
+        </label>
+        <p className="profile-note" role={error && "alert"}>{error ?? "Leave it empty to use the device’s own name."}</p>
+        <div className="food-actions">
+          {onThisComputer && of?.device && <button type="button" className="button settings-danger" onClick={() => onRemove(of.device!)}>Remove</button>}
+          <button type="submit" className="button primary" disabled={busy || name.trim() === of?.name}>Save</button>
+        </div>
+      </form>
+    </Sheet>
   );
 }
 
@@ -245,6 +282,7 @@ export function Settings() {
   const [pairing, setPairing] = useState(false);
   const [busy, setBusy] = useState(false);
   const [removing, setRemoving] = useState<Device>();
+  const [renaming, setRenaming] = useState<Renaming>();
   /** The switch moves at once, and goes back if TFS refuses. */
   const toggle = (url: string, name: "auto_update" | "start_at_sign_in", on: boolean) => {
     const set = (value: boolean) => setData((current) => current && { ...current, [name]: value });
@@ -276,18 +314,19 @@ export function Settings() {
       setRemoving(undefined);
     });
   };
-  const readApps = () => getJson<Connections>("/api/settings?check_tools=false").then(
-    (fresh) => setData((current) => current && { ...current, apps: fresh.apps }),
+  /** Read everything but the tool states, which take longer. */
+  const readAgain = () => getJson<Connections>("/api/settings?check_tools=false").then(
+    (fresh) => setData((current) => current && { ...fresh, tools: current.tools }),
     () => undefined,
   );
   const closeSheet = () => {
     setOpen(undefined);
-    readApps();
+    readAgain();
   };
   const watching = data?.apps.some((app) => importing(app) || (app.way === "file" && app.name === open));
   useEffect(() => {
     if (!watching) return;
-    const timer = window.setInterval(readApps, 1500);
+    const timer = window.setInterval(readAgain, 1500);
     return () => clearInterval(timer);
   }, [watching]);
 
@@ -309,9 +348,10 @@ export function Settings() {
                 state={importing(app) ? "Importing" : app.connected ? app.last_received_at ? arrival(app.last_received_at) : "Waiting for first data" : "Not connected"} />)}
             </Group>
             <Group title="Devices">
-              {data.devices.map((device) => <DeviceRow key={device.node_id} device={device}
-                onRemove={onThisComputer ? () => setRemoving(device) : undefined} />)}
-              {data.phones.map((phone, index) => <PhoneRow key={index} phone={phone} />)}
+              {data.devices.map((device) => <DeviceRow key={device.node_id} name={device.name} detail={describeDevice(device)} computer={!isPhone(device)}
+                onOpen={() => setRenaming({ url: `/api/devices/${encodeURIComponent(device.node_id)}`, name: device.name, device })} />)}
+              {data.phones.map((phone) => <DeviceRow key={phone.id} {...describePhone(phone)}
+                onOpen={() => setRenaming({ url: `/api/phones/${phone.id}`, name: describePhone(phone).name })} />)}
               {!data.devices.length && !data.phones.length && <Row label="Phones">None yet</Row>}
               {onThisComputer ? (
                 <button type="button" className="row" onClick={() => setPairing(true)}>
@@ -325,7 +365,6 @@ export function Settings() {
                   <span>Recommended: Share in Safari, menu in Chrome</span>
                 </span>
               </div>}
-              <MorningMessage onToast={setToast} />
               {data.phones.length > 0
                 && <button type="button" className="row settings-danger" onClick={() => setForgetting(true)}>Forget all phones</button>}
             </Group>
@@ -353,6 +392,9 @@ export function Settings() {
               setChoice(choice);
             }} />
           </Group>
+          {hasNotifications && <Group title="Notifications">
+            <Notifications onToast={setToast} />
+          </Group>}
           {data && <Group title="AI tools">
             {connectedFirst(data.tools, tool => tool.status === "Connected").map(tool => <ConnectRow key={tool.label} label={tool.label}
               active={tool.status === "Connected"} onOpen={() => setOpen(tool.label)}
@@ -369,6 +411,15 @@ export function Settings() {
           setPairing(false);
           setLoads((count) => count + 1);
         }} />
+        <DeviceSheet of={renaming} onClose={() => setRenaming(undefined)}
+          onSaved={() => {
+            setRenaming(undefined);
+            readAgain();
+          }}
+          onRemove={(device) => {
+            setRenaming(undefined);
+            setRemoving(device);
+          }} />
         <Confirm open={!!removing} title={`Remove ${removing?.name ?? "this device"}?`}
           body="It can't open TFS again, even on Tailscale."
           action="Remove" busy={busy ? "Removing…" : undefined}

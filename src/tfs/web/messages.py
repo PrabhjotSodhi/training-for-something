@@ -1,4 +1,4 @@
-"""The morning message on phones: who asked for it, what it says and sending it.
+"""Messages on phones: who asked for which, what the morning one says and sending them.
 
 The phone maker's own push service passes it on. The text is encrypted for the one phone that asked
 (RFC 8291), so the service cannot read it.
@@ -8,6 +8,7 @@ import base64
 import json
 import logging
 import os
+import sqlite3
 import urllib.error
 import urllib.request
 from collections.abc import Callable
@@ -30,6 +31,7 @@ from tfs.connectors.core.contract import to_utc_text
 from tfs.persistence.sqlite import connect, transaction
 from tfs.scheduling.signals import SessionResult
 from tfs.web.morning import MorningCheck, read_morning
+from tfs.web.notices import read_notices
 from tfs.web.proposals import Done
 
 _CONTACT = "https://trainingforsomething.netlify.app"
@@ -68,6 +70,26 @@ class Endpoint(BaseModel):
 
 class PublicKey(BaseModel):
     key: str
+
+
+class Choices(BaseModel):
+    """Which messages one phone wants."""
+
+    morning: bool
+    workouts: bool
+    problems: bool
+
+
+class ChoiceChange(Endpoint):
+    """The choices to change. With none, it only reads them."""
+
+    morning: bool | None = None
+    workouts: bool | None = None
+    problems: bool | None = None
+
+
+class Subscriber(Phone, Choices):
+    created_at: str
 
 
 def _b64(raw: bytes) -> str:
@@ -194,50 +216,83 @@ def text_for(check: MorningCheck, answer: str | None) -> dict[str, str]:
     return {"title": _title(check), "body": body}
 
 
-def send_due(db_path: Path, local_now: datetime) -> None:
-    """Send today's message once, to every phone that asked for it."""
-    if local_now.hour >= _LAST_HOUR:
-        return
-    today = local_now.date().isoformat()
+def send_due(db_path: Path, local_now: datetime, *, awake_for: timedelta = timedelta.max) -> None:
+    """Send each new message once, to every phone that wants its kind.
+
+    `awake_for` is how long this computer has been awake without a break.
+    """
     with closing(connect(db_path, "save")) as conn:
-        row = conn.execute(
-            "SELECT c.answer, p.resolution FROM morning_checks m"
-            " LEFT JOIN coach_runs c ON c.id = m.coach_run_id"
-            " LEFT JOIN pending_proposals p ON p.coach_run_id = m.coach_run_id"
-            " WHERE m.local_date = ? AND m.sent_at IS NULL AND c.status IS NOT 'running'",
-            (today,),
-        ).fetchone()
         phones = [
-            Phone(endpoint=endpoint, keys=Keys(p256dh=p256dh, auth=auth))
-            for endpoint, p256dh, auth in conn.execute(
-                "SELECT endpoint, p256dh, auth FROM message_phones"
-            )
+            Subscriber(**row, keys=Keys(p256dh=row["p256dh"], auth=row["auth"]))
+            for row in map(dict, conn.execute("SELECT * FROM message_phones"))
         ]
-        # Someone who already answered on the dashboard needs no message.
-        if row is None or row["resolution"] or not phones:
+        if not phones:
             return
-        check = read_morning(db_path, local_now)
-        text = json.dumps(text_for(check, row["answer"]), ensure_ascii=False).encode()
-        # Marked first, so a crash can lose a message but never repeat one.
-        with transaction(conn):
-            conn.execute(
-                "UPDATE morning_checks SET sent_at=? WHERE local_date=?",
-                (to_utc_text(local_now), today),
-            )
-        reached = False
-        for phone in phones:
-            try:
-                status = _post(phone, encrypt(text, phone.keys), local_now)
-            except (OSError, ValueError) as error:
-                logger.warning("A morning message was not sent (%s).", type(error).__name__)
+        _send_morning(conn, db_path, [phone for phone in phones if phone.morning], local_now)
+        for notice in read_notices(conn, local_now, awake_for):
+            wanted = [
+                phone
+                for phone in phones
+                if getattr(phone, notice.switch) and phone.created_at <= notice.happened_at
+            ]
+            if not wanted:
                 continue
-            reached = reached or status < 300
-            if status in (404, 410):
-                conn.execute("DELETE FROM message_phones WHERE endpoint=?", (phone.endpoint,))
-            elif status >= 300:
-                logger.warning("A push service refused the morning message (%s).", status)
-        if not reached:
-            conn.execute("UPDATE morning_checks SET sent_at=NULL WHERE local_date=?", (today,))
+            # Marked first, so a crash can lose a message but never repeat one.
+            with transaction(conn):
+                conn.executemany(
+                    "INSERT INTO sent_messages VALUES (?, ?)",
+                    [(key, to_utc_text(local_now)) for key in notice.keys],
+                )
+            text = {"title": notice.title, "body": notice.body, "hash": notice.hash}
+            if not _send(conn, wanted, text, local_now):
+                conn.executemany(
+                    "DELETE FROM sent_messages WHERE key=?", [(key,) for key in notice.keys]
+                )
+
+
+def _send_morning(
+    conn: sqlite3.Connection, db_path: Path, phones: list[Subscriber], local_now: datetime
+) -> None:
+    today = local_now.date().isoformat()
+    row = conn.execute(
+        "SELECT c.answer, p.resolution FROM morning_checks m"
+        " LEFT JOIN coach_runs c ON c.id = m.coach_run_id"
+        " LEFT JOIN pending_proposals p ON p.coach_run_id = m.coach_run_id"
+        " WHERE m.local_date = ? AND m.sent_at IS NULL AND c.status IS NOT 'running'",
+        (today,),
+    ).fetchone()
+    # Someone who already answered on the dashboard needs no message.
+    if local_now.hour >= _LAST_HOUR or row is None or row["resolution"] or not phones:
+        return
+    text = text_for(read_morning(db_path, local_now), row["answer"])
+    # Marked first, so a crash can lose a message but never repeat one.
+    with transaction(conn):
+        conn.execute(
+            "UPDATE morning_checks SET sent_at=? WHERE local_date=?",
+            (to_utc_text(local_now), today),
+        )
+    if not _send(conn, phones, text, local_now):
+        conn.execute("UPDATE morning_checks SET sent_at=NULL WHERE local_date=?", (today,))
+
+
+def _send(
+    conn: sqlite3.Connection, phones: list[Subscriber], text: dict[str, str], now: datetime
+) -> bool:
+    """Send one message to these phones and forget any that are gone. Say if it reached one."""
+    body = json.dumps(text, ensure_ascii=False).encode()
+    reached = False
+    for phone in phones:
+        try:
+            status = _post(phone, encrypt(body, phone.keys), now)
+        except (OSError, ValueError) as error:
+            logger.warning("A phone message was not sent (%s).", type(error).__name__)
+            continue
+        reached = reached or status < 300
+        if status in (404, 410):
+            conn.execute("DELETE FROM message_phones WHERE endpoint=?", (phone.endpoint,))
+        elif status >= 300:
+            logger.warning("A push service refused a phone message (%s).", status)
+    return reached
 
 
 def _add(db_path: Path, phone: Phone, now: datetime) -> None:
@@ -249,9 +304,23 @@ def _add(db_path: Path, phone: Phone, now: datetime) -> None:
         raise HTTPException(422, "TFS does not know this phone's message service.")
     with closing(connect(db_path, "save")) as conn:
         conn.execute(
-            "INSERT OR REPLACE INTO message_phones VALUES (?, ?, ?, ?)",
+            "INSERT OR REPLACE INTO message_phones (endpoint, p256dh, auth, created_at)"
+            " VALUES (?, ?, ?, ?)",
             (phone.endpoint, phone.keys.p256dh, phone.keys.auth, to_utc_text(now)),
         )
+
+
+def _choose(db_path: Path, change: ChoiceChange) -> Choices:
+    with closing(connect(db_path, "save")) as conn:
+        row = conn.execute(
+            "UPDATE message_phones SET morning = coalesce(:morning, morning),"
+            " workouts = coalesce(:workouts, workouts), problems = coalesce(:problems, problems)"
+            " WHERE endpoint = :endpoint RETURNING morning, workouts, problems",
+            change.model_dump(),
+        ).fetchone()
+    if row is None:
+        raise HTTPException(404, "Notifications are off for this phone.")
+    return Choices(**row)
 
 
 def _remove(db_path: Path, endpoint: str) -> None:
@@ -260,7 +329,7 @@ def _remove(db_path: Path, endpoint: str) -> None:
 
 
 def messages_router(db_path: Path, now: Callable[[], datetime]) -> APIRouter:
-    """Routes for the morning message switch in Settings."""
+    """Routes for the notification switches in Settings."""
     router = APIRouter()
 
     @router.get("/api/messages/key")
@@ -271,6 +340,10 @@ def messages_router(db_path: Path, now: Callable[[], datetime]) -> APIRouter:
     async def turn_on(phone: Phone) -> Done:
         await run_in_threadpool(_add, db_path, phone, now())
         return Done(ok=True)
+
+    @router.post("/api/messages/choices")
+    async def choices(change: ChoiceChange) -> Choices:
+        return await run_in_threadpool(_choose, db_path, change)
 
     @router.post("/api/messages/off")
     async def turn_off(phone: Endpoint) -> Done:

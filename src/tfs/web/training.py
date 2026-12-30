@@ -405,6 +405,12 @@ class WorkoutDetail(BaseModel):
 
 def read_workout(db_path: Path, workout_id: str) -> WorkoutDetail:
     with closing(open_reader(db_path)) as connection:
+        connection.set_authorizer(None)
+        # A second app's copy can change the workout's id, so an old link finds it by any copy.
+        found = connection.execute(
+            "SELECT group_id FROM main.session_group_members WHERE record_id = ?", (workout_id,)
+        ).fetchone()
+        workout_id = found[0] if found else workout_id
         row = connection.execute(
             "SELECT label, family, start_utc, utc_offset_min, distance_km,"
             " active_energy_kcal, avg_hr, max_hr, local_date FROM coach_v1_workouts"
@@ -414,7 +420,6 @@ def read_workout(db_path: Path, workout_id: str) -> WorkoutDetail:
         if row is None:
             raise HTTPException(404, "TFS has no workout with this ID.")
         apps = {name for (name,) in connection.execute("SELECT connector FROM coach_v1_sources")}
-        connection.set_authorizer(None)
         sets = connection.execute(
             "SELECT p.label, json_extract(p.extras_json, '$.set_type'), p.reps, p.weight_kg,"
             " p.duration_s / 60.0, p.distance_m / 1000.0, json_extract(p.extras_json, '$.rpe') "

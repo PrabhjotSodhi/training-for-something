@@ -42,6 +42,7 @@ export function useMorning(onNews: () => void) {
     // The check can land while the app sits in the background.
     const back = () => document.visibilityState === "visible" && fresh();
     const tapped = ({ data }: MessageEvent) => {
+      if (typeof data === "string" && data.startsWith("#")) location.hash = data;
       if (data !== "morning") return;
       fresh();
       setOpen(true);

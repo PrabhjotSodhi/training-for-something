@@ -292,7 +292,7 @@ class MorningTest(unittest.TestCase):
 
     def phone(self, endpoint: str) -> None:
         self.conn.execute(
-            "INSERT INTO message_phones VALUES (?, ?, ?, '')",
+            "INSERT INTO message_phones (endpoint, p256dh, auth, created_at) VALUES (?, ?, ?, '')",
             (endpoint, RFC_KEYS.p256dh, RFC_KEYS.auth),
         )
 

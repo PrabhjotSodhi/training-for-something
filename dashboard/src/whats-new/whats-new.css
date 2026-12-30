@@ -25,7 +25,7 @@
   display: grid;
   place-items: center;
   padding: var(--space-4) var(--space-3) var(--space-2);
-  background: radial-gradient(60% 70% at 50% 60%, color-mix(in oklch, var(--goal) var(--glow), transparent), transparent 80%), var(--page);
+  background: radial-gradient(60% 50% at 50% 50%, color-mix(in oklch, var(--goal) var(--glow), transparent), transparent), var(--page);
 }
 
 :root[data-theme="dark"] .wn-glow { --glow: 55%; }
@@ -69,6 +69,26 @@
 .wn-app-icon .plate-body { justify-content: center; padding: 0; }
 .wn-app-icon .wn-mark { width: 96px; }
 
+/* Notifications as a lock screen stacks them. */
+.wn-messages { align-content: end; gap: var(--space-1); padding-block: 0 var(--space-1); }
+.wn-message {
+  box-sizing: border-box;
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  width: min(360px, 100%);
+  padding: var(--space-2);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-card);
+  background: var(--card);
+}
+.wn-message div { display: grid; flex: 1; min-width: 0; font: var(--caption); }
+.wn-message b { font-weight: 700; }
+.wn-message time { align-self: flex-start; color: var(--muted); font: var(--caption); }
+.wn-message-icon { flex: none; width: 36px; height: 36px; border-radius: var(--radius-control); overflow: hidden; }
+.wn-message-icon .plate-body { justify-content: center; padding: 0; }
+.wn-message-icon .wn-mark { width: 28px; }
+
 .wn-rows { display: grid; gap: var(--space-3); margin: var(--space-3) 0 0; padding: 0; list-style: none; }
 .wn-rows li { display: flex; gap: var(--space-2); align-items: flex-start; }
 .wn-rows li div { display: flex; flex-direction: column; }
@@ -102,6 +122,7 @@
 @media (prefers-reduced-motion: no-preference) {
   .wn-art { animation: wn-settle 700ms var(--ease-open) both; }
   .wn-card { animation: wn-rise 700ms var(--ease-punch) 80ms both; }
+  .wn-message { animation: wn-rise 700ms var(--ease-punch) calc(80ms + var(--i) * 120ms) both; }
   .wn-night i { animation: wn-grow 600ms var(--ease-punch) calc(200ms + var(--i) * 30ms) both; transform-origin: left; }
   .wn-macros i { animation: wn-grow 700ms var(--ease-punch) calc(240ms + var(--i) * 60ms) both; transform-origin: left; }
   .wn-mark rect { animation: wn-rise 700ms var(--ease-open) 120ms both; }

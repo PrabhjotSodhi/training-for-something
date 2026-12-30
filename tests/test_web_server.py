@@ -119,7 +119,9 @@ class RoutesTest(ServerTestCase):
                 # THEN the fast rows show its true state at once
                 rows = json.loads(self.request("GET", "/api/settings?check_tools=false")[1])
                 self.assertIn({"label": "Codex", "status": status}, rows["tools"])
-        self.assertEqual(fast["phones"], [{"device": None, "paired_at": None}])
+        self.assertEqual(
+            fast["phones"], [{"id": 1, "name": None, "device": None, "paired_at": None}]
+        )
         self.assertTrue(all(tool["status"] is None for tool in fast["tools"]))
         self.assertEqual(
             {tool["status"] for tool in result["tools"]},

@@ -73,19 +73,21 @@ self.addEventListener("message", (event) => {
   event.waitUntil(keepPage(COPY, "/").catch(() => undefined));
 });
 
-// The morning message, written by src/tfs/web/messages.py. Phones show every message they get, so this never skips one.
+// Written by src/tfs/web/messages.py. Phones show every message they get, so this never skips one.
+// The hash is the page to open. The morning message has none, because it opens its own sheet.
 self.addEventListener("push", (event) => {
-  const { title, body } = event.data.json();
-  event.waitUntil(self.registration.showNotification(title, { body, icon: "/icon-192.png", tag: "morning" }));
+  const { title, body, hash } = event.data.json();
+  event.waitUntil(self.registration.showNotification(title, { body, icon: "/icon-192.png", tag: hash ? title : "morning", data: hash }));
 });
 
 self.addEventListener("notificationclick", (event) => {
   event.notification.close();
+  const hash = event.notification.data;
   event.waitUntil(
     self.clients.matchAll({ type: "window", includeUncontrolled: true }).then(async ([app]) => {
-      if (!app) return self.clients.openWindow("/?morning");
+      if (!app) return self.clients.openWindow(hash ? `/${hash}` : "/?morning");
       await app.focus();
-      app.postMessage("morning");
+      app.postMessage(hash ?? "morning");
     }),
   );
 });

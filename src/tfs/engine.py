@@ -35,7 +35,7 @@ from tfs.web.connect import (
     pair_phone,
     tailscale_router,
 )
-from tfs.web.devices import Devices
+from tfs.web.devices import Devices, rename_router
 from tfs.web.file_import import FileImports
 from tfs.web.morning import morning_router
 from tfs.web.overview import Overview, read_greeting, read_overview
@@ -60,6 +60,7 @@ HOME_WIFI_HOST = "0.0.0.0"
 PING_TIMEOUT_S = 1
 SCHEDULER_INTERVAL_S = 60
 FETCH_INTERVAL = timedelta(hours=1)
+SLEEP_GAP = timedelta(minutes=30)
 
 logger = logging.getLogger(__name__)
 
@@ -76,6 +77,7 @@ def dashboard_routers(
         profile_router(db_path),
         welcome_router(db_path, now),
         uploads_router(db_path, {"food": food.ESTIMATE, "lab": labs.EXTRACTION}, start, now),
+        rename_router(db_path),
         food.food_router(db_path, now),
         labs.labs_router(db_path, now),
         body.body_router(db_path, now),
@@ -302,7 +304,12 @@ class Engine:
                 self._stopping.wait(1)
 
     def _schedule(self) -> None:
+        awake_since = last = self._now_fn()
         while not self._stopping.is_set():
+            # A gap this long means the computer slept.
+            if self._now_fn() - last > SLEEP_GAP:
+                awake_since = self._now_fn()
+            last = self._now_fn()
             # The morning check needs the newest workouts.
             self._fetch_due()
             try:
@@ -315,7 +322,7 @@ class Engine:
                     if review is not None:
                         self._coach_worker = threading.Thread(target=review, daemon=True)
                         self._coach_worker.start()
-                messages.send_due(db_path, now.astimezone(self._tz))
+                messages.send_due(db_path, now.astimezone(self._tz), awake_for=now - awake_since)
             except (OSError, ValueError, sqlite3.Error) as error:
                 logger.error(
                     "Scheduler run failed (%s). TFS tries again in a minute.", type(error).__name__

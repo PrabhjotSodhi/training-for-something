@@ -43,6 +43,8 @@ class ToolStatus(BaseModel):
 
 
 class PairedPhone(BaseModel):
+    id: int
+    name: str | None
     device: str | None
     paired_at: str | None
 
@@ -127,17 +129,18 @@ def settings_reader(
             )
             quiet = quiet_sources(conn, datetime.now(UTC).isoformat())
             phones = [
-                PairedPhone(device=device, paired_at=paired_at)
-                for device, paired_at in conn.execute(
-                    "SELECT device, paired_at FROM phone_pairings WHERE code_expires_at IS NULL"
-                    " ORDER BY paired_at DESC, rowid"
+                PairedPhone(id=id, name=name, device=device, paired_at=paired_at)
+                for id, name, device, paired_at in conn.execute(
+                    "SELECT rowid, given_name, device, paired_at FROM phone_pairings"
+                    " WHERE code_expires_at IS NULL ORDER BY paired_at DESC, rowid"
                 )
             ]
             devices = [
                 TailscaleDevice(node_id=node_id, name=name, os=os, last_seen_at=seen)
                 for node_id, name, os, seen in conn.execute(
-                    "SELECT node_id, name, os, last_seen_at FROM tailscale_devices"
-                    " WHERE removed_at IS NULL ORDER BY last_seen_at DESC, name"
+                    "SELECT node_id, coalesce(given_name, name), os, last_seen_at"
+                    " FROM tailscale_devices"
+                    " WHERE removed_at IS NULL ORDER BY last_seen_at DESC, 2"
                 )
             ]
             manifests = load_manifests()
