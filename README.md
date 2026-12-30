@@ -11,7 +11,7 @@ and answers your questions through the AI tool you already use.
 [![License: AGPL v3](https://img.shields.io/badge/license-AGPL--3.0-blue)](LICENSE)
 [![Release](https://img.shields.io/github/v/release/PrabhjotSodhi/training-for-something)](https://github.com/PrabhjotSodhi/training-for-something/releases)
 
-<sub><a href="#install">Install</a> · <a href="#features">Features</a> · <a href="#works-with">Works with</a> · <a href="#questions">Questions</a> · <a href="#developers">Developers</a></sub>
+<sub><a href="#install">Install</a> · <a href="#features">Features</a> · <a href="#how-it-works">How it works</a> · <a href="#works-with">Works with</a> · <a href="#questions">Questions</a> · <a href="#developers">Developers</a></sub>
 
 </div>
 
@@ -76,6 +76,14 @@ To migrate from 0.1.0a3 or earlier, stop TFS, close your AI tools and rerun the 
 </tr>
 </table>
 
+<a name="how-it-works"></a>
+<br>
+<p align="center"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/images/headings/how-it-works-dark.png"><img src="docs/images/headings/how-it-works.png" alt="How it works" width="290"></picture></p>
+
+<p align="center"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/images/how-it-works-dark.webp"><img src="docs/images/how-it-works.webp" alt="Your health and training apps send data to TFS on your computer. TFS collects it, stores it on your disk, counts each workout once and works out your scores. You see the result on your dashboard, on your phone through Tailscale, and in your AI tool, which asks before it changes your plan. Approved lifting sessions go back to Hevy." width="880"></picture></p>
+
+<p align="center">TFS works while your computer is on and awake.</p>
+
 <a name="works-with"></a>
 <br>
 <p align="center"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/images/headings/works-with-dark.png"><img src="docs/images/headings/works-with.png" alt="Works with your apps" width="430"></picture></p>
@@ -113,8 +121,8 @@ To migrate from 0.1.0a3 or earlier, stop TFS, close your AI tools and rerun the 
 <br>
 <p align="center"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/images/headings/next-dark.png"><img src="docs/images/headings/next.png" alt="Coming next" width="250"></picture></p>
 
-- How much sleep you need tonight
-- A coach that checks your data each morning, so you do not have to ask
+- A dashboard look for each goal
+- Android phones through Health Connect
 - Your plan sent to Garmin
 
 <a name="questions"></a>
@@ -191,11 +199,6 @@ Data saved after the update is lost.
 <a name="developers"></a>
 <br>
 <p align="center"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/images/headings/developers-dark.png"><img src="docs/images/headings/developers.png" alt="For developers" width="310"></picture></p>
-
-```mermaid
-flowchart LR
-  A[Your apps] --> B[TFS on your computer] --> C[Your AI tool]
-```
 
 Plain code stores your data, counts each workout once and builds daily totals. Your AI tool reads those numbers through the local TFS tool. Read the [high level design](docs/HLD.md), the [code map](docs/code-map.md) and the [specs](docs/specs/).
 
