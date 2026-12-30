@@ -7,50 +7,42 @@ type Channel = components["schemas"]["Channel"];
 
 const HOUR = 3_600_000;
 
-function left({ low_h: low, high_h: high }: Channel) {
-  if (high == null || low == null) return "Unknown";
-  if (!high) return "Recovered";
-  if (low === high) return <>{high}<span> h</span></>;
-  return low ? <>{low}<span> to </span>{high}<span> h</span></> : <><span>Up to </span>{high}<span> h</span></>;
+/** The part of the day when the longest likely time is over, such as "Ready Thu morning". */
+function ready(hours: number) {
+  const now = new Date();
+  const end = new Date(+now + hours * HOUR);
+  const part = end.getHours() < 12 ? "morning" : end.getHours() < 17 ? "afternoon" : "evening";
+  const day = end.toDateString() === now.toDateString() ? "this" : end.toLocaleDateString(undefined, { weekday: "short" });
+  return `Ready ${day} ${part}`;
 }
 
-/** Hours until cardio and strength have faded, each a range on one shared timeline from now. */
+function Ring({ channel }: { channel: Channel }) {
+  const { name, ended, high_h: left } = channel;
+  const passed = Math.max(0, Date.now() - +new Date(ended)) / HOUR;
+  const percent = left == null ? null : left ? Math.min(99, Math.round((passed / (passed + left)) * 100)) : 100;
+  return (
+    <div className="recovery-ring">
+      <div className="recovery-dial">
+        <svg viewBox="0 0 100 100" aria-hidden="true">
+          <circle cx="50" cy="50" r="44" />
+          {!!percent && <circle cx="50" cy="50" r="44" pathLength={100} strokeDasharray={`${percent} 100`} />}
+        </svg>
+        <b>{percent == null ? "–" : <>{percent}<span>%</span></>}</b>
+      </div>
+      <span className="recovery-name"><Icon of={name === "Strength" ? Dumbbell : Heart} size={20} />{name}</span>
+      <span className="recovery-ready">{left == null ? "Unknown" : left ? ready(left) : "Recovered"}</span>
+    </div>
+  );
+}
+
+/** How far cardio and strength have recovered since the last session of each, and when they are ready. */
 export function Recovery({ channels }: { channels: Channel[] }) {
-  const now = new Date();
-  const longest = Math.max(...channels.map((channel) => channel.high_h ?? 0));
-  const span = Math.max(24, longest * 1.05);
-  const at = (hours: number) => `${(hours / span) * 100}%`;
-  // Midnights split the timeline into days.
-  const days: number[] = [];
-  const midnight = new Date(now.getFullYear(), now.getMonth(), now.getDate() + 1);
-  for (let hours = (+midnight - +now) / HOUR; hours < span; hours += 24) days.push(hours);
-  const name = (hours: number) => new Date(+now + (hours + 1) * HOUR).toLocaleDateString(undefined, { weekday: "short" });
   return (
     <div className="recovery">
       <div className="card-title">Recovery time</div>
-      {channels.map((channel) => (
-        <div className="recovery-row" key={channel.name}>
-          <span className="row-icon"><Icon of={channel.name === "Strength" ? Dumbbell : Heart} size={20} /></span>
-          <span className="row-text">
-            <span>{channel.name}</span>
-            <span>{channel.session ?? "Workout"}, {new Date(channel.ended).toLocaleDateString(undefined, { weekday: "long" })}</span>
-          </span>
-          <b className="recovery-left">{left(channel)}</b>
-          {longest > 0 && (
-            <div className="recovery-track" aria-hidden="true">
-              <i style={{ width: at(channel.high_h ?? 0) }} />
-              <i style={{ width: at(channel.low_h ?? 0) }} />
-              {days.map((hours) => <u key={hours} style={{ left: at(hours) }} />)}
-            </div>
-          )}
-        </div>
-      ))}
-      {longest > 0 && (
-        <div className="recovery-days" aria-hidden="true">
-          <span>Now</span>
-          {days.map((hours) => hours / span > 0.12 && hours / span < 0.92 && <span key={hours} style={{ left: at(hours) }}>{name(hours)}</span>)}
-        </div>
-      )}
+      <div className="recovery-rings">
+        {channels.map((channel) => <Ring key={channel.name} channel={channel} />)}
+      </div>
     </div>
   );
 }
