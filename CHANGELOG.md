@@ -20,6 +20,10 @@ Versions follow Python's PEP 440. Each release starts with "Breaking changes". E
 - A missed session now goes into the morning check, so its suggestion comes the next morning.
 - A suggested strength change shows its working sets.
 
+### Fixed
+
+- The resting heart rate, HRV, weight and VO2 max tiles stopped before today, and Sets by muscle could miss sets, once a person had a long history. They now show the newest days.
+
 ## 0.1.2, 2026-12-25
 
 TFS now has a dashboard with Today, Training, Body and Food pages, a welcome screen that plans your first week, coach suggestions you review and save, food logging, lab reports, a phone app that moves with your finger, and Polar and Withings. Report bugs on GitHub Issues.
